@@ -32,7 +32,7 @@ jobs:
     # Off until the repository variable RELEASE_ENABLED is "true": a release needs the baseline tags first
     # (bun scripts/seed-release-tags.ts --push), or the first run would release every plugin from scratch.
     if: ${{ inputs.plugin == '' && vars.RELEASE_ENABLED == 'true' }}
-    uses: srobroek/harness-kit/.github/workflows/release.yml@v1.12.0
+    uses: srobroek/harness-kit/.github/workflows/release.yml@3678bc4c86b97afcc9f402e825f4a7cadff14e79 # v1.12.0
     with:
       npm-publish: true
       node-version: "26"
@@ -59,10 +59,10 @@ jobs:
         run: |
           [[ "$PLUGIN" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad plugin: $PLUGIN"; exit 1; }
           [[ "$TAG" =~ ^${PLUGIN}--v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must be ${PLUGIN}--vX.Y.Z, got: $TAG"; exit 1; }
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ inputs.tag }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
           package-manager-cache: false
