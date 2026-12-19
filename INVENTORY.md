@@ -5,7 +5,7 @@
 | --- | --- | --- | --- | --- |
 | agent-coder | 0.21.2 | development | global | pi |
 | agent-mechanic | 0.13.2 | development | global | pi |
-| agent-researcher | 0.17.1 | development | global | pi |
+| agent-researcher | 0.17.2 | development | global | pi |
 | agent-reviewer | 0.22.1 | development | global | pi |
 | agent-seance | 1.0.4 | development | global | pi |
 | architecture | 0.16.1 | development | global | pi |
