@@ -145,7 +145,7 @@ describe("a write whose store is not settled when it is checked", () => {
   })
   afterAll(() => rmSync(root, { recursive: true, force: true }))
 
-  const realRunner = () => ({ interpreter: process.execPath, script: join(import.meta.dir, "bd-embedded-write-runner.ts") })
+  const realRunner = () => ({ interpreter: process.execPath, script: join(import.meta.dir, "..", "pi-src", "bd-embedded-write-runner.ts") })
 
   test("a store link that moves from A to B between the check and the run is refused", async () => {
     const link = join(root, "link")

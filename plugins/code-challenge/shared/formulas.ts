@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { type FormulaInstallResult, installFormulas as installShipped } from "@srobroek/pi-lib/formulas"
@@ -32,8 +33,9 @@ export const FORMULAS = [
   "mol-challenge-deliver",
 ] as const
 
-/** The shipped `formulas/` directory: `src/` and the bundled `dist/` both sit one level below it. */
-export const FORMULAS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "formulas")
+/** The shipped `formulas/` directory: the bundle in `pi/extensions/` sits one level below `pi/formulas/`; a source run uses `common/formulas/`. */
+const HERE = dirname(fileURLToPath(import.meta.url))
+export const FORMULAS_DIR = [join(HERE, "..", "formulas"), join(HERE, "..", "common", "formulas")].find((dir) => existsSync(dir)) ?? join(HERE, "..", "formulas")
 
 const USAGE = [
   "Pour a full run with: bd mol pour code-challenge --var target=<paths> --var run_id=<run-id>",

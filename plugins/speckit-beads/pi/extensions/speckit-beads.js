@@ -1742,7 +1742,8 @@ ${ver.stderr}`))
       record(current, "done", "bd init --skip-hooks");
     }
     current = "formulas";
-    const copied = installFormulas2(repo, join5(pluginRoot(), "formulas"));
+    const formulasDir = [join5(pluginRoot(), "formulas"), join5(pluginRoot(), "common", "formulas")].find((dir) => existsSync3(dir)) ?? join5(pluginRoot(), "formulas");
+    const copied = installFormulas2(repo, formulasDir);
     const story = storyFormulaNote(repo);
     const formulas = copied.length ? copied.join(", ") : "every formula already present";
     record(current, copied.length ? "done" : "skipped", story ? `${formulas}; ${story}` : formulas);

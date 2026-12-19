@@ -326,9 +326,8 @@ describe("flagCleanupFollowUp", () => {
 })
 
 describe("findRunner", () => {
-  test("finds the beads plugin's runner from this plugin's OpenCode and pi bundle directories in the repository", () => {
-    const runner = join(import.meta.dir, "..", "..", "beads", "opencode", "dist", "bd-embedded-write-runner.js")
-    expect(findRunner(join(import.meta.dir, "..", "opencode", "dist"))?.script).toBe(runner)
+  test("finds the beads plugin's runner from this plugin's pi bundle directory in the repository", () => {
+    const runner = join(import.meta.dir, "..", "..", "beads", "pi", "extensions", "bd-embedded-write-runner.js")
     expect(findRunner(join(import.meta.dir, "..", "pi", "extensions"))?.script).toBe(runner)
   })
 })

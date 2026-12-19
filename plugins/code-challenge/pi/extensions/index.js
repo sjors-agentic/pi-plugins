@@ -1136,6 +1136,7 @@ function challengePrompt(args, host = "opencode") {
 }
 
 // plugins/code-challenge/shared/formulas.ts
+import { existsSync } from "fs";
 import { dirname, join as join2, resolve as resolve2 } from "path";
 import { fileURLToPath } from "url";
 
@@ -1348,7 +1349,8 @@ var FORMULAS = [
   "mol-challenge-decide",
   "mol-challenge-deliver"
 ];
-var FORMULAS_DIR = join2(dirname(fileURLToPath(import.meta.url)), "..", "formulas");
+var HERE = dirname(fileURLToPath(import.meta.url));
+var FORMULAS_DIR = [join2(HERE, "..", "formulas"), join2(HERE, "..", "common", "formulas")].find((dir) => existsSync(dir)) ?? join2(HERE, "..", "formulas");
 var USAGE = [
   "Pour a full run with: bd mol pour code-challenge --var target=<paths> --var run_id=<run-id>",
   "Bond one lens scout with: bd mol bond mol-challenge-lens <step-id> --var lens=<lens> --var target=<paths> --var run_id=<run-id>",
@@ -2197,7 +2199,7 @@ function pageCandidates(all, request) {
 }
 
 // plugins/code-challenge/shared/scan/run.ts
-import { accessSync as accessSync2, constants as constants6, existsSync, mkdtempSync, realpathSync as realpathSync2, rmSync, statSync as statSync4 } from "fs";
+import { accessSync as accessSync2, constants as constants6, existsSync as existsSync2, mkdtempSync, realpathSync as realpathSync2, rmSync, statSync as statSync4 } from "fs";
 import { tmpdir } from "os";
 import { delimiter, extname as extname2, join as join9, resolve as resolve5 } from "path";
 
@@ -3612,7 +3614,7 @@ function resolveTool(recipe, which, toolsDir) {
     if (toolsDir === "")
       return { gap: `${recipe.tool} needs a tools directory under the git dir, and the root is not a git repository` };
     const bin = join9(toolsDir, "node_modules", ".bin", recipe.binary);
-    return existsSync(bin) ? { prefix: [bin], oneOff: false } : {
+    return existsSync2(bin) ? { prefix: [bin], oneOff: false } : {
       gap: `${recipe.tool} is not provisioned; run "bun add eslint@${pinOf("eslint")} @e18e/eslint-plugin@${pinOf("@e18e/eslint-plugin")}" in ${toolsDir}`
     };
   }
@@ -4053,7 +4055,7 @@ async function runScanTool(raw, call, deps = {}) {
 
 // plugins/code-challenge/shared/validate.ts
 import { execFileSync } from "child_process";
-import { existsSync as existsSync2, realpathSync as realpathSync4 } from "fs";
+import { existsSync as existsSync3, realpathSync as realpathSync4 } from "fs";
 import { dirname as dirname3, isAbsolute as isAbsolute5, join as join10, relative as relative3, sep as sep2 } from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 
@@ -4134,7 +4136,7 @@ var VALIDATE_INPUT = {
   required: ["run_dir"],
   additionalProperties: false
 };
-var SCHEMAS = [join10("skills", "code-challenge", "references"), join10("common", "skills", "code-challenge", "references")].map((path) => join10(dirname3(fileURLToPath2(import.meta.url)), "..", path)).find((path) => existsSync2(path));
+var SCHEMAS = [join10("skills", "code-challenge", "references"), join10("common", "skills", "code-challenge", "references")].map((path) => join10(dirname3(fileURLToPath2(import.meta.url)), "..", path)).find((path) => existsSync3(path));
 var load = (name) => JSON.parse(readBoundedText(join10(SCHEMAS, name)));
 function failure(read) {
   if (read.kind === "absent")

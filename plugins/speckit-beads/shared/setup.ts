@@ -390,7 +390,9 @@ export async function runSetup(params: SetupParams, cwd: string, signal?: AbortS
       record(current, "done", "bd init --skip-hooks")
     }
     current = "formulas"
-    const copied = installFormulas(repo, join(pluginRoot(), "formulas"))
+    // The bundle ships `formulas/` beside `extensions/`; a source run reads `common/formulas/`.
+    const formulasDir = [join(pluginRoot(), "formulas"), join(pluginRoot(), "common", "formulas")].find((dir) => existsSync(dir)) ?? join(pluginRoot(), "formulas")
+    const copied = installFormulas(repo, formulasDir)
     const story = storyFormulaNote(repo)
     const formulas = copied.length ? copied.join(", ") : "every formula already present"
     record(current, copied.length ? "done" : "skipped", story ? `${formulas}; ${story}` : formulas)

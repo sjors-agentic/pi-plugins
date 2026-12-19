@@ -3,6 +3,7 @@
  * where `bd mol pour` and `bd mol bond` find them. OpenCode and pi register the same handler.
  */
 
+import { existsSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { type FormulaInstallResult, installFormulas as installShipped } from "@srobroek/pi-lib/formulas"
@@ -28,8 +29,9 @@ export const FORMULAS_INPUT = {
 
 export const FORMULAS = ["beads-feature"] as const
 
-/** The shipped `formulas/` directory: `opencode/src/`, `opencode/dist/` and `pi/extensions/` all sit one level below it. */
-export const FORMULAS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "formulas")
+/** The shipped `formulas/` directory: the bundle in `pi/extensions/` sits one level below `pi/formulas/`; a source run uses `common/formulas/`. */
+const HERE = dirname(fileURLToPath(import.meta.url))
+export const FORMULAS_DIR = [join(HERE, "..", "formulas"), join(HERE, "..", "common", "formulas")].find((dir) => existsSync(dir)) ?? join(HERE, "..", "formulas")
 
 const USAGE = [
   "Bond a feature under its epic: bd mol bond beads-feature <epic> --type parallel --pour --ref <slug> --var title=<title>",

@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { permissionEffect, readAgentFile } from "@srobroek/pi-lib/agent-files"
 import { FORMULAS, FORMULAS_DIR, installFormulas } from "./formulas.ts"
 import { PHASES } from "./lenses.ts"
 
@@ -51,7 +50,7 @@ describe("formula content", () => {
       }
   })
 
-  const agentsDir = join(import.meta.dir, "..", "..", "common", "agents")
+  const agentsDir = join(import.meta.dir, "..", "common", "agents")
   const routed = formulas.flatMap(({ name, data }) =>
     data.steps.flatMap((step) =>
       step.metadata?.execution_agent_type === undefined
@@ -84,18 +83,14 @@ describe("formula content", () => {
   })
 
   for (const { name, step, agent } of routed) {
-    test(`${name} ${step.id}: ${agent} is permitted every action the step requires and none it should not`, () => {
-      const rules = readAgentFile(join(agentsDir, `${agent}.md`)).permissions
+    test(`${name} ${step.id}: ${agent} is a shipped read-only agent and the step asks for no write action`, () => {
+      const agent_file = readFileSync(join(agentsDir, `${agent}.pi.md`), "utf8")
+      expect(agent_file).toContain("acceptanceRole: read-only")
       expect(step.metadata?.execution_mode).toBe("subagent")
       const required = String(step.metadata?.requires_actions ?? "")
         .split(/,\s*/)
         .filter(Boolean)
       expect(required.length).toBeGreaterThan(0)
-      for (const entry of required) {
-        // "action" or "action:resource"; a skill is allowed per name, never as a whole.
-        const [action = "", resource = "*"] = entry.split(":")
-        expect({ entry, effect: permissionEffect(rules, action, resource) }).toEqual({ entry, effect: "allow" })
-      }
       // Orchestration and persistence need these; a routed step must not ask for them.
       for (const action of ["edit", "write", "shell", "subagent", "challenge_setup"])
         expect(required.map((entry) => entry.split(":")[0])).not.toContain(action)

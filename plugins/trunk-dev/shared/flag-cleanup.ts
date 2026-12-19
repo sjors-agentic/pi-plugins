@@ -338,10 +338,10 @@ function bunBinary(env: NodeJS.ProcessEnv): string | undefined {
 /** The beads plugin's runner beside this plugin: a sibling checkout, a package install, or the plugin cache. */
 export function findRunner(here: string = import.meta.dir, env: NodeJS.ProcessEnv = process.env): Runner | undefined {
   const candidates = [
-    join(here, "..", "..", "..", "beads", "opencode", "dist", `${RUNNER_NAME}.js`),
-    join(here, "..", "..", "..", "beads", "opencode", "src", `${RUNNER_NAME}.ts`),
-    join(here, "..", "node_modules", "beads-opencode", "dist", `${RUNNER_NAME}.js`),
-    join(here, "..", "..", "..", "node_modules", "beads-opencode", "dist", `${RUNNER_NAME}.js`),
+    join(here, "..", "..", "..", "beads", "pi", "extensions", `${RUNNER_NAME}.js`),
+    join(here, "..", "..", "..", "beads", "pi-src", `${RUNNER_NAME}.ts`),
+    join(here, "..", "node_modules", "@srobroek", "pi-beads-enforcer", "extensions", `${RUNNER_NAME}.js`),
+    join(here, "..", "..", "..", "node_modules", "@srobroek", "pi-beads-enforcer", "extensions", `${RUNNER_NAME}.js`),
   ]
   let script = candidates.find((path) => existsSync(path))
   if (script === undefined) {
@@ -355,8 +355,8 @@ export function findRunner(here: string = import.meta.dir, env: NodeJS.ProcessEn
     }
     for (const entry of entries.filter((name) => /beads/.test(name)).sort()) {
       const found = [
-        join(parent, entry, "dist", `${RUNNER_NAME}.js`),
-        join(parent, entry, "plugins", "beads", "opencode", "dist", `${RUNNER_NAME}.js`),
+        join(parent, entry, "extensions", `${RUNNER_NAME}.js`),
+        join(parent, entry, "plugins", "beads", "pi", "extensions", `${RUNNER_NAME}.js`),
       ].find((path) => existsSync(path))
       if (found !== undefined) {
         script = found
