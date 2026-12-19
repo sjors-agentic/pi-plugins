@@ -1,3 +1,9 @@
+## build [0.14.2](https://github.com/sjors-agentic/pi-plugins/compare/build--v0.14.1...build--v0.14.2) (2026-12-19)
+
+### Bug Fixes
+
+* **agent-coder,agent-mechanic,agent-researcher,agent-seance,autopilot,build,debate,delivery,design,modes,ratchet:** declare the pi-subagents git source, bump harness-kit to 1.13.0 ([#17](https://github.com/sjors-agentic/pi-plugins/issues/17)) ([2b1f5db](https://github.com/sjors-agentic/pi-plugins/commit/2b1f5dbe2a5ad1354d6eb40fb28cc4190728a723))
+
 ## build [0.14.1](https://github.com/srobroek/harness-plugins/compare/build--v0.14.0...build--v0.14.1) (2026-12-10)
 
 ### Bug Fixes

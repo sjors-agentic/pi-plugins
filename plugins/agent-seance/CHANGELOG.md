@@ -1,3 +1,9 @@
+## agent-seance [1.0.5](https://github.com/sjors-agentic/pi-plugins/compare/agent-seance--v1.0.4...agent-seance--v1.0.5) (2026-12-19)
+
+### Bug Fixes
+
+* **agent-coder,agent-mechanic,agent-researcher,agent-seance,autopilot,build,debate,delivery,design,modes,ratchet:** declare the pi-subagents git source, bump harness-kit to 1.13.0 ([#17](https://github.com/sjors-agentic/pi-plugins/issues/17)) ([2b1f5db](https://github.com/sjors-agentic/pi-plugins/commit/2b1f5dbe2a5ad1354d6eb40fb28cc4190728a723))
+
 ## agent-seance [1.0.4](https://github.com/srobroek/harness-plugins/compare/agent-seance--v1.0.3...agent-seance--v1.0.4) (2026-12-06)
 
 ### Bug Fixes

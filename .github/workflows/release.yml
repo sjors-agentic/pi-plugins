@@ -32,7 +32,7 @@ jobs:
     # Off until the repository variable RELEASE_ENABLED is "true": a release needs the baseline tags first
     # (bun scripts/seed-release-tags.ts --push), or the first run would release every plugin from scratch.
     if: ${{ inputs.plugin == '' && vars.RELEASE_ENABLED == 'true' }}
-    uses: srobroek/harness-kit/.github/workflows/release.yml@3678bc4c86b97afcc9f402e825f4a7cadff14e79 # v1.12.0
+    uses: sjors-agentic/harness-kit/.github/workflows/release.yml@f064e2bf0799280318a4bab7fcf5e1ca1e3759c7 # v1.13.1
     with:
       npm-publish: true
       node-version: "26"
