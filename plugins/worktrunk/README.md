@@ -8,7 +8,7 @@ It does three things, and refuses no shell call:
 
 - Registers `wt` as OpenCode's worktree strategy.
 - Raises the timeout of a short `wt switch` call so foreground hooks finish.
-- Ships two skills: `worktrunk-preflight` and `worktrunk-worktrees`.
+- Ships the `worktrunk-worktrees` skill.
 
 ## Install
 Install the Pi package from npm:
@@ -29,9 +29,9 @@ claude plugin install worktrunk@harness-plugins
 
 ```
 
-Claude Code get the two skills only; the worktree strategy and the `wt switch` timeout are OpenCode code.
+Claude Code gets the skill only; the worktree strategy and the `wt switch` timeout are OpenCode code.
 
-Needs `wt` and `git` on `PATH`. The preflight skill also needs `python3` (3.11 or later).
+Needs `wt` and `git` on `PATH`.
 
 ## Options
 
@@ -78,10 +78,6 @@ Registered with `ctx.skill.transform` from `skills/<name>/SKILL.md` in this pack
 is needed. `skills/` ships with the package (`files`), and both `src/` and the bundled `dist/`
 resolve it as `../skills`. A skill with the same id that the host already has wins.
 
-- `worktrunk-preflight`: `preflight.py` checks `wt`, hook approvals, ignored project-config keys,
-  the default branch, merge evidence, provisioning hooks and `node_modules`. Read-only unless
-  `--apply`. Python tests: `skills/worktrunk-preflight/test_preflight.py`, run by `bun test`. On pi
-  the skill calls the `worktrunk_preflight` tool instead (below).
 - `worktrunk-worktrees`: the worktree discipline from the omp rule `worktrunk-worktree-required`:
   create with `wt switch`, cut from the recorded base commit, use absolute paths, wait for
   provisioning, merge from the source worktree.
@@ -94,7 +90,6 @@ One extension, `pi/extensions/worktrunk.js` (source `pi-src/worktrunk.ts`). The
 | Feature | pi hook | Behavior |
 | --- | --- | --- |
 | `wt switch` timeout | `tool_call` on `bash` | Raises a `timeout` shorter than 600 s to 600 s on a `wt switch` call, so foreground hooks are not killed mid-provisioning. pi's bash tool has no default timeout, so a call without one is left alone. |
-| `worktrunk_preflight` tool | `registerTool` | The checks of `preflight.py`, ported to TypeScript in `shared/preflight.ts` with the same ids, statuses and `{ ok, summary, checks }` JSON. Parameters: `path` (default: the session directory), `only` (check ids), `apply`. `apply` writes `.config/wt.toml` under pi's file-mutation queue. |
 
 The worktree strategy has no pi counterpart: pi has no worktree-strategy hook. pi-subagents allocates
 its child worktrees itself, running `wt -C <root> switch --create <branch> --base <commit> --no-cd

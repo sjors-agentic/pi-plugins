@@ -91,7 +91,7 @@ labels = ["speckit:critique", "spec:{{feature}}"]
 title = "critique {{feature}}"
 type = "task"
 needs = ["tasks"]
-description = "Run /speckit.critique.run (plan + task quality gate). If the extension is unavailable, perform the described work directly, record the fallback on this bead, keep the same deliverable and checks, and never skip review or verification."
+description = "Run /speckit.critique.run (plan + task quality gate). If the extension is unavailable, use the fallback in the speckit-setup skill."
 
 [steps.metadata]
 skill_hints = "speckit.critique.run"
@@ -185,7 +185,7 @@ labels = ["speckit:qa", "spec:{{feature}}"]
 title = "qa {{feature}}"
 type = "task"
 needs = ["review"]
-description = "Run /speckit.qa.run; failures route through the mol-speckit-fix-findings molecule. If the extension is unavailable, perform the described work directly, record the fallback on this bead, keep the same deliverable and checks, and never skip review or verification."
+description = "Run /speckit.qa.run; failures route through the mol-speckit-fix-findings molecule. If the extension is unavailable, use the fallback in the speckit-setup skill."
 
 [steps.metadata]
 skill_hints = "speckit.qa.run"

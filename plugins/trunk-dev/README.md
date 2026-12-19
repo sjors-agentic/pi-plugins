@@ -95,9 +95,6 @@ subagent's actor (the command names none). Every other failure is silent.
 
 ## Skills
 
-Only `trunk-dev-guide` is listed to the model in OpenCode: it is a router whose body maps each
-situation to the skills below, which set `opencode/autoinvoke: false` and load by id. One listing
-entry instead of one per skill keeps the per-request skills listing short. Claude Code ignores that metadata, so there every skill is listed and triggers directly.
 
 Registered through `ctx.skill.transform` (a user skill of the same name wins):
 

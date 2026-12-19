@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-MODULE_PATH = Path(__file__).with_name("overview.py")
+MODULE_PATH = Path(__file__).parents[1].joinpath("common/skills/beads-guide", "overview.py")
 SPEC = importlib.util.spec_from_file_location("beads_overview", MODULE_PATH)
 assert SPEC and SPEC.loader
 ov = importlib.util.module_from_spec(SPEC)

@@ -14,7 +14,7 @@ speckit-beads plugin refuses the write. Once per session, run `bd prime` for the
 
 1. `bd query 'spec_id="<NNN-slug>"' --json` lists the spec's beads. The run root is the
    molecule titled `<NNN-slug> (<profile>)`, or for an older run, the epic or molecule
-   titled `speckit-basic`, `speckit-lean` or `speckit-feature`. The spec's feature epic
+   titled `speckit-lean` or `speckit-feature`. The spec's feature epic
    is its parent.
 2. `bd mol current <root-id>` shows the steps. Note the id of the `implement` step.
 

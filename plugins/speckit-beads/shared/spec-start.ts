@@ -1,5 +1,5 @@
 export const APPROVAL_QUESTION = "Require routine human approval checkpoints for this spec/run? Yes or no."
-export const PROFILES = ["speckit-basic", "speckit-lean", "speckit-feature"] as const
+export const PROFILES = ["speckit-lean", "speckit-feature"] as const
 /** The `NNN-` prefix of a spec id. */
 const SPEC_NUMBER_LENGTH = 4
 /** bd's longest label. */

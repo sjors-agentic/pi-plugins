@@ -1,34 +1,32 @@
 ---
 name: trunk-dev-workflow
-description: Use when branching, opening, merging or landing an MR/PR in a repo with CI or automated releases (trunk-based).
-metadata:
-  opencode/autoinvoke: false
+description: Use when branching, landing on main, opening or merging a PR/MR, adding or removing a feature flag, or semantic-release.
 ---
 
 # Trunk-based delivery
 
-Use this procedure for changes that will land in a repository with CI or automated releases:
+For changes that land in a repository with CI or automated releases. PR mechanics, review and the landing method are in `delivery-git-workflow` (GW-7 title, GW-10 landing method); this skill adds only the trunk rules.
 
-1. **Keep the batch small.** Split work into independently testable changes that can be integrated promptly. Keep the default branch releasable; do not accumulate unrelated work before opening a merge request (MR) or pull request (PR).
-2. **Use a short-lived topic branch.** Create one for review or isolation, keep it current, and aim to merge within hours or at most about two days. Delete it after merge. Do not use a long-lived `next` or `rc` branch to accumulate development. The one exception is the `stable` branch of a GitLab repository with release slices. It gets no commits, and only fast-forward pushes advance it to a commit of `main` (`references/release-candidates.md` of the trunk-dev-release-setup skill).
-3. **Tie claims to branch lifetime.** Claim the work bead before cutting the branch; its native `started_at` claim timestamp is the branch-age clock. Use one branch per work bead. Parallel or stacked work belongs in child beads of an epic. A re-cut branch gets a fresh bead and claim. Delivery's per-PR merge-queue bead remains the merge record; trunk-dev adds no merge bead.
-4. **Open an MR/PR early.** Make its title a truthful Conventional Commit header (GW-7). Include the feature-flag decision line when applicable. Follow the delivery-git-workflow skill for PR mechanics and review. Agent-authored PRs start as drafts there. Follow GW-10 for the repository's landing method.
-5. **Require CI before merge.** Run the relevant tests, build, and package checks in the MR/PR pipeline. Require a passing pipeline and review before merging. Test the merged result too when the forge supports it. Do not merge a failing change; restore a green default branch promptly if a merge breaks it.
-6. **Make the MR/PR one release unit.** Where GW-10 permits, squash into the default branch. The Conventional Commit title (GW-7) supplies the release subject. Use `feat` for a delivered capability, `fix` for a correction, `perf` for a performance improvement, and `revert` for a reversal; mark breaking changes as required by the release tool. This squash guidance applies to the MR/PR into the default branch. A lead that integrates its workers' branches into its own PR branch preserves their history with `wt merge <target> --no-squash --no-ff` from the source worktree. Do not keep an epic or feature branch that collects reviewed PRs and lands later; land each PR on the default branch.
-7. **Release each qualifying merge.** Run release automation on the default branch for every qualifying `feat`, `fix`, `perf`, `revert`, or breaking change. Do not hold such changes for a periodic batch on `next` or `rc`. Exception: a repository whose Beads ledger opts in to release slices (`bd config get release.model` prints `rc`) cuts a release candidate per slice, on demand, and promotes the last one to stable. Follow `references/release-candidates.md` of the trunk-dev-release-setup skill.
-8. **Test unreleased work from its exact change.** Use an MR/PR branch install, a pinned commit SHA, or a CI artifact tied to that SHA. These identify precisely what is under test without a parallel development line. A long-lived `next`/`rc` branch is not the testing path: it accumulates unrelated commits, obscures the tested revision, and delays integration. An opt-in prerelease channel is acceptable as an exception for real external testers who need a published, installable version; keep it explicitly unstable and do not use it as a second trunk. Release candidates of a repository with release slices are such a channel: they are cut from `main`, and work for a later slice merges behind a default-off feature flag.
+1. **Small batches.** Split work into independently testable changes and keep the default branch releasable.
+2. **Short-lived topic branch**, merged within hours or about two days and deleted after merge. No long-lived `next` or `rc` branch to accumulate development. The one exception is the `stable` branch of a GitLab repository with release slices: it gets no commits, and only fast-forwards to a commit of `main` (`references/release-candidates.md` of `trunk-dev-release-setup`).
+3. **One branch per work bead.** Claim the bead before cutting the branch; its `started_at` is the branch-age clock. Parallel or stacked work goes in child beads of an epic. A re-cut branch gets a fresh bead.
+4. **Open the MR/PR early** with a truthful Conventional Commit title (GW-7) and the `Flag:` line when it applies. CI must pass before merge; restore a green default branch promptly if a merge breaks it.
+5. **Squash** into the default branch where GW-10 permits: the title is the release subject. `feat` is a delivered capability, `fix` a correction, `perf` a speed-up, `revert` a reversal; mark breaking changes as the release tool requires. A lead that integrates its workers' branches into its own PR branch preserves history with `wt merge <target> --no-squash --no-ff`. Land each PR on the default branch; keep no epic branch that collects reviewed PRs.
+6. **Release every qualifying merge** from the default branch, with no periodic batch on `next` or `rc`. A repository whose ledger sets `release.model rc` cuts release candidates per slice instead (`references/release-candidates.md`).
+7. **Test unreleased work from its exact change:** a branch install, a pinned SHA or a CI artifact tied to the SHA. A published prerelease channel is an opt-in exception for real external testers, never a second trunk.
+
+On GitHub, land through a merge queue with two CI lanes and enqueue with `delivery_land`; never merge main into a PR branch (`delivery-git-workflow`, `repo-setup-parallel-agents.md`).
+
+Load a skill by id for these situations: a `feat` change, a PR `Flag:` line or a default-off flag rollout, `trunk-dev-feature-flags`; semantic-release on GitHub or GitLab, `trunk-dev-release-setup`.
 
 ## Enforce it on the forge
 
-The trunk-dev plugin's advisories are best-effort local hints for the shell command forms they parse; nothing locally refuses a non-conventional commit or a direct push. Enforce the invariants at the server boundary:
+The plugin's advisories are best-effort hints for the shell command forms they parse; nothing locally refuses a non-conventional commit or a direct push. Enforce at the server:
 
-- Protect the default branch. Developers and maintainers cannot push directly; changes merge only through an MR/PR with a required passing pipeline (`Pipelines must succeed` on GitLab or required status checks on GitHub). Require squash merge, or at minimum strongly encourage it and validate the squash title. The semantic-release token's bot identity must be the only identity permitted to push the release commit and tags; otherwise branch or tag protection will block the automated release.
-- Fail the MR/PR pipeline when its title (the future squash subject) is not a Conventional Commit. For example, run commitlint against `$CI_MERGE_REQUEST_TITLE` on GitLab or the pull-request title on GitHub.
-- Fail the pipeline when a `feat` or breaking MR/PR description has no `Flag:` line, or has `Flag: none` without a reason.
-- In a repository with a Beads ledger, add the daily stale-branch job on GitHub (scheduled workflow) or GitLab (job plus pipeline schedule) using step 7 of the trunk-dev-release-setup skill.
-
-These server-side checks make the policy enforceable; local guidance and the plugin's checks complement them.
+- Protect the default branch: no direct pushes, merge only through an MR/PR with a required passing pipeline, squash merge. Only the semantic-release bot identity may push the release commit and tags.
+- Fail the pipeline when the MR/PR title (the future squash subject) is not a Conventional Commit, for example commitlint on `$CI_MERGE_REQUEST_TITLE` or the pull-request title.
+- Fail it when a `feat` or breaking description has no `Flag:` line, or `Flag: none` without a reason.
 
 ## Keep skip-CI markers out of commit, MR and PR text
 
-GitHub skips workflow runs for a commit message that contains `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]` or `[actions skip]`, and GitLab skips the pipeline for `[skip ci]` or `[ci skip]` in a commit message or MR title, even when the author quotes the marker as prose. Do not put one in a commit message, MR/PR title or description unless the change must not run CI; the only routine use is the release bot's own release commit (step 5 of the trunk-dev-release-setup skill). The trunk-dev plugin appends a reminder after a commit, MR or PR shell command whose text contains one; it does not stop the command.
+GitHub skips workflow runs for `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]` or `[actions skip]` in a commit message, and GitLab skips the pipeline for `[skip ci]` or `[ci skip]` in a commit message or MR title, even when quoted as prose. Do not put one in a commit message, title or description unless the change must not run CI. The one routine use is the release bot's own release commit. The trunk-dev plugin appends a reminder after a commit, MR or PR shell command whose text contains one; it does not stop the command.

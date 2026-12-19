@@ -1,7 +1,7 @@
 {
   "name": "@srobroek/pi-worktrunk-merge-policy",
   "version": "1.0.6",
-  "description": "Worktrunk (wt) skills: work in linked worktrees and run deterministic preflight checks before an agent run or merge.",
+  "description": "Worktrunk (wt) skill: work in linked worktrees, with a longer timeout for wt switch.",
   "keywords": [
     "pi-package"
   ],
@@ -23,9 +23,7 @@
     "provenance": true
   },
   "peerDependencies": {
-    "@earendil-works/pi-ai": "*",
-    "@earendil-works/pi-coding-agent": "*",
-    "typebox": "*"
+    "@earendil-works/pi-coding-agent": "*"
   },
   "pi": {
     "extensions": [
