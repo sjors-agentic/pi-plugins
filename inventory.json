@@ -56,7 +56,7 @@
     },
     {
       "name": "agent-mechanic",
-      "version": "0.13.1",
+      "version": "0.13.2",
       "description": "mechanic subagent: cheap, exact mechanical edits (renames, bulk edits, formatting, moving code) that run the given check.",
       "category": "development",
       "harnesses": {
