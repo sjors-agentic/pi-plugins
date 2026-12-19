@@ -37,7 +37,7 @@
 | quality | 0.25.2 | development | global | pi |
 | ratchet | 1.5.4 | development | global | pi |
 | repomix | 0.8.2 | development | global | pi |
-| secret-store | 2.0.4 | development | global | pi |
+| secret-store | 2.0.5 | development | global | pi |
 | speckit-beads | 3.5.0 | development | project | pi |
 | toolchain | 0.15.1 | development | global | pi |
 | trunk-dev | 2.2.0 | development | global | pi |

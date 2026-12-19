@@ -1,3 +1,9 @@
+## secret-store [2.0.5](https://github.com/sjors-agentic/pi-plugins/compare/secret-store--v2.0.4...secret-store--v2.0.5) (2026-12-19)
+
+### Bug Fixes
+
+* PR 0 correctness fixes from the cleanup plan ([#11](https://github.com/sjors-agentic/pi-plugins/issues/11)) ([49d9202](https://github.com/sjors-agentic/pi-plugins/commit/49d92025d813e8e2ad8df363ae3abfdb5da09fdd))
+
 ## secret-store [2.0.4](https://github.com/srobroek/harness-plugins/compare/secret-store--v2.0.3...secret-store--v2.0.4) (2026-12-05)
 
 ### Bug Fixes
