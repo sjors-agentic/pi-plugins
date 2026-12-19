@@ -40,7 +40,7 @@
 | secret-store | 2.0.5 | development | global | pi |
 | speckit-beads | 3.5.0 | development | project | pi |
 | toolchain | 0.15.2 | development | global | pi |
-| trunk-dev | 2.2.0 | development | global | pi |
+| trunk-dev | 2.2.1 | development | global | pi |
 | whats-new | 1.1.1 | development | global | pi |
 | worktrunk | 1.0.6 | development | project | pi |
 
