@@ -23,4 +23,4 @@ Every proposal names the alternative it rejected (keeping the current structure 
 
 ## Steering
 
-`architecture-guide`, `architecture-ownership`, `quality-code-policy`, `lang-<language>-quality`.
+`architecture-guide`, `quality-code-policy`, `lang-<language>-quality`.

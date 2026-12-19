@@ -5,7 +5,7 @@ Toolchain defaults as skills: stack, frontend, infrastructure, languages, observ
 
 | Kind | pi |
 | --- | --- |
-| skills | backend-background-jobs, ci-github-actions, coexistence-worktree, infrastructure-tfstate-guard, ops-no-global-cargo-target, ops-toolchain-cache-policy, shell-language, terraform-language, toolchain-api, toolchain-frontend, toolchain-guide, toolchain-infrastructure, toolchain-languages, toolchain-quality-observability, toolchain-stack-defaults |
+| skills | ci-github-actions, infrastructure-tfstate-guard, ops-no-global-cargo-target, ops-toolchain-cache-policy, shell-language, terraform-language, toolchain-api, toolchain-guide, toolchain-languages, toolchain-quality-observability |
 | agents | - |
 | commands | - |
 | rules | - |

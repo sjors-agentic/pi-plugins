@@ -10,17 +10,13 @@ every skill is listed and triggers directly.
 
 | Skill | When |
 | --- | --- |
-| `toolchain-stack-defaults` | Stack, package manager, task runner, adding a dependency (bun, uv, mise, just; deps through the package manager CLI) |
-| `toolchain-frontend` | Frontend framework, UI kit, client and server state |
-| `toolchain-infrastructure` | Terraform/OpenTofu vs CDK vs Kubernetes and Helm |
+| `toolchain-guide` | Stack, package manager, task runner, frontend and infrastructure picks, and the router to the other skills |
 | `toolchain-languages` | How to choose a library or tool, defaults that hold in every language, and where the per-language standards live (`lang-<language>-libraries`) |
 | `toolchain-api` | API style (REST/OpenAPI, gRPC, Connect, GraphQL, events, webhooks, MCP), spec versions, contract ownership, design rules, security baseline, API test tools |
 | `toolchain-quality-observability` | OpenTelemetry by default, and one scanner per gate: secrets, dependency audit, static analysis, dead code, duplication, containers and IaC, CI workflows, SBOM |
-| `coexistence-worktree` | Other agents or humans editing the same checkout; moving to a linked worktree |
 | `shell-language` | Shell portability, quoting, command safety, shellcheck |
 | `terraform-language` | Terraform, OpenTofu and HCL conventions |
 | `infrastructure-tfstate-guard` | Any Terraform or OpenTofu state operation or `*.tfstate` edit |
-| `backend-background-jobs` | Workers, queues, retries, idempotency, dead letters |
 | `ci-github-actions` | GitHub Actions workflows: one required gate, matrices, concurrency, SHA-pinned actions, attestation, caches |
 | `ops-toolchain-cache-policy` | Shared, bounded download and compiler caches; worktree build output |
 | `ops-no-global-cargo-target` | Setting `CARGO_TARGET_DIR` or `[build].target-dir` to a global directory |
@@ -52,7 +48,7 @@ triggers are gone.
 
 - `ops-no-global-cargo-target` advised on edits that set a global Cargo target
   directory in `.cargo/config.toml`, shell profiles, mise config or CI workflows.
-- `toolchain-stack-defaults` no longer mentions the omp `prefer-tools-advisory` and
+- `toolchain-guide` no longer mentions the omp `prefer-tools-advisory` and
   `dep-manifest-advisory` extensions, which are not ported.
 - References to other rules and skills name the skill (`quality-code-design` is in
   the quality plugin; `chezmoi-editor` is not in this repository).

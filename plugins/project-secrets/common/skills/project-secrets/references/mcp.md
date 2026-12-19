@@ -1,6 +1,6 @@
 # fnox MCP server (optional)
 
-Source: https://fnox.jdx.dev/guide/mcp. `fnox mcp` serves secrets to an agent over stdio.
+`fnox mcp` serves secrets to an agent over stdio.
 Default for projects: do not enable it; `fnox exec` from the shell tool is enough. If the user asks, enable it, for example to let the agent request a missing secret.
 
 Redaction and allowlists are not isolation: the agent chooses the command, and a command
@@ -28,7 +28,4 @@ secrets = ["STRIPE_KEY", "SENTRY_TOKEN"]   # allowlist; default is every secret 
 - Whatever `[mcp]` says, the agent can read machine keys loaded by the user's shells at start.
   Keep project secrets `env = "exec"`.
 
-Start the OMP client from the project directory so fnox finds `fnox.toml`. Sign in to providers
-first, because the server never prompts. Use `fnox -P staging mcp` to serve a profile. Follow
-`new-project` for the OMP-specific `.omp/mcp.json` configuration format. Add an MCP server only
-when the user asks.
+Start the agent from the project directory so fnox finds `fnox.toml`, and sign in to providers first: the server never prompts. `fnox -P staging mcp` serves a profile. Add an MCP server only when the user asks.

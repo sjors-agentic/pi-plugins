@@ -1,6 +1,6 @@
 # Standard layout
 
-Baseline every project gets, then a sketch per project type. Adapt names; keep the intent. Top-level placement rules are `architecture-top-level`; the docs files are `architecture-docs-files`.
+Baseline every project gets, then a sketch per project type. Adapt names; keep the intent. Placement and docs-file rules are `architecture-guide`.
 
 ## Baseline tree
 
