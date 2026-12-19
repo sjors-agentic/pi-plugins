@@ -41,7 +41,7 @@
 | speckit-beads | 3.5.1 | development | project | pi |
 | toolchain | 0.15.2 | development | global | pi |
 | trunk-dev | 2.2.1 | development | global | pi |
-| whats-new | 1.1.1 | development | global | pi |
+| whats-new | 1.1.2 | development | global | pi |
 | worktrunk | 1.0.6 | development | project | pi |
 
 Each plugin's own `INVENTORY.md` lists what it ships per harness.
