@@ -13,6 +13,7 @@
     "companions": [
       {
         "package": "pi-subagents",
+        "source": "git:github.com/nicobailon/pi-subagents",
         "for": "council advisors and the council protocol",
         "required": true
       }

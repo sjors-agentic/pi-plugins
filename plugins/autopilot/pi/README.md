@@ -373,6 +373,6 @@ This package works with these pi packages. Install them next to it.
 
 | Package | Required | For | Install |
 | --- | --- | --- | --- |
-| `pi-subagents` | yes | the subagent tool that runs the run's write lanes and reviewers | `pi install npm:pi-subagents` |
+| `pi-subagents` | yes | the subagent tool that runs the run's write lanes and reviewers | `pi install git:github.com/nicobailon/pi-subagents` |
 | `@srobroek/pi-parley-rounds` | no | parley_ask, which asks the setup round's questions in one panel | `pi install npm:@srobroek/pi-parley-rounds` |
 | `@srobroek/pi-beads-enforcer` | no | the bd gates and per-session actors the lanes' bead claims rely on | `pi install npm:@srobroek/pi-beads-enforcer` |

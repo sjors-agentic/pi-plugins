@@ -40,7 +40,8 @@
     {
       "package": "pi-subagents",
       "for": "the orchestrator and shepherd agents and the orchestrator's subagent tool",
-      "required": false
+      "required": false,
+      "source": "git:github.com/nicobailon/pi-subagents"
     },
     {
       "package": "pi-web-access",

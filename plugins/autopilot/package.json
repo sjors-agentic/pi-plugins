@@ -17,6 +17,7 @@
     "companions": [
       {
         "package": "pi-subagents",
+        "source": "git:github.com/nicobailon/pi-subagents",
         "for": "the subagent tool that runs the run's write lanes and reviewers",
         "required": true
       },

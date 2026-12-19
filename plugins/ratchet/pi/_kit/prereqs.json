@@ -38,7 +38,8 @@
     {
       "package": "pi-subagents",
       "for": "the analyzer subagent of each round",
-      "required": true
+      "required": true,
+      "source": "git:github.com/nicobailon/pi-subagents"
     }
   ]
 }

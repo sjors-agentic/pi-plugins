@@ -15,6 +15,7 @@
     "companions": [
       {
         "package": "pi-subagents",
+        "source": "git:github.com/nicobailon/pi-subagents",
         "for": "the debug, refactor and concept agents and their helper launches",
         "required": true
       },

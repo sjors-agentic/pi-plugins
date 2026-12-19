@@ -59,6 +59,8 @@ export interface Companion {
 	required: boolean
 	/** The range a published package gives it in `peerDependencies`; the check does not compare versions. */
 	range?: string
+	/** How pi installs it when that is not `npm:<package>`, such as `git:github.com/owner/repo`. A settings entry equal to it, or to it plus `@<ref>`, counts as installed. */
+	source?: string
 }
 
 /** The contents of `_kit/prereqs.json`. */
@@ -298,18 +300,34 @@ export function installedPackages(file: string, env: Env): string[] {
 	})
 }
 
+/** The `packages` sources of a pi settings file, as written. A missing or unreadable file has none. */
+function settingsSources(file: string): string[] {
+	let settings: unknown
+	try {
+		settings = JSON.parse(readFileSync(file, "utf8"))
+	} catch {
+		return []
+	}
+	const packages = isObject(settings) && Array.isArray(settings.packages) ? settings.packages : []
+	return packages.flatMap((entry) => {
+		const source = typeof entry === "string" ? entry : isObject(entry) && typeof entry.source === "string" ? entry.source : undefined
+		return source ? [source] : []
+	})
+}
+
 /** The companions of a manifest that neither the agent directory's nor the project's pi settings install. */
 export function missingCompanions(manifest: Manifest, cwd: string, env: Env): Companion[] {
 	const companions = manifest.companions ?? []
 	if (companions.length === 0) return []
 	const settings = [join(piAgentDir(env), "settings.json"), join(cwd, ".pi", "settings.json")]
 	const installed = new Set(settings.flatMap((file) => installedPackages(file, env)))
-	return companions.filter((companion) => !installed.has(companion.package))
+	const sources = settings.flatMap(settingsSources)
+	return companions.filter((companion) => !installed.has(companion.package) && !(companion.source && sources.some((source) => source === companion.source || source.startsWith(`${companion.source}@`))))
 }
 
 /** One missing companion: what it is for and how to install it. */
 export function describeCompanion(companion: Companion): string {
-	return `${companion.package} (${companion.required ? "required, " : ""}for ${companion.for}): not installed; install: pi install npm:${companion.package}`
+	return `${companion.package} (${companion.required ? "required, " : ""}for ${companion.for}): not installed; install: pi install ${companion.source ?? `npm:${companion.package}`}`
 }
 
 const defaultRoot = () => join(dirname(fileURLToPath(import.meta.url)), "..")

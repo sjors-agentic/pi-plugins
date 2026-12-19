@@ -5,7 +5,8 @@
     {
       "package": "pi-subagents",
       "for": "the subagent tool that runs the run's write lanes and reviewers",
-      "required": true
+      "required": true,
+      "source": "git:github.com/nicobailon/pi-subagents"
     },
     {
       "package": "@srobroek/pi-parley-rounds",
