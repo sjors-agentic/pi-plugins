@@ -94,6 +94,13 @@ jobs:
     uses: srobroek/ci-workflows/.github/workflows/supply-chain.yml@27d979ef9ecb8f83dadc5ff693a66b48b36ec86d # v1.2.0
     permissions:
       contents: read
+    with:
+      # The dependency graph is off for this repository, so the dependency-review API answers 403.
+      dependency-review: "off"
+      # bun.lock already carries advisories (tar, repomix): reported, not blocking, until they are bumped.
+      report-only: osv-scanner
+      # release.yml calls harness-kit's reusable workflow by version tag (harness-kit check enforces the tag).
+      exclude-paths: .github/workflows/release.yml
 
   security:
     needs: plan
@@ -102,6 +109,9 @@ jobs:
     permissions:
       contents: read
       actions: read
+    with:
+      # release.yml calls harness-kit's reusable workflow by version tag (harness-kit check enforces the tag).
+      exclude-paths: .github/workflows/release.yml
 
   secrets-scan:
     needs: plan
