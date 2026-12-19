@@ -1,0 +1,25 @@
+{
+  "name": "whats-new",
+  "version": "1.1.1",
+  "description": "Research breaking changes, deprecations and new features between two versions, report-only.",
+  "private": true,
+  "type": "module",
+  "agent-plugins": {
+    "description": "Research breaking changes, deprecations and new features between two versions, report-only.",
+    "category": "development",
+    "harnesses": [
+      "pi"
+    ],
+    "scope": "global",
+    "companions": [
+      {
+        "package": "pi-web-access",
+        "for": "web search and fetch tools for the whats-new agent",
+        "required": true
+      }
+    ],
+    "piEntries": {
+      "index": "index"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "debate",
+  "version": "1.4.1",
+  "description": "Stress-test a decision from both sides or grill a plan in frontier rounds.",
+  "private": true,
+  "type": "module",
+  "agent-plugins": {
+    "description": "Stress-test a decision from both sides or grill a plan in frontier rounds.",
+    "category": "productivity",
+    "harnesses": [
+      "pi"
+    ],
+    "companions": [
+      {
+        "package": "pi-subagents",
+        "for": "council advisors and the council protocol",
+        "required": true
+      }
+    ],
+    "scope": "global"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "name": "pi-plugins",
+  "private": true,
+  "description": "Pi coding agent plugins, published as @srobroek/pi-* packages. Plugins live in plugins/.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sjors-agentic/pi-plugins.git"
+  },
+  "engines": {
+    "node": ">=26.13"
+  },
+  "workspaces": [
+    "lib",
+    "plugins/*"
+  ],
+  "scripts": {
+    "build": "bun scripts/build.ts && harness-kit build",
+    "build:check": "bun scripts/build.ts --check",
+    "check": "harness-kit check",
+    "test": "bun test",
+    "typecheck": "tsc",
+    "lint": "biome check --config-path biome.json --max-diagnostics=1000",
+    "steering": "bun scripts/check-steering.ts",
+    "pitfalls": "bun scripts/check-pitfalls.ts",
+    "descriptions": "bun scripts/check-descriptions.ts",
+    "concerns": "bun scripts/check-concerns.ts",
+    "release": "multi-semantic-release --no-ci",
+    "release:dry-run": "multi-semantic-release --no-ci --dry-run --branches \"$(git branch --show-current)\"",
+    "release:seed-tags": "bun scripts/seed-release-tags.ts"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@anolilab/multi-semantic-release": "4.6.4",
+    "@biomejs/biome": "2.6.11",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@semantic-release/changelog": "8.0.0",
+    "@semantic-release/exec": "8.0.0",
+    "@semantic-release/git": "12.0.0",
+    "@semantic-release/github": "13.0.0",
+    "@srobroek/harness-kit": "1.12.0",
+    "@types/bun": "1.4.5",
+    "@types/spdx-expression-parse": "4.0.0",
+    "@visulima/yaml": "2.0.0",
+    "acorn": "8.19.2",
+    "bun": "1.4.5",
+    "conventional-changelog-conventionalcommits": "10.4.1",
+    "fast-xml-parser": "5.12.1",
+    "jsonc-parser": "3.3.1",
+    "pi-subagents": "0.90.0",
+    "semantic-release": "26.0.2",
+    "spdx-expression-parse": "5.0.0",
+    "typescript": "7.0.2"
+  }
+}

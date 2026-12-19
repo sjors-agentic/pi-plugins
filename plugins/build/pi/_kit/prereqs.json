@@ -1,0 +1,26 @@
+{
+  "plugin": "build",
+  "prerequisites": [],
+  "companions": [
+    {
+      "package": "pi-subagents",
+      "for": "the subagent tool",
+      "required": true
+    },
+    {
+      "package": "pi-lens",
+      "for": "code-intelligence tools for the subagent",
+      "required": true
+    },
+    {
+      "package": "pi-web-access",
+      "for": "web search and fetch tools for the subagent",
+      "required": true
+    },
+    {
+      "package": "@srobroek/pi-repomix",
+      "for": "repository packing for the subagent",
+      "required": true
+    }
+  ]
+}

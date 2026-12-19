@@ -1,0 +1,55 @@
+{
+  "name": "@srobroek/pi-agent-modes",
+  "version": "2.4.1",
+  "description": "Debug, refactor and concept agents: root-cause diagnosis in a scratch worktree, behaviour-preserving refactoring, and design iteration.",
+  "keywords": [
+    "pi-package"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sjors-agentic/pi-plugins.git",
+    "directory": "plugins/modes/pi"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "_kit",
+    "agents"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "peerDependencies": {
+    "context-mode": "*",
+    "pi-lens": "*",
+    "pi-subagents": "*",
+    "pi-web-access": "*"
+  },
+  "peerDependenciesMeta": {
+    "context-mode": {
+      "optional": true
+    },
+    "pi-lens": {
+      "optional": true
+    },
+    "pi-subagents": {
+      "optional": true
+    },
+    "pi-web-access": {
+      "optional": true
+    }
+  },
+  "pi": {
+    "extensions": [
+      "./_kit/prereqs.ts"
+    ],
+    "subagents": {
+      "agents": [
+        "./agents"
+      ]
+    }
+  }
+}

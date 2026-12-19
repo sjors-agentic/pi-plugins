@@ -1,0 +1,1479 @@
+{
+  "plugins": [
+    {
+      "name": "agent-coder",
+      "version": "0.21.1",
+      "description": "coder subagent for any code development task (implement, fix, debug, test, build, profile, upgrade deps) with only coding tools and skills.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [],
+          "agents": [
+            "coder"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "pi-subagents",
+          "for": "the subagent tool",
+          "required": true
+        },
+        {
+          "package": "pi-lens",
+          "for": "code-intelligence tools for the subagent",
+          "required": true
+        },
+        {
+          "package": "pi-web-access",
+          "for": "web search and fetch tools for the subagent",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-code-quality",
+          "for": "read-only test report analysis tools",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-dep-update",
+          "for": "dependency scan and apply tools",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-whats-new",
+          "for": "version gap scan tool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "agent-mechanic",
+      "version": "0.13.1",
+      "description": "mechanic subagent: cheap, exact mechanical edits (renames, bulk edits, formatting, moving code) that run the given check.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [],
+          "agents": [
+            "mechanic"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "pi-subagents",
+          "for": "the subagent tool",
+          "required": true
+        },
+        {
+          "package": "pi-lens",
+          "for": "code-intelligence and structural-edit tools for the subagent",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "agent-researcher",
+      "version": "0.17.1",
+      "description": "The researcher subagent: answers one scoped question from code, docs and the web with cited observations and inferences, and records it on a bead when given one.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [],
+          "agents": [
+            "researcher"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "pi-subagents",
+          "for": "the subagent tool",
+          "required": true
+        },
+        {
+          "package": "pi-lens",
+          "for": "code-intelligence tools for the subagent",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-repomix",
+          "for": "the repomix_pack tool",
+          "required": true
+        },
+        {
+          "package": "pi-web-access",
+          "for": "web research tools",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "agent-reviewer",
+      "version": "0.22.1",
+      "description": "A security review skill: trace untrusted input to sinks, tag CWE ids and check cross-boundary dispatch.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "review-security"
+          ],
+          "agents": [
+            "adversarial-challenger",
+            "code-reviewer",
+            "pr-reviewer",
+            "security-auditor"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "index"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "pi-lens",
+          "for": "code-intelligence and AST search tools for Pi subagents",
+          "required": true
+        },
+        {
+          "package": "pi-web-access",
+          "for": "web research tools for the adversarial challenger",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-code-quality",
+          "for": "test review tools and quality-test-audit for Pi subagents",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-repomix",
+          "for": "repository packing for the code reviewer",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-dep-update",
+          "for": "read-only dependency scan tools for Pi subagents",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-whats-new",
+          "for": "version gap scan tools for Pi subagents",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "agent-seance",
+      "version": "1.0.4",
+      "description": "seance subagent and read-only seance_read tool: answer a question from a past pi session transcript.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [],
+          "agents": [
+            "seance"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "seance"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "pi-subagents",
+          "for": "the seance subagent",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "architecture",
+      "version": "0.16.1",
+      "description": "Architecture skills: capability-first top-level layout, ownership boundaries, and durable docs/ project knowledge.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "architecture-docs-files",
+            "architecture-guide",
+            "architecture-ownership",
+            "architecture-repositories",
+            "architecture-top-level"
+          ],
+          "agents": [
+            "architect"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "pi-lens",
+          "for": "code-intelligence and AST search tools for the architect",
+          "required": true
+        },
+        {
+          "package": "pi-web-access",
+          "for": "web research tools for the architect",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-repomix",
+          "for": "repository packing for the architect",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-dep-update",
+          "for": "read-only dependency scan tools for the architect",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-whats-new",
+          "for": "version gap scan tools for the architect",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "ast-grep",
+      "version": "1.4.1",
+      "description": "Structural code search with the ast-grep CLI, plus when to use Semgrep or rust-analyzer instead.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "ast-grep-search"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "authoring",
+      "version": "1.0.4",
+      "description": "Write and audit agentic tooling: skills, agents, steering, plugins, tools, gates, commands and formulas, with a lint tool and auto-lint.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "agentic-authoring"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "authoring"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "autopilot",
+      "version": "2.2.1",
+      "description": "Unattended runs: /autopilot arms a no-questions session with a journal, a 4-minute tick and stop conditions.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "autopilot"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "autopilot"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "pi-subagents",
+          "for": "the subagent tool that runs the run's write lanes and reviewers",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-parley-rounds",
+          "for": "parley_ask, which asks the setup round's questions in one panel",
+          "required": false
+        },
+        {
+          "package": "@srobroek/pi-beads-enforcer",
+          "for": "the bd gates and per-session actors the lanes' bead claims rely on",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "aws",
+      "version": "0.12.0",
+      "description": "AWS working guidance: route AWS tasks through the AWS MCP Server's guided skills, verify against AWS documentation, and price with the AWS Pricing MCP server.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "aws-guidance"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": [
+            "aws-mcp",
+            "aws-pricing"
+          ]
+        }
+      },
+      "scope": "global",
+      "piName": "pi-aws-guidance"
+    },
+    {
+      "name": "beads",
+      "version": "2.10.1",
+      "description": "Beads issue tracking: bd prime session context, shell gates on bd, git and gh commands, store pinning and the Beads skills.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "beads-guide"
+          ],
+          "agents": [
+            "ledger-auditor"
+          ],
+          "commands": [
+            "beads-overview"
+          ],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "bd-embedded-write-runner",
+            "beads"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "project",
+      "piName": "pi-beads-enforcer"
+    },
+    {
+      "name": "build",
+      "version": "0.14.1",
+      "description": "External-repository worker subagent: clone, follow the target's conventions, edit, verify, and publish only when delegated.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [],
+          "agents": [
+            "external-repo-worker"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "project",
+      "piName": "pi-external-repo-worker",
+      "companions": [
+        {
+          "package": "pi-subagents",
+          "for": "the subagent tool",
+          "required": true
+        },
+        {
+          "package": "pi-lens",
+          "for": "code-intelligence tools for the subagent",
+          "required": true
+        },
+        {
+          "package": "pi-web-access",
+          "for": "web search and fetch tools for the subagent",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-repomix",
+          "for": "repository packing for the subagent",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "business-rules",
+      "version": "1.2.0",
+      "description": "Business rules for any project: where the logic lives, host-code guards and adapters, the CEL adoption standard, rule tests, the rules CI gate, and CEL authoring skills adapted from cel-expr/skills.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "business-rules-cel",
+            "business-rules-cel-authoring",
+            "business-rules-cel-debugging",
+            "business-rules-cel-testing",
+            "business-rules-ci",
+            "business-rules-code",
+            "business-rules-guide",
+            "business-rules-testing"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "chezmoi",
+      "version": "1.0.1",
+      "description": "The chezmoi-editor skill: edit chezmoi-managed files at their source, not the live target.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "chezmoi-editor"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "piName": "pi-chezmoi-editor"
+    },
+    {
+      "name": "child-gates",
+      "version": "1.0.5",
+      "description": "Registers the safety and Beads gate packages in every native pi-subagents child, and refuses a launch whose gates are not in force.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "leaf-delegation"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "child-gates"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "code-challenge",
+      "version": "2.9.1",
+      "description": "Challenge code for simplification, performance, stability, hand-rolled code and structure, with evidence for every finding.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "code-challenge"
+          ],
+          "agents": [
+            "code-challenger",
+            "refactor-challenger"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "index"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "pi-lens",
+          "for": "code-intelligence and AST search tools for the challengers",
+          "required": true
+        },
+        {
+          "package": "pi-web-access",
+          "for": "web research tools for the code challenger",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-code-quality",
+          "for": "test review tools for the code challenger and refactor challenger",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-repomix",
+          "for": "repository packing for the challengers",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-dep-update",
+          "for": "read-only dependency scan tools for the challengers",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-whats-new",
+          "for": "version gap scan tools for the challengers",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "debate",
+      "version": "1.4.1",
+      "description": "Stress-test a decision from both sides or grill a plan in frontier rounds.",
+      "category": "productivity",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "debate",
+            "grilling"
+          ],
+          "agents": [
+            "council-advocate",
+            "council-architect",
+            "council-pragmatist",
+            "council-security",
+            "council-skeptic"
+          ],
+          "commands": [
+            "council-arch",
+            "council-security"
+          ],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "pi-subagents",
+          "for": "council advisors and the council protocol",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "delivery",
+      "version": "1.5.0",
+      "description": "Pull-request landing with merge proof and receipts, receipt-driven worktree cleanup, delivery agents and fan-out instructions for OpenCode V2.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "delivery-git-workflow"
+          ],
+          "agents": [
+            "orchestrator",
+            "shepherd"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "delivery-cleanup",
+            "delivery-land"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "discrepancies": "pi (and OMP, which loads the pi bundles) gets delivery_land, delivery_approve (a one-merge grant held in the pi process, for a run with no person at the terminal), an explicit delivery_cleanup for the session's repository, the delivery-git-workflow skill, and the orchestrator and shepherd agents: a merge asks the user first and is refused without a UI or in RPC mode unless a delivery_approve grant covers it. The agents have neither tool: the shepherd checks read-only that a PR is ready to land, and the interactive lead runs delivery_land and then delivery_cleanup in the target clone. No cleanup runs after a land, and there is no retry or clone registry. The other five agents and delivery-fan-out are OpenCode only.",
+      "prerequisites": [
+        {
+          "bin": "git",
+          "for": "delivery_land's landing proofs (git merge-tree --write-tree, Git 2.38 or newer) and delivery_cleanup's worktree, ref and remote proofs, git worktree remove and git branch -d",
+          "required": true,
+          "install": {
+            "url": "https://git-scm.com/downloads"
+          }
+        },
+        {
+          "bin": "gh",
+          "for": "delivery_land's pull-request reads and merge (gh pr view, gh pr merge, gh api) and delivery_cleanup's pull-request read for a GitHub repository",
+          "required": false,
+          "install": {
+            "mise": "aqua:cli/cli",
+            "url": "https://cli.github.com"
+          }
+        },
+        {
+          "bin": "glab",
+          "for": "delivery_land's merge-request reads and merge (glab mr view, glab mr merge, glab api) and delivery_cleanup's merge-request read for a GitLab repository",
+          "required": false,
+          "install": {
+            "url": "https://gitlab.com/gitlab-org/cli#installation"
+          }
+        },
+        {
+          "bin": "bd",
+          "for": "delivery_cleanup's read-only bd show of a receipt's beads when the repository's Beads ledger is active",
+          "required": false,
+          "install": {
+            "mise": "aqua:gastownhall/beads",
+            "url": "https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md"
+          }
+        }
+      ],
+      "companions": [
+        {
+          "package": "pi-subagents",
+          "for": "the orchestrator and shepherd agents and the orchestrator's subagent tool",
+          "required": false
+        },
+        {
+          "package": "pi-web-access",
+          "for": "the orchestrator's web tools",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "dep-update",
+      "version": "1.0.3",
+      "description": "Classify dependency updates by semver safety and apply confirmed patch and minor bumps.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "dep-update"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "index"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "design",
+      "version": "0.19.0",
+      "description": "UI and UX design skills: design-system audit, DESIGN.md, rendered-surface review, accessibility audit, motion, microcopy, prototypes, and wireframes.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "accessibility-audit",
+            "design-component-truth",
+            "design-evidence",
+            "design-guide",
+            "design-md",
+            "design-no-slop",
+            "design-prototype",
+            "design-system-audit",
+            "design-token-discipline",
+            "design-upstream-preflight",
+            "impeccable",
+            "motion-design",
+            "ui-microcopy",
+            "ui-review",
+            "wireloom"
+          ],
+          "agents": [
+            "a11y-auditor",
+            "council-user",
+            "council-ux",
+            "design-critic",
+            "ui-implementer",
+            "ui-ux-specialist"
+          ],
+          "commands": [
+            "council-product",
+            "design-review"
+          ],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "design"
+          ],
+          "mcp": [
+            "accessibility-scanner",
+            "wire-dsl"
+          ]
+        }
+      },
+      "scope": "project",
+      "prerequisites": [
+        {
+          "bin": "impeccable",
+          "for": "design_impeccable_scan and the engine of the vendored impeccable skill",
+          "required": true,
+          "install": {
+            "mise": "npm:impeccable",
+            "url": "https://github.com/pbakaus/impeccable#readme"
+          },
+          "version": ">=4.13.16"
+        },
+        {
+          "bin": "npx",
+          "for": "the Playwright, accessibility-scanner and wire-dsl MCP servers",
+          "required": true,
+          "install": {
+            "mise": "node",
+            "url": "https://nodejs.org/en/download"
+          }
+        }
+      ],
+      "companions": [
+        {
+          "package": "pi-subagents",
+          "for": "the design agents, /design-review and /council-product",
+          "required": true
+        },
+        {
+          "package": "pi-web-access",
+          "for": "web search and fetch in ui-ux-specialist, design-critic and a11y-auditor",
+          "required": true
+        },
+        {
+          "package": "@srobroek/pi-debate",
+          "for": "council-advocate and council-skeptic in /council-product",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "docs",
+      "version": "0.5.4",
+      "description": "Library and API documentation MCP servers for OpenCode: Context7, plus the OpenAI developer docs server on request.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": [
+            "context7",
+            "openaiDeveloperDocs"
+          ]
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "eli5",
+      "version": "0.10.0",
+      "description": "Explain a topic at five depth levels, from metaphor to frontier.",
+      "category": "productivity",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "eli5"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "find-tools",
+      "version": "1.0.4",
+      "description": "Discover and vet plugins, skills and MCP servers across local inventory, catalogs and public registries, without installing anything.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "find-tools"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "find-tools"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "herdr-core",
+      "version": "1.1.3",
+      "description": "Opens pi-subagents inspectors in an hc side terminal under Herdr desktop, on this machine or a remote hc machine.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "herdr-core"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "journeys",
+      "version": "0.8.1",
+      "description": "Author, validate and maintain user journeys: seven skills, the journeys.py helper, and the journey-scribe and journey-validator subagents.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "journey-campaign",
+            "journey-consolidate",
+            "journey-init",
+            "journey-verify",
+            "journey-verify-changed",
+            "journey-write",
+            "journeys-guide"
+          ],
+          "agents": [
+            "journey-scribe",
+            "journey-validator"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "journeys"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "project",
+      "piName": "pi-user-journeys"
+    },
+    {
+      "name": "lang-go",
+      "version": "0.14.0",
+      "description": "Go skills: build, lint, go test -race, tidy and govulncheck checks, testing and fuzzing, module and package layout, and pprof profiling.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "lang-go",
+            "lang-go-libraries",
+            "lang-go-packaging",
+            "lang-go-profiling",
+            "lang-go-quality",
+            "lang-go-testing"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "lang-python",
+      "version": "0.14.0",
+      "description": "Python skills: uv, ruff, mypy or pyright and pytest checks, testing, packaging, typing and pydantic, SQLAlchemy and Alembic, and profiling.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "lang-python",
+            "lang-python-libraries",
+            "lang-python-packaging",
+            "lang-python-persistence",
+            "lang-python-profiling",
+            "lang-python-quality",
+            "lang-python-testing",
+            "lang-python-types"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "lang-rust",
+      "version": "0.15.0",
+      "description": "Rust skills: fmt, clippy and test checks, testing with nextest, proptest and insta, crates and workspaces, CI, sqlx persistence, Tauri and profiling.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "lang-rust",
+            "lang-rust-ci",
+            "lang-rust-libraries",
+            "lang-rust-packaging",
+            "lang-rust-persistence",
+            "lang-rust-profiling",
+            "lang-rust-quality",
+            "lang-rust-tauri",
+            "lang-rust-testing"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "lang-typescript",
+      "version": "0.15.0",
+      "description": "TypeScript and JavaScript skills: install, lint, tsc and test checks, testing, monorepo packaging, type safety and zod, and Bun and Node profiling.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "lang-typescript",
+            "lang-typescript-libraries",
+            "lang-typescript-packaging",
+            "lang-typescript-profiling",
+            "lang-typescript-quality",
+            "lang-typescript-testing",
+            "lang-typescript-types"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "modes",
+      "version": "2.4.1",
+      "description": "Debug, refactor and concept agents: root-cause diagnosis in a scratch worktree, behaviour-preserving refactoring, and design iteration.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [],
+          "agents": [
+            "concept",
+            "debug",
+            "refactor"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "piName": "pi-agent-modes",
+      "companions": [
+        {
+          "package": "pi-subagents",
+          "for": "the debug, refactor and concept agents and their helper launches",
+          "required": true
+        },
+        {
+          "package": "pi-lens",
+          "for": "code-intelligence read tools for the mode agents",
+          "required": true
+        },
+        {
+          "package": "pi-web-access",
+          "for": "web search and fetch tools for the mode agents",
+          "required": true
+        },
+        {
+          "package": "context-mode",
+          "for": "the indexing and search tools of the mode agents",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "parley",
+      "version": "0.6.0",
+      "description": "Ask the user rounds of typed questions in a TUI panel, with recommended answers, notes and deferrals.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "parley"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "piName": "pi-parley-rounds"
+    },
+    {
+      "name": "project",
+      "version": "2.5.2",
+      "description": "Project lifecycle: scaffold a project with /new-project and pick an OSI-approved license.",
+      "category": "productivity",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "license-picker",
+            "project-scaffold"
+          ],
+          "agents": [],
+          "commands": [
+            "new-project"
+          ],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "@srobroek/pi-project-secrets",
+          "for": "the project-secrets skill that the scaffold's secrets step loads",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "project-secrets",
+      "version": "1.3.0",
+      "description": "Per-project secrets with fnox and 1Password: store, use, inspect and rotate them with no value in the transcript.",
+      "category": "productivity",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "project-secrets"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "@srobroek/pi-secret-store",
+          "for": "the safety_secret_store tool that references/store.md uses to write a value without a shell",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "quality",
+      "version": "0.25.1",
+      "description": "Code design and review guidance, a code-quality policy, testing standards and a test audit, performance profiling, and throwaway logic prototypes.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "prototype-logic",
+            "quality-code-design",
+            "quality-code-policy",
+            "quality-profiling",
+            "quality-test-audit",
+            "quality-testing"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "quality"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "piName": "pi-code-quality"
+    },
+    {
+      "name": "ratchet",
+      "version": "1.5.4",
+      "description": "Runs a measurable process through repeated rounds and keeps a change only when it improves the target metrics within the guard budgets.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "ratchet"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "ratchet"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "prerequisites": [
+        {
+          "bin": "git",
+          "for": "the run worktree, the kept commits and the attempt refs",
+          "required": true,
+          "install": {
+            "url": "https://git-scm.com/downloads"
+          }
+        },
+        {
+          "bin": "wt",
+          "for": "creating the run worktree through Worktrunk, with git worktree add as the fallback",
+          "required": false,
+          "install": {
+            "url": "https://worktrunk.dev"
+          }
+        },
+        {
+          "bin": "gh",
+          "for": "opening the pull request at finish on a GitHub remote",
+          "required": false,
+          "install": {
+            "url": "https://cli.github.com"
+          }
+        },
+        {
+          "bin": "glab",
+          "for": "opening the merge request at finish on a GitLab remote",
+          "required": false,
+          "install": {
+            "url": "https://gitlab.com/gitlab-org/cli"
+          }
+        }
+      ],
+      "companions": [
+        {
+          "package": "pi-subagents",
+          "for": "the analyzer subagent of each round",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "repomix",
+      "version": "0.8.2",
+      "description": "Pack a local or remote repo into one file with repomix for bulk context: external repos, module packs and version diffs.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "repomix"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "repomix"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "secret-store",
+      "version": "2.0.4",
+      "description": "A tool that stores a new secret in 1Password or a fnox store without a shell, so the value stays out of commands, logs and the transcript.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "secret-store"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "speckit-beads",
+      "version": "3.5.0",
+      "description": "SpecKit on Beads: a tasks.md guard, setup, ledger and bugfix skills, formulas, and the speckit-sync and speckit-verify subagents.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "speckit-bugfix",
+            "speckit-ledger",
+            "speckit-setup"
+          ],
+          "agents": [
+            "spec",
+            "speckit-sync",
+            "speckit-verify"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "speckit-beads"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "project",
+      "prerequisites": [
+        {
+          "bin": "bd",
+          "for": "the Beads workspace, formulas and task state; the tasks.md guard probes it",
+          "required": true,
+          "install": {
+            "mise": "aqua:gastownhall/beads",
+            "url": "https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md"
+          },
+          "version": ">=1.4.0"
+        },
+        {
+          "bin": "specify",
+          "for": "speckit_setup's specify init and extension installs",
+          "required": false,
+          "install": {
+            "mise": "pipx:specify-cli",
+            "url": "https://github.com/github/spec-kit"
+          },
+          "version": ">=1.4.0"
+        }
+      ]
+    },
+    {
+      "name": "toolchain",
+      "version": "0.15.1",
+      "description": "Toolchain defaults as skills: stack, frontend, infrastructure, languages, observability, shell, Terraform, caches, background jobs and worktree coexistence.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "backend-background-jobs",
+            "ci-github-actions",
+            "coexistence-worktree",
+            "infrastructure-tfstate-guard",
+            "ops-no-global-cargo-target",
+            "ops-toolchain-cache-policy",
+            "shell-language",
+            "terraform-language",
+            "toolchain-api",
+            "toolchain-frontend",
+            "toolchain-guide",
+            "toolchain-infrastructure",
+            "toolchain-languages",
+            "toolchain-quality-observability",
+            "toolchain-stack-defaults"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [],
+          "mcp": []
+        }
+      },
+      "scope": "global"
+    },
+    {
+      "name": "trunk-dev",
+      "version": "2.2.0",
+      "description": "Trunk-based delivery for OpenCode, Claude Code, and pi: skip-CI and MR/PR advisories, feature-flag cleanup beads, and release-setup skills.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "trunk-dev-feature-flags",
+            "trunk-dev-guide",
+            "trunk-dev-release-setup",
+            "trunk-dev-workflow"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "trunk-dev"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "piName": "pi-trunk-dev-policy"
+    },
+    {
+      "name": "whats-new",
+      "version": "1.1.1",
+      "description": "Research breaking changes, deprecations and new features between two versions, report-only.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "whats-new"
+          ],
+          "agents": [
+            "whats-new"
+          ],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "index"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "global",
+      "companions": [
+        {
+          "package": "pi-web-access",
+          "for": "web search and fetch tools for the whats-new agent",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "worktrunk",
+      "version": "1.0.6",
+      "description": "Worktrunk (wt) skills: work in linked worktrees and run deterministic preflight checks before an agent run or merge.",
+      "category": "development",
+      "harnesses": {
+        "pi": {
+          "skills": [
+            "worktrunk-preflight",
+            "worktrunk-worktrees"
+          ],
+          "agents": [],
+          "commands": [],
+          "rules": [],
+          "hooks": [],
+          "tools": [],
+          "extensions": [
+            "worktrunk"
+          ],
+          "mcp": []
+        }
+      },
+      "scope": "project",
+      "piName": "pi-worktrunk-merge-policy"
+    }
+  ]
+}

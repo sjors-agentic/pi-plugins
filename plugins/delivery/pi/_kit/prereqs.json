@@ -1,0 +1,51 @@
+{
+  "plugin": "delivery",
+  "prerequisites": [
+    {
+      "bin": "git",
+      "for": "delivery_land's landing proofs (git merge-tree --write-tree, Git 2.38 or newer) and delivery_cleanup's worktree, ref and remote proofs, git worktree remove and git branch -d",
+      "required": true,
+      "install": {
+        "url": "https://git-scm.com/downloads"
+      }
+    },
+    {
+      "bin": "gh",
+      "for": "delivery_land's pull-request reads and merge (gh pr view, gh pr merge, gh api) and delivery_cleanup's pull-request read for a GitHub repository",
+      "required": false,
+      "install": {
+        "mise": "aqua:cli/cli",
+        "url": "https://cli.github.com"
+      }
+    },
+    {
+      "bin": "glab",
+      "for": "delivery_land's merge-request reads and merge (glab mr view, glab mr merge, glab api) and delivery_cleanup's merge-request read for a GitLab repository",
+      "required": false,
+      "install": {
+        "url": "https://gitlab.com/gitlab-org/cli#installation"
+      }
+    },
+    {
+      "bin": "bd",
+      "for": "delivery_cleanup's read-only bd show of a receipt's beads when the repository's Beads ledger is active",
+      "required": false,
+      "install": {
+        "mise": "aqua:gastownhall/beads",
+        "url": "https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md"
+      }
+    }
+  ],
+  "companions": [
+    {
+      "package": "pi-subagents",
+      "for": "the orchestrator and shepherd agents and the orchestrator's subagent tool",
+      "required": false
+    },
+    {
+      "package": "pi-web-access",
+      "for": "the orchestrator's web tools",
+      "required": true
+    }
+  ]
+}

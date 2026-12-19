@@ -1,0 +1,11 @@
+{
+  "plugin": "agent-seance",
+  "prerequisites": [],
+  "companions": [
+    {
+      "package": "pi-subagents",
+      "for": "the seance subagent",
+      "required": true
+    }
+  ]
+}

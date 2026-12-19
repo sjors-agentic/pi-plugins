@@ -1,0 +1,33 @@
+{
+  "name": "autopilot",
+  "version": "2.2.1",
+  "description": "Unattended runs: /autopilot arms a no-questions session with a journal, a 4-minute tick and stop conditions.",
+  "private": true,
+  "type": "module",
+  "agent-plugins": {
+    "description": "Unattended runs: /autopilot arms a no-questions session with a journal, a 4-minute tick and stop conditions.",
+    "category": "development",
+    "harnesses": [
+      "pi"
+    ],
+    "scope": "global",
+    "piEntries": {
+      "autopilot": "autopilot"
+    },
+    "companions": [
+      {
+        "package": "pi-subagents",
+        "for": "the subagent tool that runs the run's write lanes and reviewers",
+        "required": true
+      },
+      {
+        "package": "@srobroek/pi-parley-rounds",
+        "for": "parley_ask, which asks the setup round's questions in one panel"
+      },
+      {
+        "package": "@srobroek/pi-beads-enforcer",
+        "for": "the bd gates and per-session actors the lanes' bead claims rely on"
+      }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "beads",
+  "version": "2.10.1",
+  "description": "Beads issue tracking for OpenCode: shell gates, store pinning, subagent actors, claim tracking, stop nudge and guarded claim release, lease heartbeats, bd prime context and Beads skills.",
+  "private": true,
+  "type": "module",
+  "agent-plugins": {
+    "description": "Beads issue tracking: bd prime session context, shell gates on bd, git and gh commands, store pinning and the Beads skills.",
+    "category": "development",
+    "harnesses": [
+      "pi"
+    ],
+    "scope": "project",
+    "piName": "pi-beads-enforcer",
+    "signals": [
+      ".beads/ (skip when .beads/RETIRED exists; otherwise add only when the user chooses Beads)",
+      "every repository"
+    ],
+    "piEntries": {
+      "beads": "beads",
+      "bd-embedded-write-runner": "bd-embedded-write-runner"
+    }
+  }
+}
