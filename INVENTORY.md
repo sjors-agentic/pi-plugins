@@ -35,7 +35,7 @@
 | project | 2.5.4 | productivity | global | pi |
 | project-secrets | 1.3.2 | productivity | global | pi |
 | quality | 0.25.2 | development | global | pi |
-| ratchet | 1.5.4 | development | global | pi |
+| ratchet | 1.5.5 | development | global | pi |
 | repomix | 0.8.2 | development | global | pi |
 | secret-store | 2.0.5 | development | global | pi |
 | speckit-beads | 3.5.0 | development | project | pi |

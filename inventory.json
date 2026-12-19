@@ -1150,7 +1150,7 @@
     },
     {
       "name": "ratchet",
-      "version": "1.5.4",
+      "version": "1.5.5",
       "description": "Runs a measurable process through repeated rounds and keeps a change only when it improves the target metrics within the guard budgets.",
       "category": "development",
       "harnesses": {
