@@ -42,7 +42,7 @@
     "@semantic-release/exec": "8.0.0",
     "@semantic-release/git": "12.0.0",
     "@semantic-release/github": "13.0.0",
-    "@srobroek/harness-kit": "1.13.0",
+    "@srobroek/harness-kit": "1.13.1",
     "@types/bun": "1.4.5",
     "@types/spdx-expression-parse": "4.0.0",
     "@visulima/yaml": "2.0.0",
