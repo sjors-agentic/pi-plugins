@@ -41,7 +41,7 @@ function load(which: (bin: string) => string | null, makeWorkspace: () => string
 const textOf = (result: Awaited<ReturnType<Execute>>) =>
   result.content.map((part) => (part.type === "text" ? part.text : "")).join("\n")
 
-test("loading registers only the scan tool and creates no directory", () => {
+test("loading registers the scan and setup tools and creates no directory", () => {
   let made = 0
   const { tools, servers } = load(
     () => null,
@@ -50,7 +50,7 @@ test("loading registers only the scan tool and creates no directory", () => {
       return "/scratch"
     },
   )
-  expect(tools.map(({ name }) => name)).toEqual([SCAN_TOOL])
+  expect(tools.map(({ name }) => name)).toEqual([SCAN_TOOL, "design_setup"])
   expect([...servers.keys()]).toEqual([])
   expect(made).toBe(0)
 })

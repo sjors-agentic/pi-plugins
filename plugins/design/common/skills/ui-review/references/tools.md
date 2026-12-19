@@ -30,13 +30,12 @@ These routes are selected by phase and called as tools, not spawned as processes
 | tool | purpose |
 |---|---|
 | `accessibility-scanner` MCP | primary WCAG 2.2 accessibility measurement |
-| Storybook MCP docs tools | component prop truth when Storybook is running |
 | `wire-dsl` MCP | vector wireframes as SVG, PNG, or PDF |
 | an image-generation tool, when the harness has one | skill-routed image artifacts |
 
 `impeccable detect` is corroborating signal only: findings carry `line: 0` and require confirmation on the rendered surface. Screenshots never replace ARIA or computed-style evidence; a browser measures web surfaces and a desktop accessibility inspector measures native ones.
 
-Commands only. The `accessibility-scanner`, `storybook`, and `wire-dsl` MCP
+Commands only. The `accessibility-scanner` and `wire-dsl` MCP
 servers are selected by the phase map above and called as tools, not spawned as
 processes, so they carry no invocation to record here. Their config is in the design
 plugin's README.

@@ -10,7 +10,7 @@
 # formula meant for `bd mol bond`, and this tier is poured, not bonded.
 #
 # PRECONDITION: the skills and agents named here ship in the design plugin
-# (srobroek.design). Install it first, or every step names a capability that does not exist.
+# (@srobroek/pi-design). Install it first, or every step names a capability that does not exist.
 #
 # This tier carries the retired mol-design-node forward and adds what that file
 # lacked: the three interrogation gates, Component Driven staging, and an optional

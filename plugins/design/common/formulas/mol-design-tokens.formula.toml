@@ -8,7 +8,7 @@
 # 5 steps, 1 human gate. The `mol-` prefix marks a formula meant for `bd mol
 # bond`; formulas resolve by filename stem.
 #
-# PRECONDITION: the skills named here ship in the design plugin (srobroek.design). The
+# PRECONDITION: the skills named here ship in the design plugin (@srobroek/pi-design). The
 # CLI steps need npx --yes and network access on first run.
 #
 # THE HUMAN GATE IS NOT OPTIONAL HERE. Introducing a scale sets the vocabulary
