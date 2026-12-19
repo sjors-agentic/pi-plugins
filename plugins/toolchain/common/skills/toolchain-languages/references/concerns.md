@@ -121,17 +121,9 @@ Surfaces file: `plugins/toolchain/common/skills/toolchain-languages/references/s
 | Shell | `shell` | shell | `shell-language` | `plugins/toolchain/common/skills/shell-language/references/concerns.md` |
 | Terraform and OpenTofu | `terraform` | iac | `terraform-language` | `plugins/toolchain/common/skills/terraform-language/references/concerns.md` |
 | AWS CDK | `cdk` | iac | `aws-guidance` | `plugins/aws/common/skills/aws-guidance/references/cdk.md` |
-| Java | `java` | managed | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/java.md` |
-| Kotlin | `kotlin` | managed | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/kotlin.md` |
-| C# and .NET | `dotnet` | managed | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/dotnet.md` |
-| Ruby | `ruby` | managed | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/ruby.md` |
-| PHP | `php` | managed | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/php.md` |
-| Swift | `swift` | native | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/swift.md` |
-| C and C++ | `cpp` | native | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/cpp.md` |
 
-Java, Kotlin, .NET, Ruby, PHP, Swift and C/C++ have no language plugin yet: their files
-document the choices, and a project still researches commands and versions before it adopts
-them. Tools shared by every language are in [shared-tools.md](shared-tools.md).
+Tools shared by every language are in [shared-tools.md](shared-tools.md). A language without a
+row here (Java, Kotlin, .NET, Ruby, PHP, Swift, C and C++) is researched per project.
 
 ## Run tokens
 
