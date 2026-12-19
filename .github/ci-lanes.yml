@@ -21,3 +21,7 @@ lanes:
   pr-title:
     class: hosted
     events: [pull_request]
+  # T3 (docs/test-tiers.md): the release dry run. Hosted runner, so no pool jobs.
+  heavy:
+    class: hosted
+    tier: heavy

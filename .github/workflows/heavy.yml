@@ -1,0 +1,50 @@
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+#
+# T3, the heavy tier: the release dry run, which previews the releases the commit would cut with
+# multi-semantic-release and publishes nothing. ci.yml calls it on dispatch and the ci:heavy label,
+# nightly.yml calls it on a schedule when main has new commits, and release.yml calls it before
+# every release, so a failed dry run blocks the release.
+name: heavy
+
+on:
+  workflow_call: {}
+
+permissions: {}
+
+jobs:
+  release-dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      # multi-semantic-release reads the branch from origin, so the head commit gets a branch name.
+      BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # On a PR, test the head commit, not the merge commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - uses: srobroek/ci-workflows/actions/setup-ci@4f60ce152d6d3c9d9a1a76c2c806bd5515180d1b # v1.4.0
+      - name: Preview the releases this commit would cut
+        run: |
+          git checkout -B "$BRANCH"
+          bunx multi-semantic-release --no-ci --dry-run --branches "$BRANCH"
+
+  heavy-gate:
+    if: ${{ always() }}
+    needs: [release-dry-run]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'to_entries | all(.value.result == "success")' <<<"$NEEDS"
