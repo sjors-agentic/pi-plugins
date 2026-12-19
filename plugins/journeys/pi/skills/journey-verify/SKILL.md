@@ -60,7 +60,7 @@ the rest run in parallel.
 3. **Promotion.** A `draft` journey may become `active` only when every
    step passed AND its Known gaps are all user-confirmed; note the
    promotion in the run file. Otherwise leave `status` untouched.
-4. **Reindex once** per wave: `journeys_index` command `index` in OpenCode (or
+4. **Reindex once** per wave: `journeys_index` command `index` when the tool is available (or
    `python3 <journeys-dir>/journeys.py index <journeys-dir>` when using the copied helper), then lint.
 5. **Commit** journeys-dir changes as
    `journey(J<id>): validate v<version> -- <result>` -- unless the caller or

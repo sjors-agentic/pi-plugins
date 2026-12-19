@@ -403,9 +403,9 @@ function journeys_default(pi) {
       if (typeof params === "string")
         return { content: [{ type: "text", text: `journeys_index: ${params}` }], details: { ok: false } };
       const resolved = { ...params, journeysDir: within(ctx.cwd, params.journeysDir) };
-      if ((resolved.command === "prune" || journeysWrites(resolved)) && !ctx.hasUI)
+      if ((resolved.command === "prune" || journeysWrites(resolved)) && !ctx.hasUI && resolved.command !== "index")
         return { content: [{ type: "text", text: `journeys_index: ${resolved.command} refused because confirmation UI is unavailable` }], details: { ok: false } };
-      if (resolved.command === "prune" || journeysWrites(resolved)) {
+      if ((resolved.command === "prune" || journeysWrites(resolved)) && ctx.hasUI) {
         const action = resolved.command === "index" ? `write INDEX.md in ${resolved.journeysDir}` : prunePrompt(resolved);
         if (!await ctx.ui.confirm("Confirm journeys write", action))
           return { content: [{ type: "text", text: "journeys_index: write cancelled" }], details: { ok: false } };

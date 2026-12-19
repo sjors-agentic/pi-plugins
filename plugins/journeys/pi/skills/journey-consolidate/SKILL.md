@@ -50,7 +50,7 @@ Propose consolidation only for journeys where:
      prune <journeys-dir> --journey <journey-directory-name>
      --keep <runs_keep> --yes`. First run the same selection without `--yes`
      and show its deletion list. Use `runs_keep` from README frontmatter.
-     In OpenCode, `journeys_index` command `prune` with that `journey` does the same.
+     In a session with a UI, `journeys_index` command `prune` with that `journey` does the same; without one (every subagent), use the command above.
      Never omit the selector under a per-journey approval.
    - reindex: `python3 <journeys-dir>/journeys.py index <journeys-dir>`,
      then lint. The helper lives in the journeys directory itself.
