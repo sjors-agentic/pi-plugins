@@ -29,7 +29,7 @@ export const REPROMPT =
 
 /** Agents that never write to a checkout, so they run without a write lane. */
 export const READ_ONLY_AGENTS: ReadonlySet<string> = new Set([
-  "explore",
+  "scout",
   "researcher",
   "code-reviewer",
   "pr-reviewer",
@@ -37,8 +37,6 @@ export const READ_ONLY_AGENTS: ReadonlySet<string> = new Set([
   "adversarial-challenger",
   "seance",
   "debug",
-  "operator",
-  "plan",
 ])
 
 /** Whether a subagent of `agent` takes one of the run's write lanes. An unknown agent does. */

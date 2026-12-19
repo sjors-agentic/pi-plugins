@@ -131,9 +131,9 @@ When `delivery_land` says merged, report the merge. A deployment (stack create, 
 - Lanes are pi-subagents children: start each with the `subagent` tool. The
   number of write lanes is the count chosen at setup, with no upper limit.
   Read-only agents take no lane. These agents are read-only:
-  - `explore` and `researcher`
+  - `scout` and `researcher`
   - the reviewers
-  - `debug`
+  - `seance` and `debug`
 - Each writer gets its own Worktrunk worktree. Each lane claims its own bead.
   The lead leaves bead claims to the lanes.
 - The tick sees no subagents on pi: the ping shows `0/<lanes> lanes`, and it

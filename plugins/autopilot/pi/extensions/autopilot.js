@@ -1763,16 +1763,14 @@ function endsWithQuestion(text) {
 }
 var REPROMPT = "autopilot is armed and the user is away: do not ask. Pick the most likely answer for anything reversible and log it with autopilot_log (type decision); log irreversible or outward-facing items as a blocker with parked: true. Then continue with the next item.";
 var READ_ONLY_AGENTS = new Set([
-  "explore",
+  "scout",
   "researcher",
   "code-reviewer",
   "pr-reviewer",
   "security-auditor",
   "adversarial-challenger",
   "seance",
-  "debug",
-  "operator",
-  "plan"
+  "debug"
 ]);
 function holdsLane(agent) {
   return agent === undefined || !READ_ONLY_AGENTS.has(agent);

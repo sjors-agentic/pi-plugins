@@ -17,7 +17,8 @@ test.each([
 })
 
 test.each([
-  ["explore", false],
+  ["scout", false],
+  ["explore", true],
   ["code-reviewer", false],
   ["researcher", false],
   ["coder", true],
@@ -248,7 +249,7 @@ describe("recordableLane", () => {
   test("a writer in a listed, linked, non-primary worktree is recorded", () => {
     expect(recordableLane(base)).toBe(true)
   })
-  test.each(["explore", "researcher", "code-reviewer", "pr-reviewer", "security-auditor", "debug", "operator", "plan"])("a %s lane is not recorded", (agent) => {
+  test.each(["scout", "researcher", "code-reviewer", "pr-reviewer", "security-auditor", "seance", "debug"])("a %s lane is not recorded", (agent) => {
     expect(recordableLane({ ...base, agent })).toBe(false)
   })
   test("the primary checkout is not recorded, even though the project lists it", () => {
