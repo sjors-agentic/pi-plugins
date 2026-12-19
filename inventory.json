@@ -385,7 +385,7 @@
     {
       "name": "beads",
       "version": "2.10.1",
-      "description": "Beads issue tracking: bd prime session context, shell gates on bd, git and gh commands, store pinning and the Beads skills.",
+      "description": "Beads issue tracking: a per-session actor on every bash call, the Beads tools and the Beads skills.",
       "category": "development",
       "harnesses": {
         "pi": {
@@ -1377,7 +1377,6 @@
         "pi": {
           "skills": [
             "trunk-dev-feature-flags",
-            "trunk-dev-guide",
             "trunk-dev-release-setup",
             "trunk-dev-workflow"
           ],
@@ -1430,12 +1429,11 @@
     {
       "name": "worktrunk",
       "version": "1.0.6",
-      "description": "Worktrunk (wt) skills: work in linked worktrees and run deterministic preflight checks before an agent run or merge.",
+      "description": "Worktrunk (wt) skill: work in linked worktrees, with a longer timeout for wt switch.",
       "category": "development",
       "harnesses": {
         "pi": {
           "skills": [
-            "worktrunk-preflight",
             "worktrunk-worktrees"
           ],
           "agents": [],

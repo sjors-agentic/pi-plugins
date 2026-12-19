@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-MODULE_PATH = Path(__file__).with_name("preflight.py")
+MODULE_PATH = Path(__file__).parents[1].joinpath("common/skills/beads-guide", "preflight.py")
 SPEC = importlib.util.spec_from_file_location("beads_preflight", MODULE_PATH)
 assert SPEC and SPEC.loader
 preflight = importlib.util.module_from_spec(SPEC)
@@ -247,7 +247,7 @@ class BeadsPreflightRegressionTests(unittest.TestCase):
 
 
 # The fixture shared/release-slices.test.ts reads too: plugins/beads/shared/fixtures/release-slices.json.
-FIXTURE_PATH = Path(__file__).resolve().parents[3] / "shared" / "fixtures" / "release-slices.json"
+FIXTURE_PATH = Path(__file__).resolve().parents[1] / "shared" / "fixtures" / "release-slices.json"
 
 
 def ledger_answers(config: dict[str, str], rows: list) -> object:
