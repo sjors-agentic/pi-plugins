@@ -58,7 +58,7 @@ This package works with these pi packages. Install them next to it.
 
 | Package | Required | For | Install |
 | --- | --- | --- | --- |
-| `pi-subagents` | yes | the subagent tool | `pi install npm:pi-subagents` |
+| `pi-subagents` | yes | the subagent tool | `pi install git:github.com/nicobailon/pi-subagents` |
 | `pi-lens` | yes | code-intelligence tools for the subagent | `pi install npm:pi-lens` |
 | `pi-web-access` | yes | web search and fetch tools for the subagent | `pi install npm:pi-web-access` |
 | `@srobroek/pi-repomix` | yes | repository packing for the subagent | `pi install npm:@srobroek/pi-repomix` |

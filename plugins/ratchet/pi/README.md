@@ -294,4 +294,4 @@ This package works with these pi packages. Install them next to it.
 
 | Package | Required | For | Install |
 | --- | --- | --- | --- |
-| `pi-subagents` | yes | the analyzer subagent of each round | `pi install npm:pi-subagents` |
+| `pi-subagents` | yes | the analyzer subagent of each round | `pi install git:github.com/nicobailon/pi-subagents` |

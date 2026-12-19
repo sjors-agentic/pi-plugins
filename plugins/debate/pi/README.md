@@ -83,4 +83,4 @@ This package works with these pi packages. Install them next to it.
 
 | Package | Required | For | Install |
 | --- | --- | --- | --- |
-| `pi-subagents` | yes | council advisors and the council protocol | `pi install npm:pi-subagents` |
+| `pi-subagents` | yes | council advisors and the council protocol | `pi install git:github.com/nicobailon/pi-subagents` |

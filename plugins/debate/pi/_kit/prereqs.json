@@ -5,7 +5,8 @@
     {
       "package": "pi-subagents",
       "for": "council advisors and the council protocol",
-      "required": true
+      "required": true,
+      "source": "git:github.com/nicobailon/pi-subagents"
     }
   ]
 }

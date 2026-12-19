@@ -14,4 +14,4 @@ This package works with these pi packages. Install them next to it.
 
 | Package | Required | For | Install |
 | --- | --- | --- | --- |
-| `pi-subagents` | yes | the seance subagent | `pi install npm:pi-subagents` |
+| `pi-subagents` | yes | the seance subagent | `pi install git:github.com/nicobailon/pi-subagents` |

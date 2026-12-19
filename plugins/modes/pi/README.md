@@ -166,7 +166,7 @@ This package works with these pi packages. Install them next to it.
 
 | Package | Required | For | Install |
 | --- | --- | --- | --- |
-| `pi-subagents` | yes | the debug, refactor and concept agents and their helper launches | `pi install npm:pi-subagents` |
+| `pi-subagents` | yes | the debug, refactor and concept agents and their helper launches | `pi install git:github.com/nicobailon/pi-subagents` |
 | `pi-lens` | yes | code-intelligence read tools for the mode agents | `pi install npm:pi-lens` |
 | `pi-web-access` | yes | web search and fetch tools for the mode agents | `pi install npm:pi-web-access` |
 | `context-mode` | yes | the indexing and search tools of the mode agents | `pi install npm:context-mode` |
