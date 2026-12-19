@@ -1,57 +1,35 @@
 ---
 name: trunk-dev-release-setup
 description: Use to configure release automation with the tool chosen by the project, including semantic-release or release-please where available.
-metadata:
-  opencode/autoinvoke: false
 ---
 
 # Set up release automation
 
-TRIGGER
-+ Configure automated releases from the project's chosen release tool.
-+ Add or debug semantic-release, release-please, release-note generation, multi-manifest version synchronization, or its CI credentials.
-+ Set up or review CI in a repository with a Beads ledger (`.beads/`), including its daily stale-branch job.
-- GitLab does not support release-please; choose a release tool supported by the project's forge and CI.
-- On GitHub, release-please is an alternative that opens a release PR rather than releasing directly from each qualifying merge.
+Use for configuring, adding or debugging automated releases from the project's chosen tool: semantic-release, release-please, release notes, multi-manifest version sync and the CI credentials. GitLab does not support release-please. On GitHub it is an alternative that opens a release PR instead of releasing from each qualifying merge; for its App token, variables, first-release changelog fold and pre-release checks read [references/release-please.md](references/release-please.md).
 
-Keep release execution on the protected default branch. Follow the repository's existing package manager, CI conventions, version files and release policy, and do not replace unrelated choices. The sections below use semantic-release as the example tool.
+Release from the protected default branch. Follow the repository's package manager, CI conventions, version files and release policy, and keep an existing release tool rather than introducing another. The sections below use semantic-release.
 
 ## 1. Check the release contract
 
-Confirm the default branch, commit type policy, semantic-release plugin versions, all version-bearing manifests, CI provider, and tag conventions. The squash commit subject is the release unit. A breaking change must use the syntax recognized by the configured analyzer. Use the project package manager and commit the resulting lockfile.
+Confirm the default branch, commit type policy, all version-bearing manifests, CI provider and tag format. The squash subject is the release unit, and a breaking change must use the syntax the configured analyzer recognises. Use the project's package manager and commit the lockfile.
 
-The compatible baseline used here is semantic-release `25.0.9` with `conventional-changelog-conventionalcommits` `9.x`. semantic-release 25.0.9 bundles `conventional-changelog-writer` 8; the 9.x preset is compatible with it. Do not select preset 10.x with this writer: it requires writer 9 and fails while generating release notes. Keep the core and plugin versions compatible and locked rather than using floating versions.
+Baseline: semantic-release `25.0.9` bundles `conventional-changelog-writer` 8, so use `conventional-changelog-conventionalcommits` `9.x`; preset 10.x needs writer 9 and fails while generating notes. Keep core and plugin versions locked. Add the plugins the project needs in release order: commit analyzer, notes generator, `@semantic-release/changelog`, `@semantic-release/exec` (version sync), `@semantic-release/git`, and the forge publisher (`@semantic-release/gitlab`, or `@semantic-release/github` on GitHub).
 
-Install/configure the semantic-release plugins needed by the project:
+## 2. Synchronise every version manifest
 
-- `@semantic-release/changelog` writes the changelog.
-- `@semantic-release/exec` runs the version synchronization check or other required release commands.
-- `@semantic-release/git` commits the updated release files.
-- `@semantic-release/gitlab` publishes the GitLab release. For GitHub, use the provider plugin supported by the repository's existing setup, typically `@semantic-release/github`.
+Reuse or write one script that sets every released manifest's version from a target version, with a check-only mode that exits nonzero on a stale version without rewriting. Run check-only in ordinary CI. Run the update in semantic-release's prepare step, before the changelog and git commit, so the release commit holds the full set. Do not hand-bump manifests separately.
 
-Configure the conventional-commits preset, analyzer, notes generator, changelog, version sync, git assets, and forge publisher in release order. The GitLab setup requires the changelog, exec, git, and gitlab plugins; do not omit `@semantic-release/exec` when it owns synchronization.
+## 3. Establish the baseline
 
-## 2. Synchronize every version manifest
+Before the first automated run, create and push a baseline tag for the current released version on the commit that represents it, in semantic-release's tag format and not already naming another commit. Without it the first run treats the whole history as unreleased.
 
-Create or reuse one repository script that updates every package or manifest version that represents the released product. It should accept the target version and provide a check-only mode that exits nonzero when any version is stale without rewriting files. Invoke that mode in ordinary CI so divergence fails before merge. Invoke the update mode in the semantic-release preparation lifecycle before changelog/git commit, and include all changed manifests in the release commit.
+## 4. Forge protection and credentials
 
-Do not maintain separate handwritten version bumps for each manifest. Confirm the release commit contains the complete synchronized set and that check-only mode passes afterward.
+Protect the default branch as `trunk-dev-workflow` ("Enforce it on the forge") says: no direct pushes, an MR/PR with a required passing pipeline, squash, a pipeline job that validates the title as a Conventional Commit, and a failing check for a `feat` or breaking description without a `Flag:` line (`default off` form, `enable` form, or `Flag: none -- <reason>`). The plugin's advisories are local hints, not the enforcement boundary.
 
-## 3. Establish the release baseline
+**GitLab.** Create a project access token whose bot has the Maintainer role and the `api` and `write_repository` scopes, stored as masked and protected `GITLAB_TOKEN`. `CI_JOB_TOKEN` cannot push the release commit or open MRs. Limit the release job to the default branch, and allow only that bot to push the release commit and tags.
 
-Before the first automated run, create and push the baseline tag for the current released version, pointing to the commit that represents that release. Ensure the tag name matches semantic-release's configured format and the tag does not already identify another commit. This gives the analyzer a previous release boundary; without it, the first run may misclassify the entire repository history as unreleased work.
-
-## 4. Configure forge protection and credentials
-
-### Enforce it on the forge
-
-Treat the trunk-dev plugin's advisories as best-effort local hints for command forms they parse; nothing locally refuses a commit or push, and they are not the security or enforcement boundary. Protect the default branch so developers and maintainers cannot push directly; allow changes through an MR/PR with a required passing pipeline (`Pipelines must succeed` on GitLab or required status checks on GitHub). Require squash, or strongly encourage it with validation of the squash title. On GitLab, configure the semantic-release token's bot identity as the identity allowed to push the release commit and tags; if branch or tag protection does not permit that bot, the release job will be blocked. On GitHub, the release job pushes no commit to the default branch (see below).
-
-Add a required pipeline job that validates the MR/PR title (the future squash subject) as a Conventional Commit, for example commitlint against `$CI_MERGE_REQUEST_TITLE` on GitLab or the pull-request title on GitHub. Make a `feat` or breaking MR/PR fail when its description has no `Flag:` line, or has `Flag: none` without a reason. Accept the `default off` form for a new flag, the `enable` form for the rollout PR that turns it on, and `Flag: none -- <reason>`. These server-side controls enforce the policy; the local checks only complement them.
-
-For GitLab, create a **project access token** whose bot user has Maintainer role and the `api` and `write_repository` scopes. Store it as masked and protected `GITLAB_TOKEN` in CI variables. A `CI_JOB_TOKEN` cannot push the release commit or open merge requests; it is not a substitute. Limit the release job's rules to the default branch and ensure the protected token is present in that job's context. Scope permissions narrowly enough that the release bot can push the release commit and tags while ordinary developers cannot push directly.
-
-On GitHub, authenticate the release job with the shared release GitHub App, as the other repositories do. Do not create a personal or per-repository release token. Install the App on the repository, and set the repository or organization variable `RELEASE_APP_CLIENT_ID` and the secret `RELEASE_APP_PRIVATE_KEY`. Add no bypass actor to the default branch ruleset: not the App, not agents, not admin roles. Release without a direct push to the protected default branch: configure semantic-release to publish tags and GitHub releases only (leave out `@semantic-release/git` and any version or changelog commit), or have the release job open a release PR that lands through the merge queue. In the release workflow, mint the token with `actions/create-github-app-token` (pin it to a commit SHA) and pass it to semantic-release as `GITHUB_TOKEN`:
+**GitHub.** Authenticate the release job with the shared release GitHub App; never a personal or per-repository token. Install the App on the repository and set the variable `RELEASE_APP_CLIENT_ID` and secret `RELEASE_APP_PRIVATE_KEY`. Add no bypass actor to the default branch ruleset. The job pushes no commit to the default branch: configure semantic-release to publish tags and GitHub releases only (no `@semantic-release/git`, no version or changelog commit), or open a release PR that lands through the merge queue. Mint the token with `actions/create-github-app-token` pinned to a commit SHA:
 
 ```yaml
 - id: app-token
@@ -67,50 +45,23 @@ On GitHub, authenticate the release job with the shared release GitHub App, as t
     GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
 ```
 
-Commits the App pushes also start CI normally, unlike commits made with the default `GITHUB_TOKEN`. Keep the job on the default branch only, and keep the App secret away from fork pull-request pipelines.
+Commits the App pushes start CI normally, unlike ones made with `GITHUB_TOKEN`. Keep the job on the default branch and the App secret away from fork pipelines.
 
 ## 5. Keep the release commit from looping CI
 
-Configure the git plugin to use a message such as `chore(release): ${nextRelease.version} [skip ci]` for its generated release commit. GitLab and GitHub recognize skip-CI markers in commit messages; this prevents the release commit from starting another release pipeline. Do not put the marker in MR titles or ordinary commits: it suppresses their pipeline even when included as quoted prose. The trunk-dev plugin appends a reminder after a commit, MR or PR shell command whose text contains a marker.
+Give the git plugin a message such as `chore(release): ${nextRelease.version} [skip ci]`. Put the marker nowhere else: it suppresses the pipeline of an MR title or ordinary commit even when quoted as prose.
 
-## 6. Verify in stages
+## 6. Verify
 
-1. Run semantic-release with `--dry-run` on a branch containing representative Conventional Commits. Confirm it finds the expected previous tag, next version, release notes, and branch configuration without publishing.
-2. Test the complete local release in a throwaway bare Git repository: create a minimal history and baseline tag, run semantic-release, and verify the tag and, where the configuration makes one (GitLab, or a GitHub release PR), the release commit and synchronized manifests. A tag-only GitHub configuration produces no release commit; that is expected, not a failure. Remove the GitLab/GitHub forge plugin for this local run so it does not make a network release. Do not use a production checkout or real release credentials as the throwaway target.
-3. Run the first protected-default-branch pipeline with the configured release credentials. On GitLab, confirm the job's authorization output includes **`Allowed to push`**. On GitHub, confirm the tag and GitHub release exist and no commit was pushed to the default branch. Inspect the resulting tag/release and pipeline state. If this fails, stop and fix token identity, scopes, protection, or job rules before retrying.
-4. Before a release, run `reuse lint` where the repository uses REUSE (`license-picker`, `references/reuse.md`); a release must not ship files without licence data.
+1. `semantic-release --dry-run` on a branch with representative Conventional Commits: expect the right previous tag, next version and notes, with nothing published.
+2. In a throwaway bare repository with a minimal history and baseline tag, run the full release without the forge plugin and check the tag and, where the configuration makes one, the release commit and synchronised manifests. A tag-only GitHub setup makes no release commit; that is expected.
+3. Run the first protected-branch pipeline with the real credentials. On GitLab the job's authorisation output must include `Allowed to push`. On GitHub the tag and release must exist and no commit be pushed to the default branch. If it fails, fix token identity, scopes, protection or job rules before retrying.
+4. Run `reuse lint` where the repository uses REUSE (`license-picker`, `references/reuse.md`).
 
+## 7. Stale-branch job (Beads repositories)
 
-## 7. Add the daily stale-branch job (Beads repositories)
+A repository with a Beads ledger gets the daily `stale-bead-branches` job. Copy the template from `templates/` without renaming the job: `stale-branches.github.yml` to `.github/workflows/trunk-dev-stale-branches.yml` (its `on: schedule` starts it once merged), or `stale-branches.gitlab-ci.yml` into `.gitlab-ci.yml` plus `glab schedule create --cron "17 9 * * *" --cronTimeZone UTC --ref <default-branch> --description "trunk-dev stale branches"`. The job bootstraps the ledger from `refs/dolt/data` (it pushes nothing), lists in-progress beads with a `branch` key whose `started_at` is older than `TRUNK_DEV_STALE_HOURS` (default 48) and fails when any is stale. The templates pin `bd` 1.3.1; move the pin to 1.4.0 only after the operator has migrated that ledger (bd 1.4.0 migrates a ledger one way). That bootstrap was not rerun on 1.4.0.
 
-Every repository with a Beads ledger gets this job, on GitHub and on GitLab. Copy the matching template from the `templates/` directory beside this skill without renaming its `stale-bead-branches` job, so a reviewer, or a check that looks for the job by name, finds it.
+## 8. Release candidates
 
-OpenCode trunk-dev checks for this job once per session on the first completed shell result in a commit-released Beads repository. The reminder does not modify the system prompt; disable it with the plugin's `session-reminders` option.
-
-**GitHub.**
-
-1. Copy `stale-branches.github.yml` to `.github/workflows/trunk-dev-stale-branches.yml` and merge it through an MR/PR.
-2. The template's `on: schedule` cron starts the daily run once the workflow is on the default branch. No separate schedule object exists.
-3. Verify with `gh workflow run trunk-dev-stale-branches.yml`, then `gh run watch`.
-
-**GitLab.**
-
-1. Add the `stale-bead-branches` job from `stale-branches.gitlab-ci.yml` to `.gitlab-ci.yml`, directly or through `include: local:`, and merge it through an MR.
-2. Create the schedule: `glab schedule create --cron "17 9 * * *" --cronTimeZone UTC --ref <default-branch> --description "trunk-dev stale branches"`.
-3. Verify with `glab schedule list`, then `glab schedule run <id>`, and read the job log.
-
-Both templates pin the official Beads CLI release binary to `bd` 1.3.1 (minimum 1.3.0; see the [Beads v1.3.1 release](https://github.com/gastownhall/beads/releases/tag/v1.3.1) and [official installation guide](https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md)). Match the pin to the schema of the ledger the job bootstraps: bd 1.4.0 moves a ledger to a new schema one way, so move the pin to 1.4.0 once the operator has migrated that ledger, not before. The bootstrap was not rerun on 1.4.0. They check that `origin` has `refs/dolt/data`, then run `bd bootstrap --yes` to clone the ledger into the CI checkout. The bootstrap reads from the remote and pushes nothing. The job then lists in-progress beads that have a `branch` key, keeps those whose native `started_at` is older than `TRUNK_DEV_STALE_HOURS` (default 48), and prints them. GitHub writes the list to `$GITHUB_STEP_SUMMARY`; GitLab keeps it in the job log.
-
-The job exits non-zero when any branch is stale. That failure is the alert: GitLab emails the schedule owner, and GitHub notifies the user who owns the scheduled workflow. A stale branch therefore shows as a failed scheduled pipeline until it lands or its claim is released. To report without failing, replace the marked sink step. The runner needs `bd` and read access to the repository remote; no webhook or notification token is required.
-
-## 8. Release candidates (repositories with release slices)
-
-When the repository's Beads ledger opts in to release slices (`bd config get release.model` prints `rc`), configure candidate releases as [references/release-candidates.md](references/release-candidates.md) describes.
-
-## Alternatives
-
-If the project already uses release-please or another release tool, continue with it
-instead of introducing semantic-release. Apply the version synchronization,
-protected-branch and credential principles above to the selected tool.
-
-On GitHub, release-please is an alternative for maintainers who prefer a reviewed release PR with version and changelog updates. Merging that PR creates the release. GitLab does not support release-please; choose a tool that the forge and the project's CI support. For release-please's App token, variables, first-release changelog fold and pre-release checks, read [references/release-please.md](references/release-please.md).
+When the Beads ledger sets `release.model rc`, configure candidate releases as [references/release-candidates.md](references/release-candidates.md) describes.

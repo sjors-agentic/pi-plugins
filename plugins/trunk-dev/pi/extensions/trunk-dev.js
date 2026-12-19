@@ -7,7 +7,7 @@ import {
   isBashToolResult
 } from "@earendil-works/pi-coding-agent";
 
-// lib/src/git-wrappers.ts
+// ../lib/src/git-wrappers.ts
 var DEFAULT_GIT_WRAPPERS = Object.freeze(["git"]);
 function readGitWrappers(options) {
   const raw = options?.gitWrappers;
@@ -22,7 +22,7 @@ function isGitCommand(argv0, wrappers = DEFAULT_GIT_WRAPPERS) {
   return wrappers.includes(argv0.slice(argv0.lastIndexOf("/") + 1));
 }
 
-// lib/src/pi-settings.ts
+// ../lib/src/pi-settings.ts
 import { readFileSync } from "fs";
 var PI_SETTINGS_FILE = "settings.json";
 var isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -59,7 +59,7 @@ import { basename, dirname, join, resolve as resolve2 } from "path";
 
 // plugins/trunk-dev/shared/shell.ts
 import { resolve } from "path";
-// lib/src/shell-tokenizer.ts
+// ../lib/src/shell-tokenizer.ts
 var SEPARATORS = new Set([";", "&", "|", "(", ")", `
 `]);
 var DOUBLE_QUOTE_ESCAPES = new Set(["$", "`", '"', "\\", `
@@ -294,7 +294,7 @@ function substitutionEnd(body, from) {
   return body.length;
 }
 
-// lib/src/command-words.ts
+// ../lib/src/command-words.ts
 var NONE = new Set;
 var WRAPPERS = new Map([
   [
@@ -419,7 +419,7 @@ function stripWrappers(input) {
   }
   return { argv: words.slice(i), directories, wrappers };
 }
-// node_modules/smol-toml/dist/error.js
+// ../node_modules/smol-toml/dist/error.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -448,7 +448,7 @@ function stripWrappers(input) {
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-// node_modules/smol-toml/dist/primitive.js
+// ../node_modules/smol-toml/dist/primitive.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -477,7 +477,7 @@ function stripWrappers(input) {
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-// node_modules/smol-toml/dist/date.js
+// ../node_modules/smol-toml/dist/date.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -506,7 +506,7 @@ function stripWrappers(input) {
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-// node_modules/smol-toml/dist/extract.js
+// ../node_modules/smol-toml/dist/extract.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -535,7 +535,7 @@ function stripWrappers(input) {
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-// node_modules/smol-toml/dist/util.js
+// ../node_modules/smol-toml/dist/util.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -564,7 +564,7 @@ function stripWrappers(input) {
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-// node_modules/smol-toml/dist/struct.js
+// ../node_modules/smol-toml/dist/struct.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -593,7 +593,7 @@ function stripWrappers(input) {
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-// node_modules/smol-toml/dist/parse.js
+// ../node_modules/smol-toml/dist/parse.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -622,7 +622,7 @@ function stripWrappers(input) {
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-// node_modules/smol-toml/dist/stringify.js
+// ../node_modules/smol-toml/dist/stringify.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -652,7 +652,7 @@ function stripWrappers(input) {
  */
 var HAS_WELLFORMED = !!"".isWellFormed;
 
-// node_modules/smol-toml/dist/index.js
+// ../node_modules/smol-toml/dist/index.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -680,7 +680,7 @@ var HAS_WELLFORMED = !!"".isWellFormed;
  * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-// lib/src/shell-command.ts
+// ../lib/src/shell-command.ts
 function scanShell(source, options = {}) {
   const items = [];
   const substitutions = [];
@@ -1063,7 +1063,7 @@ function bodySubstitutions(body) {
   return found;
 }
 var INTERPRETERS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
-// lib/src/tool-targets.ts
+// ../lib/src/tool-targets.ts
 var WRITE_TOOLS = new Set(["edit", "write", "patch"]);
 var READ_TOOLS = new Set(["read"]);
 var SHELL_ALIASES = new Set(["bash", "Bash"]);

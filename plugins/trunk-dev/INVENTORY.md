@@ -5,7 +5,7 @@ Trunk-based delivery for OpenCode, Claude Code, and pi: skip-CI and MR/PR adviso
 
 | Kind | pi |
 | --- | --- |
-| skills | trunk-dev-feature-flags, trunk-dev-guide, trunk-dev-release-setup, trunk-dev-workflow |
+| skills | trunk-dev-feature-flags, trunk-dev-release-setup, trunk-dev-workflow |
 | agents | - |
 | commands | - |
 | rules | - |
