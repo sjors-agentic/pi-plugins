@@ -22,30 +22,6 @@ Read when you add or change a serialized or published contract (an HTTP API, a c
 
 Any other departure is a recorded decision in the engineering doc with its reason. A construct the spike did not cover (nested unions, recursive models, `int64` or decimal precision, `bytes`) still goes in TypeSpec: add a fixture for it first.
 
-### Why not another source
-
-Observed on the spike's 29 fixtures for one contract, 2026-11-25. None beat TypeSpec on any language (Pydantic 28/29, Zod 28/29, Rust 29/29, Go 28/29).
-
-| Alternative | Result | Reason |
-| --- | --- | --- |
-| Protobuf with protojson | 23/29 best (protojson plus protovalidate; Rust typify route 23/29) | Cannot carry a `kind`-tagged union or present-but-null; its published JSON Schema fails to compile in Ajv |
-| Smithy | Ties | Only after 8 OpenAPI overrides kept outside the IDL |
-| quicktype | Standalone bindings 13/29 to 19/29; Rust with a separate validator 29/29 but 3/12 on exact round-trip | Enforces types, not constraints |
-| Typical | No JSON route | Binary format only, no constraints |
-
-### Known issues and workarounds
-
-| Issue | Workaround |
-| --- | --- |
-| Pydantic reads `\d` as Unicode and accepts `٣` (rust-regex engine) | Write `[0-9]` (pattern rule below); keep the default engine |
-| A lowercase `t` or `z` in a date-time is rejected on the Zod routes (`z.iso.datetime()`) and all Go routes (`time.Parse`) but accepted by Ajv, Python and Rust | No tested generator fixes it. Narrow the contract, or record an exception for that route and fixture with its exact expected result; every other fixture must still match its label |
-| `@hey-api/openapi-ts` drops field descriptions and `datamodel-code-generator` drops model docstrings (3/6 each) | The published schema must carry complete docs and is tested for them; test the docs a binding claims to support in that binding, and record the gap per route |
-| No tested generator handled the emitted bundle unchanged (`unevaluatedProperties`, bundle `$id` refs) | The pinned schema normaliser rewrites them into the generator input; it fails loudly on a construct it cannot rewrite, so run it in the regenerate gate |
-| `cargo-typify` does not enforce ranges, item counts or optional-not-null (25/29) | Validate the raw `serde_json::Value` with the `jsonschema` crate before deserializing (29/29) |
-| The emitted bundle is only `$defs`, so it accepts any document; the spike's 29/29 was measured on the `RunRequest` subschema, not the bundle root | Generate an entry point (a separate file per public model, or a root `$ref` wrapper) and run valid and invalid fixtures against the exact published artifact |
-| `ogen` orders open-object extras randomly | Compare parsed JSON, not bytes, in golden tests (this fixes key order only) |
-| Fractions longer than 6 digits (Pydantic) or 9 digits (typify, ogen) are truncated on round trip | Comparing parsed JSON does not recover lost precision. Test the significant fractional digits, then constrain the precision in the contract or use a lossless representation (an integer count or a string) |
-
 ## Generate CEL types from the published schemas
 
 A CEL rule that reads a contract's records needs an environment built from the published JSON Schema.
@@ -67,20 +43,6 @@ The `business-rules-cel` skill in the `business-rules` plugin gives the pipeline
 - Keep a hand-written `.proto` for rules next to the TypeSpec source.
 
 The generator output includes the `.proto` files. Check them for drift like every other generated file.
-
-## Pattern dialect
-
-Schema `pattern` values run in a different regex engine in each language (ECMAScript, Rust `regex`, RE2, Python `re`, pydantic-core), and they disagree on `\d`, `\w`, `\s`, `$` and Unicode classes. Spike evidence, 9 engines, 2026-11-24.
-
-**Do:**
-
-- Write ECMA-262 patterns that compile with the `u` flag, anchored as a whole: `^(?:a|b)$`. `^a|b$` anchors one alternative each.
-- Spell classes out: `[0-9]`, `[A-Za-z0-9_]`. Replace `\S` with an explicit class equal to ECMAScript whitespace (space, `\t\n\v\f\r`, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF). `[^ \t\n\r\f\v]` is not equal: it accepts NBSP, which `\S` rejects. Otherwise record the narrowing as a contract change.
-- Use `\p{..}` only for one- or two-letter general categories (`\p{L}`, `\p{Nd}`), and only with a generator that emits the `u` flag. `@hey-api/openapi-ts` does; `json-schema-to-zod`, `z.fromJSONSchema`, `typespec-zod` and the kattebak emitter do not.
-- Keep pydantic-core's default `rust-regex` engine. Python `re` rejects `\p{..}` and its `$` accepts a trailing newline.
-- Lint every emitted schema in CI (no `\d \D \w \W \s \S \b \B`, no lookaround, no backreference, whole-pattern anchoring) and cover each pattern with corpus cases: NBSP, a non-ASCII digit, a trailing newline.
-
-**Do not:** rely on RE2, Rust `regex` or pydantic-core for lookaround or backreferences, or claim a pattern migration preserves behavior before the conformance suite has rerun on it. The spike did not rerun on a rule-compliant contract.
 
 ## Names are tested, not trusted
 

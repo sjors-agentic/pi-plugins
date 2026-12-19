@@ -53,8 +53,8 @@ plugin's own guidance:
                                  pinning, spec-source discovery, Standards and Spec
                                  axes, smell baseline). Changed: work in progress is
                                  included, Beads is a spec source, both axes run in one
-                                 reviewer, and smells route to sniff's refactoring
-                                 catalog. Dropped: the issue-tracker and setup
+                                 reviewer, and smells are labelled judgement
+                                 calls. Dropped: the issue-tracker and setup
                                  references.
   references/lifecycle.md     <- skills/engineering/domain-modeling/SKILL.md,
                                  ADR-FORMAT.md (decision-record offer criteria and

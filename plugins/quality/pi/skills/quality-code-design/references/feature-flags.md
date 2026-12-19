@@ -126,24 +126,6 @@ Node and Rust file providers accept JSON only. Generate `flags.json` from
 `flags.yaml` during the build and check for drift; do not maintain two definitions.
 Offline flagd file providers poll every 5 seconds by default.
 
-## Providers
-
-Provider facts checked 2026-11-12. "Ask first" means no maintained provider was
-found: stop and ask the user before writing one, not a silent wrapper fallback.
-
-| Language | flags.yaml | SSM | AppConfig |
-| --- | --- | --- | --- |
-| Python | `openfeature-provider-flagd` `0.6`, `ResolverType.FILE`, `offline_flag_source_path`; YAML requires `.yaml` | `openfeature-provider-aws-ssm` `0.1` (contrib); set TTL cache, default LRU has no timed refresh | Ask first; provider would read Agent HTTP |
-| TypeScript (Node) | `@openfeature/flagd-provider` `0.18`, in-process, `offlineFlagSourcePath`; generated JSON | `@openfeature/aws-ssm-provider` `0.1`; cache off by default, only boolean/string results cached | Ask first |
-| Go | Contrib `providers/flagd` `0.8`, `WithOfflineFilePath`; `.yaml`, `.yml`, `.json` | Contrib `providers/aws-ssm` `1.0`; `GetParameter` every evaluation, no cache, shared 40 TPS default; evaluate once per request; object flags return default | Third-party `github.com/Arthur1/openfeature-provider-go-aws-appconfig` `0.4`; Agent only, boolean flags; dependency review required |
-| Rust | `open-feature-flagd` `0.3`, file resolver; generated JSON | Ask first | Ask first |
-| Browser | No local file; evaluate on server and send decisions, or ask first | Same | Same; never expose AWS credentials or Agent |
-
-An approved custom provider uses `FLAG_NOT_FOUND`, `TYPE_MISMATCH`, `PARSE_ERROR`
-and `GENERAL`, never a silent false. The Agent endpoint is
-`http://localhost:2772/applications/<app>/environments/<env>/configurations/<profile>`;
-use `?flag=<key>` for one flag and `Context: key=value` headers for multi-variant evaluation.
-
 ## Test decisions and failures
 
 **Do:** test default and new states, plus named interactions, not every combination.
@@ -173,17 +155,3 @@ or abandoned, delete the dead branch, its tests and the definition in one change
 Long-lived kill switches get a review date and runbook. Uber `PolyglotPiranha` can
 automate dead-branch removal; review its output and run the relevant tests.
 **Do not:** leave permanent release flags or two implementations without an owner.
-
-## Sources
-
-- Toggle kinds and architecture: https://martinfowler.com/articles/feature-toggles.html
-- OpenFeature evaluation: https://openfeature.dev/specification/sections/flag-evaluation/
-- flagd definitions and file providers: https://flagd.dev/reference/flag-definitions/ and https://flagd.dev/providers/
-- Rust SDK and error handling: https://openfeature.dev/docs/reference/sdks/server/rust/
-- Provider portability limits: https://docs.growthbook.io/lib/openfeature
-- AppConfig Agent: https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-agent-how-to-use.html
-- Lambda caching: https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-integration-lambda-extensions-config.html
-- AWS pricing: https://aws.amazon.com/systems-manager/pricing/
-- Evaluation events: https://opentelemetry.io/docs/specs/semconv/feature-flags/feature-flags-events
-- Deprecated attributes: https://opentelemetry.io/docs/specs/semconv/registry/attributes/feature-flag
-- Removal tooling: https://github.com/uber/piranha/blob/master/README.md
