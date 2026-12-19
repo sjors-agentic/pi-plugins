@@ -28,15 +28,12 @@ claude plugin install lang-python@harness-plugins
 
 ## Skills
 
-Only `lang-python` is listed to the model in OpenCode: it is a router whose body maps each
-situation to the skills below, which set `opencode/autoinvoke: false` and load by id. One listing
-entry instead of one per skill keeps the per-request skills listing short. Claude Code ignores that metadata, so there every skill is listed and triggers directly.
+Each skill is listed to the model and loads from its own description; there is no router skill.
 The profiling skill is also reached through the `quality` plugin's `quality-profiling` skill.
 
 The plugin registers these skills from `skills/`, unless a skill with the same id
 already exists:
 
-- `lang-python`: the router.
 - `lang-python-libraries`: compare library defaults before writing code for services,
   data, messaging, AWS, MCP, telemetry, CLI, testing and security.
 - `lang-python-quality`: lockfile checks, configured lint and format tools (Ruff defaults), mypy or

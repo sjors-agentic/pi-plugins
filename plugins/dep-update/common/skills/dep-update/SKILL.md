@@ -5,13 +5,9 @@ description: "Use when asked to upgrade dependencies: classifies bumps by semver
 
 # Dependency Update / Upgrade Advisory
 
-TRIGGER
-+ "upgrade dependencies", "update my dependencies", "bump versions", "apply safe bumps"
-+ "what's outdated", "check for stale packages", "check for outdated packages", "update lockfile", "dep update", "renovate"
-- choosing a project's initial dependencies: this skill only moves versions a repo
-  already declares, and its output is time-varying by design (the same repo yields
-  a different plan next month)
-- researching what changed without upgrading: use the `whats-new` skill
+This skill only moves versions a repo already declares. For choosing a project's initial
+dependencies, use the toolchain skills. To research what changed without upgrading, use the
+`whats-new` skill.
 
 ## Workflow
 
@@ -58,14 +54,12 @@ with feedback, or a permission rule that denies `dep_apply`, comes back as a too
 error: record the bump as skipped and follow the feedback. A plain rejection ends
 the step: stop the loop and wait for the user.
 
-MUST issue one `dep_apply` call per bump: no batching, no yes-to-all.
-NOT approving a permission prompt on the user's behalf.
-MUST treat loading this skill as a workflow handoff, never as approval for a bump.
-MUST inspect manifests and lockfiles after cancellation, deadline, output-limit, or package-manager failure; partial changes can remain.
-MUST keep majors, Rust, and Go out of the loop: named, cited, stopped.
-NOT writing a lockfile or manifest by hand: apply every bump with `dep_apply`.
-MUST report coverage as observed: ecosystems detected, lockfiles read, scanners
-that ran, scanners that were absent. An unrun scanner never reads as clean.
+- Issue one `dep_apply` call per bump: no batching, no yes-to-all.
+- Never approve a permission prompt on the user's behalf. Loading this skill is a workflow handoff, not approval for a bump.
+- After cancellation, a deadline, an output limit or a package-manager failure, inspect manifests and lockfiles; partial changes can remain.
+- Keep majors, Rust and Go out of the loop: name them, cite them, stop.
+- Apply every bump with `dep_apply`; never write a lockfile or manifest by hand.
+- Report coverage as observed: ecosystems detected, lockfiles read, scanners that ran and scanners that were absent. An unrun scanner never reads as clean.
 
 ## CVE scanners
 

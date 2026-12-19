@@ -1,6 +1,6 @@
 # Adoption Policy
 
-Adapted from the omp-plugins find-tools adoption policy for OpenCode V2.
+The policy for adopting a plugin, skill or MCP server on pi.
 
 ## Decisions
 
@@ -20,17 +20,9 @@ Adapted from the omp-plugins find-tools adoption policy for OpenCode V2.
 
 | Artifact | Project scope (default) | User-wide (ask separately) |
 | --- | --- | --- |
-| OpenCode plugin | add the spec to `plugins` in the project's `opencode.json` | `opencode plugin add <spec>` (global config) |
-| Claude Code plugin | `/plugin install <name>@harness-plugins` | the same command |
-| OMP plugin | install `<name>@harness-plugins` with the host package manager | the same command |
-| Pi package | add `npm:@srobroek/pi-<name>` to `packages` in Pi settings | `pi install npm:@srobroek/pi-<name>` |
-| MCP server | `opencode mcp add <name> --url …` or `-- <command>` | the same with `--global` |
-| Skill | copy the skill directory to `.opencode/skills/<name>/`, or add a catalog URL to `skills` | `~/.config/opencode/skills/<name>/` |
-
-A plugin from this repository uses the spec `github:sjors-agentic/harness-plugins::path:plugins/<name>`.
-
-A V1 plugin (`@opencode-ai/plugin`) does not run on OpenCode V2. Check the
-entry point imports `@opencode/plugin` before adopting a plugin.
+| Pi package | add `npm:@srobroek/pi-<name>` to `packages` in `.pi/settings.json` | `pi install npm:@srobroek/pi-<name>` |
+| MCP server | add it to `.pi/mcp.json` | `~/.pi/agent/mcp.json` |
+| Skill | copy the skill directory to `.pi/skills/<name>/` | `~/.pi/agent/skills/<name>/` |
 
 A command that runs package code (`npx -y`, `bunx`, `uvx`, `docker run`, an
 install script) needs its own confirmation that names the package and version.
@@ -42,8 +34,8 @@ When a tool should be reusable across projects:
 1. Prefer the upstream package or repository over copying its files.
 2. Do not vendor third-party skill trees into this repository when the
    upstream publishes a catalog or package.
-3. A Claude Code marketplace entry is a pointer to source. OpenCode does not
-   install from it; adapt the skill or find the plugin's OpenCode package.
+3. A Claude Code marketplace entry is a pointer to source. Pi does not
+   install from it; adapt the skill or find the plugin's pi package.
 
 ## Vetting rubric
 
@@ -58,11 +50,11 @@ Score each serious candidate on:
   write access, telemetry, network calls, how it installs (a published package
   or a script piped into a shell).
 - **Fit**: overlap with installed plugins and skills, local versus hosted,
-  simplicity, OpenCode V2 compatibility.
+  simplicity, pi compatibility.
 
 Reject:
 
-- prompt-only wrappers around tools OpenCode already exposes cleanly;
+- prompt-only wrappers around tools pi already exposes cleanly;
 - broad secret requirements without a strong reason;
 - hidden or piped install scripts;
 - missing licenses;

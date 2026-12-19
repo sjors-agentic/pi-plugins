@@ -414,7 +414,6 @@ All four advisors only read files.
 
 ### Not on pi
 
-- `design_setup`: copy `formulas/*.formula.toml` into `.beads/formulas/` yourself.
 - The `confirmScan`, `mcp` and `mcpServers` options, and the Storybook server.
 - Frontend detection: `accessibility-scanner` and `wire-dsl` connect in every session
   that loads the package.

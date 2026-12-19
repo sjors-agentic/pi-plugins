@@ -58,16 +58,11 @@ Required Pi packages: `pi-lens`, `pi-web-access`, `@srobroek/pi-code-quality`, `
 | Agent | Tier | Role |
 | --- | --- | --- |
 | `code-challenger` (steps 60) | reviewer | Read-only and advisory. Always autonomous: skips INTAKE and takes its target and lens from the brief. Never a blocking verdict. One per lens at CHALLENGE. |
-| `refactor-challenger` (steps 60) | reviewer | Read-only critic at REFUTE. Accepts the sniff brief and the code-challenge brief. Attacks library swaps (maintenance, edge-case coverage, migration cost), performance claims without a measurement, simplifications that drop behaviour, and changes to code no test protects. |
+| `refactor-challenger` (steps 60) | reviewer | Read-only critic at REFUTE. Accepts the code-challenge brief. Attacks library swaps (maintenance, edge-case coverage, migration cost), performance claims without a measurement, simplifications that drop behaviour, and changes to code no test protects. |
+
 ## Developing this plugin
 
-Maintainers build the composed agents with `bun run build` from `agents.src/` and
-the shared review core. The Pi source is `pi-src/index.ts`; the maintainer build
-bundles it to `pi/extensions/index.js` and copies it to `omp/extensions/index.js`.
-OMP loads Pi extensions unchanged. Both agents are composed from `agents.src/` and
-the shared review core; `refactor-challenger` also ships in `sniff` until the
-change dropping its copy is released. Do not release this plugin before that
-sniff release. Bun is used for maintainer builds, not required at plugin runtime.
+Edit sources under `common/`, `pi-src/` and `shared/`, then run `bun run build` from the repository root; `pi/` is output. Bun is a maintainer build tool, not required at plugin runtime.
 
 ## Tools
 

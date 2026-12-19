@@ -7,7 +7,7 @@
 # 4 steps, no human gate. The `mol-` prefix marks a formula meant for `bd mol
 # bond`; formulas resolve by filename stem.
 #
-# PRECONDITION: the skills named here ship in the design plugin (srobroek.design).
+# PRECONDITION: the skills named here ship in the design plugin (@srobroek/pi-design).
 #
 # WHY ONE COMPONENT PER MOLECULE: https://www.componentdriven.org/ builds one
 # component at a time in isolation, and pinpoints bugs at the component level

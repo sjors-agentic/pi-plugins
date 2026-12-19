@@ -5,15 +5,10 @@ description: Explains from metaphor to frontier; use for explicit ELI5 requests 
 
 # ELI5
 
-TRIGGER
-+ "ELI5", "explain this like I'm five", "explain this to a child", or an equivalent explicit request for the ELI5 format
-+ an explanation request that explicitly asks for simple, plain-language, child-friendly, beginner-friendly, or no-prior-knowledge wording
-- generic "explain X", "what is X", or "how does X work" without a simplicity, audience, or ELI5 cue → answer directly without loading this skill
-- a technical deep dive, reference explanation, implementation guide, or current-events research request → use the relevant domain workflow
-
-## Scope
-
-Apply this skill only when a trigger above is present. Explain the requested topic at the requested depth; do not force five levels when the user asks for a single concise explanation.
+Use this skill only for an explicit ELI5 request or a request for plain-language, child-friendly or
+beginner wording. A bare "explain X" or "how does X work" gets a direct answer, and a technical deep
+dive, reference or implementation guide uses its own workflow. Do not force five levels when the user
+asks for one concise explanation.
 
 ## Staging
 
