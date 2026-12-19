@@ -1,0 +1,21 @@
+{
+  "extends": "@srobroek/harness-kit/tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "lib": ["ESNext"],
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true
+  },
+  "include": [
+    "plugins/**/*.ts",
+    "plugins/**/*.tsx",
+    "lib/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/*.ts",
+    "examples/*/test/**/*.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

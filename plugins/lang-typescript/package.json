@@ -1,0 +1,15 @@
+{
+  "name": "lang-typescript",
+  "version": "0.15.0",
+  "description": "TypeScript and JavaScript skills: install, lint, tsc and test checks, testing, monorepo packaging, type safety and zod, and Bun and Node profiling.",
+  "private": true,
+  "type": "module",
+  "agent-plugins": {
+    "description": "TypeScript and JavaScript skills: install, lint, tsc and test checks, testing, monorepo packaging, type safety and zod, and Bun and Node profiling.",
+    "category": "development",
+    "harnesses": [
+      "pi"
+    ],
+    "scope": "global"
+  }
+}

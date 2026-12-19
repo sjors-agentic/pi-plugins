@@ -1,0 +1,15 @@
+{
+  "name": "toolchain",
+  "version": "0.15.1",
+  "description": "Toolchain defaults as skills: stack, frontend, infrastructure, languages, observability, shell, Terraform, caches, background jobs and worktree coexistence.",
+  "private": true,
+  "type": "module",
+  "agent-plugins": {
+    "description": "Toolchain defaults as skills: stack, frontend, infrastructure, languages, observability, shell, Terraform, caches, background jobs and worktree coexistence.",
+    "category": "development",
+    "harnesses": [
+      "pi"
+    ],
+    "scope": "global"
+  }
+}

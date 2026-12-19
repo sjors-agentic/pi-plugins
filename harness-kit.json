@@ -1,0 +1,23 @@
+{
+  "marketplace": {
+    "name": "pi-plugins",
+    "description": "Plugins for the pi coding agent.",
+    "owner": {
+      "name": "Sjors Robroek"
+    }
+  },
+  "commonDirs": [
+    "skills",
+    "agents",
+    "formulas",
+    "rules"
+  ],
+  "piScope": "@srobroek",
+  "piPrefix": "pi-",
+  "pi": {
+    "publish": true
+  },
+  "harnesses": [
+    "pi"
+  ]
+}

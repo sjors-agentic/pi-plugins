@@ -1,0 +1,55 @@
+{
+  "name": "@srobroek/pi-delivery",
+  "version": "1.5.0",
+  "description": "Pull-request landing with merge proof and receipts, receipt-driven worktree cleanup, delivery agents and fan-out instructions for OpenCode V2.",
+  "keywords": [
+    "pi-package"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sjors-agentic/pi-plugins.git",
+    "directory": "plugins/delivery/pi"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "_kit",
+    "agents",
+    "extensions",
+    "skills"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "pi-subagents": "*",
+    "pi-web-access": "*"
+  },
+  "peerDependenciesMeta": {
+    "pi-subagents": {
+      "optional": true
+    },
+    "pi-web-access": {
+      "optional": true
+    }
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/delivery-cleanup.js",
+      "./extensions/delivery-land.js",
+      "./_kit/prereqs.ts"
+    ],
+    "skills": [
+      "./skills"
+    ],
+    "subagents": {
+      "agents": [
+        "./agents"
+      ]
+    }
+  }
+}

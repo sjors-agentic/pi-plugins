@@ -1,0 +1,23 @@
+{
+  "name": "find-tools",
+  "version": "1.0.4",
+  "description": "Discover and vet plugins, skills and MCP servers across local inventory, catalogs and public registries, without installing anything.",
+  "private": true,
+  "type": "module",
+  "agent-plugins": {
+    "description": "Discover and vet plugins, skills and MCP servers across local inventory, catalogs and public registries, without installing anything.",
+    "category": "development",
+    "harnesses": [
+      "pi"
+    ],
+    "scope": "global",
+    "piEntries": {
+      "find-tools": "find-tools"
+    }
+  },
+  "pi": {
+    "extensions": [
+      "./pi/extensions/find-tools.js"
+    ]
+  }
+}

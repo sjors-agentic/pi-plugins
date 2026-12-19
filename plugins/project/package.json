@@ -1,0 +1,21 @@
+{
+  "name": "project",
+  "version": "2.5.2",
+  "description": "Project lifecycle: scaffold a project with /new-project and pick an OSI-approved license.",
+  "private": true,
+  "type": "module",
+  "agent-plugins": {
+    "description": "Project lifecycle: scaffold a project with /new-project and pick an OSI-approved license.",
+    "category": "productivity",
+    "harnesses": [
+      "pi"
+    ],
+    "scope": "global",
+    "companions": [
+      {
+        "package": "@srobroek/pi-project-secrets",
+        "for": "the project-secrets skill that the scaffold's secrets step loads"
+      }
+    ]
+  }
+}

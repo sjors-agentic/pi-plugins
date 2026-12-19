@@ -1,0 +1,70 @@
+{
+  "name": "@srobroek/pi-agent-reviewer",
+  "version": "0.22.1",
+  "description": "A security review skill: trace untrusted input to sinks, tag CWE ids and check cross-boundary dispatch.",
+  "keywords": [
+    "pi-package"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sjors-agentic/pi-plugins.git",
+    "directory": "plugins/agent-reviewer/pi"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "_kit",
+    "agents",
+    "extensions",
+    "skills"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "peerDependencies": {
+    "@srobroek/pi-code-quality": "*",
+    "@srobroek/pi-dep-update": "*",
+    "@srobroek/pi-repomix": "*",
+    "@srobroek/pi-whats-new": "*",
+    "pi-lens": "*",
+    "pi-web-access": "*",
+    "typebox": "*"
+  },
+  "peerDependenciesMeta": {
+    "@srobroek/pi-code-quality": {
+      "optional": true
+    },
+    "@srobroek/pi-dep-update": {
+      "optional": true
+    },
+    "@srobroek/pi-repomix": {
+      "optional": true
+    },
+    "@srobroek/pi-whats-new": {
+      "optional": true
+    },
+    "pi-lens": {
+      "optional": true
+    },
+    "pi-web-access": {
+      "optional": true
+    }
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/index.js",
+      "./_kit/prereqs.ts"
+    ],
+    "skills": [
+      "./skills"
+    ],
+    "subagents": {
+      "agents": [
+        "./agents"
+      ]
+    }
+  }
+}

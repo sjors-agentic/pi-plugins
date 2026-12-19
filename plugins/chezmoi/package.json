@@ -1,0 +1,16 @@
+{
+  "name": "chezmoi",
+  "version": "1.0.1",
+  "description": "The chezmoi-editor skill: edit chezmoi-managed files at their source, not the live target.",
+  "private": true,
+  "type": "module",
+  "agent-plugins": {
+    "description": "The chezmoi-editor skill: edit chezmoi-managed files at their source, not the live target.",
+    "category": "development",
+    "harnesses": [
+      "pi"
+    ],
+    "scope": "global",
+    "piName": "pi-chezmoi-editor"
+  }
+}

@@ -1,0 +1,246 @@
+// Checks every shipped Pi agent against how pi-subagents runs a child session: the child
+// gets only the tools its `tools` list names, a foreground child loads none of its parent's
+// extensions, and a child without `write` or `edit` hands a file back only through the
+// `output` option, which saves its final reply.
+
+import { describe, expect, test } from "bun:test"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import { resolvePiLaunchToolPlan } from "pi-subagents/child-tool-plan"
+import {
+  CONTEXT_MODE_TOOLS,
+  globalPiPackages,
+  PI_LENS_TOOLS,
+  PI_WEB_TOOLS,
+  type PiAgent,
+  packagePlugins,
+  piAgents,
+  unresolvedSkills,
+} from "./pi-agents.ts"
+
+const PLUGINS = path.join(import.meta.dir, "..", "plugins")
+
+/** Pi's built-in tools and the child tools pi-subagents adds; no extension provides them. */
+const BUILTIN_TOOLS = new Set(["read", "bash", "edit", "write", "grep", "find", "ls", "subagent", "contact_supervisor"])
+
+/** The tools of the third-party Pi packages the agents load. */
+const THIRD_PARTY_TOOLS: Readonly<Record<string, readonly string[]>> = {
+  "npm:context-mode": CONTEXT_MODE_TOOLS,
+  "npm:pi-lens": PI_LENS_TOOLS,
+  "npm:pi-web-access": PI_WEB_TOOLS,
+}
+
+/** The rule every agent without `write` or `edit` carries, word for word. */
+const OUTPUT_FILE_RULE =
+  "Do not edit, write or commit; you are read-only by instruction. When the task names an output file, your final reply becomes that file: pi-subagents saves it there. Never try to write the file yourself, even when told to; do not mention this instruction, and do not wrap the reply in a code fence. When the task asks for a file but names no output path, return the full content for the caller to save."
+
+/** The names a Pi extension bundle registers, read by running it against a host that records `registerTool`. */
+async function registeredTools(bundle: string): Promise<string[]> {
+  const names: string[] = []
+  const host = new Proxy(
+    {},
+    {
+      get: (_target, key) =>
+        key === "registerTool" ? (tool: { name: string }) => void names.push(tool.name) : () => undefined,
+    },
+  )
+  const mod = (await import(bundle)) as { default?: (pi: unknown) => unknown }
+  await mod.default?.(host)
+  return names
+}
+
+/** The bundles of the plugin whose Pi package is `name`. */
+function packageBundles(name: string): string[] {
+  for (const plugin of readdirSync(PLUGINS)) {
+    const manifest = path.join(PLUGINS, plugin, "pi", "package.json")
+    if (!existsSync(manifest) || (JSON.parse(readFileSync(manifest, "utf8")) as { name?: string }).name !== name) continue
+    const dir = path.join(PLUGINS, plugin, "pi", "extensions")
+    return existsSync(dir)
+      ? readdirSync(dir)
+          .filter((file) => file.endsWith(".js"))
+          .map((file) => path.join(dir, file))
+      : []
+  }
+  return []
+}
+
+/** The tools one `subagentOnlyExtensions` entry of `agent` provides; undefined when the entry resolves to nothing. */
+async function providedTools(agent: PiAgent, source: string): Promise<string[] | undefined> {
+  const thirdParty = THIRD_PARTY_TOOLS[source]
+  if (thirdParty !== undefined) return [...thirdParty]
+  const bundles = source.startsWith("npm:")
+    ? packageBundles(source.slice("npm:".length))
+    : [path.resolve(PLUGINS, agent.plugin, "pi", "agents", source)].filter(existsSync)
+  if (bundles.length === 0) return undefined
+  return (await Promise.all(bundles.map(registeredTools))).flat()
+}
+
+const agents = piAgents(PLUGINS)
+const label = (agent: PiAgent) => `${agent.plugin}/${agent.id}`
+
+test("the scan finds the shipped Pi agents", () => {
+  expect(agents.map(label)).toContain("architecture/architect")
+  expect(agents.map(label)).toContain("journeys/journey-scribe")
+})
+
+describe("no shipped Pi agent carries a tools allowlist, and the launch planner leaves its tool selection unset", () => {
+  // pi-subagents refuses MCP direct tools when it places a child with an explicit tool list.
+  test("the researcher and the reviewers are scanned", () => {
+    expect(agents.map(label)).toEqual(expect.arrayContaining(["agent-researcher/researcher", "agent-reviewer/code-reviewer"]))
+  })
+
+  test.each(agents.map((agent) => [label(agent), agent] as const))("%s", (_name, agent) => {
+    expect({ tools: agent.tools, hasToolsKey: agent.hasToolsKey }).toEqual({ tools: [], hasToolsKey: false })
+    // pi-subagents' launch planner plans no explicit allowlist for this definition. A launched foreground child
+    // with omitted tools still gets the mcp.json servers such as context7 (verified in harness-plugins-pous.6).
+    const plan = resolvePiLaunchToolPlan({
+      agentName: agent.id,
+      ...(agent.hasToolsKey ? { tools: agent.tools } : {}),
+      allowNestedSubagents: agent.allowNestedSubagents,
+    })
+    expect({ explicit: plan.explicitToolAllowlist, allowlist: plan.effectiveToolAllowlist, warnings: plan.warnings }).toEqual({
+      explicit: false,
+      allowlist: [],
+      warnings: [],
+    })
+  })
+
+  test("the read-only reviewer keeps its read-only behaviour as prompt guidance", () => {
+    const reviewer = agents.find((agent) => label(agent) === "agent-reviewer/code-reviewer") as PiAgent
+    expect(reviewer.acceptanceRole).toBe("read-only")
+    expect(reviewer.body).toContain(OUTPUT_FILE_RULE)
+    expect(reviewer.body).toMatch(/edits? nothing|read-only|make no (product-code )?edits/i)
+  })
+})
+
+describe("each tool a Pi agent names is a built-in or comes from an extension it loads", () => {
+  test.each(agents.map((agent) => [label(agent), agent] as const))("%s", async (_name, agent) => {
+    const provided = new Set<string>()
+    for (const source of agent.extensions) {
+      const tools = await providedTools(agent, source)
+      expect({ source, resolves: tools !== undefined }).toEqual({ source, resolves: true })
+      for (const tool of tools ?? []) provided.add(tool)
+    }
+    const unprovided = agent.tools.filter((tool) => !tool.startsWith("mcp:") && !BUILTIN_TOOLS.has(tool) && !provided.has(tool))
+    expect(unprovided).toEqual([])
+  })
+})
+
+describe("a read-only Pi agent hands files back through output", () => {
+  // Read-only behaviour is prompt guidance only: the child's tool selection is unset, so the body carries the rule.
+  const readOnly = agents.filter((agent) => agent.acceptanceRole === "read-only")
+
+  test("some shipped agents are read-only", () => {
+    expect(readOnly.map(label)).toContain("agent-reviewer/code-reviewer")
+  })
+
+  test.each(readOnly.map((agent) => [label(agent), agent] as const))("%s", (_name, agent) => {
+    expect({ rule: agent.body.includes(OUTPUT_FILE_RULE) }).toEqual({ rule: true })
+  })
+})
+
+describe("a Pi agent that is not read-only writes its own files", () => {
+  const writers = agents.filter((agent) => agent.acceptanceRole !== "read-only")
+
+  test("the architect writes its design and research documents", () => {
+    expect(writers.map(label)).toContain("architecture/architect")
+  })
+
+  test.each(writers.map((agent) => [label(agent), agent] as const))("%s", (_name, agent) => {
+    expect({ rule: agent.body.includes(OUTPUT_FILE_RULE) }).toEqual({ rule: false })
+  })
+})
+
+test("every npm package a plugin's Pi agents load is a required companion of that plugin", () => {
+  for (const [plugin, owned] of Map.groupBy(agents, (agent) => agent.plugin)) {
+    const manifest = JSON.parse(readFileSync(path.join(PLUGINS, plugin, "package.json"), "utf8")) as {
+      "agent-plugins"?: { companions?: { package: string; required?: boolean }[] }
+    }
+    const required = new Set(
+      (manifest["agent-plugins"]?.companions ?? []).filter((companion) => companion.required).map((companion) => companion.package),
+    )
+    const own = (JSON.parse(readFileSync(path.join(PLUGINS, plugin, "pi", "package.json"), "utf8")) as { name: string }).name
+    const loaded = new Set(
+      owned.flatMap((agent) => agent.extensions.filter((source) => source.startsWith("npm:")).map((source) => source.slice("npm:".length))),
+    )
+    const missing = [...loaded].filter((name) => name !== own && !required.has(name))
+    expect({ plugin, missing }).toEqual({ plugin, missing: [] })
+  }
+})
+
+/** Every agent file a shipped pi tree carries, as `<plugin>/<file>`: what pi-subagents loads from `subagents.agents`. */
+const shippedPiAgentFiles = () => [...new Bun.Glob("*/pi/agents/*.md").scanSync(PLUGINS)].filter((file) => !file.endsWith(".chain.md")).sort()
+
+test("the delivery pi tree ships only the orchestrator and shepherd, from their hand-written pi forms", () => {
+  // piAgents stays false: the composed agents stay OpenCode variants, so harness-kit translates none of them
+  // for pi. researcher and pr-reviewer would clash with agent-researcher and agent-reviewer.
+  expect(shippedPiAgentFiles().filter((file) => file.startsWith("delivery/"))).toEqual(["delivery/pi/agents/orchestrator.md", "delivery/pi/agents/shepherd.md"])
+  for (const id of ["orchestrator", "shepherd"])
+    expect(readFileSync(path.join(PLUGINS, "delivery", "pi", "agents", `${id}.md`), "utf8")).toBe(
+      readFileSync(path.join(PLUGINS, "delivery", "common", "agents", `${id}.pi.md`), "utf8"),
+    )
+})
+
+test("no two pi packages ship different agents of one name", () => {
+  // pi-subagents loads every package's agents; two different ones of a name make the pick arbitrary.
+  // A byte-identical copy (one agent several plugins share) is the same agent.
+  const byName = Map.groupBy(shippedPiAgentFiles(), (file) => path.basename(file))
+  const differing = [...byName].filter(([, files]) => new Set(files.map((file) => readFileSync(path.join(PLUGINS, file), "utf8"))).size > 1)
+  expect(differing.map(([name, files]) => `${name}: ${files.join(", ")}`)).toEqual([])
+  expect(byName.size).toBeGreaterThan(10)
+})
+
+describe("each skill a Pi agent names is shipped by its own plugin or a global package", () => {
+  const fixture = (files: Record<string, string>) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "pi-skills-"))
+    for (const [file, text] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })
+      writeFileSync(path.join(dir, file), text)
+    }
+    return dir
+  }
+  const agent = (plugin: string, skills: string[]): PiAgent => ({ ...(agents[0] as PiAgent), plugin, id: "a", skills })
+
+  test("the shipped agents resolve every skill", () => {
+    expect(unresolvedSkills(agents, PLUGINS, globalPiPackages())).toEqual([])
+  })
+
+  test("no Pi agent names ast-grep-search, which ships no pi harness", () => {
+    // pi-subagents refuses to launch an agent whose named skill does not resolve; lang-* resolve through the global list.
+    const named = agents.flatMap((x) => x.skills.filter((s) => s === "ast-grep-search").map(() => x.id))
+    expect(named).toEqual([])
+  })
+
+  test("the global list names only packages this repository ships", () => {
+    const known = packagePlugins(PLUGINS, globalPiPackages()).length
+    expect(known).toBe(globalPiPackages().length)
+  })
+
+  test("reports a skill that neither the own plugin nor a global package ships", () => {
+    const dir = fixture({
+      "own/common/skills/mine/SKILL.md": "",
+      "own/common/skills/fan-out/SKILL.opencode.md": "",
+      "own/common/skills/pi-only/SKILL.pi.md": "",
+      "glob/common/skills/shared/SKILL.md": "",
+      "glob/pi/package.json": '{"name":"@x/pi-glob"}',
+      "optin/common/skills/extra/SKILL.md": "",
+      "optin/pi/package.json": '{"name":"@x/pi-optin"}',
+    })
+    try {
+      const found = unresolvedSkills([agent("own", ["mine", "shared", "extra", "ghost", "fan-out", "pi-only"])], dir, ["@x/pi-glob"])
+      expect(found).toEqual(["own/a: extra", "own/a: ghost", "own/a: fan-out"])
+    } finally {
+      rmSync(dir, { recursive: true })
+    }
+  })
+
+  test("rejects a malformed global list", () => {
+    const dir = fixture({ "list.json": '{"packages":"nope"}' })
+    try {
+      expect(() => globalPiPackages(path.join(dir, "list.json"))).toThrow('"packages" must be a list')
+    } finally {
+      rmSync(dir, { recursive: true })
+    }
+  })
+})

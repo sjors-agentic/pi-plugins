@@ -1,0 +1,19 @@
+{
+  "name": "parley",
+  "version": "0.6.0",
+  "description": "Ask the user rounds of typed questions in a TUI panel, with recommended answers, notes and deferrals.",
+  "private": true,
+  "type": "module",
+  "agent-plugins": {
+    "description": "Ask the user rounds of typed questions in a TUI panel, with recommended answers, notes and deferrals.",
+    "category": "development",
+    "harnesses": [
+      "pi"
+    ],
+    "scope": "global",
+    "piName": "pi-parley-rounds",
+    "piEntries": {
+      "parley": "parley"
+    }
+  }
+}

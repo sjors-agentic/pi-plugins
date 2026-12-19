@@ -1,0 +1,44 @@
+/**
+ * `bun test` preload (see `bunfig.toml`).
+ *
+ * Git: tests run real `git` in scratch repositories, and the developer's global and
+ * system config would otherwise apply there: commit signing, system-wide hooks
+ * (`core.hooksPath`), credential helpers and filters each start extra programs per
+ * command, and they are absent in CI. A child started through `node:child_process`,
+ * `Bun.$` or with `env: process.env` inherits these settings, so those tests see the
+ * config-free Git that CI has. `Bun.spawn` and `Bun.spawnSync` without `env` start the
+ * child in the environment the process started with and do not see them. A test or
+ * production path that builds its own environment still controls it.
+ *
+ * Beads: the host process, and so a test process, can inherit `BEADS_*` and `BD_*`
+ * variables (`BEADS_DIR`, `BEADS_ACTOR`, `BD_ACTOR`, `BEADS_DB`, `BD_SOCKET`,
+ * `BEADS_DOLT_SERVER_*`, ...) from another project's shell. They carry that project's
+ * ledger, actor or dolt server routing, so a test that runs a real `bd` would act on it.
+ * Every variable with those prefixes is deleted before any test runs; a test that needs
+ * one sets it itself. Tests that start a real `bd` also build the child environment with
+ * `scrubbedBeadsEnv` (`lib/src/testing.ts`), so they stay safe without this preload.
+ *
+ */
+
+import * as fs from "node:fs"
+import { devNull, tmpdir } from "node:os"
+import { join } from "node:path"
+import { setDefaultStoreResolverForTests } from "@srobroek/pi-lib/beads-store"
+import { isBeadsEnvKey, nearestBeadsStore } from "@srobroek/pi-lib/testing"
+
+// Delivery: the receipts root holds the running reports of every pi session on the machine. A test
+// that does not name its own root would read the live ones of the developer's servers, and a running
+// session there would hold its removals. A process that was given no root gets an empty one of its own.
+if (process.env.DELIVERY_RECEIPTS_DIR === undefined) {
+  const own = fs.mkdtempSync(join(tmpdir(), "delivery-receipts-test-"))
+  process.env.DELIVERY_RECEIPTS_DIR = own
+  process.on("exit", () => fs.rmSync(own, { recursive: true, force: true }))
+}
+process.env.GIT_CONFIG_GLOBAL = devNull
+process.env.GIT_CONFIG_NOSYSTEM = "1"
+for (const key of Object.keys(process.env)) if (isBeadsEnvKey(key)) delete process.env[key]
+// Beads actors name the machine (`actorHost`): a fixed label keeps expected actors the same on every machine.
+process.env.BEADS_NODE_ID = "testhost"
+// Beads store lookup: production asks `bd where`. CI has no bd and a test must not run the developer's,
+// so every test resolves stores with the same stand-in; a test that needs another sets its own.
+setDefaultStoreResolverForTests(nearestBeadsStore)

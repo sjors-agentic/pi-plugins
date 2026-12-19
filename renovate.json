@@ -1,0 +1,129 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>srobroek/harness-kit"
+  ],
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
+  "customManagers": [
+    {
+      "description": "Exact PyPI pins in Markdown sources: uv run --with PKG==VER and uvx [--with X] PKG@VER",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^(docs|lib)\\/.+\\.md$/",
+        "/^plugins\\/[^/]+\\/README\\.md$/",
+        "/^plugins\\/[^/]+\\/common\\/.+\\.md$/"
+      ],
+      "matchStrings": [
+        "uv run --with (?<depName>[A-Za-z0-9._-]+)==(?<currentValue>\\d[\\w.+!-]*)",
+        "uvx\\s+(?:--with\\s+\\S+\\s+)?(?<depName>[A-Za-z0-9._-]+)@(?<currentValue>\\d[\\w.+!-]*)"
+      ],
+      "datasourceTemplate": "pypi",
+      "versioningTemplate": "pep440"
+    },
+    {
+      "description": "Exact npm pins in Markdown sources: npx [-y|--yes] PKG@X.Y.Z and npm:PKG@X.Y.Z",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^(docs|lib)\\/.+\\.md$/",
+        "/^plugins\\/[^/]+\\/README\\.md$/",
+        "/^plugins\\/[^/]+\\/common\\/.+\\.md$/"
+      ],
+      "matchStrings": [
+        "(?:npx\\s+(?:(?:-y|--yes)\\s+)?|npm:)(?<depName>(?:@[a-z0-9~-][a-z0-9._~-]*/)?[a-z0-9~-][a-z0-9._~-]*)@(?<currentValue>\\d+\\.\\d+\\.\\d+(?:-[\\w.-]+)?)"
+      ],
+      "datasourceTemplate": "npm"
+    },
+    {
+      "description": "Exact PyPI pins in .mcp.json sources: uvx servers",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^plugins\\/[^/]+\\/common\\/\\.mcp\\.json$/"
+      ],
+      "matchStrings": [
+        "\\\"command\\\":\\s*\\\"uvx\\\",\\s*\\\"args\\\":\\s*\\[(?:\\s*\\\"[^\\\"]*\\\"\\s*,)*?\\s*\\\"(?<depName>[A-Za-z0-9._-]+)@(?<currentValue>\\d[\\w.+!-]*)\\\""
+      ],
+      "datasourceTemplate": "pypi",
+      "versioningTemplate": "pep440"
+    },
+    {
+      "description": "Exact npm pins in .mcp.json sources: npx servers",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^plugins\\/[^/]+\\/common\\/\\.mcp\\.json$/"
+      ],
+      "matchStrings": [
+        "\\\"command\\\":\\s*\\\"npx\\\",\\s*\\\"args\\\":\\s*\\[(?:\\s*\\\"[^\\\"]*\\\"\\s*,)*?\\s*\\\"(?<depName>(?:@[a-z0-9~-][a-z0-9._~-]*/)?[a-z0-9~-][a-z0-9._~-]*)@(?<currentValue>\\d+\\.\\d+\\.\\d+(?:-[\\w.-]+)?)\""
+      ],
+      "datasourceTemplate": "npm"
+    },
+    {
+      "description": "Exact one-off analyzer pins in the code-challenge scan module",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^plugins\\/code-challenge\\/shared\\/scan\\/pins\\.ts$/"
+      ],
+      "matchStrings": [
+        "// renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*\\\"?[^\\\":\\n]+\\\"?: \\\"(?<currentValue>[^\\\"]+)\\\""
+      ]
+    },
+    {
+      "description": "The repomix runner pin in the plugin source",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^plugins\\/repomix\\/shared\\/pack\\.ts$/"
+      ],
+      "matchStrings": [
+        "REPOMIX_VERSION = \\\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\\\""
+      ],
+      "depNameTemplate": "repomix",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "description": "The Playwright MCP pin of the design pi extension and its README",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^plugins\\/design\\/pi-src\\/playwright\\.ts$/",
+        "/^plugins\\/design\\/README\\.md$/"
+      ],
+      "matchStrings": [
+        "PLAYWRIGHT_MCP_VERSION = \\\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\\\"",
+        "\\\"@playwright/mcp@(?<currentValue>\\d+\\.\\d+\\.\\d+)\\\""
+      ],
+      "depNameTemplate": "@playwright/mcp",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "description": "The vendored impeccable skill release (scripts/vendor-impeccable.ts). A bump PR changes only the constant; Re-vendor with bun scripts/vendor-impeccable.ts in the PR.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^scripts\\/vendor-impeccable\\.ts$/"
+      ],
+      "matchStrings": [
+        "IMPECCABLE_VERSION = \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "pbakaus/impeccable",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^skill-v(?<version>\\d+\\.\\d+\\.\\d+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "pi-subagents is the runtime of the plugins' agents and its launch shapes may change. A bump gets its own PR.",
+      "matchPackageNames": [
+        "pi-subagents"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "An impeccable bump re-vendors a third-party skill and engine launcher. Re-vendor it in the PR (bun scripts/vendor-impeccable.ts); a person reviews the vendored diff, so it never automerges. fix(design) releases the design plugin.",
+      "matchPackageNames": [
+        "pbakaus/impeccable"
+      ],
+      "automerge": false,
+      "semanticCommitType": "fix",
+      "semanticCommitScope": "design"
+    }
+  ]
+}

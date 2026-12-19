@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Same version as @srobroek/harness-kit in package.json; `harness-kit check` warns when they differ.
+    uses: srobroek/harness-kit/.github/workflows/check.yml@v1.12.0
+
+  # The gates the reusable workflow does not run: lint, bundles, and the repository's content checks.
+  repo-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      # bun and just at the versions in .mise.toml.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.11
+          # Only pushes to main write the cache; pull request and dispatched runs restore it.
+          cache_save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - run: just install
+      - run: just lint
+      - name: Plugin bundles and composed agents are current
+        run: just build-check
+      - name: Release prepare step leaves bundles current
+        run: just release-prepare-check
+      - run: just steering
+      - run: just pitfalls
+      - run: just descriptions
+      - run: just concerns
+      - run: just mcp
+      - run: just no-kiro
+      - run: just test-executables
+      - name: Python tests of the shipped scripts
+        run: just python-tests
