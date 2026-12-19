@@ -8,7 +8,7 @@
 # 4 steps, no human gate. The `mol-` prefix marks a formula meant for `bd mol
 # bond`; formulas resolve by filename stem.
 #
-# PRECONDITION: the skills named here ship in the design plugin (srobroek.design).
+# PRECONDITION: the skills named here ship in the design plugin (@srobroek/pi-design).
 #
 # THE FOURTH WIDTH IS NOT DECORATIVE. The design widths are 1440, 768, and 375, and
 # a surface can pass all three and still fail WCAG 2.2 SC 1.4.10 Reflow, which is

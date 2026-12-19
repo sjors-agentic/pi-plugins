@@ -52,7 +52,7 @@ A descriptive `-A` user-agent is **required** by some registries (crates.io
 rejects requests without one).
 
 ```sh
-UA='opencode-whats-new (+https://github.com/sjors-agentic/opencode-plugins)'
+UA='whats-new (+https://github.com/sjors-agentic/pi-plugins)'
 
 # npm
 curl -fsSL -A "$UA" "https://registry.npmjs.org/<name>" \
@@ -227,7 +227,7 @@ $G ls-tree -r --name-only "$TO" | grep -iE 'migrat|upgrad|breaking'
 Prefer the project's own guide over third-party blogs; flag blogs as derivative.
 
 After every changelog, commit, diff, and migration consumer has finished, remove
-only the temporary directory created in C1 (`rm -rf -- "$TMP"` after checking
+only the temporary directory created in C1 (`find "$TMP" -delete` after checking
 its exact path). Never clean it at the end of C1 while Step D still needs `$G`.
 
 ---
@@ -250,7 +250,7 @@ feed/API or to web-fetch, don't try to scrape the empty shell.
 The "What's New" feed carries every service; filter by keyword in the title.
 
 ```sh
-UA='opencode-whats-new (+https://github.com/sjors-agentic/opencode-plugins)'
+UA='whats-new (+https://github.com/sjors-agentic/pi-plugins)'
 # All recent announcements (RSS). Filter to a service, e.g. Bedrock:
 curl -fsSL -A "$UA" "https://aws.amazon.com/about-aws/whats-new/recent/feed/" \
   | sed 's/></>\n</g' \
@@ -267,59 +267,12 @@ AWS service docs also have a per-service "document history" RSS (linked from eac
 service's docs). For the SDKs, treat them as versioned software (step B/C): e.g.
 `aws/aws-sdk-js-v3`, `boto3`, `aws-sdk-go-v2` on GitHub.
 
-### Anthropic / Claude
-
-Model IDs, pricing, and migration notes come from Anthropic's docs; for the live
-model list:
-
-```sh
-# Models the API currently serves (needs a key). 401 without one confirms shape.
-curl -fsSL https://api.anthropic.com/v1/models \
-  -H "x-api-key: $ANTHROPIC_API_KEY" -H "anthropic-version: 2023-06-01" \
-  | jq -r '.data[] | "\(.created_at)  \(.id)  \(.display_name)"' | sort
-```
-
-The docs release-notes page (`docs.anthropic.com/en/release-notes/api`) is
-JS-rendered -- fetch it with a browser/web-fetch capability, not `curl`, or rely
-on the models API.
-
-### OpenAI
-
-```sh
-# Models served (needs key):
-curl -fsSL https://api.openai.com/v1/models -H "Authorization: Bearer $OPENAI_API_KEY" \
-  | jq -r '.data[] | "\(.created)  \(.id)"' | sort
-# Changelog/release notes pages are prose — step D.
-```
-
-### Google Cloud -- per-service release-notes feeds
-
-GCP publishes a release-notes XML feed per service:
-
-```sh
-# e.g. BigQuery; swap the slug for other services (compute, run, etc.):
-curl -fsSL "https://cloud.google.com/feeds/bigquery-release-notes.xml" \
-  | python3 -c 'import sys,xml.etree.ElementTree as ET; \
-r=ET.fromstring(sys.stdin.read()); ns={"a":"http://www.w3.org/2005/Atom"}; \
-[print(e.findtext("a:updated",namespaces=ns),"|",e.findtext("a:title",namespaces=ns)) \
- for e in r.findall(".//a:entry",ns)][:40]'
-```
-
-### Microsoft Azure -- updates feed
-
-```sh
-curl -fsSL "https://www.microsoft.com/releasecommunications/api/v2/azure/rss" \
-  | python3 -c 'import sys,xml.etree.ElementTree as ET; \
-r=ET.fromstring(sys.stdin.read()); \
-[print(i.findtext("pubDate"),"|",i.findtext("title")) for i in r.iter("item")][:40]'
-```
-
 ### Other services
 
 Most SaaS/platforms expose one of: an RSS/Atom feed (look for
 `/changelog.rss`, `/feed`, `/releases.atom`), a changelog repo on GitHub (step
-C), or a developer-changelog API. GitHub Actions runner images, Stripe, Datadog,
-etc. follow this. Find the feed once (`curl -fsI <guess>` to confirm a feed
+C), or a developer-changelog API. Google Cloud (a feed per service), Azure, GitHub Actions runner
+images, Stripe, Datadog, etc. follow this. Find the feed once (`curl -fsI <guess>` to confirm a feed
 content-type) and cache the URL in the report's Sources.
 
 ---

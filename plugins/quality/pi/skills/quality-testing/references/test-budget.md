@@ -30,18 +30,9 @@ or when the suite grows faster than the code.
 
 ## Tests from agents and generators
 
-What studies of generated tests found:
-
-- Meta's TestGen-LLM (FSE 2024) kept a generated test only when it built, passed five
-  repeated runs and raised line coverage. In its Instagram evaluation, 75% of test
-  classes got a candidate that built, 57% one that passed reliably and 25% one that
-  raised coverage. Engineers still rejected tests without assertions, tests of trivial
-  getters and tests of unimportant files.
-- 47.4% of 194 Copilot-generated Python tests had at least one test smell (SBES 2024).
-  Duplicated assertions, empty tests, magic numbers, assertion roulette and calls to
-  APIs that do not exist recur in other studies.
-- Coverage-driven generators can discard a failing test that reveals a real bug, and
-  keep a passing test that pins the bug (Waterloo preprint, 2024).
+Generated tests recur with the same defects: no assertions, tests of trivial getters,
+duplicated assertions, and a failing test discarded when it reveals a real bug.
+Coverage-driven generators add tests until coverage rises and never prune the suite.
 
 Rules for every test author, human or agent:
 
@@ -58,24 +49,3 @@ Rules for every test author, human or agent:
    requirement before you discard it or weaken it.
 5. Remove duplicates before hand-off. Report what each test protects, not how many tests
    you added.
-
-## Test generators
-
-TestGen-LLM and Cover-Agent add tests until coverage rises; they do not prune the
-existing suite. Do not make a coverage-driven generator the default source of tests.
-
-- Meta described TestGen-LLM in a paper. No public distribution of the tool was found
-  on 2026-11-12.
-- Qodo's Cover-Agent (`qodo-cover`) README has said that the project is no longer
-  maintained since 2025-06-15. Its latest release is `0.3.10` (2025-05-21), and its
-  licence is AGPL-3.0.
-- Apply the rules above to every generated test, whatever tool or agent wrote it.
-
-Sources: [TestGen-LLM, arXiv 2402.09171](https://arxiv.org/abs/2402.09171),
-[Copilot test smells, SBES 2024](https://sol.sbc.org.br/index.php/sbes/article/view/30398),
-[Siddiq et al., EASE 2024](https://s2e-lab.github.io/preprints/ease24-preprint.pdf),
-[Ouedraogo et al., arXiv 2407.00225](https://arxiv.org/html/2407.00225v4),
-[Coverage-guided generators and bugs, arXiv 2412.14137](https://arxiv.org/html/2412.14137),
-[qodo-cover README](https://github.com/qodo-ai/qodo-cover/blob/main/README.md#news),
-[Canon TDD](https://newsletter.kentbeck.com/p/canon-tdd),
-[The Practical Test Pyramid: avoid test duplication](https://martinfowler.com/articles/practical-test-pyramid.html#AvoidTestDuplication).

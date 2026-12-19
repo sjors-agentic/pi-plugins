@@ -918,7 +918,6 @@
       "harnesses": {
         "pi": {
           "skills": [
-            "lang-go",
             "lang-go-libraries",
             "lang-go-packaging",
             "lang-go-profiling",
@@ -944,7 +943,6 @@
       "harnesses": {
         "pi": {
           "skills": [
-            "lang-python",
             "lang-python-libraries",
             "lang-python-packaging",
             "lang-python-persistence",
@@ -972,7 +970,6 @@
       "harnesses": {
         "pi": {
           "skills": [
-            "lang-rust",
             "lang-rust-ci",
             "lang-rust-libraries",
             "lang-rust-packaging",
@@ -1001,7 +998,6 @@
       "harnesses": {
         "pi": {
           "skills": [
-            "lang-typescript",
             "lang-typescript-libraries",
             "lang-typescript-packaging",
             "lang-typescript-profiling",
@@ -1365,7 +1361,9 @@
           "hooks": [],
           "tools": [],
           "extensions": [],
-          "mcp": []
+          "mcp": [
+            "context7"
+          ]
         }
       },
       "scope": "global"

@@ -6,7 +6,7 @@ steps: 100
 request:
   headers:
     x-opencode-model-role: standard
-skills: whats-new, lang-go, lang-python, lang-rust, lang-typescript, toolchain-guide
+skills: whats-new, lang-go-quality, lang-go-testing, lang-python-quality, lang-python-testing, lang-rust-quality, lang-rust-testing, lang-typescript-quality, lang-typescript-testing, toolchain-guide
 inheritSkills: false
 subagentOnlyExtensions: ../extensions/index.js, npm:pi-web-access
 ---

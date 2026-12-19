@@ -26,12 +26,12 @@ skill's `references/practice.md`.
    - List every runner that executes tests in the scope, including files outside the
      main runner such as `node --test` scripts or a browser suite, so none is skipped
      silently.
-   - Keep reports and scratch files in the system temporary directory, not the repository.
+   - Keep reports and scratch files out of the repository; put JUnit and other reports in `<tmp>/pi/quality-test-audit` (the only temp path the summarize tool accepts) or the session directory.
 2. **Baseline.** Measure the scope before you judge it ([evidence.md](references/evidence.md)):
    - Run the scope once from a clean checkout without the project's build step, to find
      hidden prerequisites. A conditional skip (`skipIf`) that hides a failure is a finding.
-   - Repeat the scoped run through the shell with one JUnit report per run in the system temporary
-     directory: 3 runs of each kind of random order (file order and test order within
+   - Repeat the scoped run through the shell with one JUnit report per run in `<tmp>/pi/quality-test-audit`:
+     3 runs of each kind of random order (file order and test order within
      a file, which catch different dependences) plus 3 in default order. Pass the report
      paths, the exit codes and the `modes` to `quality_test_summarize`, which separates
      order-dependent tests (fail only in shuffled runs) from flaky ones. Use 20 runs for a

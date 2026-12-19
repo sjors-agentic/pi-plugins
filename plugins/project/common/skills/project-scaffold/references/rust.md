@@ -1,6 +1,6 @@
 # Rust
 
-Load `lang-rust` (router) for quality, testing, packaging and CI detail; `toolchain-languages` for picks.
+Load the `lang-rust-*` skills for quality, testing, packaging and CI detail; `toolchain-languages` for picks.
 
 ## Init
 

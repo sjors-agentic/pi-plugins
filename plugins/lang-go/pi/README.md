@@ -28,15 +28,12 @@ claude plugin install lang-go@harness-plugins
 
 ## Skills
 
-Only `lang-go` is listed to the model in OpenCode: it is a router whose body maps each
-situation to the skills below, which set `opencode/autoinvoke: false` and load by id. One listing
-entry instead of one per skill keeps the per-request skills listing short. Claude Code ignores that metadata, so there every skill is listed and triggers directly.
+Each skill is listed to the model and loads from its own description; there is no router skill.
 The profiling skill is also reached through the `quality` plugin's `quality-profiling` skill.
 
 The plugin registers these skills from `skills/`, unless a skill with the same id
 already exists:
 
-- `lang-go`: the router.
 - `lang-go-libraries`: compare standard-library defaults and conditional alternatives
   before writing web, data, messaging, AWS, AI, telemetry, CLI, testing or security code.
 - `lang-go-quality`: `go build`, `golangci-lint fmt --diff` or `gofmt -l`, `golangci-lint run`

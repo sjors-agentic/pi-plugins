@@ -2,7 +2,7 @@
 
 Read in step 2 of the audit. Commands checked against official documentation on
 2026-11-12 (Rust and Python and Go mutation rows and the Rust shuffle rows: 2026-11-16); "not verified" marks a capability that was not confirmed, so do not rely on
-it. Choose your own output paths in the OpenCode temp directory: most tools have no
+it. Choose your own output paths in the report directory `<tmp>/pi/quality-test-audit`: most tools have no
 default report file.
 
 ## Repeated runs in random order, with JUnit output
@@ -30,7 +30,7 @@ per run to `quality_test_summarize` (`default`, `shuffle-files`, `shuffle-tests`
 
 Run the command through the shell for the baseline: 3 default-order runs, 3 with file
 order shuffled and 3 with test order shuffled (20 runs of the suspected mode for a flaky
-test), with one report per run in the OpenCode temp directory, for example
+test), with one report per run in `<tmp>/pi/quality-test-audit`, for example
 `for i in 1 2 3; do vitest run --reporter=junit --outputFile=<dir>/default-$i.xml; done`, then
 the same loop with `--sequence.shuffle.files` into `<dir>/files-$i.xml` and with
 `--sequence.shuffle.tests` into `<dir>/tests-$i.xml`. Then call `quality_test_summarize` with
@@ -91,7 +91,7 @@ Vitest, bun test, Go or Rust; Stryker maps tests to mutants instead.
 When mutation testing cannot run on a scope (a runner pool requirement, a bundler step
 that breaks the mutation tool, a scope too slow), use hand-made forced faults as the
 evidence. Steps 1 to 5 of the audit change nothing in the repository, so make the faults in
-a disposable copy outside it: export the commit into the OpenCode temp directory (for
+a disposable copy outside it: export the commit into a `mktemp -d` directory (for
 example `git archive HEAD | tar -x -C <dir>/faults`), install the dependencies there, change
 the code so the behavior is wrong, and confirm the named test fails. Delete the copy when
 done. Record each fault and its result, and say in the report that the evidence is manual.

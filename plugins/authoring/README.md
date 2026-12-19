@@ -17,15 +17,14 @@ Claude Code gets the skill only; the tool and auto-lint are pi extension code.
 
 ## Skill
 
-`agentic-authoring` holds the shared standard (where the source lives, the writing style,
-precedence and the lint) and one reference per kind under `references/`:
+`agentic-authoring` holds the shared standard (the writing style and the lint) and one reference
+per kind under `references/`:
 
-- `skills.md`, `agents.md`, `steering.md`, `plugins.md`, `tools.md`, `gates.md`, `commands.md`
-  and `formulas.md`: how to write each kind.
+- `skills.md`, `agents.md`, `steering.md`, `tools.md` (tools and Beads formulas) and `gates.md`:
+  how to write each kind.
 - `surface-choice.md`: which surface a piece of guidance belongs on.
 - `audit.md`: how to audit existing steering.
 - `style.md`: the writing style with examples, and the vendor guidance it rests on.
-- `pitfalls.md`: known failures and their fixes.
 
 ## Tool
 

@@ -29,11 +29,11 @@ plugin-run review instead of a GitHub approval; see "Plugin-run review" below.
 
 The setup round asks for each value that the command-line flags leave out.
 `--allow merge`, `--allow deploy` and `--full` govern what the agent decides to
-do on its own and what the plugin itself does. Only `--allow merge` reaches the
-permission hook, and only for `autopilot_merge`. The
+do on its own and what the plugin itself does. Only `--allow merge` reaches
+`delivery_land`, which asks the run before it opens its merge dialog. The
 number of parallel write lanes has no upper limit. The setup round recommends 3
 lanes, and `--lanes N` skips that question. Read-only subagents, such as
-`explore` and the reviewers, take no lane.
+`scout` and the reviewers, take no lane.
 
 Only the user starts a run. OpenCode does not load the `autopilot` skill on its
 own, and only the command arms the hooks.
@@ -48,7 +48,6 @@ it:
   - `parley_ask`
   - `parley_wait`
   - `parley_end`
-  - `ask_question` (also as an MCP tool, `mcp__<server>__ask_question`)
 - When a turn ends with a question to the user, the plugin re-prompts the
   session to decide, log the decision and continue. After two re-prompts in a
   row, the plugin logs an issue and waits for the next tick.
@@ -68,10 +67,9 @@ it:
     sibling, a subdirectory, a symlink leading elsewhere, or a root that was
     removed and recreated does not. A lane is recorded at the first tick after
     it starts.
-  - An `autopilot_merge` ask for one PR and SHA, under `--allow merge`.
   - An `external_directory` ask for `<dir>/*`, where `<dir>` is the one export
     directory the run made last (`review/<head>/<manifest hash>/`, see
-    `autopilot_export_review`) or a directory under it. The plugin records
+    "Plugin-run review") or a directory under it. The plugin records
     that export in its storage, compares real paths, and requires the
     directory to be a plain directory, not a symlink. A wildcard, a `..`
     climb, a sibling, `review/` itself, an older export and a symlink leading
@@ -169,94 +167,16 @@ these types:
 
 Without `--full`, `autopilot_log` also labels a blocked bead `human`.
 
-`autopilot_export_review({ pr, base, head })` prepares a review round for
-reviewers that cannot run git while the run is armed. `pr` is a positive
-integer that keys the stored manifest hash. The plugin runs git itself, as
-argument arrays with no shell and with `--no-ext-diff` and `--no-textconv`, in
-the run's repository. It rejects a revision that is not a string, starts with
-`-` or holds whitespace, then resolves `base` and `head` to full SHAs with
-`git rev-parse --verify <rev>^{commit}`. It writes, under
-`<run dir>/review/<head-sha>/<manifest-hash>/`:
+A review round is exported into `<run dir>/review/<head-sha>/<manifest-hash>/` for reviewers that cannot run git while the run is armed. Only the plugin-run review writes it; there is no export tool. The export holds `round.diff`, `diffstat.txt`, `files/<path>` and `manifest.json`, and `verifyExport(dir, storedManifestHash)` refuses unless every file matches its recorded SHA-256 and size and there is no extra file, symlink or non-regular file. The allowed path is model-writable, so the manifest hash is the integrity anchor; the permission is not.
 
-- `round.diff`: the three-dot diff `base...head`, what `head` changed since it
-  left `base`, as a pull request shows it. Work that landed on `base` since is
-  not in it.
-- `diffstat.txt`: the diffstat of the same range.
-- `files/<repo-relative path>`: each file the diff touches (deleted files
-  excluded), as it is at `head`.
-- `manifest.json`: `base`, `head`, `mergeBase`, the SHA-256 and size of the
-  diff, the diffstat and every file, and the skipped files.
-
-It returns the directory, the file list, the skipped files and `manifestHash`
-(the SHA-256 of `manifest.json`). The hash is stored in plugin storage under
-`review/<pr>@<head>`, and the export becomes the run's current one, the only
-directory the hook opens.
-
-Binary files, files above 512 KiB, submodules and unsafe paths (`..`,
-absolute, `.git`) are skipped and listed. A range with more than 300 changed
-files, a diff above 4 MiB or more than 8 MiB of file content is refused and
-nothing is written. Exports are immutable: a published directory is never
-overwritten or deleted. Exporting the same content again returns the same
-directory if it still verifies; if it was damaged, the damaged directory is
-renamed to `.rejected-<id>` and a fresh one is published under the same hash.
-
-`verifyExport(dir, storedManifestHash)` is the check for whoever hands the
-export to a reviewer (the plugin, before it prompts one). It refuses unless
-`manifest.json` hashes to the stored value and every file, the diff and the
-diffstat match their recorded SHA-256 and size, and there is no extra or
-missing file or directory, no symlink and no non-regular file. The allowed path
-is model-writable, so the manifest hash is the integrity anchor; the
-permission is not.
-
-`autopilot_merge({ pr, sha, method })` merges one PR. It asks the host for the
-action `autopilot_merge` on `<pr>@<sha>`, which the hook allows only under
-`--allow merge`. The tool then reads the PR from `gh` and refuses unless all of
-these hold:
-
-- The PR is open and its head is `sha`.
-- The PR has an approval for commit `sha`, and no reviewer's latest review
-  requests changes. An approval is either of these:
-  - A GitHub review in state `APPROVED` on commit `sha` from an account other
-    than the PR author.
-  - A PR comment by the PR author with a first line that starts with
-    `VERDICT: APPROVE` and a body that names `sha`. The tool runs only under
-    `--allow merge`, so the user's grant authorizes the merge. The comment
-    records which head the agent reviewed. With it, a solo maintainer can
-    merge unattended without a second GitHub account. The model that asks for
-    the merge can write this comment, so it is a record, not an independent
-    check. Branch protection that requires approving reviews still refuses
-    the merge.
-- Every check run and status on `sha` is success, neutral or skipped, and at
-  least one exists. Each context that branch protection or a ruleset requires
-  is also present and passing. If either source cannot be read, the tool
-  refuses; a branch GitHub reports as "Branch not protected" counts as read.
-- The base branch has no merge queue (a `merge_queue` ruleset rule). Merge
-  queues are unsupported and the tool refuses, journaling an issue.
-- `method` (`squash`, `rebase` or `merge`) is one the repository allows.
-
-Just before merging, it re-reads the PR's base branch and head. It refuses if
-the base is not the one whose protection and rulesets it read, or if the head is
-not `sha`. It then merges through the synchronous REST endpoint, as an
-argument array with no shell:
-`gh api -X PUT repos/{owner}/{repo}/pulls/<pr>/merge -f sha=<sha> -f merge_method=<method>`.
-It never calls `gh pr merge`, so it can neither enable auto-merge nor use
-`--admin`, and GitHub enforces its own protection. Success needs a response
-with `merged: true` and a `sha`. Any non-2xx response is a refusal, for example
-405 for a queue-required or protected branch and 409 for a head mismatch; the
-journal issue carries the status and message. As a final check, the tool
-re-reads the PR (`state,headRefOid,mergeCommit,autoMergeRequest`) and reports
-success only when it is `MERGED` at `sha` with a merge commit and no auto-merge
-request. It journals the result: an `action` on success, an `issue` on a
-refusal. GitHub only. The approval and check judgments live in
-`lib/src/pr-approval.ts`, which `delivery_land` shares.
+A merge goes through `delivery_land`; the plugin has no merge tool.
 
 ## Plugin-run review
 
 `autopilot_review({ pr, sha })` starts a review that a merge can rest on without
 a GitHub approval, because the model that asks for the merge cannot write the
 verdict. It refuses unless a run is armed, the PR is open at `sha`, and the
-`code-reviewer` agent exists. It then exports the round (as `autopilot_export_review`
-does), verifies the export against its stored manifest hash, and creates a child
+`code-reviewer` agent exists. It then exports the round, verifies the export against its stored manifest hash, and creates a child
 of the lead session with agent `code-reviewer`, metadata
 `{ source, pr, sha, nonce }` and permissions that deny `edit`, `shell`,
 `subagent` and `autopilot_*`. It verifies the export once more right before it
@@ -266,7 +186,7 @@ lines with a random delimiter, marked as untrusted, and the closing line
 at once. Plugin storage keeps only a pointer (`pr`, `sha`, session, nonce,
 prompt hash, manifest hash, start time), never a verdict.
 
-`autopilot_status` (and `autopilot_merge`) resolve each review from the host:
+`autopilot_status` resolves each review from the host:
 the session's parent, agent and metadata match; the transcript holds exactly
 one user message and its hash is the prompt's; there is no synthetic message,
 agent switch or later activity; the last idle and the session outcome are
@@ -295,15 +215,10 @@ over successive calls. A stop, or a resume under another session, interrupts
 the reviewers that are still running, since nothing polls their deadline after
 that. Before any reviewer
 exists the call creates claim files (`pr-<pr>@<sha>` and `head-<sha>`) in
-`<git common dir>/opencode-scratch/autopilot/review-claims/`, with the same
+`<git common dir>/agent-scratch/autopilot/review-claims/`, with the same
 create-exclusive link the run state uses. They are released only when the start
 is refused, never after a verdict, void, deleted session or follow-up, so a
 verdict cannot be re-rolled.
-
-Under `--allow self-review`, `autopilot_merge` skips only the GitHub approval,
-and only when the resolved review approves exactly the head being merged.
-Checks, required contexts, the head and base re-reads and the repository's
-merge method all still apply.
 
 Residual risks:
 
@@ -362,7 +277,7 @@ Some failures park an item and the run goes on:
 
 ## Run directory
 
-`$(git rev-parse --git-common-dir)/opencode-scratch/autopilot/<run-id>/` holds:
+`$(git rev-parse --git-common-dir)/agent-scratch/autopilot/<run-id>/` holds:
 
 - `journal.jsonl`: the append-only journal
 - `state.<N>.json`: the run state, one file per write. The highest number is
@@ -414,13 +329,12 @@ gates to cover the lanes, list this extension for every child in pi's
 
 | OpenCode | pi |
 | --- | --- |
-| `autopilot_status`, `autopilot_log`, `autopilot_merge`, `autopilot_export_review` | Ported with the same names and input schemas. |
+| `autopilot_status`, `autopilot_log` | Ported with the same names and input schemas. |
 | `autopilot_review` and `--allow self-review` | Not ported. See below. |
 | `/autopilot [scope] [flags] \| resume \| review \| stop` | Ported. The command sends its prompt as a user message. |
 | `question` and `parley_*` denied while armed | Ported as a `tool_call` block, for the lead and for each child that loads the extension. |
 | Every permission `ask` denied and journaled | pi has no permission rules. A dialog that another extension opens while a run is armed is journaled as a blocker. The plugin cannot answer or close it. |
 | `external_directory` allowed for lane worktrees and the review export | Not needed: pi has no directory permission. |
-| `autopilot_merge` checked by the permission hook | The plugin decides as the hook decides an `ask`. In a running run, `--allow merge` allows the merge, and without it the merge is denied and journaled. Outside a run, the user confirms in a dialog. A session that cannot show one is refused. |
 | No OpenCode counterpart: `delivery_land`'s merge dialog | `delivery_land` asks a running run on the pi process's event bus before it opens the dialog. The run allows the merge only when the user typed `--allow merge` on the `/autopilot` command line in this session's terminal UI. The grant is held in memory, never read from a file. It allows only while the run is running and within its budget. It allows only a land that names one full head and needs an approval and green checks for it. Any other land in a run is denied without a dialog and journaled. A resumed run, or a merge grant given only in the setup answers, does not cover it. |
 | Re-prompt after a turn that ends in a question | Ported on `agent_settled`, as a plugin message that starts a turn. A turn the user aborted is not re-prompted. |
 | Notice after compaction | Ported on `session_compact`, delivered after the current turn. |

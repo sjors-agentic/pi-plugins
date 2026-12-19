@@ -7,7 +7,7 @@ allowNestedSubagents: true
 allowedAgents: coder, mechanic, researcher, scout, debug, code-reviewer, pr-reviewer, shepherd
 inheritProjectContext: true
 inheritSkills: false
-skills: delivery-git-workflow, beads-guide, quality-code-policy, lang-go, lang-python, lang-rust, lang-typescript
+skills: delivery-git-workflow, beads-guide, quality-code-policy, lang-go-quality, lang-go-testing, lang-python-quality, lang-python-testing, lang-rust-quality, lang-rust-testing, lang-typescript-quality, lang-typescript-testing
 subagentOnlyExtensions:
   - npm:pi-web-access
 ---

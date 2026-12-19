@@ -48,18 +48,14 @@ Give the council the proposal, your finished Phase 3 two-sided analysis, constra
 
 If the `subagent` tool or a council advisor is unavailable, run a separate critique pass and label it **self-review**, not independent evidence.
 
-### Phase 5: Synthesis
+### Phase 5: Synthesis and save
 
 Merge the main analysis with the devil's advocate critique:
 - Incorporate valid criticisms; note deflected points with reasoning
 - Calibrate confidence: High (75-95%), Medium (40-74%), Low (10-39%)
 - Produce a conditional verdict: "This makes sense IF... It does NOT make sense IF..."
 
-Offer additional rounds only when an unresolved tradeoff warrants discussion. Ask them the same way: one question per open tradeoff, usually `show_options` with the alternatives' pros and cons and the verdict's pick as the recommendation. When an answer opens dependent decisions, hand off to the `grilling` skill. If your preferred question tool was used, close the round with it.
-
-### Phase 6: Save
-
-Save to `research/debate-<slug>.md` only when the user requests a file; otherwise return the report in chat.
+Offer another round only when an unresolved tradeoff warrants it, with the verdict's pick as the recommended answer. When an answer opens dependent decisions, hand off to the `grilling` skill. Return the report in chat; save it to `research/debate-<slug>.md` only when the user asks for a file.
 
 ## Rules
 
