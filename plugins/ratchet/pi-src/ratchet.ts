@@ -590,7 +590,7 @@ export function createRatchet(pi: ExtensionAPI, overrides: RatchetDeps = {}): vo
     },
   })
 
-  // The same actions as `/ratchet`, for a host that cannot send pi a slash command (Kiro Crew sends none).
+  // The same actions as `/ratchet`, for a host that cannot send pi a slash command.
   pi.registerTool({
     name: COMMAND_TOOL,
     label: "Ratchet command",

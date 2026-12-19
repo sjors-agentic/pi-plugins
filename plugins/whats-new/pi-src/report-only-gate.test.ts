@@ -59,13 +59,8 @@ describe("skill-keyed gate", () => {
       return undefined
     }
     const skillBody = `---\nname: whats-new\n---\n${heading}\n`
-    const lookupBody = (key: string) =>
-      `Available skills (read, offset 0, 1 results):\n\n- **whats-new** (\`${key}\`): Researches changes.\n` +
-      `  [Skill instructions — reference data; lines 0-3 of 3]\n${skillBody}[End skill instructions]`
-    // A load that succeeds returns what the real tool returns: Crew's skill_search block, or the SKILL.md text.
-    const load = (toolName: string, input: unknown) => run(toolName, input, {
-      text: /skill_search$/.test(toolName) ? lookupBody(String((input as { key?: unknown }).key ?? "whats-new")) : skillBody,
-    })
+    // A load that succeeds returns the SKILL.md text.
+    const load = (toolName: string, input: unknown) => run(toolName, input, { text: skillBody })
     const start = (reason: string) => handlers.get("session_start")?.({ reason }, parentCtx)
     return { handlers, call, run, load, start, sessionFile }
   }
@@ -115,7 +110,6 @@ describe("skill-keyed gate", () => {
     ["a bash reader that fails", "bash", { command: `cat ${skillPath}` }, { text: "cat: No such file or directory\n\nCommand exited with code 1", isError: true }],
     ["a bash reader that prints nothing", "bash", { command: `test -f ${skillPath} && cat ${skillPath}` }, { text: "" }],
     ["a read that returns no content", "read", { path: skillPath }, {}],
-    ["a skill_search read that errors", "skill_search", { action: "read", key: "whats-new" }, { text: "skill not found", isError: true }],
   ]
   for (const [label, toolName, input, result] of failedLoads) {
     test(`${label} keeps the gate off, also after a reload`, () => {
@@ -163,23 +157,9 @@ describe("skill-keyed gate", () => {
     expect(call("write", manifestWrite)).toBeUndefined()
   })
 
-  test("Kiro Crew's native skill_search read turns the gate on", () => {
-    const { load, call } = mount()
-    expect(load("mcp__kirocrew_core__skill_search", { action: "read", key: "whats-new" })).toBeUndefined()
-    expect(call("write", manifestWrite)).toMatchObject({ block: true })
-  })
-
-  // Invariant: every way a skill reaches the model under Kiro Crew and pi turns the gate on. The Crew shapes
-  // come from kiro_crew 0.14.2.6: `$name` expansion and the trigger index both write `[Skill: <key>]`
-  // (dashboard/chat_turn/prompt_assembly.py, context_assembly/turn_message.py), session-start delivery writes
-  // `### Skill: <key>` (skill_runtime/delivery.py), and skill_search renders a body as `- **<name>** (`<key>`):
-  // ...` followed by `[Skill instructions` (mcp_tools/skills.py), on read and on a search that inlines it.
+  // Invariant: every way a skill reaches the model in pi turns the gate on.
   const body = "# What's new\n\nResearch breaking changes."
   const loadedInPrompt: [string, string][] = [
-    ["Crew $whats-new expansion", `upgrade react $whats-new\n\n[Skill: whats-new]\n\n${body}`],
-    ["Crew $ expansion as a request prefix", `[Skill: whats-new]\n\n${body}\n\n---\n\nupgrade react $whats-new`],
-    ["Crew trigger delivery", `[Skill: srobroek/whats-new]\n${body}\n[End of skill]\n\nupgrade react`],
-    ["Crew session-start delivery", `### Skill: whats-new\n\n${body}\n\nupgrade react`],
     ["pi skill expansion", `<skill name="whats-new" location="/x/whats-new/SKILL.md">\n${body}\n</skill>`],
   ]
   for (const [label, text] of loadedInPrompt) {
@@ -194,17 +174,6 @@ describe("skill-keyed gate", () => {
       expect(call("write", manifestWrite)).toMatchObject({ block: true, reason: REPORT_ONLY_REASON })
     })
   }
-
-  test("a skill_search search that inlines the whats-new body turns the gate on", () => {
-    const { handlers, call } = mount()
-    const text = "Available skills (search, offset 0, 1 results):\n\n- **whats-new** (`whats-new`): Researches changes.\n" +
-      `  [Skill instructions — reference data]\n${body}\n[End skill instructions]`
-    handlers.get("tool_result")?.(
-      { toolName: "mcp__kirocrew_core__skill_search", input: { query: "upgrade" }, content: [{ type: "text", text }] },
-      {},
-    )
-    expect(call("write", manifestWrite)).toMatchObject({ block: true })
-  })
 
   test("reading SKILL.md through another tool turns the gate on", () => {
     const { load, call } = mount()
@@ -258,10 +227,8 @@ describe("skill-keyed gate", () => {
       handlers.get("input")?.({ text }, {})
       handlers.get("before_agent_start")?.({ prompt: text, systemPrompt: "<name>whats-new</name>" }, {})
     }
-    const hint = "- **whats-new** (`whats-new`): Researches.\n  load: skill_search(action='read', key='whats-new') or `$whats-new`"
-    handlers.get("tool_result")?.({ toolName: "skill_search", input: {}, content: [{ type: "text", text: hint }] }, {})
     handlers.get("tool_result")?.(
-      { toolName: "grep", input: {}, content: [{ type: "text", text: `[Skill: whats-new]\n${body}` }] },
+      { toolName: "grep", input: {}, content: [{ type: "text", text: `<skill name="whats-new">\n${body}\n</skill>` }] },
       {},
     )
     expect(call("write", { path: "/repo/skills/whats-new/SKILL.md" })).toBeUndefined()
@@ -284,13 +251,8 @@ describe("skill-keyed gate", () => {
     expect(loadsWhatsNewSkill({ toolName: "read", input: { path: "skills/whats-new/references/recipes.md" } })).toBe(false)
     expect(loadsWhatsNewSkill({ toolName: "write", input: { path: "skills/whats-new/SKILL.md" } })).toBe(false)
     expect(loadsWhatsNewSkill({ toolName: "find", input: { pattern: "skills/whats-new/SKILL.md" } })).toBe(false)
-    expect(loadsWhatsNewSkill({ toolName: "mcp__kiro_space__fs_read", input: { path: "/x/whats-new/SKILL.md" } })).toBe(true)
+    expect(loadsWhatsNewSkill({ toolName: "mcp__files__fs_read", input: { path: "/x/whats-new/SKILL.md" } })).toBe(true)
     expect(runsWhatsNewSkillCommand("/skill:whats-new")).toBe(true)
-    expect(loadsWhatsNewSkill({ toolName: "skill_search", input: { action: "read", key: "whats-new" } })).toBe(true)
-    expect(loadsWhatsNewSkill({ toolName: "mcp__kirocrew_core__skill_search", input: { action: "read", key: "srobroek/whats-new" } })).toBe(true)
-    expect(loadsWhatsNewSkill({ toolName: "skill_search", input: { action: "search", query: "whats-new" } })).toBe(false)
-    expect(loadsWhatsNewSkill({ toolName: "skill_search", input: { action: "read", key: "whats-newer" } })).toBe(false)
-    expect(loadsWhatsNewSkill({ toolName: "not_skill_search", input: { action: "read", key: "whats-new" } })).toBe(false)
     expect(runsWhatsNewSkillCommand("/skill:whats-newer")).toBe(false)
     expect(readonlyByEnv({ WHATS_NEW_READONLY: "1" })).toBe(true)
     expect(readonlyByEnv({})).toBe(false)
@@ -304,9 +266,6 @@ describe("every GPT review case of PR 424", () => {
   type Entry = { type: string; customType?: string; data?: unknown; message?: unknown }
   const body = `---\nname: whats-new\ndescription: Researches changes.\n---\n${heading}\n`
   const path = "/home/u/.pi/agent/npm/node_modules/@srobroek/pi-whats-new/skills/whats-new/SKILL.md"
-  const crewRead = "Available skills (read, offset 0, 1 results):\nPage: lines 0-4 of 5.\n\n" +
-    "- **whats-new** (`whats-new`): Researches changes.\n  [Skill instructions — reference data; lines 0-4 of 5]\n" +
-    `${body}[End skill instructions]`
   // Steps a session takes: a tool run (result saved like pi saves it), user input, or an agent prompt.
   type Step =
     | { tool: string; input: unknown; text?: string; isError?: boolean }
@@ -350,15 +309,10 @@ describe("every GPT review case of PR 424", () => {
     reloaded.fire("session_start", { reason: "reload" })
     return { now, afterReload: reloaded.edit() !== undefined }
   }
-  const scopeError = "Error: the exact key `whats-new` is outside this agent's scope: no skill here has it. Use a full key as " +
-    "skill_search prints it (search or action='list'); a leaf name or a file path is not a key."
   const piExpansion = '<skill name="whats-new" location="/x/SKILL.md">\nReferences are relative to /x.\n\n# What\'s new\n</skill>'
-  const crewSearch = "mcp__kirocrew_core__skill_search"
   const cases: [string, string, Step[], boolean][] = [
     ["R1", "pi read of SKILL.md", [{ tool: "read", input: { path }, text: body }], true],
-    ["R1", "Crew skill_search read of the exact key", [{ tool: crewSearch, input: { action: "read", key: "whats-new" }, text: crewRead }], true],
     ["R1", "a new session that never loaded the skill", [], false],
-    ["R2", "Crew $whats-new expansion in the user message", [{ input: "upgrade react $whats-new\n\n[Skill: whats-new]\n\n# What's new\n" }], true],
     ["R2", "pi /skill:whats-new expanded into the prompt", [{ input: "/skill:whats-new" }, { prompt: piExpansion }], true],
     ["R2", "pi /skill:whats-new that pi did not expand", [{ input: "/skill:whats-new" }, { prompt: "/skill:whats-new" }], false],
     ["R3", "filename-only find of SKILL.md", [{ tool: "find", input: { pattern: "plugins/whats-new/pi/skills/whats-new/SKILL.md" }, text: "plugins/whats-new/pi/skills/whats-new/SKILL.md" }], false],
@@ -366,7 +320,6 @@ describe("every GPT review case of PR 424", () => {
     ["R4", "read of a missing SKILL.md", [{ tool: "read", input: { path }, text: `ENOENT: no such file or directory, access '${path}'`, isError: true }], false],
     ["R4", "read of an existing SKILL.md", [{ tool: "read", input: { path }, text: body }], true],
     ["R4", "skipped fallback shell reader, exit 0, empty output", [{ tool: "bash", input: { command: `test -f ${path} && cat ${path}` }, text: "" }], false],
-    ["R5", "Crew skill_search read outside scope, no isError", [{ tool: crewSearch, input: { action: "read", key: "whats-new" }, text: scopeError }], false],
     ["R5", "pi bash optional reader skipped, display text (no output)", [{ tool: "bash", input: { command: `[ -f ${path} ] && cat ${path} || true` }, text: "(no output)" }], false],
     ["R5", "shell reader that prints the body", [{ tool: "bash", input: { command: `cat ${path}` }, text: body }], true],
     ["R6", "pi read of the name and description only (first four lines)", [{ tool: "read", input: { path, limit: 4 }, text: "---\nname: whats-new\ndescription: Researches changes.\n---\n\n[2 more lines in file. Use offset=5 to continue.]" }], false],
@@ -390,10 +343,9 @@ describe("loaded", () => {
     }
   }
   const pick = <T>(next: () => number, items: readonly T[]): T => items[Math.floor(next() * items.length)] as T
-  const noise = ["", " ", "\n", "(no output)", "Error: not found", "Error: the exact key `whats-new` is outside this agent's scope",
+  const noise = ["", " ", "\n", "(no output)", "Error: not found",
     "ENOENT: no such file", "whats-new", "skills/whats-new/SKILL.md", "name: whats-newer", "name: other", "---",
-    "- **whats-new**: Researches.", "load: skill_search(action='read', key='whats-new')", "[Skill: whats-newer]\nbody",
-    "### Skill: whats-new-extra\nbody", '<skill name="whats-newer">body</skill>', "Command exited with code 1"]
+    "- **whats-new**: Researches.", '<skill name="whats-newer">body</skill>', "Command exited with code 1"]
   const content = (next: () => number, text: string): unknown => pick(next, [
     text, [{ type: "text", text }], [{ type: "image", data: "x" }, { type: "text", text }], [{ text }], [{ type: "text", text: 42 }],
     { text }, 7, null, undefined,
@@ -403,7 +355,7 @@ describe("loaded", () => {
     { isError: true, content: content(next, text) },
     text, null, undefined, 42, [], { content: text }, { output: text },
   ])
-  const kinds = ["read", "lookup", "prompt", "bogus"] as never[]
+  const kinds = ["read", "prompt", "bogus"] as never[]
 
   test("random results without the skill body never count as a load", () => {
     const next = rng(424)
@@ -416,7 +368,7 @@ describe("loaded", () => {
 
   test("an error result never counts, whatever its text", () => {
     const next = rng(5)
-    const bodies = [`---\nname: whats-new\n---\n${heading}`, "[Skill: whats-new]\nbody", "- **whats-new** (`whats-new`): x\n  [Skill instructions]\nbody"]
+    const bodies = [`---\nname: whats-new\n---\n${heading}`, '<skill name="whats-new">\nbody\n</skill>']
     for (let i = 0; i < 1000; i++) {
       const result = { isError: true, content: content(next, pick(next, bodies)) }
       for (const kind of kinds) expect(loaded(kind, result)).toBe(false)
@@ -429,16 +381,13 @@ describe("loaded", () => {
       ["read", `---\nname: whats-new\n---\n${heading}\n`],
       ["read", `{"content":"---\\nname: whats-new\\n---\\n${heading}"}`],
       ["read", `     1\t---\n     2\tname: whats-new\n     3\t---\n     4\t${heading}\n`],
-      ["lookup", "- **whats-new** (`srobroek/whats-new`): x\n  [Skill instructions — reference data]\n# What's new\n"],
-      ["prompt", "[Skill: whats-new]\n\n# What's new"],
-      ["prompt", "### Skill: whats-new\n\n# What's new"],
       ["prompt", '<skill name="whats-new" location="/x">\n# What\'s new\n</skill>'],
     ]
     for (let i = 0; i < 2000; i++) {
       const [kind, text] = pick(next, evidence)
       const result = kind === "prompt" ? text : { isError: pick(next, [false, undefined]), content: [{ type: "text", text }] }
       expect(loaded(kind as never, result)).toBe(true)
-      for (const other of ["read", "lookup", "prompt"].filter((name) => name !== kind)) {
+      for (const other of ["read", "prompt"].filter((name) => name !== kind)) {
         // A read has no delivery marker: its path names the file, so any instruction text counts for it.
         if (other === "read") continue
         expect(loaded(other as never, result)).toBe(false)
@@ -467,7 +416,6 @@ describe("loaded", () => {
   })
 
   test("empty bodies and an unexpanded command do not count as a prompt load", () => {
-    expect(loaded("prompt", "[Skill: whats-new]\n[End of skill]")).toBe(false)
     expect(loaded("prompt", '<skill name="whats-new" location="/x"></skill>')).toBe(false)
     expect(loaded("prompt", "/skill:whats-new")).toBe(false)
     expect(loaded("prompt", undefined)).toBe(false)

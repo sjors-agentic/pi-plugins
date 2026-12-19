@@ -2,7 +2,7 @@
 name: aws-guidance
 description: Use for any AWS task (CLI, CDK apps and tests, SAM, SDK, IaC, pricing, secrets); routes it through the AWS MCP servers and docs.
 ---
-AWS work goes through two MCP servers: `aws-mcp` (the read-only AWS MCP Server) and `aws-pricing`. This package registers neither; Kiro Crew or pi's own `mcp.json` provides them. When either is not connected, say so and state which checks below stayed undone.
+AWS work goes through two MCP servers: `aws-mcp` (the read-only AWS MCP Server) and `aws-pricing`. This package registers neither; pi's own `mcp.json` provides them. When either is not connected, say so and state which checks below stayed undone.
 
 - Before an AWS task and before its first AWS CLI, `cdk`, or `sam` command, search `aws-mcp` with `mcp__aws_mcp__aws___search_documentation` and `topics: ["agent_skills"]`. Load a match with `mcp__aws_mcp__aws___retrieve_skill`, passing its exact `skill_name`, and follow it over general knowledge.
 - Verify AWS API parameters, permissions, limits, error codes, and regional availability against `aws-mcp` documentation tools. State what stayed unconfirmed.

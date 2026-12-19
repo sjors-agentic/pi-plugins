@@ -28,7 +28,8 @@
     "release": "multi-semantic-release --no-ci",
     "release:dry-run": "bash scripts/release-dry-run.sh",
     "release:seed-tags": "bun scripts/seed-release-tags.ts",
-    "mcp": "bun scripts/check-mcp.ts"
+    "mcp": "bun scripts/check-mcp.ts",
+    "no-kiro": "bun scripts/check-no-kiro.ts"
   },
   "dependencies": {
     "yaml": "2.9.1"

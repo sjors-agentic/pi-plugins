@@ -639,9 +639,6 @@ function isWhatsNewWorkflow(systemPrompt, sessionName, isChild) {
 }
 function loadsWhatsNewSkill(event) {
   const input = event.input && typeof event.input === "object" ? event.input : {};
-  if (SKILL_SEARCH.test(event.toolName)) {
-    return input.action === "read" && typeof input.key === "string" && /(^|\/)whats-new$/.test(input.key.trim());
-  }
   if (READ_TOOL.test(event.toolName)) {
     return [input.path, input.file_path, input.filePath].some((value) => typeof value === "string" && SKILL_FILE.test(value));
   }
@@ -681,10 +678,7 @@ function deliversBody(text) {
   } catch {}
   return source.split(/\r?\n|\\n/).some((line) => BODY_LINES.has(line.replace(LINE_NUMBER, "").trim()));
 }
-var CREW_LOOKUP_BODY = /(^|\n)- \*\*whats-new\*\* \(`(?:[^`\n]*\/)?whats-new`\):[^\n]*\n[ \t]*\[Skill instructions[^\n]*\n[ \t]*\S/;
 var PROMPT_BODIES = [
-  /(^|\n)\[Skill: (?:[^\]\n]*\/)?whats-new\][ \t]*\n\s*(?!\[End of skill\])\S/,
-  /(^|\n)### Skill: (?:\S*\/)?whats-new[ \t]*\n\s*\S/,
   /<skill name="whats-new"[^>\n]*>\s*(?!<\/skill>)\S/
 ];
 function loaded(kind, result) {
@@ -703,8 +697,6 @@ function loaded(kind, result) {
     return false;
   if (kind === "read")
     return deliversBody(text);
-  if (kind === "lookup")
-    return CREW_LOOKUP_BODY.test(text);
   if (kind === "prompt")
     return PROMPT_BODIES.some((shape) => shape.test(text));
   return false;
@@ -712,13 +704,10 @@ function loaded(kind, result) {
 function toolLoadKind(toolName) {
   if (typeof toolName !== "string")
     return;
-  if (SKILL_SEARCH.test(toolName))
-    return "lookup";
   if (READ_TOOL.test(toolName) || toolName === "bash")
     return "read";
   return;
 }
-var SKILL_SEARCH = /(^|__)skill_search$/;
 var READ_TOOL = /(^|__)(read|read_file|fs_read)$/;
 function readonlyByEnv(env = process.env) {
   return env.WHATS_NEW_READONLY === "1";

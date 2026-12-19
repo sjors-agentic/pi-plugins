@@ -41,6 +41,7 @@ jobs:
       - run: just descriptions
       - run: just concerns
       - run: just mcp
+      - run: just no-kiro
       - run: just test-executables
       - name: Python tests of the shipped scripts
         run: just python-tests

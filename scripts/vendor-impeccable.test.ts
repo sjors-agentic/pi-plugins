@@ -144,8 +144,8 @@ test("the design plugin's departures from impeccable live in its own steering, w
     expect(overrides).toContain(route)
   expect(readFileSync(path.join(design, "common", "skills", "design-guide", "SKILL.md"), "utf8")).toContain("references/impeccable-overrides.md")
   for (const agent of ["ui-implementer", "ui-ux-specialist"])
-    expect(readFileSync(path.join(design, "agents.src", `${agent}.md`), "utf8"), agent).toContain("references/impeccable-overrides.md")
-  expect(readFileSync(path.join(design, "agents.src", "design-critic.md"), "utf8")).toContain("not the `impeccable`\nskill's `critique` route")
+    expect(readFileSync(path.join(design, "common", "agents", `${agent}.pi.md`), "utf8"), agent).toContain("references/impeccable-overrides.md")
+  expect(readFileSync(path.join(design, "common", "agents", "design-critic.pi.md"), "utf8")).toContain("not the `impeccable`\nskill's `critique` route")
 })
 
 test("a re-vendor after a constant-only Renovate bump still moves the prerequisite and README pins", () => {
@@ -160,7 +160,7 @@ test("a re-vendor after a constant-only Renovate bump still moves the prerequisi
 test("SKILL.md sends every reader to the design plugin's overrides first", () => {
   const out = addOverridesPointer("---\nname: impeccable\n---\n# Body\n")
   expect(out).toBe(`---\nname: impeccable\n---\n\n${OVERRIDES_POINTER}\n# Body\n`)
-  for (const dir of [VENDOR_DIR, path.join(DESIGN, "pi", "skills", "impeccable"), path.join(DESIGN, "claude", "skills", "impeccable"), path.join(DESIGN, "opencode", "skills", "impeccable")])
+  for (const dir of [VENDOR_DIR, path.join(DESIGN, "pi", "skills", "impeccable")])
     expect(readFileSync(path.join(dir, "SKILL.md"), "utf8"), dir).toContain(OVERRIDES_POINTER)
   for (const agent of ["ui-implementer", "ui-ux-specialist"])
     expect(readFileSync(path.join(DESIGN, "common", "agents", `${agent}.pi.md`), "utf8"), agent).toContain("references/impeccable-overrides.md")
@@ -199,7 +199,7 @@ function walk(dir: string, prefix = ""): string[] {
   })
 }
 
-for (const harness of HARNESSES) {
+for (const harness of ["pi"] as const) {
   test(`the ${harness} tree ships the impeccable skill with its launcher and no project install path`, () => {
     const dir = path.join(DESIGN, harness, "skills", "impeccable")
     for (const name of ["SKILL.md", "LICENSE", "NOTICE", "REUSE.toml", "scripts/impeccable.cmd", "scripts/engine-checksums.txt"])

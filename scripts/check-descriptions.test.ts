@@ -39,8 +39,8 @@ describe("files", () => {
     expect(checkSkill("s.md", skill(long(SKILL_DESCRIPTION)))).toEqual([])
     expect(checkSkill("s.md", skill(long(SKILL_DESCRIPTION + 1)))[0]?.key).toBe("skill:s")
     const agent = (description: string) => `---\ndescription: "${description}"\nmode: subagent\n---\nbody`
-    expect(checkAgent("a/agents/x.md", agent(long(AGENT_DESCRIPTION)))).toEqual([])
-    expect(checkAgent("a/agents/x.md", agent(long(AGENT_DESCRIPTION + 1)))[0]?.key).toBe("agent:x")
+    expect(checkAgent("a/agents/x.pi.md", agent(long(AGENT_DESCRIPTION)))).toEqual([])
+    expect(checkAgent("a/agents/x.pi.md", agent(long(AGENT_DESCRIPTION + 1)))[0]?.key).toBe("agent:x")
     expect(checkBlock("p", "b.md", long(CONTEXT_BLOCK))).toEqual([])
     expect(checkBlock("p", "b.md", long(CONTEXT_BLOCK + 1))[0]?.key).toBe("block:p/b.md")
   })
@@ -67,12 +67,12 @@ test("the CLI fails on agent frontmatter that does not parse", async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "check-descriptions-cli-"))
   try {
     mkdirSync(path.join(dir, "p", "common", "agents"), { recursive: true })
-    writeFileSync(path.join(dir, "p", "package.json"), "{}")
-    writeFileSync(path.join(dir, "p", "common", "agents", "a.md"), "---\ndescription: bad: YAML\n---\nbody\n")
+    writeFileSync(path.join(dir, "p", "package.json"), JSON.stringify({ "agent-plugins": {} }))
+    writeFileSync(path.join(dir, "p", "common", "agents", "a.pi.md"), "---\ndescription: bad: YAML\n---\nbody\n")
     const proc = Bun.spawn(["bun", path.join(import.meta.dir, "check-descriptions.ts"), dir], { stdout: "pipe", stderr: "pipe" })
     const [code, stderr] = await Promise.all([proc.exited, new Response(proc.stderr).text()])
     expect(code).toBe(1)
-    expect(stderr).toContain(`${path.join(dir, "p", "common", "agents", "a.md")}: frontmatter does not parse:`)
+    expect(stderr).toContain(`${path.join(dir, "p", "common", "agents", "a.pi.md")}: frontmatter does not parse:`)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
