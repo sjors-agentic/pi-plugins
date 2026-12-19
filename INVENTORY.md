@@ -19,7 +19,7 @@
 | code-challenge | 2.9.1 | development | global | pi |
 | debate | 1.4.1 | productivity | global | pi |
 | delivery | 1.5.0 | development | global | pi |
-| dep-update | 1.0.3 | development | global | pi |
+| dep-update | 1.0.4 | development | global | pi |
 | design | 0.19.0 | development | project | pi |
 | docs | 0.5.4 | development | global | pi |
 | eli5 | 0.10.0 | productivity | global | pi |
