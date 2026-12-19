@@ -38,7 +38,7 @@
 | ratchet | 1.5.5 | development | global | pi |
 | repomix | 0.8.2 | development | global | pi |
 | secret-store | 2.0.5 | development | global | pi |
-| speckit-beads | 3.5.0 | development | project | pi |
+| speckit-beads | 3.5.1 | development | project | pi |
 | toolchain | 0.15.2 | development | global | pi |
 | trunk-dev | 2.2.1 | development | global | pi |
 | whats-new | 1.1.1 | development | global | pi |
