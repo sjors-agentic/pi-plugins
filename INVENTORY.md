@@ -3,7 +3,7 @@
 
 | Plugin | Version | Category | Scope | Harnesses |
 | --- | --- | --- | --- | --- |
-| agent-coder | 0.21.1 | development | global | pi |
+| agent-coder | 0.21.2 | development | global | pi |
 | agent-mechanic | 0.13.1 | development | global | pi |
 | agent-researcher | 0.17.1 | development | global | pi |
 | agent-reviewer | 0.22.1 | development | global | pi |
