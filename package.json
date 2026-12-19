@@ -27,7 +27,8 @@
     "concerns": "bun scripts/check-concerns.ts",
     "release": "multi-semantic-release --no-ci",
     "release:dry-run": "bash scripts/release-dry-run.sh",
-    "release:seed-tags": "bun scripts/seed-release-tags.ts"
+    "release:seed-tags": "bun scripts/seed-release-tags.ts",
+    "mcp": "bun scripts/check-mcp.ts"
   },
   "dependencies": {
     "yaml": "2.9.1"

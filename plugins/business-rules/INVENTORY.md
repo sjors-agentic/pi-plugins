@@ -12,4 +12,4 @@ Business rules for any project: where the logic lives, host-code guards and adap
 | hooks | - |
 | tools | - |
 | extensions | - |
-| mcp | - |
+| mcp | cel-expr |

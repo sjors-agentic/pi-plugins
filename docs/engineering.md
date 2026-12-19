@@ -22,7 +22,7 @@
 
 ## Checks
 
-`just verify` runs what CI runs: `typecheck`, `lint`, `test`, `build-check` (bundles current), `check` (`harness-kit check`: generated files current), the content checks `steering`, `pitfalls`, `descriptions` and `concerns`, `test-executables`, `release-prepare-check` and `python-tests`.
+`just verify` runs what CI runs: `typecheck`, `lint`, `test`, `build-check` (bundles current), `check` (`harness-kit check`: generated files current), the content checks `steering`, `pitfalls`, `descriptions`, `concerns` and `mcp`, `test-executables`, `release-prepare-check` and `python-tests`.
 
 - A test that does real process or git work sets a measured `setDefaultTimeout`, or uses a cheaper fixture.
 - `scripts/test-preload.ts` clears `BEADS_*`, `BD_*` and the host git config for every test.

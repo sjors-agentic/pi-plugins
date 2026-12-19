@@ -12,7 +12,7 @@ Plugins for the pi coding agent. Each `plugins/<name>/` is published to npm as `
 
 - `just install`, `just build`, `just verify` (everything CI runs). Use bun, never npm. `mise install` gets `bun` and `just`.
 - `bun test`, `bun run typecheck`, `bun run lint` (Biome), `bun run check` (`harness-kit check`: generated files are current).
-- Content checks: `steering`, `pitfalls`, `descriptions`, `concerns`. A skill records recurring failures in `references/pitfalls.md`.
+- Content checks: `steering`, `pitfalls`, `descriptions`, `concerns`, `mcp` (a skill or agent may name only an MCP server that a plugin registers in `common/.mcp.json` or `registerMcpServer`). A skill records recurring failures in `references/pitfalls.md`.
 - A test that does real process or git work sets a measured `setDefaultTimeout`. Signal only PIDs you started, never `pkill -f`. Write executables in tests through `writeExecutable` from `@srobroek/pi-lib/executable-fixture`.
 
 ## Conventions

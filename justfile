@@ -42,6 +42,9 @@ descriptions:
 concerns:
     bun run concerns
 
+mcp:
+    bun run mcp
+
 
 release:
     bun run release
@@ -62,4 +65,4 @@ python-tests:
     set -e; for dir in plugins/beads/common/skills/beads-guide plugins/worktrunk/common/skills/worktrunk-preflight; do python3 -B -m unittest discover -s "$dir" -p 'test_*.py' -v; done
 
 # Everything CI runs: the `check` job (harness-kit check, tests, tsc) and the `repo-checks` job.
-verify: typecheck lint test build-check check steering pitfalls descriptions concerns test-executables release-prepare-check python-tests
+verify: typecheck lint test build-check check steering pitfalls descriptions concerns mcp test-executables release-prepare-check python-tests

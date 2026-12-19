@@ -478,7 +478,9 @@
           "hooks": [],
           "tools": [],
           "extensions": [],
-          "mcp": []
+          "mcp": [
+            "cel-expr"
+          ]
         }
       },
       "scope": "global"

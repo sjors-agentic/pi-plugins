@@ -40,6 +40,7 @@ jobs:
       - run: just pitfalls
       - run: just descriptions
       - run: just concerns
+      - run: just mcp
       - run: just test-executables
       - name: Python tests of the shipped scripts
         run: just python-tests
