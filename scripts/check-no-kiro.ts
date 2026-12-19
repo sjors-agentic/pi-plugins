@@ -12,7 +12,8 @@ import path from "node:path"
 export type Finding = { file: string; line: number; text: string }
 
 // `Crew` and `KAS` are case-sensitive, so lower-case prose such as "the crew" passes. `kiro` matches in any case.
-const SKIPPED_FILE = /(^|\/)(CHANGELOG\.md|bun\.lock|check-no-kiro(\.test)?\.ts)$/
+// check-mcp names the Kiro Crew servers (`kirocrew_*`) it rejects, so its source and test must spell them.
+const SKIPPED_FILE = /(^|\/)(CHANGELOG\.md|bun\.lock|check-no-kiro(\.test)?\.ts|check-mcp(\.test)?\.ts)$/
 
 // The checker's own name (`no-kiro`) is not a reference.
 export const matches = (line: string): boolean => {
