@@ -25,7 +25,7 @@ description: Compare Rust libraries before writing code for web, data, messaging
 | Errors | `thiserror` in libraries, `anyhow` in binaries |
 | CLI | `clap` |
 | Tests | `cargo-nextest`, `proptest`, `insta`; keep standard doctests |
-| Rules or expressions | `cel-core` `= 0.5.1`: runs rules the reference checker approved; its own checker only diagnoses; the `cel` crate has no checker (see `business-rules-guide`) |
+| Rules or expressions | `cel-core` `= 0.5.1`: runs rules the reference checker approved; its own checker only diagnoses; the `cel` crate has no checker (see `business-rules`) |
 | Dependencies | `cargo-deny`, `cargo-shear` |
 
 ## References

@@ -23,10 +23,6 @@ tools, the skills run the copied `journeys.py` helper and copy the formulas by h
 
 ## Skills
 
-Only `journeys-guide` is listed to the model in OpenCode: it is a router whose body maps each
-situation to one of the skills below, which set `opencode/autoinvoke: false` and load by id. One listing
-entry instead of one per skill keeps the per-request skills listing short.
-
 The plugin registers these skills from `skills/`, unless a skill with the same id
 already exists:
 
@@ -34,12 +30,11 @@ already exists:
   (`FORMAT.md`, `README.template.md`, `journey.template.md`, `run.template.md`)
   and `scripts/journeys.py`, which it copies into the journeys directory.
 - `journey-write`: author or amend journeys from feature evidence.
-- `journey-verify`: validate journeys against the running product. Ships the two
-  Beads formulas under `formulas/`.
-- `journey-verify-changed`: validate only the journeys a diff affects.
-- `journey-campaign`: fleet-scale validation with a fix loop.
-- `journey-consolidate`: flush delta logs, prune runs and regenerate the index,
-  with human approval.
+- `journey-verify`: validate journeys against the running product, only the journeys a
+  diff affects, or as a fleet-scale campaign with a fix loop. Ships the two Beads formulas
+  under `formulas/`.
+- `journeys-guide`: routes to the skills above and holds the consolidation rules (flush
+  delta logs, prune runs and regenerate the index, with human approval).
 
 ## Journeys and E2E specs
 
@@ -62,8 +57,8 @@ The plugin adds two subagents from `agents/`, converted from the omp agents with
   allowlist because it drives the product through whatever MCP server the
   journey's profile names, and those tool names are not known in advance.
 
-Both are hidden from the subagent catalog: the `journey-write`, `journey-verify` and
-`journey-campaign` skills name them, so the parent spawns them by id.
+Both are hidden from the subagent catalog: the `journey-write` and `journey-verify`
+skills name them, so the parent spawns them by id.
 
 Fields you configure for an agent with the same id win, and your permissions are
 added after the shipped ones, so they take precedence. `journey-scribe` declares the

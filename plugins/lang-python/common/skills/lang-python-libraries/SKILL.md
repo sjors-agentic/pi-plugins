@@ -32,7 +32,7 @@ description: Compare Python libraries before writing code for services, data, AW
 | Tests | `pytest`, `hypothesis`, `coverage` |
 | Auth / crypto | `PyJWT`, `pwdlib` (Argon2), `cryptography` |
 | Lint / types | `ruff`, `pyright` or `mypy` |
-| Rules or expressions | `cel-expr-python`, exact version pin (see `business-rules-guide`) |
+| Rules or expressions | `cel-expr-python`, exact version pin (see `business-rules`) |
 | Feature flags | `openfeature-sdk`, safe fallback |
 
 ## References

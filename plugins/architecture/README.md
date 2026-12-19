@@ -2,21 +2,10 @@
 
 Architecture guidance as skills, plus an `architect` subagent that writes design and research documents.
 
-Only `architecture-guide` is listed to the model in OpenCode: it is a router whose body maps each
-situation to the skills below, which set `opencode/autoinvoke: false` and load by id. One listing
-entry instead of one per skill keeps the per-request skills listing short. Claude Code ignores that metadata, so there every skill is listed and triggers directly.
-
 | Skill | When |
 | --- | --- |
-| `architecture-top-level` | Choosing or changing top-level directories: `apps/`, `services/`, `functions/`, `workers/`, `libs/`, `packages/`, `schemas/`, `data/`, `infrastructure/`, `tools/`, ... |
-| `architecture-ownership` | Placing libs by architectural role, owner-local assets and data, schemas, generated clients, UI primitives and product agents |
+| `architecture-guide` | Top-level directories (`apps/`, `services/`, `functions/`, `workers/`, `libs/`, `packages/`, `schemas/`, ...), placing libs by role, owner-local assets and data, generated clients, UI primitives and product agents, and durable project knowledge under `docs/` |
 | `architecture-repositories` | Single-language repository, polyglot monorepo or several repositories; layout by deployable with native workspaces per language, shared contracts with generated clients, task runners and build tools, CI selection, ownership and per-component releases |
-| `architecture-docs-files` | Inferring architecture or stack, or creating durable project knowledge under `docs/` |
-
-On omp these were rules the host attached by description. Here they are skills the
-model loads when the description matches; the text is unchanged apart from
-references, which now name the skill (`architecture-docs-files` points at the
-`quality-code-design` skill from the quality plugin).
 
 ## Agent
 

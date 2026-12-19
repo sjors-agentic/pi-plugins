@@ -1,7 +1,5 @@
 # Run commands with secrets
 
-Source: https://fnox.jdx.dev/cli/exec, /guide/running-commands, /guide/mise-integration.
-
 ```sh
 fnox exec -- bun test                                   # all secrets with env true or "exec"
 fnox exec --only STRIPE_KEY -- ./script.sh              # resolve a subset (names or globs)
@@ -25,8 +23,7 @@ fnox exec -- sh -c 'curl -H "Authorization: Bearer $SENTRY_TOKEN" "$URL"'
 | `true` (default) | `fnox exec` and any shell that loads the config |
 | `false` | Nothing. Leases and other secrets can still read it. |
 
-A secret with `env = true` can reach the shell that starts OpenCode, where the agent
-can read it. Set `env = "exec"` on every project secret.
+A secret with `env = true` can reach the shell that starts the agent, where it can read it. Set `env = "exec"` on every project secret.
 
 ## mise tasks
 

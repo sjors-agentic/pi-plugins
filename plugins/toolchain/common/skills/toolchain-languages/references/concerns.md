@@ -20,21 +20,7 @@ need to know which check a project is missing.
 
 ## Install policy
 
-- Detect the tool with the first command in the row's Detect/install cell before you rely on it.
-  Detect commands never install or sync: run them before you ask.
-- Detect offline: read the project's installed tree (`node_modules/.bin`, `uv pip show`,
-  `go.mod` tool directives, `cargo <sub> --version`); never use a probe that falls back to
-  PATH or the network.
-- When it is missing, recommend the install command from the Detect/install cell and ask the user
-  for permission before you run it. Never install a tool, add a dependency or change a
-  lockfile without that permission.
-- Prefer the project's own tool manager: a dev dependency in the manifest (`package.json`,
-  `pyproject.toml` dependency groups, `go.mod` `tool` directives, `Cargo.toml`), then
-  `mise.toml`, then the system package manager.
-- Use the latest release the manager offers. Record the version you used in the report. A
-  project lockfile still pins what the project already resolved.
-- When the user declines, or the tool cannot run on this platform, use the row's fallback
-  where it has one and report the gap.
+Detect a tool with the row's Detect/install command, which never installs. When the tool is missing, ask before you install it, preferring a project dev dependency, then `mise.toml`, then the system package manager. Record the version you used; report a declined or unavailable tool as a gap.
 
 ## Concerns
 

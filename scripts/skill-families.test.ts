@@ -32,9 +32,7 @@ const EXCEPTIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   project: { "license-picker": "users invoke it by name" },
   quality: { "prototype-logic": "quality-code-design and design-prototype route to it by id" },
   toolchain: {
-    "backend-background-jobs": "a listed skill under its original id; coding agents allow it by id",
     "ci-github-actions": "toolchain-guide routes to it by id",
-    "coexistence-worktree": "a listed skill under its original id; coding agents allow it by id",
     "infrastructure-tfstate-guard": "a listed skill under its original id; coding agents allow it by id",
     "ops-no-global-cargo-target": "toolchain-guide routes to it by id",
     "ops-toolchain-cache-policy": "toolchain-guide routes to it by id",

@@ -36,26 +36,18 @@ fails on any change. Formatters and safe lint fixes stay in `just fmt`, never in
   (default 15 minutes) and `permissions: contents: read`.
 - Licensing (published source): `reuse lint` via `fsfe/reuse-action` pinned to a SHA, inside a job
   that `ci-gate` already needs (`license-picker`, `references/reuse.md`).
-- Security: separate `TruffleHog` history/verification scan; keep unverified findings
-  reviewable, not hidden by `--results=verified`. Enable push protection where available.
-  Choose jobs by capability: `CodeQL` for supported languages and repository entitlement, trigger and required-check policy: `delivery-git-workflow`, `repo-setup-parallel-agents.md` section 3a;
-  `Semgrep CE` or `Opengrep` for SAST; `OSV-Scanner` v2 or the language-native SCA task.
-  `Semgrep`-maintained rules changed licence in December 2024: review rule licences
-  separately from the LGPL engine, especially for competing/SaaS use.
-  For containers, offer `Grype` plus `Syft`; `Trivy` is opt-in after its March 2026 compromise
-  (verify binaries/images and transitive action downloads). Add `Hadolint` for Dockerfiles;
-  choose one IaC scanner (`Checkov` or `KICS`), with `TFLint` for Terraform and `Conftest` for
-  project policy when needed. SARIF upload needs repository code-scanning support.
-- Quality: pinned-SHA action check (`pinact run --check`), `actionlint`, `zizmor
-  --min-severity medium`, `taplo fmt --check --diff`, `markdownlint-cli2`, `cspell` spelling,
-  `lychee --no-progress --accept 200,204,206,429 '**/*.md'` online link check, a
-  Conventional Commits check across the PR's commit range (not just the commit-msg hook,
-  which `--no-verify` skips). Cognitive complexity 15 per function on new code: `complexipy` (Python), Biome
-  `noExcessiveCognitiveComplexity` (TypeScript), `gocognit` (Go),
-  Lizard `-Ecognitive` (Rust, and as the cross-language option). Cyclomatic limits start at
-  10-12 (`Ruff` `C901`, `gocyclo`). Ratchet existing exceptions. Function length 80 and five arguments
-  are review signals rather than mandatory gates. Report duplication with `jscpd` or `PMD CPD`
-  before choosing a threshold; exclude generated code.
+- Security and SAST/SCA/container/IaC scanner choice: `toolchain-quality-observability`.
+  Baseline: a separate `TruffleHog` scan (keep unverified findings reviewable, not hidden by
+  `--results=verified`), push protection where available. `CodeQL` trigger and required-check
+  policy: `delivery-git-workflow`, `repo-setup-parallel-agents.md` section 3a.
+- Quality: `pinact run --check`, `actionlint`, `zizmor --min-severity medium`,
+  `taplo fmt --check --diff`, `markdownlint-cli2`, `cspell`,
+  `lychee --no-progress --accept 200,204,206,429 '**/*.md'`, and a Conventional Commits check
+  across the PR's commit range (the commit-msg hook is skipped by `--no-verify`). Cognitive
+  complexity 15 per function on new code: `complexipy` (Python), Biome
+  `noExcessiveCognitiveComplexity` (TypeScript), `gocognit` (Go), Lizard `-Ecognitive` (Rust).
+  Cyclomatic limits start at 10-12 (`Ruff` `C901`, `gocyclo`). Ratchet existing exceptions.
+  Function length 80 and five arguments are review signals, not gates.
 - Path-based skipping inside the workflow with a path filter job feeding the gate's
   allowed skips, never `paths:` on the trigger (see `ci-github-actions`).
 - Monorepo: one job per member path and language (`monorepo.md`).
@@ -89,10 +81,7 @@ upload corpora, crashers, seeds and mutation reports as artifacts.
   `rangeStrategy: "pin"`, `labels: ["dependencies"]`. Choose Renovate or Dependabot, not
   both; configure cooldowns and action-pin updates in that updater (Dependabot uses
   `github-actions`). Schedule vulnerability rescans between dependency PRs.
-- Release artifacts: generate a CycloneDX/SPDX SBOM with `Syft` for images/artifacts or
-  `cdxgen` for source dependencies. Inventory dependency licences (`pip-licenses`,
-  `license-checker-rseidelsohn`, `go-licenses`, or `cargo-deny`) against project policy;
-  `licensee` detects the repository licence, not dependency compliance. Use OIDC trusted
-  publishing and attestations where supported; consumers verify provenance, which does
-  not prove code harmless (`ci-github-actions`).
+- Release artifacts: SBOM with `Syft` (images, artifacts) or `cdxgen` (source); dependency
+  licence inventory (`pip-licenses`, `license-checker-rseidelsohn`, `go-licenses`,
+  `cargo-deny`); OIDC trusted publishing and attestations where supported (`ci-github-actions`).
 - The release baseline tag and bot credentials follow `trunk-dev-release-setup`.
