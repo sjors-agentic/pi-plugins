@@ -42,7 +42,7 @@
 
 The release job runs only when the repository variable `RELEASE_ENABLED` is `true`. Switch it on after the baseline tags exist (`bun run release:seed-tags -- --push`, once, on `main`) and the trusted publishers are set; a release without baseline tags would release every plugin from scratch.
 
-The trusted publisher of each package must name this repository (`sjors-agentic/pi-plugins`) and the workflow file `release.yml`. A package published for the first time needs a one-off publish first, because npm can only attach a trusted publisher to an existing package.
+The trusted publisher of each package must name this repository (`sjors-agentic/pi-plugins`) and the workflow file `release.yml`. `bash scripts/npm-trust.sh --dry-run` shows what binds, and `bash scripts/npm-trust.sh` binds every package listed in `plugins/*/pi/package.json` with `npm trust github <package> --file release.yml --repo sjors-agentic/pi-plugins --allow-publish --yes` (an existing binding to another repository needs `--replace`; the registry holds one per package). It needs npm 11.15 or later and your own login with 2FA, skips packages that are not on npm yet, is safe to rerun, and ends with `npm trust list` for each package. A package published for the first time needs a one-off publish first, because npm can only attach a trusted publisher to an existing package.
 
 Republish a tag whose publish failed (a missing trusted publisher, for example): `gh workflow run release.yml -f plugin=<plugin> -f tag=<plugin>--vX.Y.Z`.
 
