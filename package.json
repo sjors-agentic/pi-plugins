@@ -26,7 +26,7 @@
     "descriptions": "bun scripts/check-descriptions.ts",
     "concerns": "bun scripts/check-concerns.ts",
     "release": "multi-semantic-release --no-ci",
-    "release:dry-run": "multi-semantic-release --no-ci --dry-run --branches \"$(git branch --show-current)\"",
+    "release:dry-run": "bash scripts/release-dry-run.sh",
     "release:seed-tags": "bun scripts/seed-release-tags.ts"
   },
   "dependencies": {
