@@ -4,7 +4,7 @@
 
 - bun 1.4.5 and just 1.59.0, pinned in `.mise.toml`. Use bun for installs and scripts, never npm.
 - TypeScript 7, checked with `tsc` (`bun run typecheck`); Biome for lint and format (`bun run lint`).
-- `@srobroek/harness-kit` (pinned exactly in `package.json`, configured by `harness-kit.json`, `harnesses: ["pi"]`) generates each plugin's pi package, the inventories and the release plumbing. Do not copy its scripts here. The workflow tags `srobroek/harness-kit/.github/workflows/*.yml@vX.Y.Z` and the package version are the same version: bump them together, run `bun run build`, commit as `chore(deps): bump @srobroek/harness-kit to X.Y.Z`.
+- `@srobroek/harness-kit` (pinned exactly in `package.json`, configured by `harness-kit.json`, `harnesses: ["pi"]`) generates each plugin's pi package, the inventories and the release plumbing. Do not copy its scripts here. The workflow reference in `release.yml` (`srobroek/harness-kit/.github/workflows/release.yml@<sha> # vX.Y.Z`) and the package version are the same version: bump them together, run `bun run build`, commit as `chore(deps): bump @srobroek/harness-kit to X.Y.Z`. The shared security checks require a full commit SHA, so the reference is pinned by SHA with the version in the comment, and `harness-kit check` prints a warning for it.
 
 ## Layout
 
@@ -29,7 +29,7 @@
 
 ## CI
 
-`.github/workflows/ci.yml`: the harness-kit `check` workflow plus a `repo-checks` job (lint, bundles, release prepare, content checks, Python tests). `bun test` and `tsc` run in the `check` workflow.
+`.github/workflows/ci.yml` is a managed caller of the shared workflows in `srobroek/ci-workflows` (pinned by SHA); change parameters there, not job logic. The `plan` job reads `.github/ci-lanes.yml` and routes lanes to the runner pool, best-effort. `lint` runs `just lint-ci` (biome, then `tsc`), `test` runs `bun test`, and `supply-chain`, `security`, `secrets-scan` and `pr-title` are shared blocks. `repo-checks` stays local: harness-kit `check`, bundles, release prepare, content checks and Python tests. `ci-gate / verdict` is the one check a ruleset should require.
 
 ## Release
 
