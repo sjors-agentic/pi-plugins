@@ -1,3 +1,9 @@
+## journeys [0.8.2](https://github.com/sjors-agentic/pi-plugins/compare/journeys--v0.8.1...journeys--v0.8.2) (2026-12-19)
+
+### Bug Fixes
+
+* PR 0 correctness fixes from the cleanup plan ([#11](https://github.com/sjors-agentic/pi-plugins/issues/11)) ([49d9202](https://github.com/sjors-agentic/pi-plugins/commit/49d92025d813e8e2ad8df363ae3abfdb5da09fdd))
+
 ## journeys [0.8.1](https://github.com/srobroek/harness-plugins/compare/journeys--v0.8.0...journeys--v0.8.1) (2026-12-10)
 
 ### Bug Fixes

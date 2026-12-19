@@ -25,7 +25,7 @@
 | eli5 | 0.10.0 | productivity | global | pi |
 | find-tools | 1.0.4 | development | global | pi |
 | herdr-core | 1.1.3 | development | global | pi |
-| journeys | 0.8.1 | development | project | pi |
+| journeys | 0.8.2 | development | project | pi |
 | lang-go | 0.14.0 | development | global | pi |
 | lang-python | 0.14.0 | development | global | pi |
 | lang-rust | 0.16.0 | development | global | pi |
