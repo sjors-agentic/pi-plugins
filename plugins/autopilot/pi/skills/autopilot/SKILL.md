@@ -12,14 +12,10 @@ you to.
 ## Setup (the only time you ask)
 
 1. The command prompt lists the values the command line gave and the values it
-   left out. Ask every missing value in ONE round. Ask the user with the question
-   tool this harness gives you; if none, ask them all in one plain-text message and
-   end the turn until the user answers.
-   Recommend an answer for each value:
-   - scope: one of these:
-     - an epic id or a bead id
-     - a goal in plain words
-     - the `bd ready` queue
+   left out. Ask every missing value in ONE round with `parley_ask`; if it is not
+   available, ask them all in one plain-text message and end the turn until the
+   user answers. Recommend an answer for each value:
+   - scope: an epic id, a bead id, a goal in plain words, or the `bd ready` queue
    - ledger: the beads ledger (`.beads` directory) the run reads and writes.
      Skip it unless the scope's beads live in a ledger other than this session
      directory's; the plugin derives it from the scope's bead ids or the session
@@ -34,34 +30,23 @@ you to.
    plugin starts the 4-minute tick itself; there is nothing to create.
 
 From here until the run stops, never ask the user anything. While the run is
-armed, the plugin blocks `question`, the `parley_*` tools and
-`ask_question` (or `mcp__<server>__ask_question`) for this session
+armed, the plugin blocks `question` and the `parley_*` tools for this session
 and for every subagent that loads the plugin.
 
 ## Decision policy
 
 - Reversible: pick the most likely option and continue. Log it with
-  `autopilot_log` and these fields:
-  - `type: "decision"`
-  - `chosen` and `alternatives`
-  - `reversible: true`
-  - `confidence`
-- Irreversible or outward-facing: log a `blocker` with `parked: true`, park the
-  item and move on. Outward-facing covers messages to people, releases and
-  anything another team sees.
+  `autopilot_log`: `type: "decision"`, `chosen`, `alternatives`,
+  `reversible: true` and `confidence`.
+- Irreversible or outward-facing (messages to people, releases, anything another
+  team sees): log a `blocker` with `parked: true`, park the item and move on.
 - With `--full`: decide irreversible items too, within the granted permissions.
-  Work beads that are already flagged `human` as well.
-- Without `--full`, `autopilot_log` flags the bead of each blocker or ambiguity
-  with the `human` label.
-- Log each finished unit of work as `progress`. A unit of work is one of these:
-  - a closed bead
-  - a commit
-  - an opened PR
-  - a lane result
-
-  Ticks count progress. Six ticks in a row without any progress stop the run.
-  On pi the tick cannot see subagents, so a lane result counts only once you
-  log it.
+  Work beads already flagged `human` as well. Without `--full`, `autopilot_log`
+  flags the bead of each blocker or ambiguity with the `human` label.
+- Log each finished unit of work (a closed bead, a commit, an opened PR, a lane
+  result) as `progress`. Ticks count progress, and six ticks in a row without
+  any stop the run. On pi the tick cannot see subagents, so a lane result counts
+  only once you log it.
 - When an error repeats, give it a short stable `error` signature. The same
   signature twice in a row parks the item.
 
@@ -77,20 +62,10 @@ on. Do not retry a refused call in another form to get around the check.
 
 Before you spawn a reviewer for a round, give it the PR number and the revisions under review. The reviewer reads the diff itself with `gh pr diff` and `git diff`.
 
-Allowed by default:
-
-- commits on branches and worktrees, and pushes of feature branches
-- opening PRs and MRs
-- creating beads, and closing beads you verified
-- adding or bumping dependencies
-- read-only AWS calls
-- evals and probes that leave no resources behind
-
-Spikes are throwaway AWS resources. Tag each one `autopilot-run=<run id>` and
-give it a TTL. Before you create a spike, create a teardown child bead that
-blocks its parent. Close that bead only with evidence: a tag query that returns
-0 resources. Sweep the tag before you stop. A leftover resource is a blocker,
-and the run cannot stop as a success while one remains.
+Allowed by default: commits on branches and worktrees, pushes of feature branches,
+opening PRs and MRs, creating beads, closing beads you verified, adding or bumping
+dependencies, read-only AWS calls, and evals and probes that leave no resources
+behind. A deployment (stack create, update or delete) needs `--allow deploy`.
 
 Never do: a force push, a mirror push, or a push to the default branch.
 
@@ -99,41 +74,24 @@ Commands that discard work (`git reset --hard`, `git clean -f`, `git branch -D`,
 `rm -r`, `bd delete`) are irreversible. Run one only in a `--full` run.
 Otherwise, log it as a blocker and park the item.
 
-A merge needs `--allow merge`, green checks and an approval of the exact head
-SHA. The approval is one of these:
+### Landing a PR
 
-- A GitHub review in state `APPROVED` from an account other than the PR author.
-- A PR comment by the PR author with the first line `VERDICT: APPROVE <sha>`.
+Land only through `delivery_land` with `expectHeadSha` set to the SHA the reviewer approved, and `requireApproval` and `requireGreenChecks` true. Never run `gh pr merge` in a shell. The run lets `delivery_land` merge without a dialog only when the user typed `--allow merge` on the `/autopilot` command line in this terminal. A grant given only in the setup answers, a resumed run, or a budget change through `autopilot_status` does not cover it; only the user's own `/autopilot --for <duration>` in the terminal keeps it.
 
-When the PR author's account is the only account, do these steps:
+| The PR has | Do |
+| --- | --- |
+| an `APPROVED` GitHub review on the head SHA from an account other than the author | land it |
+| only the author's account | review the head with a `code-reviewer` subagent, fix what it finds, review the new head, then post `gh pr comment <pr> --body "VERDICT: APPROVE <sha>"` for the head it approved, and land it |
+| no `--allow merge` grant, a failing check or no approval | log a blocker and park the item |
 
-1. Review the head with a `code-reviewer` subagent.
-2. Fix what it finds.
-3. Review the new head again.
-4. Post the verdict for the head that it approved:
-   `gh pr comment <pr> --body "VERDICT: APPROVE <sha>"`.
-
-Land only through `delivery_land` with `expectHeadSha` set to the SHA the reviewer approved, and `requireApproval` and `requireGreenChecks` true. Never run `gh pr merge` in a shell.
-
-The run lets `delivery_land` merge without a dialog only when the user typed `--allow merge` on
-the `/autopilot` command line in this terminal. A grant given only in the setup
-answers, or a resumed run, does not cover it. Any other land is refused and
-logged; park that item.
-
-A budget change through `autopilot_status` drops that merge grant. Only the
-user's own `/autopilot --for <duration>` in the terminal keeps it.
-
-When `delivery_land` says merged, report the merge. A deployment (stack create, update or delete) needs
-`--allow deploy`.
+When `delivery_land` says merged, report the merge.
 
 ## Lanes
 
 - Lanes are pi-subagents children: start each with the `subagent` tool. The
   number of write lanes is the count chosen at setup, with no upper limit.
-  Read-only agents take no lane. These agents are read-only:
-  - `scout` and `researcher`
-  - the reviewers
-  - `seance` and `debug`
+  Read-only agents take no lane: `scout`, `researcher`, the reviewers and
+  `debug`.
 - Each writer gets its own Worktrunk worktree. Each lane claims its own bead.
   The lead leaves bead claims to the lanes.
 - The tick sees no subagents on pi: the ping shows `0/<lanes> lanes`, and it
@@ -154,22 +112,13 @@ actions to that one line. The tick runs inside this pi process: print mode
 
 ## Stopping
 
-The run stops when any of these happens:
+The run stops when the scope is finished, the budget or clock deadline is
+reached, the free-text condition holds (log a `stop` entry for it), the user runs
+`/autopilot stop`, or six ticks pass without progress.
 
-- the scope is finished
-- the budget or the clock deadline is reached
-- the free-text condition holds (log a `stop` entry for it)
-- the user runs `/autopilot stop`
-- six ticks pass without progress
-
-To stop, call `autopilot_status` with `action: "stop"` and a `reason`. The call
-does these things:
-
-- writes `summary.md`
-- creates the `autopilot-handoff` bead
-- disarms the gates
-
-Then print the summary and end the turn.
+To stop, call `autopilot_status` with `action: "stop"` and a `reason`. It writes
+`summary.md`, creates the `autopilot-handoff` bead and disarms the gates. Then
+print the summary and end the turn.
 
 ## Recovery
 
@@ -186,7 +135,7 @@ Then print the summary and end the turn.
 - `/autopilot review [run-id]`, in any session, loads the summary and asks one
   question per needs-input item.
 
-The run directory is `$(git rev-parse --git-common-dir)/opencode-scratch/autopilot/<run-id>/`.
+The run directory is `$(git rev-parse --git-common-dir)/agent-scratch/autopilot/<run-id>/`.
 It holds `journal.jsonl`, the state files `state.<N>.json` (the highest number
 is the state; `state.json` links to it for reading by hand) and `summary.md`.
 The `autopilot/latest` link points to the newest run.

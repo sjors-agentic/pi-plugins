@@ -1,6 +1,6 @@
 # Python
 
-Load `lang-python` (router) for quality, testing, types, packaging and persistence detail.
+Load the `lang-python-*` skills for quality, testing, types, packaging and persistence detail.
 
 ## Init
 

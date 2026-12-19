@@ -1,7 +1,5 @@
 /** No-questions policy and write lanes while a run is armed. Pure. */
 
-import { commitChecks, own, requiredContexts, reviewApproval, str, usesMergeQueue } from "@srobroek/pi-lib/pr-approval"
-
 /** Tools that ask the user something and wait. */
 export const ASK_TOOLS: ReadonlySet<string> = new Set(["question", "parley_ask", "parley_wait", "parley_end", "ask_user", "ask_followup_question", "ask_question"])
 
@@ -29,14 +27,17 @@ export const REPROMPT =
 
 /** Agents that never write to a checkout, so they run without a write lane. */
 export const READ_ONLY_AGENTS: ReadonlySet<string> = new Set([
-  "scout",
+  "explore",
   "researcher",
+  "scout",
   "code-reviewer",
   "pr-reviewer",
   "security-auditor",
   "adversarial-challenger",
   "seance",
   "debug",
+  "operator",
+  "plan",
 ])
 
 /** Whether a subagent of `agent` takes one of the run's write lanes. An unknown agent does. */
@@ -53,7 +54,6 @@ export type Effect = "allow" | "deny" | "ask"
 export type Canon = (path: string) => string | undefined
 
 export const EXTERNAL_DIRECTORY = "external_directory"
-export const MERGE_ACTION = "autopilot_merge"
 
 /**
  * Whether an `external_directory` ask is for exactly `<root>/*` of one of the run's confirmed
@@ -101,86 +101,6 @@ export function reviewExportAsk(input: { action: string; effect: Effect; resourc
   })
 }
 
-const FULL_SHA = /^[0-9a-f]{40}$/
-
-/** The permission resource of one merge: `<pr>@<sha>`. */
-export function mergeResource(pr: number | string, sha: string): string {
-  return `${pr}@${sha}`
-}
-
-/** Whether an `autopilot_merge` ask for one `<pr>@<sha>` is covered by the `merge` grant. */
-export function grantedMergeAsk(input: { action: string; effect: Effect; resources: ReadonlyArray<string>; allow: readonly string[] }): boolean {
-  if (input.effect !== "ask" || input.action !== MERGE_ACTION || !input.allow.includes("merge")) return false
-  const [resource, ...rest] = input.resources
-  return rest.length === 0 && resource !== undefined && /^\d+@[0-9a-f]{40}$/.test(resource)
-}
-
-const text = (holder: unknown, key: string): string | undefined => str(holder, key) ?? undefined
-
-export const MERGE_METHODS = ["squash", "rebase", "merge"] as const
-export type MergeMethod = (typeof MERGE_METHODS)[number]
-
-/** Why `method` may not be used on the repository, from `gh repo view --json squashMergeAllowed,rebaseMergeAllowed,mergeCommitAllowed`. */
-function methodRefusal(repo: unknown, method: string): string | undefined {
-  if (!(MERGE_METHODS as readonly string[]).includes(method)) return `method must be one of ${MERGE_METHODS.join(", ")}`
-  const flag = { squash: "squashMergeAllowed", rebase: "rebaseMergeAllowed", merge: "mergeCommitAllowed" }[method as MergeMethod]
-  return own(repo, flag) === true ? undefined : `method ${method} is not allowed by the repository (or its settings were unreadable)`
-}
-
-/**
- * What the plugin's own review says about a merge: `granted` is the `self-review` grant, and
- * `approvedSha` the head a verified review record approved (`undefined` when there is none).
- */
-export type Witnessed = { granted: boolean; approvedSha: string | undefined }
-
-/** Whether a witnessed review stands in for the forge approval of `sha`: the grant is set and the record approves exactly that head. */
-export function witnessedApproval(witnessed: Witnessed | undefined, sha: string): boolean {
-  return witnessed !== undefined && witnessed.granted && witnessed.approvedSha !== undefined && witnessed.approvedSha.toLowerCase() === sha.toLowerCase()
-}
-
-/**
- * Why a PR may not be merged at `sha` with `method`, or `undefined` when it may. `view` is `gh pr
- * view --json state,headRefOid,baseRefName,author`; `reviews`, `comments`, `runs` and `status` are
- * the REST payloads for the PR's reviews, its issue comments and the commit's check runs and status; `protection` and `rules` are
- * the base branch's required-status-checks protection and rulesets, `undefined` when unreadable (which refuses). Approval is a review by someone other than the
- * author on exactly `sha`, or the author's own `VERDICT: APPROVE` comment naming `sha`: the tool
- * runs only under the user's `merge` grant, so that grant, not a second account, authorizes the
- * merge, and the comment records which head was reviewed. A request for changes still refuses. A
- * `witnessed` review under the `self-review` grant replaces that approval and nothing else.
- * Anything unreadable refuses.
- */
-export function mergeRefusal(input: {
-  sha: string
-  method: string
-  view: unknown
-  reviews: unknown
-  comments: unknown
-  runs: unknown
-  status: unknown
-  protection: unknown
-  rules: unknown
-  repo: unknown
-  witnessed?: Witnessed
-}): string | undefined {
-  const sha = input.sha.toLowerCase()
-  if (!FULL_SHA.test(sha)) return "sha must be the full 40-digit head commit"
-  const head = text(input.view, "headRefOid")?.toLowerCase()
-  if (head !== sha) return `PR head is ${head ?? "unreadable"}, not the reviewed ${sha}; review the new head first`
-  const state = text(input.view, "state")
-  if (state !== "OPEN") return `PR state is ${state ?? "unreadable"}, expected OPEN`
-  const method = methodRefusal(input.repo, input.method)
-  if (method !== undefined) return method
-  // The only requirement a witnessed review replaces is the forge's approval; everything else still applies.
-  if (!witnessedApproval(input.witnessed, sha)) {
-    const approval = reviewApproval(input.reviews, text(own(input.view, "author"), "login") ?? null, sha, { comments: input.comments })
-    if (!approval.ok) return approval.reason
-  }
-  if (usesMergeQueue(input.rules)) return "the base branch uses a merge queue; merge queues unsupported"
-  const required = requiredContexts(input.protection, input.rules, { requireBoth: true })
-  const checks = commitChecks({ runs: input.runs, status: input.status, required, requireKnown: true })
-  return checks.ok ? undefined : checks.reason
-}
-
 // --- recorded worktree roots -------------------------------------------------------------------
 
 /** A recorded worktree root: where it was, what it resolved to, and which inode it was. */
@@ -213,49 +133,4 @@ export function recordableLane(input: { agent: string | undefined; directory: st
   if (!holdsLane(input.agent)) return false
   const resolved = input.canon(input.directory)
   return resolved !== undefined && input.listed.has(resolved) && !input.primary.has(resolved) && input.linked(input.directory)
-}
-
-/**
- * Whether the PR really merged at `sha`. `view` is `gh pr view --json
- * state,headRefOid,mergeCommit,autoMergeRequest` read after the merge call. Success needs MERGED, the
- * reviewed head, a merge commit and no auto-merge request.
- */
-export function mergeOutcome(view: unknown, sha: string): { ok: true } | { ok: false; reason: string } {
-  const state = text(view, "state")
-  const head = text(view, "headRefOid")?.toLowerCase()
-  if (view === undefined) return { ok: false, reason: "could not read the PR after merging, so the merge is unconfirmed" }
-  if (state !== "MERGED") return { ok: false, reason: `PR is ${state ?? "unreadable"} after the merge call, not MERGED` }
-  if (head !== sha) return { ok: false, reason: `PR merged at ${head ?? "an unreadable head"}, not the reviewed ${sha}` }
-  if (own(view, "mergeCommit") == null) return { ok: false, reason: "PR is MERGED but has no merge commit" }
-  if (own(view, "autoMergeRequest") != null) return { ok: false, reason: "PR is MERGED but an auto-merge request is still recorded" }
-  return { ok: true }
-}
-
-/** Why the PR no longer matches what was checked, from a re-read of `baseRefName,headRefOid` just before the merge; `undefined` when it still does. */
-export function mergeDrift(input: { view: unknown; base: string; sha: string }): string | undefined {
-  const base = text(input.view, "baseRefName")
-  const head = text(input.view, "headRefOid")?.toLowerCase()
-  if (base === undefined || head === undefined) return "PR base or head unreadable just before merging"
-  if (base !== input.base) return `PR base changed from ${input.base} to ${base} after its protection was read`
-  if (head !== input.sha) return `PR head is ${head}, not the reviewed ${input.sha}`
-  return undefined
-}
-
-/** The result of `gh api -X PUT repos/{o}/{r}/pulls/{n}/merge`: success needs `merged: true` and a `sha`; any non-2xx is a refusal with its status and message. */
-export function mergeResponse(result: { ok: boolean; stdout: string; stderr: string }): { ok: true; sha: string } | { ok: false; reason: string } {
-  let body: unknown
-  try {
-    body = JSON.parse(result.stdout)
-  } catch {
-    body = undefined
-  }
-  if (!result.ok) {
-    const status = /HTTP (\d{3})/.exec(result.stderr)?.[1]
-    const message = text(body, "message") ?? result.stderr.trim().slice(0, 300)
-    return { ok: false, reason: status === undefined ? `merge failed: ${message}` : `merge refused by GitHub (HTTP ${status}): ${message}` }
-  }
-  if (body === undefined) return { ok: false, reason: "merge response unreadable" }
-  if (own(body, "merged") !== true) return { ok: false, reason: `merge response did not say merged: ${text(body, "message") ?? "no message"}` }
-  const sha = text(body, "sha")
-  return sha === undefined ? { ok: false, reason: "merge response carried no sha" } : { ok: true, sha }
 }

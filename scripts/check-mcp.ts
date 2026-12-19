@@ -4,9 +4,12 @@
  *
  * Registered servers are the enabled keys of `plugins/<name>/common/.mcp.json` (harness-kit turns them into the package's
  * `mcp-servers.ts`) and the servers a `pi-src` extension registers with `registerMcpServer(<name>, ...)`.
- * A skill or agent names a server as `mcp:<server>` or `mcp:<server>/<tool>` (a tool selector), as
- * `mcp__<server>__<tool>` (a tool name), or in prose as "`<server>` MCP server" or "MCP server `<server>`".
+ * A skill, agent or formula names a server as `mcp:<server>` or `mcp:<server>/<tool>` (a tool selector), as
+ * `mcp__<server>__<tool>` (a tool name), in a front-matter list (`mcp: [a, b]`), or in prose as
+ * "`<server>` MCP server" or "MCP server `<server>`".
  * Names compare with `-` and `_` the same, because pi derives tool names from the server name.
+ * A server the user must supply goes into `scripts/mcp-allowlist.txt` with a reason. Kiro Crew's own servers
+ * (`mcp__kirocrew_*`) are never allowed: standalone pi has none.
  *
  *   bun scripts/check-mcp.ts                check plugins/*
  *   bun scripts/check-mcp.ts <plugins-dir>  check another plugins directory
@@ -26,7 +29,23 @@ export function referencedServers(text: string): { server: string; how: string }
   for (const match of text.matchAll(/\bmcp__([A-Za-z0-9]+(?:_[A-Za-z0-9]+)*?)__[A-Za-z0-9_*]+/g)) found.push({ server: match[1] as string, how: match[0] })
   for (const match of text.matchAll(/`([A-Za-z0-9][A-Za-z0-9_-]*)`\s+MCP(?:\s+server)?\b/gi)) found.push({ server: match[1] as string, how: match[0] })
   for (const match of text.matchAll(/\bMCP\s+server\s+`([A-Za-z0-9][A-Za-z0-9_-]*)`/gi)) found.push({ server: match[1] as string, how: match[0] })
+  for (const match of text.matchAll(/^mcp:[ \t]*\[([^\]\n]*)\]/gm)) {
+    for (const name of (match[1] as string).split(",").map((item) => item.trim().replace(/^["']|["']$/g, ""))) if (name) found.push({ server: name, how: match[0] })
+  }
   return found
+}
+
+/** Servers a user supplies, one per line as `<server>  # <reason>`; a line without a reason is an error. */
+export function parseAllowlist(text: string): string[] {
+  const names: string[] = []
+  for (const [index, raw] of text.split("\n").entries()) {
+    const line = raw.trim()
+    if (!line || line.startsWith("#")) continue
+    const [name, reason] = line.split("#", 2).map((part) => part.trim())
+    if (!name || !reason) throw new Error(`mcp-allowlist line ${index + 1}: write "<server>  # <reason>"`)
+    names.push(name)
+  }
+  return names
 }
 
 /** The server names a plugin registers: its `.mcp.json` keys and the names its extensions pass to `registerMcpServer`. */
@@ -58,23 +77,24 @@ export function registeredServers(pluginDir: string): string[] {
   return names
 }
 
-function markdownFiles(directory: string): string[] {
+function textFiles(directory: string): string[] {
   if (!existsSync(directory)) return []
   return readdirSync(directory, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+    .filter((entry) => entry.isFile() && /\.(md|toml)$/.test(entry.name))
     .map((entry) => path.join(entry.parentPath, entry.name))
 }
 
-export function checkMcp(root: string): Finding[] {
+export function checkMcp(root: string, allowlist: readonly string[] = []): Finding[] {
   const plugins = readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory())
-  const registered = new Set(plugins.flatMap((plugin) => registeredServers(path.join(root, plugin.name))).map(normalize))
+  const registered = new Set([...plugins.flatMap((plugin) => registeredServers(path.join(root, plugin.name))), ...allowlist].map(normalize))
   const findings: Finding[] = []
   for (const plugin of plugins) {
-    const dir = path.join(root, plugin.name, "common")
-    for (const file of [...markdownFiles(path.join(dir, "skills")), ...markdownFiles(path.join(dir, "agents"))]) {
+    const dir = path.join(root, plugin.name)
+    const sources = ["skills", "agents", "formulas"].map((name) => path.join(dir, "common", name)).concat(path.join(dir, "agents.src"))
+    for (const file of sources.flatMap(textFiles)) {
       const seen = new Set<string>()
       for (const { server, how } of referencedServers(readFileSync(file, "utf8"))) {
-        if (registered.has(normalize(server)) || seen.has(normalize(server))) continue
+        if ((registered.has(normalize(server)) && !normalize(server).startsWith("kirocrew_")) || seen.has(normalize(server))) continue
         seen.add(normalize(server))
         findings.push({ file: path.relative(path.join(root, ".."), file), server, how })
       }
@@ -85,8 +105,12 @@ export function checkMcp(root: string): Finding[] {
 
 if (import.meta.main) {
   const root = process.argv[2] ?? path.join(import.meta.dir, "..", "plugins")
-  const findings = checkMcp(root)
-  for (const finding of findings) console.error(`${finding.file}: relies on MCP server "${finding.server}" (${finding.how}), which no plugin registers; add it to a plugin's common/.mcp.json or register it in pi-src`)
+  const allowFile = path.join(import.meta.dir, "mcp-allowlist.txt")
+  const findings = checkMcp(root, existsSync(allowFile) ? parseAllowlist(readFileSync(allowFile, "utf8")) : [])
+  for (const finding of findings) {
+    const crew = normalize(finding.server).startsWith("kirocrew_")
+    console.error(`${finding.file}: relies on MCP server "${finding.server}" (${finding.how}), ${crew ? "a Kiro Crew server that standalone pi does not have; delete the line" : "which no plugin registers; add it to a plugin's common/.mcp.json, register it in pi-src, or list it in scripts/mcp-allowlist.txt with a reason"}`)
+  }
   if (findings.length > 0) {
     console.error(`check-mcp: ${findings.length} finding(s)`)
     process.exit(1)

@@ -1596,156 +1596,6 @@ function parkedBeads(entries) {
   return [...parked];
 }
 
-// lib/src/pr-approval.ts
-function own(holder, key) {
-  if (typeof holder !== "object" || holder === null || Array.isArray(holder))
-    return;
-  const descriptor = Object.getOwnPropertyDescriptor(holder, key);
-  if (descriptor === undefined || !descriptor.enumerable || !("value" in descriptor))
-    return;
-  return descriptor.value;
-}
-function str(holder, key) {
-  const value = own(holder, key);
-  return typeof value === "string" ? value : null;
-}
-function pages(payload, pick) {
-  if (!Array.isArray(payload))
-    return;
-  const out = [];
-  for (const page of payload) {
-    const items = Array.isArray(page) ? page : pick(page);
-    if (Array.isArray(items))
-      out.push(...items);
-    else if (page !== null && typeof page === "object")
-      out.push(page);
-    else
-      return;
-  }
-  return out;
-}
-function reviewApproval(reviewsPayload, prAuthor, sha, options = {}) {
-  const reviews = pages(reviewsPayload, (page) => own(page, "reviews"));
-  if (reviews === undefined)
-    return { ok: false, reason: "approval: observed no review list, expected gh api pulls/{n}/reviews output" };
-  if (prAuthor === null)
-    return { ok: false, reason: "approval: observed no PR author, expected one to rule out a self-approval" };
-  const latest = new Map;
-  for (const review of reviews) {
-    const state = str(review, "state");
-    const who = str(own(review, "user"), "login");
-    if (who === null || state === null || !["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(state))
-      continue;
-    latest.set(who.toLowerCase(), { state, commit: str(review, "commit_id")?.trim().toLowerCase() ?? null });
-  }
-  const blocking = [...latest].filter(([, review]) => review.state === "CHANGES_REQUESTED").map(([who]) => who);
-  if (blocking.length > 0)
-    return { ok: false, reason: `approval: ${blocking.join(", ")} requested changes and has not approved since` };
-  for (const [who, review] of latest) {
-    if (review.state === "APPROVED" && review.commit === sha && who !== prAuthor.toLowerCase())
-      return { ok: true, evidence: { kind: "review", reviewer: who, commit: sha } };
-  }
-  if (options.comments === undefined) {
-    return { ok: false, reason: `approval: observed no APPROVED review of ${sha} by someone other than the PR author ${prAuthor}; comments do not count` };
-  }
-  const comments = pages(options.comments, () => {
-    return;
-  });
-  if (comments === undefined)
-    return { ok: false, reason: "approval: observed no comment list, expected gh api issues/{n}/comments output" };
-  for (const comment of comments) {
-    if (str(own(comment, "user"), "login")?.toLowerCase() !== prAuthor.toLowerCase())
-      continue;
-    const body = str(comment, "body") ?? "";
-    const first = body.split(/\r?\n/, 1)[0]?.trim() ?? "";
-    if (/^VERDICT:\s*APPROVE\b/.test(first) && body.toLowerCase().includes(sha))
-      return { ok: true, evidence: { kind: "verdict-comment", reviewer: prAuthor, commit: sha } };
-  }
-  return {
-    ok: false,
-    reason: `approval: observed no APPROVED review of ${sha} by someone other than the PR author ${prAuthor}, and no comment by ${prAuthor} whose first line is "VERDICT: APPROVE" naming ${sha}`
-  };
-}
-var PASSING_RUN = new Set(["success", "neutral", "skipped"]);
-function commitChecks(input) {
-  const runs = pages(input.runs, (page) => own(page, "check_runs"));
-  const statusPages = Array.isArray(input.status) ? input.status : [input.status];
-  const statuses = statusPages.flatMap((page) => {
-    const list = own(page, "statuses");
-    return Array.isArray(list) ? list : [];
-  });
-  if (runs === undefined || !statusPages.every((page) => Array.isArray(own(page, "statuses")))) {
-    return { ok: false, reason: "checks: observed an unreadable check-run or status list, expected the commit's check-runs and status" };
-  }
-  const green = new Set;
-  const bad = [];
-  for (const run of runs) {
-    const name = str(run, "name") ?? "?";
-    const conclusion = str(run, "conclusion");
-    if (str(run, "status") === "completed" && conclusion !== null && PASSING_RUN.has(conclusion))
-      green.add(name);
-    else
-      bad.push(`${name}=${conclusion ?? str(run, "status") ?? "?"}`);
-  }
-  for (const status of statuses) {
-    const name = str(status, "context") ?? "?";
-    if (str(status, "state") === "success")
-      green.add(name);
-    else
-      bad.push(`${name}=${str(status, "state") ?? "?"}`);
-  }
-  if (runs.length + statuses.length === 0)
-    return { ok: false, reason: "checks: observed no check runs or statuses, expected at least one passing check for the head" };
-  if (bad.length > 0)
-    return { ok: false, reason: `checks: observed ${bad.slice(0, 8).join(", ")}, expected every check to pass` };
-  if (input.requireKnown && input.required === undefined)
-    return { ok: false, reason: "checks: branch protection or rulesets unreadable, so the required contexts are unknown; refusing" };
-  const missing = (input.required ?? []).filter((context) => !green.has(context));
-  if (missing.length > 0)
-    return { ok: false, reason: `checks: required ${missing.join(", ")} not present and passing` };
-  return { ok: true, evidence: { checks: runs.length + statuses.length, required: input.required?.length ?? null } };
-}
-function requiredContexts(protection, rules, options = {}) {
-  if (protection === undefined && rules === undefined)
-    return;
-  if (options.requireBoth && (protection === undefined || pages(rules, () => {
-    return;
-  }) === undefined))
-    return;
-  const contexts = new Set;
-  const listed = own(protection, "contexts");
-  if (Array.isArray(listed)) {
-    for (const context of listed)
-      if (typeof context === "string")
-        contexts.add(context);
-  }
-  const checks = own(protection, "checks");
-  if (Array.isArray(checks)) {
-    for (const check of checks)
-      if (str(check, "context") !== null)
-        contexts.add(str(check, "context"));
-  }
-  const ruleList = pages(rules, () => {
-    return;
-  }) ?? [];
-  for (const rule of ruleList) {
-    if (str(rule, "type") !== "required_status_checks")
-      continue;
-    const required = own(own(rule, "parameters"), "required_status_checks");
-    if (Array.isArray(required)) {
-      for (const check of required)
-        if (str(check, "context") !== null)
-          contexts.add(str(check, "context"));
-    }
-  }
-  return [...contexts].sort();
-}
-function usesMergeQueue(rules) {
-  return (pages(rules, () => {
-    return;
-  }) ?? []).some((rule) => str(rule, "type") === "merge_queue");
-}
-
 // plugins/autopilot/shared/policy.ts
 var ASK_TOOLS = new Set(["question", "parley_ask", "parley_wait", "parley_end", "ask_user", "ask_followup_question", "ask_question"]);
 function isAskTool(tool) {
@@ -1763,20 +1613,22 @@ function endsWithQuestion(text) {
 }
 var REPROMPT = "autopilot is armed and the user is away: do not ask. Pick the most likely answer for anything reversible and log it with autopilot_log (type decision); log irreversible or outward-facing items as a blocker with parked: true. Then continue with the next item.";
 var READ_ONLY_AGENTS = new Set([
-  "scout",
+  "explore",
   "researcher",
+  "scout",
   "code-reviewer",
   "pr-reviewer",
   "security-auditor",
   "adversarial-challenger",
   "seance",
-  "debug"
+  "debug",
+  "operator",
+  "plan"
 ]);
 function holdsLane(agent) {
   return agent === undefined || !READ_ONLY_AGENTS.has(agent);
 }
 var EXTERNAL_DIRECTORY = "external_directory";
-var MERGE_ACTION = "autopilot_merge";
 function ownWorktreeAsk(input) {
   if (input.effect !== "ask" || input.action !== EXTERNAL_DIRECTORY)
     return false;
@@ -1807,51 +1659,6 @@ function reviewExportAsk(input) {
     return resolved !== undefined && (resolved === root || resolved.startsWith(`${root}/`));
   });
 }
-var FULL_SHA = /^[0-9a-f]{40}$/;
-function mergeResource(pr, sha) {
-  return `${pr}@${sha}`;
-}
-function grantedMergeAsk(input) {
-  if (input.effect !== "ask" || input.action !== MERGE_ACTION || !input.allow.includes("merge"))
-    return false;
-  const [resource, ...rest] = input.resources;
-  return rest.length === 0 && resource !== undefined && /^\d+@[0-9a-f]{40}$/.test(resource);
-}
-var text = (holder, key) => str(holder, key) ?? undefined;
-var MERGE_METHODS = ["squash", "rebase", "merge"];
-function methodRefusal(repo, method) {
-  if (!MERGE_METHODS.includes(method))
-    return `method must be one of ${MERGE_METHODS.join(", ")}`;
-  const flag = { squash: "squashMergeAllowed", rebase: "rebaseMergeAllowed", merge: "mergeCommitAllowed" }[method];
-  return own(repo, flag) === true ? undefined : `method ${method} is not allowed by the repository (or its settings were unreadable)`;
-}
-function witnessedApproval(witnessed, sha) {
-  return witnessed !== undefined && witnessed.granted && witnessed.approvedSha !== undefined && witnessed.approvedSha.toLowerCase() === sha.toLowerCase();
-}
-function mergeRefusal(input) {
-  const sha = input.sha.toLowerCase();
-  if (!FULL_SHA.test(sha))
-    return "sha must be the full 40-digit head commit";
-  const head = text(input.view, "headRefOid")?.toLowerCase();
-  if (head !== sha)
-    return `PR head is ${head ?? "unreadable"}, not the reviewed ${sha}; review the new head first`;
-  const state = text(input.view, "state");
-  if (state !== "OPEN")
-    return `PR state is ${state ?? "unreadable"}, expected OPEN`;
-  const method = methodRefusal(input.repo, input.method);
-  if (method !== undefined)
-    return method;
-  if (!witnessedApproval(input.witnessed, sha)) {
-    const approval = reviewApproval(input.reviews, text(own(input.view, "author"), "login") ?? null, sha, { comments: input.comments });
-    if (!approval.ok)
-      return approval.reason;
-  }
-  if (usesMergeQueue(input.rules))
-    return "the base branch uses a merge queue; merge queues unsupported";
-  const required = requiredContexts(input.protection, input.rules, { requireBoth: true });
-  const checks = commitChecks({ runs: input.runs, status: input.status, required, requireKnown: true });
-  return checks.ok ? undefined : checks.reason;
-}
 function identifyRoot(path, lstat, canon) {
   const stat = lstat(path);
   const resolved = canon(path);
@@ -1868,51 +1675,6 @@ function recordableLane(input) {
     return false;
   const resolved = input.canon(input.directory);
   return resolved !== undefined && input.listed.has(resolved) && !input.primary.has(resolved) && input.linked(input.directory);
-}
-function mergeOutcome(view, sha) {
-  const state = text(view, "state");
-  const head = text(view, "headRefOid")?.toLowerCase();
-  if (view === undefined)
-    return { ok: false, reason: "could not read the PR after merging, so the merge is unconfirmed" };
-  if (state !== "MERGED")
-    return { ok: false, reason: `PR is ${state ?? "unreadable"} after the merge call, not MERGED` };
-  if (head !== sha)
-    return { ok: false, reason: `PR merged at ${head ?? "an unreadable head"}, not the reviewed ${sha}` };
-  if (own(view, "mergeCommit") == null)
-    return { ok: false, reason: "PR is MERGED but has no merge commit" };
-  if (own(view, "autoMergeRequest") != null)
-    return { ok: false, reason: "PR is MERGED but an auto-merge request is still recorded" };
-  return { ok: true };
-}
-function mergeDrift(input) {
-  const base = text(input.view, "baseRefName");
-  const head = text(input.view, "headRefOid")?.toLowerCase();
-  if (base === undefined || head === undefined)
-    return "PR base or head unreadable just before merging";
-  if (base !== input.base)
-    return `PR base changed from ${input.base} to ${base} after its protection was read`;
-  if (head !== input.sha)
-    return `PR head is ${head}, not the reviewed ${input.sha}`;
-  return;
-}
-function mergeResponse(result) {
-  let body;
-  try {
-    body = JSON.parse(result.stdout);
-  } catch {
-    body = undefined;
-  }
-  if (!result.ok) {
-    const status = /HTTP (\d{3})/.exec(result.stderr)?.[1];
-    const message = text(body, "message") ?? result.stderr.trim().slice(0, 300);
-    return { ok: false, reason: status === undefined ? `merge failed: ${message}` : `merge refused by GitHub (HTTP ${status}): ${message}` };
-  }
-  if (body === undefined)
-    return { ok: false, reason: "merge response unreadable" };
-  if (own(body, "merged") !== true)
-    return { ok: false, reason: `merge response did not say merged: ${text(body, "message") ?? "no message"}` };
-  const sha = text(body, "sha");
-  return sha === undefined ? { ok: false, reason: "merge response carried no sha" } : { ok: true, sha };
 }
 
 // plugins/autopilot/shared/state.ts
@@ -2900,7 +2662,7 @@ var REVIEW_SOURCE = "autopilot";
 var REVIEW_DEADLINE_MS = 30 * 60000;
 var MAX_REVIEW_DIFF_BYTES = 256 * 1024;
 var SHA2562 = /^[0-9a-f]{64}$/;
-var FULL_SHA2 = /^[0-9a-f]{40}$/;
+var FULL_SHA = /^[0-9a-f]{40}$/;
 var hashText = (data) => createHash2("sha256").update(data).digest("hex");
 var reviewPointerKey = (lead, pr, sha) => `review-session/${lead}/${pr}@${sha}`;
 var REVIEW_POINTER_ROOT = "review-session/";
@@ -2930,7 +2692,7 @@ function readPointer(value, pr, sha) {
   if (found === undefined)
     return;
   const { session, nonce, promptHash, manifestHash, at } = found;
-  if (found.pr !== pr || found.sha !== sha || !FULL_SHA2.test(sha))
+  if (found.pr !== pr || found.sha !== sha || !FULL_SHA.test(sha))
     return;
   if (typeof session !== "string" || session === "" || typeof nonce !== "string" || nonce === "")
     return;
@@ -3204,7 +2966,7 @@ async function autopilotRoot(directory, run = runCommand) {
   if (!result.ok)
     return;
   const common = result.stdout.trim();
-  return join6(isAbsolute5(common) ? common : resolve5(directory, common), "opencode-scratch", "autopilot");
+  return join6(isAbsolute5(common) ? common : resolve5(directory, common), "agent-scratch", "autopilot");
 }
 
 class RunFileError extends Error {
@@ -4643,8 +4405,6 @@ class Autopilot {
   }
   async#autoAllowed(event, state, dir) {
     const asked = { action: event.action, effect: event.effect, resources: event.resources };
-    if (grantedMergeAsk({ ...asked, allow: state.options.allow }))
-      return true;
     if (event.action === EXTERNAL_DIRECTORY && reviewExportAsk({ ...asked, root: await this.#currentExport(dir), canon: realPath }))
       return true;
     if (event.action !== EXTERNAL_DIRECTORY || !state.worktrees?.length)
@@ -4679,86 +4439,6 @@ class Autopilot {
     } catch {
       return;
     }
-  }
-  async#protection(cwd, base) {
-    const result = await this.#run(cwd, "gh", ["api", `repos/{owner}/{repo}/branches/${base}/protection/required_status_checks`], GH_TIMEOUT_MS);
-    if (!result.ok)
-      return /Branch not protected/i.test(result.stderr) ? {} : undefined;
-    try {
-      return JSON.parse(result.stdout);
-    } catch {
-      return;
-    }
-  }
-  async merge(sessionID, input) {
-    const pr = String(input.pr ?? "").trim();
-    const sha = String(input.sha ?? "").trim().toLowerCase();
-    const method = String(input.method ?? "");
-    const journal = async (entry) => {
-      const running = await this.runningFor(sessionID);
-      try {
-        running?.dir.append({ ts: new Date(this.#now()).toISOString(), ...entry });
-      } catch (error) {
-        this.#warn("could not journal a merge", { error: errorText(error) });
-      }
-    };
-    const refuse = async (reason) => {
-      await journal({ type: "issue", summary: `merge of #${pr || "?"} refused: ${reason}`, evidence: sha });
-      return `refused: ${reason}`;
-    };
-    if (!/^\d+$/.test(pr))
-      return refuse("pr must be a PR number");
-    if (!/^[0-9a-f]{40}$/.test(sha))
-      return refuse("sha must be the full 40-digit head commit");
-    if (!MERGE_METHODS.includes(method))
-      return refuse(`method must be one of ${MERGE_METHODS.join(", ")}`);
-    await this.host.authorize({ sessionID, action: MERGE_ACTION, resources: [mergeResource(pr, sha)] });
-    const cwd = await this.#sessionDirectory(sessionID);
-    const api = (path) => this.#gh(cwd, ["api", `repos/{owner}/{repo}/${path}`, "--paginate", "--slurp"]);
-    const view = await this.#gh(cwd, ["pr", "view", pr, "--json", "state,headRefOid,baseRefName,author"]);
-    const base = typeof view?.baseRefName === "string" ? view.baseRefName : "";
-    if (!/^[A-Za-z0-9._/-]+$/.test(base) || base.includes(".."))
-      return refuse("the PR's base branch is unreadable or unusual");
-    const [reviews, comments, runs, status, protection, rules, repo] = await Promise.all([
-      api(`pulls/${pr}/reviews`),
-      api(`issues/${pr}/comments`),
-      api(`commits/${sha}/check-runs`),
-      api(`commits/${sha}/status`),
-      this.#protection(cwd, base),
-      api(`rules/branches/${base}`),
-      this.#gh(cwd, ["repo", "view", "--json", "squashMergeAllowed,rebaseMergeAllowed,mergeCommitAllowed"])
-    ]);
-    const running = await this.runningFor(sessionID);
-    const granted = running?.state?.options.allow.includes("self-review") === true;
-    const witness = granted && running ? await this.#resolveReview(running.lead, pr, sha) : undefined;
-    if (witness?.state === "unreadable")
-      return refuse(`the plugin review record could not be read, so the merge cannot rest on it (${witness.reason})`);
-    const witnessed = { granted, approvedSha: witness?.state === "done" && witness.record.verdict === "approve" ? witness.record.sha : undefined };
-    const refusal = mergeRefusal({ sha, method, view, reviews, comments, runs, status, protection, rules, repo, witnessed });
-    if (refusal !== undefined)
-      return refuse(refusal);
-    const drift = mergeDrift({ view: await this.#gh(cwd, ["pr", "view", pr, "--json", "baseRefName,headRefOid"]), base, sha });
-    if (drift !== undefined)
-      return refuse(drift);
-    const put = mergeResponse(await this.#run(cwd, "gh", ["api", "-X", "PUT", `repos/{owner}/{repo}/pulls/${pr}/merge`, "-f", `sha=${sha}`, "-f", `merge_method=${method}`], GH_TIMEOUT_MS));
-    if (!put.ok)
-      return refuse(put.reason);
-    const outcome = mergeOutcome(await this.#gh(cwd, ["pr", "view", pr, "--json", "state,headRefOid,mergeCommit,autoMergeRequest"]), sha);
-    if (!outcome.ok)
-      return refuse(outcome.reason);
-    const note = witness?.state === "done" && witnessed.approvedSha === sha ? `; plugin review ${witness.record.reviewerSession} approved this head` : "";
-    await journal({ type: "action", summary: `merged #${pr} at ${sha} (${method}) as ${put.sha}${note}`, evidence: sha });
-    return `merged #${pr} at ${sha} with ${method}`;
-  }
-  async exportReview(sessionID, input) {
-    const running = await this.runningFor(sessionID);
-    if (!running?.state)
-      return "refused: no running autopilot run for this session";
-    const pr = String(input.pr ?? "").trim();
-    if (!/^\d{1,9}$/.test(pr) || Number(pr) < 1)
-      return "refused: pr must be a positive PR number";
-    const result = await this.#publishExport({ dir: running.dir, state: running.state }, pr, input.base, input.head);
-    return result.ok ? JSON.stringify(result.exported, null, 2) : `refused: ${result.reason}`;
   }
   async#publishExport(running, pr, base, head) {
     const result = await exportReview({ run: this.#run, cwd: running.state.directory, runDir: running.dir.path, base, head });
@@ -5092,10 +4772,6 @@ var STATUS_DESCRIPTION = `Autopilot run state: rebuilds it from beads, git, chil
 var TIMER_STATUS_DESCRIPTION = `Autopilot run state: rebuilds it from beads, git and the journal, evaluates stop conditions.
 ` + 'action "status" (default) reports; "arm" ends setup with the answered values and starts the 4-minute tick (on a running run it changes only the budget and until); ' + '"tick" is what the tick calls; "fallback" restarts the tick; "stop" ends the run, writes summary.md and the handoff bead.';
 var LOG_DESCRIPTION = "Append one validated entry (decision, blocker, issue, ambiguity, stop, progress, action) to the autopilot journal.";
-var MERGE_DESCRIPTION = `Merge one PR at one reviewed head, under --allow merge.
-` + "Requires green checks and an approval for the exact SHA: an APPROVED review by another account, or a PR comment by the author whose first line is 'VERDICT: APPROVE' and that names the SHA. Merges only if the head is still that SHA.";
-var EXPORT_REVIEW_DESCRIPTION = `Export a review round for reviewers that cannot run git while the run is armed.
-` + "Writes the base...head diff, a diffstat, the changed files at head and a hash manifest under the run's review directory; give reviewers the returned dir and manifestHash.";
 var REVIEW_DESCRIPTION = `Start a plugin-run review of one PR head by a code-reviewer session; returns at once.
 ` + "Under --allow self-review a merge may rest on its APPROVE for that exact head; autopilot_status reports the verdict.";
 var COMMAND_DESCRIPTION = "Run this session unattended: /autopilot [scope] [flags] | resume | review | stop";
@@ -5124,16 +4800,6 @@ var STATUS_INPUT = {
     reason: { type: "string", description: "stop: why" },
     token: { type: "string", description: "tick: the automation's binding token" },
     session: { type: "string", description: "tick: the session the automation was created for" }
-  }
-};
-var MERGE_INPUT = {
-  type: "object",
-  additionalProperties: false,
-  required: ["pr", "sha", "method"],
-  properties: {
-    pr: { type: ["integer", "string"], description: "PR number" },
-    method: { type: "string", enum: [...MERGE_METHODS], description: "the repository's merge method; the repo must allow it" },
-    sha: { type: "string", description: "the full 40-digit head commit that was reviewed" }
   }
 };
 

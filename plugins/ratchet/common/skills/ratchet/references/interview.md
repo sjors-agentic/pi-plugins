@@ -23,7 +23,7 @@ Then the user can answer each question with "yes".
    - `max_rounds` (default 20)
    - `max_wall` (default 8h)
    - `max_usd` (default none)
-8. Pull request.: Finish opens one from the run branch when the approved setup asks for it. `ready` is the default; `draft` opens a draft and `off` opens none.
+8. Pull request.: At the end the plugin opens one from the run branch. Recommend `ready` (the default), or `draft`, or `off` when the user opens it themselves.
 
 ## Metric roles
 

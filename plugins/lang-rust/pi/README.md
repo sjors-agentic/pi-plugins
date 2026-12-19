@@ -35,15 +35,12 @@ claude plugin install lang-rust@harness-plugins
 
 ## Skills
 
-Only `lang-rust` is listed to the model in OpenCode: it is a router whose body maps each
-situation to the skills below, which set `opencode/autoinvoke: false` and load by id. One listing
-entry instead of one per skill keeps the per-request skills listing short. Claude Code ignores that metadata, so there every skill is listed and triggers directly.
+Each skill is listed to the model and loads from its own description; there is no router skill.
 The profiling skill is also reached through the `quality` plugin's `quality-profiling` skill.
 
 The plugin registers these skills from `skills/`, unless a skill with the same id
 already exists:
 
-- `lang-rust`: the router.
 - `lang-rust-libraries`: compare preferred libraries before writing code for common concerns; versioned picks and sources.
 - `lang-rust-quality`: format, lint and test commands.
 - `lang-rust-testing`: unit and integration layout, configured test runner (nextest when adopted), doc tests, proptest, insta, tokio paused time; `references/practice.md` has tool choices, bad tests with fixes, and defaults by use case.

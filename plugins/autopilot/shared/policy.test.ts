@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { endsWithQuestion, grantedMergeAsk, holdsLane, identifyRoot, isAskTool, mergeDrift, mergeOutcome, mergeRefusal, mergeResource, mergeResponse, ownWorktreeAsk, recordableLane, reviewExportAsk, rootIntact } from "./policy.ts"
+import { endsWithQuestion, holdsLane, identifyRoot, isAskTool, ownWorktreeAsk, recordableLane, reviewExportAsk, rootIntact } from "./policy.ts"
 
 test.each([
   ["question", true],
@@ -17,10 +17,10 @@ test.each([
 })
 
 test.each([
-  ["scout", false],
-  ["explore", true],
+  ["explore", false],
   ["code-reviewer", false],
   ["researcher", false],
+  ["scout", false],
   ["coder", true],
   ["general", true],
   [undefined, true],
@@ -98,113 +98,6 @@ test("no recorded roots allows nothing", () => {
   expect(asks([`${lane}/*`], { roots: [] })).toBe(false)
 })
 
-// --- typed merge -----------------------------------------------------------------------------
-
-const SHA = "a".repeat(40)
-const OTHER = "b".repeat(40)
-
-test("mergeResource joins the PR and the SHA", () => {
-  expect(mergeResource(12, SHA)).toBe(`12@${SHA}`)
-})
-
-test.each([
-  ["merge granted", "autopilot_merge", "ask", [`12@${SHA}`], ["merge"], true],
-  ["no grant", "autopilot_merge", "ask", [`12@${SHA}`], [], false],
-  ["only deploy granted", "autopilot_merge", "ask", [`12@${SHA}`], ["deploy"], false],
-  ["a malformed resource", "autopilot_merge", "ask", ["12@abc"], ["merge"], false],
-  ["a shell merge", "shell", "ask", ["gh pr merge 12"], ["merge"], false],
-  ["a rule that denies", "autopilot_merge", "deny", [`12@${SHA}`], ["merge"], false],
-  ["two resources", "autopilot_merge", "ask", [`12@${SHA}`, `13@${SHA}`], ["merge"], false],
-] as const)("grantedMergeAsk with %s is %p", (_name, action, effect, resources, allow, expected) => {
-  expect(grantedMergeAsk({ action, effect, resources, allow: [...allow] })).toBe(expected)
-})
-
-const view = (over: Record<string, unknown> = {}) => ({ state: "OPEN", headRefOid: SHA, baseRefName: "main", author: { login: "bot" }, ...over })
-const reviews = [{ user: { login: "rev" }, state: "APPROVED", commit_id: SHA }]
-const runs = [{ check_runs: [{ name: "ci", status: "completed", conclusion: "success" }] }]
-const status = { state: "success", statuses: [] }
-const repo = { squashMergeAllowed: true, rebaseMergeAllowed: false, mergeCommitAllowed: true }
-type Input = Parameters<typeof mergeRefusal>[0]
-const refusal = (over: Partial<Input> = {}) => mergeRefusal({ sha: SHA, method: "squash", view: view(), reviews, comments: [[]], runs, status, protection: { contexts: ["ci"] }, rules: [[]], repo, ...over })
-
-test("mergeRefusal passes an approved, green, matching PR", () => {
-  expect(refusal()).toBeUndefined()
-})
-
-test.each<[string, Partial<Input>, string]>([
-  ["the PR head moved (SHA mismatch)", { view: view({ headRefOid: OTHER }) }, "head"],
-  ["an unreadable view", { view: undefined }, "head"],
-  ["a merged PR", { view: view({ state: "MERGED" }) }, "state"],
-  ["an approval for an older head", { reviews: [{ user: { login: "rev" }, state: "APPROVED", commit_id: OTHER }] }, "approval"],
-  ["no reviews", { reviews: [] }, "approval"],
-  ["the PR author approving their own PR", { reviews: [{ user: { login: "bot" }, state: "APPROVED", commit_id: SHA }] }, "approval"],
-  ["an unreadable review list", { reviews: undefined }, "approval"],
-  ["a failing check", { runs: [{ check_runs: [{ name: "ci", status: "completed", conclusion: "failure" }] }] }, "checks"],
-  ["no checks", { runs: [{ check_runs: [] }] }, "checks"],
-  ["a required check that never ran", { protection: { contexts: ["ci", "deploy"] } }, "deploy"],
-  ["a ruleset context that never ran", { rules: [[{ type: "required_status_checks", parameters: { required_status_checks: [{ context: "e2e" }] } }]] }, "e2e"],
-  ["unreadable rulesets", { rules: undefined }, "unreadable"],
-  ["unreadable branch protection", { protection: undefined }, "unreadable"],
-  ["a merge queue on the base branch", { rules: [[{ type: "merge_queue", parameters: {} }]] }, "merge queues unsupported"],
-  ["a method the repository does not allow", { method: "rebase" }, "method"],
-  ["a method that is not one", { method: "fast-forward" }, "method"],
-  ["unreadable repository settings", { repo: undefined }, "method"],
-])("mergeRefusal refuses %s", (_name, over, word) => {
-  expect(refusal(over)).toContain(word)
-})
-
-describe("the author's verdict comment in place of a second account's review", () => {
-  const verdict = (login: string, body: string) => [[{ user: { login }, body }]]
-  test("approves when it names exactly the merged head", () => {
-    expect(refusal({ reviews: [], comments: verdict("bot", `VERDICT: APPROVE ${SHA}`) })).toBeUndefined()
-  })
-
-  test.each<[string, Partial<Input>]>([
-    ["a verdict for another head", { reviews: [], comments: verdict("bot", `VERDICT: APPROVE ${OTHER}`) }],
-    ["a verdict by someone other than the author", { reviews: [], comments: verdict("rev", `VERDICT: APPROVE ${SHA}`) }],
-    ["a verdict while a reviewer requests changes", { reviews: [{ user: { login: "rev" }, state: "CHANGES_REQUESTED", commit_id: SHA }], comments: verdict("bot", `VERDICT: APPROVE ${SHA}`) }],
-    ["an unreadable comment list", { reviews: [], comments: undefined }],
-    ["the GraphQL comments on the view, not the REST list", { reviews: [], view: { ...view(), comments: [{ author: { login: "bot" }, body: `VERDICT: APPROVE\n${SHA}` }] } }],
-  ])("is refused with %s", (_name, over) => {
-    expect(refusal(over)).toContain("approval")
-  })
-
-  test("does not replace green checks", () => {
-    expect(refusal({ reviews: [], comments: verdict("bot", `VERDICT: APPROVE ${SHA}`), runs: [{ check_runs: [] }] })).toContain("checks")
-  })
-})
-
-describe("a witnessed review in place of the GitHub approval", () => {
-  const noApproval = { reviews: [] as unknown[] }
-  test("is accepted when the grant is set and the record approves exactly the merged head", () => {
-    expect(refusal({ ...noApproval, witnessed: { granted: true, approvedSha: SHA } })).toBeUndefined()
-  })
-
-  test.each<[string, { granted: boolean; approvedSha: string | undefined } | undefined]>([
-    ["no grant", { granted: false, approvedSha: SHA }],
-    ["no record", { granted: true, approvedSha: undefined }],
-    ["a record for another head", { granted: true, approvedSha: OTHER }],
-    ["no witness input", undefined],
-  ])("is refused with %s", (_name, witnessed) => {
-    expect(refusal({ ...noApproval, ...(witnessed ? { witnessed } : {}) })).toContain("approval")
-  })
-
-  test.each<[string, Partial<Input>, string]>([
-    ["a failing check", { runs: [{ check_runs: [{ name: "ci", status: "completed", conclusion: "failure" }] }] }, "checks"],
-    ["a missing required context", { protection: { contexts: ["ci", "deploy"] } }, "deploy"],
-    ["a moved head", { view: view({ headRefOid: OTHER }) }, "head"],
-    ["a merged PR", { view: view({ state: "MERGED" }) }, "state"],
-    ["a merge queue", { rules: [[{ type: "merge_queue", parameters: {} }]] }, "merge queues unsupported"],
-    ["a method the repository does not allow", { method: "rebase" }, "method"],
-  ])("still applies %s", (_name, over, word) => {
-    expect(refusal({ ...noApproval, ...over, witnessed: { granted: true, approvedSha: SHA } })).toContain(word)
-  })
-})
-
-test("mergeRefusal refuses a SHA that is not 40 hex digits", () => {
-  expect(refusal({ sha: "abc", view: view({ headRefOid: "abc" }) })).toContain("sha")
-})
-
 // --- root identity and lane recording --------------------------------------------------------
 
 const probe =
@@ -249,7 +142,7 @@ describe("recordableLane", () => {
   test("a writer in a listed, linked, non-primary worktree is recorded", () => {
     expect(recordableLane(base)).toBe(true)
   })
-  test.each(["scout", "researcher", "code-reviewer", "pr-reviewer", "security-auditor", "seance", "debug"])("a %s lane is not recorded", (agent) => {
+  test.each(["explore", "researcher", "code-reviewer", "pr-reviewer", "security-auditor", "scout", "debug", "operator", "plan"])("a %s lane is not recorded", (agent) => {
     expect(recordableLane({ ...base, agent })).toBe(false)
   })
   test("the primary checkout is not recorded, even though the project lists it", () => {
@@ -260,60 +153,6 @@ describe("recordableLane", () => {
   })
   test("a directory without a linked-worktree marker is not recorded", () => {
     expect(recordableLane({ ...base, linked: () => false })).toBe(false)
-  })
-})
-
-// --- what happened after gh pr merge ---------------------------------------------------------
-
-describe("mergeOutcome", () => {
-  const after = (over: Record<string, unknown> = {}) => ({ state: "MERGED", headRefOid: SHA, mergeCommit: { oid: "f".repeat(40) }, autoMergeRequest: null, ...over })
-  test("a merged PR at the reviewed head with a merge commit is success", () => {
-    expect(mergeOutcome(after(), SHA)).toEqual({ ok: true })
-  })
-  test.each<[string, unknown]>([
-    ["the PR is still open with an auto-merge request", after({ state: "OPEN", mergeCommit: null, autoMergeRequest: { enabledAt: "now" } })],
-    ["the PR is still open", after({ state: "OPEN", mergeCommit: null })],
-    ["the PR is merged but auto-merge is still recorded", after({ autoMergeRequest: { enabledAt: "now" } })],
-    ["the PR merged at another head", after({ headRefOid: OTHER })],
-    ["the PR merged without a merge commit", after({ mergeCommit: null })],
-    ["the PR cannot be read", undefined],
-  ])("refuses when %s", (_name, view) => {
-    expect(mergeOutcome(view, SHA)).toEqual({ ok: false, reason: expect.any(String) })
-  })
-})
-
-describe("mergeDrift (the re-read just before the PUT)", () => {
-  const now = (over: Record<string, unknown> = {}) => ({ baseRefName: "main", headRefOid: SHA, ...over })
-  test("the same base and head is no drift", () => {
-    expect(mergeDrift({ view: now(), base: "main", sha: SHA })).toBeUndefined()
-  })
-  test.each([
-    ["the PR was retargeted", now({ baseRefName: "release" }), "base"],
-    ["the head moved", now({ headRefOid: OTHER }), "head"],
-    ["the read failed", undefined, "unreadable"],
-  ])("refuses when %s", (_name, view, word) => {
-    expect(mergeDrift({ view, base: "main", sha: SHA })).toContain(word)
-  })
-})
-
-describe("mergeResponse (gh api -X PUT .../merge)", () => {
-  const MERGE = "f".repeat(40)
-  const reply = (ok: boolean, stdout: unknown, stderr = "") => ({ ok, stdout: typeof stdout === "string" ? stdout : JSON.stringify(stdout), stderr })
-  test("merged true with a sha is success", () => {
-    expect(mergeResponse(reply(true, { merged: true, sha: MERGE, message: "Pull Request successfully merged" }))).toEqual({ ok: true, sha: MERGE })
-  })
-  test.each([
-    ["a 405 for a queue-required or protected branch", reply(false, { message: "Merge queue required" }, "gh: Merge queue required (HTTP 405)"), "405"],
-    ["a 409 for a head mismatch", reply(false, { message: "Head branch was modified" }, "gh: Head branch was modified (HTTP 409)"), "409"],
-    ["a 2xx without merged true", reply(true, { merged: false, message: "Queued" }), "merged"],
-    ["a 2xx without a sha", reply(true, { merged: true }), "sha"],
-    ["a 2xx that is not JSON", reply(true, "ok"), "unreadable"],
-    ["a failure with no status", reply(false, "", "network down"), "network down"],
-  ])("refuses %s", (_name, result, word) => {
-    expect(mergeResponse(result)).toMatchObject({ ok: false, reason: expect.stringContaining(word) })
-  })
-  test("a non-2xx refusal carries the status and the message", () => {
-    expect(mergeResponse(reply(false, { message: "Merge queue required" }, "gh: Merge queue required (HTTP 405)"))).toEqual({ ok: false, reason: "merge refused by GitHub (HTTP 405): Merge queue required" })
   })
 })
 

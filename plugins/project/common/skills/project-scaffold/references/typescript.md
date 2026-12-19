@@ -1,6 +1,6 @@
 # TypeScript
 
-Load `lang-typescript` (router) for quality, testing, packaging, types and profiling
+Load the `lang-typescript-*` skills for quality, testing, packaging, types and profiling
 detail, and `toolchain-frontend` for the framework pick.
 
 ## Apps and monorepos: use Better-T-Stack
