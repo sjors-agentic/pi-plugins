@@ -27,9 +27,8 @@ With the secret-store plugin, store every agent-written value with `safety_secre
 supports two backends: a 1Password item that fnox references, and an fnox provider that stores
 values. A project on another secret manager follows that manager's own workflow instead. The tool
 generates the value or runs a command without a shell. It writes the value only through a child's
-stdin, so no command line, environment, log, error or tool result holds it. The shell steps
-under "Without the tool" (any `op item create|edit` or `fnox set` that takes its value from the
-shell) put the value on a command line, so use the tool when it is installed.
+stdin, so no command line, environment, log, error or tool result holds it. Use it when it is
+installed.
 
 - Value: `generate: { charset: "hex" | "base64url" | "alnum" | "ascii-printable", bytes | length }`
   (at least 128 bits), or `command: { argv: ["gh", "auth", "token"], cwd? }`. The user approves
@@ -57,7 +56,7 @@ A failure gives the stage and exit code only and is not retried. After a failed 
 Use these steps only when the secret-store plugin is not installed, for example in Claude Code or
 Codex. Prefer the tool wherever secret-store is available.
 They cover fnox with the providers in the table. A project on another secret manager follows that
-manager's own documented workflow. Produce the value inside the command with `$(...)` or a pipe.
+manager's own documented workflow. Pipe the value to the writer's stdin; never expand it into an argument.
 
 | Provider | Steps |
 | --- | --- |
@@ -71,18 +70,35 @@ Declare the secret with `env = "exec"`. For a required secret, also add
 
 ## 1Password steps
 
-1. Create the item. Pipe a JSON template so the value stays out of the arguments:
-   ```sh
-   jq -n --arg v "$(<command that produces the value>)" \
-     '{title:"<project> <purpose>", category:"API_CREDENTIAL", tags:["project/<project>"],
-       fields:[{id:"credential", type:"CONCEALED", value:$v}]}' \
+1. Create the item. Capture the producer's output in a shell variable first (never a file, never an
+   argument), check its exit status and that the value is not empty, and only then hand the value to
+   the writer on stdin. A producer that fails or prints nothing must never reach `op`.
+   Run this in bash or zsh (it uses `set -o pipefail`, which dash lacks):
+
+   ```bash
+   set -o pipefail
+   v=$(<command that produces the value>) || { echo "producer failed; nothing stored" >&2; exit 1; }
+   [ -n "$v" ] || { echo "producer printed nothing; nothing stored" >&2; exit 1; }
+   printf '%s' "$v" \
+     | jq -Rs --arg title "<project> <purpose>" --arg tag "project/<project>" \
+         '{title:$title, category:"API_CREDENTIAL", tags:[$tag],
+           fields:[{id:"credential", type:"CONCEALED", value:.}]}' \
      | op item create --vault <vault> - >/dev/null
+   rc=$?
+   unset v
+   [ "$rc" -eq 0 ] || exit "$rc"
    ```
-   Or use `op item create --category "API Credential" --vault <vault> --title "<project> <purpose>" --tags project/<project> "credential=$(<command>)" >/dev/null`.
-   For a generated password, add `--generate-password` and leave `credential=` out.
-2. To update an existing item (after the user agrees to the overwrite):
-   `op item edit <item> "credential=$(<command>)" >/dev/null`, then `fnox daemon clear NAME`.
-   With the tool, create a new item instead and point the reference at it (`references/rotate.md`).
+
+   `set -o pipefail` makes the `jq | op` pipeline fail when `jq` fails too. `printf` is a shell
+   builtin, so the value is in no process argument. Only non-secret text (title, tag, vault) goes
+   in arguments. Never write `"credential=$(<command>)"` or `--arg v "$(<command>)"`: the shell
+   expands the value into an argument. To generate a value, use a producer such as
+   `openssl rand -base64 32` (one command, so its exit status is the producer's).
+   `op item create --generate-password` supports only Login and Password items, so it does not fit
+   this API Credential template.
+2. To change a value, create a new item the same way and point the reference at it
+   (`references/rotate.md`), then `fnox daemon clear NAME`. The user deletes the old item. Do not
+   use `op item edit "credential=..."`: its assignment is an argument.
 3. Never print the result. Send output to `/dev/null`, or to `--format json | jq '{id}'`.
    Never use `--reveal`.
 4. For a value only the user has, create the item without the field and ask the user to fill
