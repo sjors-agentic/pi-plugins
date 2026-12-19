@@ -44,7 +44,6 @@ const EXEMPT: Record<string, string> = {
   "tool:journey_install_formulas": "pi tool text that predates this check; trim it in the description follow-up",
   "tool:parley_ask": "pi tool text that predates this check; trim it in the description follow-up",
   "tool:safety_secret_store": "pi tool text that predates this check; trim it in the description follow-up",
-  "tool:worktrunk_preflight": "pi tool text that predates this check; trim it in the description follow-up",
   "block:speckit-beads/speckit-workflow.md":
     "added only in SpecKit repositories, and its MUST rules redirect the upstream /speckit.* skills on every turn",
 }

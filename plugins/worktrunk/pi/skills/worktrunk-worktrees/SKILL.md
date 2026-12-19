@@ -5,54 +5,15 @@ description: "Use before editing a repo that uses Worktrunk (wt): work in a link
 
 # Worktrunk worktrees
 
-MUST work inside a git linked worktree of the project, never in its canonical checkout.
-
-## Creating a worktree
-
-Create one with this exact non-interactive invocation:
+Work inside a git linked worktree of the project, never in its canonical checkout. Create one with:
 
 ```sh
 wt switch -y --create --no-cd --base <base-commit> --format json <branch>
 ```
 
-Read the created path from the `path` field of that JSON. When this plugin's worktree strategy is enabled,
-OpenCode's own worktree creation runs the same command, so a worktree created from the OpenCode UI or API is a
-Worktrunk worktree too.
+Read the path from the `path` field of the JSON. `--base` takes a commit and defaults to the default branch's tip; concurrent workers pass the run's recorded base commit so every branch is cut from the same point. Pass a long timeout (see [references/pitfalls.md](references/pitfalls.md)).
 
-`--base` takes a commit and defaults to the default branch's current tip. Concurrent workers MUST pass the run's
-recorded base commit, so every branch is cut from the same point instead of from whatever has landed since.
-
-## Paths
-
-For every file tool (`read`, `edit`, `write`, `patch`, `grep`, `glob`), pass an absolute path under your own
-worktree. NEVER pass a relative file path: relative paths resolve against the session's directory, which may be the
-canonical checkout. For shell commands, set the shell tool's `workdir` to the worktree or use `-C <worktree>`.
-
-## Provisioning
-
-Provisioning runs in the post-start hook in the background (reflinked copy of ignored directories; `uv sync` for
-Python). If an immediate test, typecheck, or dev server fails with missing-module or missing-type errors, inspect
-`wt config state logs --format=json`, wait for the hook to finish, and retry before diagnosing source code. The
-`worktrunk-preflight` skill verifies the hooks.
-
-## Merging
-
-`wt merge <target>` merges the current branch, so run it from the source worktree. A worker-to-epic merge MUST pass
-`--no-squash --no-ff` to keep per-commit history; an epic-to-default merge may be plain or squashing. This is guidance: nothing
-refuses a merge that breaks either rule, so check the target and flags before you run it.
-
-## Ledger and the canonical checkout
-
-When the project has a ledger, claim the bead before creating a branch or worktree; if the atomic claim is refused,
-treat the bead as taken and do not release another actor's claim. Branch names are not policed.
-
-From the canonical checkout, only this narrow bootstrap allowlist is permitted:
-
-- worktree creation, provisioning and listing: `wt switch`, `wt step copy-ignored`, `git worktree add`,
-  `wt config show`, `wt step prune --dry-run`, and creating the worktree's parent directory;
-- read-only `git`: `rev-parse`, `status`, `worktree list`, `fetch`, `log`, and `branch --list`;
-- Beads reads, `bd create <title> <args>`, exactly `bd dolt pull`, and `bd update <id> --claim`.
-
-## Pitfalls
-
-When `wt switch` times out or a new worktree is half provisioned, read [references/pitfalls.md](references/pitfalls.md).
+- Pass file tools an absolute path under your own worktree; a relative path resolves against the session directory, which may be the canonical checkout. For shell commands set `workdir` to the worktree or use `-C <worktree>`.
+- Provisioning runs in the post-start hook in the background. If a test, typecheck or dev server fails at once with missing-module or missing-type errors, read `wt config state logs --format=json`, wait for the hook, and retry before debugging source.
+- `wt merge <target>` merges the current branch, so run it from the source worktree. A worker-to-epic merge passes `--no-squash --no-ff`. Nothing refuses a merge that breaks this.
+- When the project has a ledger, claim the bead before creating the branch or worktree. If the claim is refused, treat the bead as taken and do not release another actor's claim.

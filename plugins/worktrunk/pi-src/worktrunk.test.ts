@@ -1,22 +1,19 @@
 import { describe, expect, test } from "bun:test"
-import type { ExtensionAPI, ExtensionContext, ToolCallEvent, ToolDefinition } from "@earendil-works/pi-coding-agent"
-import { commandResult, type Report, type Spawn } from "../shared/preflight.ts"
-import { createExtension, type Overrides, preflightDirectory, SWITCH_TIMEOUT_SECONDS, switchTimeout } from "./worktrunk.ts"
+import type { ExtensionAPI, ExtensionContext, ToolCallEvent } from "@earendil-works/pi-coding-agent"
+import { createExtension, SWITCH_TIMEOUT_SECONDS, switchTimeout } from "./worktrunk.ts"
 
 type Handler = (event: unknown, ctx: ExtensionContext) => unknown
 
-/** Load the extension into a fake pi; returns its `tool_call` handler and the tools it registered. */
-function load(overrides: Overrides = {}) {
+/** Load the extension into a fake pi; returns its `tool_call` handler. */
+function load() {
   const handlers = new Map<string, Handler>()
-  const tools: ToolDefinition[] = []
   const pi = {
     on: (name: string, handler: Handler) => handlers.set(name, handler),
-    registerTool: (tool: ToolDefinition) => tools.push(tool),
   } as unknown as ExtensionAPI
-  createExtension(overrides)(pi)
+  createExtension()(pi)
   expect([...handlers.keys()]).toEqual(["tool_call"])
   const ctx = { cwd: "/repo" } as ExtensionContext
-  return { call: (event: ToolCallEvent) => handlers.get("tool_call")?.(event, ctx), tools, ctx }
+  return { call: (event: ToolCallEvent) => handlers.get("tool_call")?.(event, ctx) }
 }
 
 const bash = (command: string, timeout?: number): ToolCallEvent & { input: { command: string; timeout?: number } } => ({
@@ -58,42 +55,5 @@ describe("worktrunk pi tool_call", () => {
     expect(
       await call(bash("wt -C /repo switch --create child --base abc --no-cd --no-hooks --format json")),
     ).toBeUndefined()
-  })
-})
-
-describe("worktrunk_preflight tool", () => {
-  test("resolves the repository directory against the session directory", () => {
-    expect(preflightDirectory("/repo", undefined)).toBe("/repo")
-    expect(preflightDirectory("/repo", "@sub")).toBe("/repo/sub")
-    expect(preflightDirectory("/repo", "/other")).toBe("/other")
-  })
-
-  test("runs the selected checks in the repository and returns the JSON report", async () => {
-    const calls: string[] = []
-    const spawn: Spawn = async (args, cwd) => {
-      calls.push(`${cwd}: ${args.join(" ")}`)
-      if (args.join(" ") === "git rev-parse --show-toplevel") return commandResult(0, "/repo/sub\n")
-      return commandResult(1)
-    }
-    const { tools, ctx } = load({ context: { spawn, home: "/nonexistent-home" } })
-    const tool = tools.find((candidate) => candidate.name === "worktrunk_preflight")
-    expect(tool).toBeDefined()
-    const toolCtx = ctx as Parameters<ToolDefinition["execute"]>[4]
-    const result = await tool?.execute("t1", { path: "sub", only: ["provisioning-include"] }, undefined, undefined, toolCtx)
-    const report = result?.details as Report
-    expect(report).toEqual({
-      ok: true,
-      summary: "1 pass, 0 warn, 0 fail",
-      checks: [
-        {
-          id: "provisioning-include",
-          status: "pass",
-          detail: "node_modules, target, and .venv are not ignored dependency directories",
-          fix: null,
-        },
-      ],
-    })
-    expect(result?.content).toEqual([{ type: "text", text: JSON.stringify(report) }])
-    expect(calls[0]).toBe("/repo/sub: git rev-parse --show-toplevel")
   })
 })
