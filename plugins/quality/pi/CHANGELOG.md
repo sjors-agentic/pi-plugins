@@ -1,3 +1,9 @@
+## quality [0.25.2](https://github.com/sjors-agentic/pi-plugins/compare/quality--v0.25.1...quality--v0.25.2) (2026-12-19)
+
+### Bug Fixes
+
+* PR 0 correctness fixes from the cleanup plan ([#11](https://github.com/sjors-agentic/pi-plugins/issues/11)) ([49d9202](https://github.com/sjors-agentic/pi-plugins/commit/49d92025d813e8e2ad8df363ae3abfdb5da09fdd))
+
 ## quality [0.25.1](https://github.com/srobroek/harness-plugins/compare/quality--v0.25.0...quality--v0.25.1) (2026-12-10)
 
 ### Bug Fixes

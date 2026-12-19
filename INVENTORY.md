@@ -34,7 +34,7 @@
 | parley | 0.6.0 | development | global | pi |
 | project | 2.5.3 | productivity | global | pi |
 | project-secrets | 1.3.1 | productivity | global | pi |
-| quality | 0.25.1 | development | global | pi |
+| quality | 0.25.2 | development | global | pi |
 | ratchet | 1.5.4 | development | global | pi |
 | repomix | 0.8.2 | development | global | pi |
 | secret-store | 2.0.4 | development | global | pi |
