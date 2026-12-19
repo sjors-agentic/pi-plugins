@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+# Test fixture: a made-up 16-char repo key, not a credential.
+[[allowlists]]
+description = "delivery test fixture repo key"
+condition = "AND"
+paths = ['''plugins/delivery/shared/(auto-cleanup|landing-receipt)\.test\.ts''']
+regexes = ['''0123456789abcdef''']
