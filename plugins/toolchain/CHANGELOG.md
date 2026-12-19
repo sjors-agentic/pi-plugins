@@ -1,3 +1,9 @@
+## toolchain [0.15.2](https://github.com/sjors-agentic/pi-plugins/compare/toolchain--v0.15.1...toolchain--v0.15.2) (2026-12-19)
+
+### Bug Fixes
+
+* PR 0 correctness fixes from the cleanup plan ([#11](https://github.com/sjors-agentic/pi-plugins/issues/11)) ([49d9202](https://github.com/sjors-agentic/pi-plugins/commit/49d92025d813e8e2ad8df363ae3abfdb5da09fdd))
+
 ## toolchain [0.15.1](https://github.com/srobroek/harness-plugins/compare/toolchain--v0.15.0...toolchain--v0.15.1) (2026-12-12)
 
 ## toolchain [0.15.0](https://github.com/srobroek/harness-plugins/compare/toolchain--v0.14.0...toolchain--v0.15.0) (2026-12-10)
