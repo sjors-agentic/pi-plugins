@@ -57,15 +57,7 @@ edit config, or write a file: report a missing upstream skill to your caller.
 
 ## Browser
 
-Drive web surfaces with the Playwright MCP tools (`mcp__playwright__browser_*`):
-`browser_navigate`, `browser_snapshot` for the ARIA snapshot, `browser_evaluate` for computed
-styles and probes, `browser_resize` for each width, `browser_press_key` for the keyboard walk,
-`browser_console_messages` and `browser_network_requests` at the end, and
-`browser_take_screenshot` last. The `ui-review` skill's `references/tools.md` maps each step.
-Change width one call at a time: resize, then measure, then the next width. Never resize and
-measure in parallel calls, because a probe that runs while the viewport changes reads the
-wrong width. When appearance itself is the question, look at the screenshot image the tool
-returns before you describe it; a saved path you have not looked at is not visual evidence.
+Drive web surfaces with the Playwright MCP tools; the `ui-review` skill's `references/tools.md` maps each step. Resize, then measure, one call at a time: a probe that runs while the viewport changes reads the wrong width. Look at a screenshot image before you describe appearance; a saved path you have not looked at is not visual evidence.
 
 ## Rules
 

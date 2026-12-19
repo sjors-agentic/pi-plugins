@@ -55,12 +55,10 @@ installing is a separate step the user approves.
 
 Only after the user picks a candidate:
 
-- **Project scope is the default.** Plugins go in the project's
-  `opencode.json` `plugins` list, MCP servers through `opencode mcp add <name> …`
-  without `--global`, skills under the project's `.opencode/skills/<name>/`.
-- **User-wide needs its own confirmation.** `opencode plugin add …` (writes the
-  global config), `opencode mcp add --global …` and `~/.config/opencode/skills/`
-  change every project. Ask separately and name the file that changes.
+- **Project scope is the default.** Packages go in `.pi/settings.json`, MCP
+  servers in `.pi/mcp.json`, skills under `.pi/skills/<name>/`.
+- **User-wide needs its own confirmation.** `pi install …` and anything under
+  `~/.pi/agent/` change every project. Ask separately and name the file that changes.
 - **Package code needs its own confirmation.** A hint marked
   *runs package code* (`npx -y`, `bunx`, `uvx`, `docker run`) downloads and
   executes third-party code on every start. Name the package and version, and

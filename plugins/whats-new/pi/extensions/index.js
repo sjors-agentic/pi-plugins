@@ -34,7 +34,7 @@ for genuine prose (a migration guide, a post explaining a breaking change).
   image): has a registry + a git repo + semver. Research a *version span*
   current\u2192latest. Recipes steps A--D.
 - **Service / technology / platform / API / model family** (AWS Bedrock,
-  Anthropic/Claude models, OpenAI, GCP, Azure, Stripe, GitHub Actions): no
+  Stripe, GitHub Actions): no
   semver. Research a *dated announcement stream* since the user's reference
   point. Recipes step E.
 

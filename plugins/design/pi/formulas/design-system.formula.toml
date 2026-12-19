@@ -10,7 +10,7 @@
 # formula meant for `bd mol bond`, and this tier is poured, not bonded.
 #
 # PRECONDITION: the skills and agents named here ship in the design plugin
-# (srobroek.design). Install it first, or every step names a capability that does not exist.
+# (@srobroek/pi-design). Install it first, or every step names a capability that does not exist.
 #
 # A superset of design-surface. It keeps the three interrogation gates, the
 # Component Driven staging, and the parallel critique-and-a11y pair, and adds the

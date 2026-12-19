@@ -8,7 +8,7 @@
 # 4 steps, no human gate. The `mol-` prefix marks a formula meant for `bd mol
 # bond`; formulas resolve by filename stem.
 #
-# PRECONDITION: the skills named here ship in the design plugin (srobroek.design). The
+# PRECONDITION: the skills named here ship in the design plugin (@srobroek/pi-design). The
 # scoring step needs npx --yes and a Chromium install on first run.
 #
 # THE THRESHOLD IS FIXED AT 200ms, EVERY TRANSFORM, AND EVERY REPEAT. A

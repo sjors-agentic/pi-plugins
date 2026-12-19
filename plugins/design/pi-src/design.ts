@@ -3,6 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"
 import { Type } from "typebox"
+import { runSetup, SETUP_DESCRIPTION, SETUP_INPUT, SETUP_TOOL } from "../shared/formulas.ts"
 import {
   chooseScanRunner,
   downloadQuestion,
@@ -107,6 +108,26 @@ export function registerDesign(pi: ExtensionAPI, overrides: DesignOverrides = {}
         findings: result.findings,
         runner: runner.kind,
       })
+    },
+  })
+  registerSetup(pi)
+}
+
+function registerSetup(pi: ExtensionAPI): void {
+  pi.registerTool({
+    name: SETUP_TOOL,
+    label: "Design: install formulas",
+    description: SETUP_DESCRIPTION,
+    parameters: Type.Object(
+      {
+        workspace: Type.Optional(Type.String({ minLength: 1, description: SETUP_INPUT.workspace })),
+        force: Type.Optional(Type.Boolean({ description: SETUP_INPUT.force })),
+      },
+      { additionalProperties: false },
+    ),
+    async execute(_id, params, _signal, _update, ctx) {
+      const result = runSetup(ctx.cwd, params.workspace, params.force === true)
+      return text(result.text, { ok: result.ok })
     },
   })
 }

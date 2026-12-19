@@ -7,7 +7,7 @@ Rows follow the spec in
 tools are in
 [shared-tools.md](https://github.com/sjors-agentic/harness-plugins/blob/main/plugins/toolchain/common/skills/toolchain-languages/references/shared-tools.md).
 Rows below assume a TypeScript CDK app, which most projects use; `Inherits: typescript` takes
-that language's tool for the row. In a Python app use pytest with `aws_cdk.assertions`, and in
+that language's tool for the row, and a concern not listed (fuzz, load, coverage and the like) does not apply to an IaC app or follows the language. In a Python app use pytest with `aws_cdk.assertions`, and in
 a Go app `awscdk/v2/assertions` with `go test`.
 
 Versions: `aws-cdk-lib` 2.277.0 (2026-11-13) and CLI `aws-cdk` 2.1148.1 (2026-11-11). The CLI
@@ -28,7 +28,6 @@ freely. Pin `aws-cdk-lib` and every `-alpha` package to one version in the proje
 | `format` | Inherits: typescript | Inherits | every-pr |
 | `types` | Inherits: typescript | Inherits | every-pr |
 | `sast` | `cdk-nag` v3 packs on the app (AwsSolutions, HIPAA, NIST 800-53 r4 and r5, PCI DSS 3.2.1, Serverless) | `npm ls cdk-nag --depth=0` · `npm install --save-dev cdk-nag` | every-pr |
-| `dep-audit` | Inherits: typescript | Inherits | every-pr + scheduled |
 | `dead-code` | Inherits: typescript | Inherits | - |
 | `unused-deps` | Inherits: typescript | Inherits | - |
 | `api-break` | `jsii-diff` against the last published version, for construct libraries | `node_modules/.bin/jsii-diff --version` · `npm install --save-dev jsii-diff` | every-pr |

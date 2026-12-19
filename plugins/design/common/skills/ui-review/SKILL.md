@@ -16,10 +16,9 @@ TRIGGER
 
 ## Workflow
 
-1. Report Storybook MCP status before routing. When connected and the project has a Storybook,
-   LOAD `references/storybook.md` and drive individual stories first. When
-   unavailable, use the native source/ArgTypes/browser route and mark Storybook-dependent
-   coverage UNTESTED; do not ask the user to reconnect mid-run. -> each component passes in
+1. When the project has Storybook, start it (`references/tools.md`, Storybook lifecycle) and
+   drive individual stories first; otherwise use the component source and the browser, and
+   mark story-dependent coverage UNTESTED. -> each component passes in
    isolation before any page assembled from it is judged, because a component-level failure is
    smaller to locate than the same failure on a page.
 2. Get the surface running and reachable: start the dev server once as a background shell
