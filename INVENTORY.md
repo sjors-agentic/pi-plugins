@@ -13,7 +13,7 @@
 | autopilot | 2.2.3 | development | global | pi |
 | aws | 0.12.1 | development | global | pi |
 | beads | 2.10.1 | development | project | pi |
-| build | 0.14.1 | development | project | pi |
+| build | 0.14.2 | development | project | pi |
 | business-rules | 1.2.0 | development | global | pi |
 | chezmoi | 1.0.1 | development | global | pi |
 | code-challenge | 2.9.1 | development | global | pi |
