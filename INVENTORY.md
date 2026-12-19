@@ -9,7 +9,6 @@
 | agent-reviewer | 0.22.1 | development | global | pi |
 | agent-seance | 1.0.4 | development | global | pi |
 | architecture | 0.16.1 | development | global | pi |
-| ast-grep | 1.4.1 | development | global | pi |
 | authoring | 1.0.4 | development | global | pi |
 | autopilot | 2.2.1 | development | global | pi |
 | aws | 0.12.0 | development | global | pi |
