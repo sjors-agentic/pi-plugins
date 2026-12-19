@@ -29,7 +29,7 @@
 
 ## CI
 
-`.github/workflows/ci.yml`: the harness-kit `check` workflow plus a `repo-checks` job (lint, bundles, release prepare, content checks, Python tests). `bun test` and `tsc` run in the `check` workflow.
+`.github/workflows/ci.yml` is a managed caller of the shared workflows in `srobroek/ci-workflows` (pinned by SHA); change parameters there, not job logic. The `plan` job reads `.github/ci-lanes.yml` and routes lanes to the runner pool, best-effort. `lint` runs `just lint-ci` (biome, then `tsc`), `test` runs `bun test`, and `supply-chain`, `security`, `secrets-scan` and `pr-title` are shared blocks. `repo-checks` stays local: harness-kit `check`, bundles, release prepare, content checks and Python tests. `ci-gate` is the one check a ruleset should require.
 
 ## Release
 

@@ -27,6 +27,8 @@ typecheck:
 lint:
     bun run lint
 
+# What the shared lint workflow runs: the frozen install, biome, then tsc.
+lint-ci: install lint typecheck
 
 
 steering:
@@ -67,5 +69,5 @@ test-executables:
 python-tests:
     set -e; for dir in plugins/beads/py-tests; do python3 -B -m unittest discover -s "$dir" -p 'test_*.py' -v; done
 
-# Everything CI runs: the `check` job (harness-kit check, tests, tsc) and the `repo-checks` job.
+# Everything CI runs: the `lint`, `test` and `repo-checks` jobs (supply-chain, security, secrets-scan and pr-title need no recipe).
 verify: typecheck lint test build-check check steering pitfalls descriptions concerns mcp no-kiro test-executables release-prepare-check python-tests

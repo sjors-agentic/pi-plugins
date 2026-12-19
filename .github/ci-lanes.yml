@@ -1,0 +1,22 @@
+---
+# Lanes for the shared plan workflow (srobroek/ci-workflows plan.yml).
+# A lane name is the id of its job in ci.yml, and ci-gate expects
+# exactly these. No lane has paths, so every lane runs on every event.
+# `class` picks the pool class a lane is routed to; hosted lanes never
+# touch the pool.
+lanes:
+  lint:
+    class: light
+  repo-checks:
+    class: light
+  test:
+    class: heavy
+  supply-chain:
+    class: hosted
+  security:
+    class: hosted
+  secrets-scan:
+    class: hosted
+  pr-title:
+    class: hosted
+    events: [pull_request]
