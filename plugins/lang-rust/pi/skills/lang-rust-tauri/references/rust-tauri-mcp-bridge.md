@@ -35,7 +35,10 @@ The default target is `localhost:9223`. Redirect when the app is not on the same
 loopback as the MCP server: pass a `host` parameter to the `driver_session` tool, or
 set `MCP_BRIDGE_HOST`, `TAURI_DEV_HOST`, `MCP_BRIDGE_PORT`. The bridge binds
 `0.0.0.0` by default, so non-localhost clients (network mobile devices, a WSL-hosted
-agent reaching a Windows app) can connect.
+agent reaching a Windows app) can connect. That also exposes the bridge to the
+network. Reach it over loopback when the client runs on the same machine, open a remote
+client only on a trusted network with a firewall rule that admits that client alone, and
+never enable the bridge in a release build.
 
 ## WSL2 agent driving a Windows app
 

@@ -3,9 +3,9 @@
 Checked 2026-11-16.
 
 Rows follow the spec in
-[concerns.md](https://github.com/sjors-agentic/harness-plugins/blob/main/plugins/toolchain/common/skills/toolchain-languages/references/concerns.md). Shared
+[concerns.md](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/toolchain/common/skills/toolchain-languages/references/concerns.md). Shared
 tools are in
-[shared-tools.md](https://github.com/sjors-agentic/harness-plugins/blob/main/plugins/toolchain/common/skills/toolchain-languages/references/shared-tools.md).
+[shared-tools.md](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/toolchain/common/skills/toolchain-languages/references/shared-tools.md).
 Rows below assume a TypeScript CDK app, which most projects use; `Inherits: typescript` takes
 that language's tool for the row, and a concern not listed (fuzz, load, coverage and the like) does not apply to an IaC app or follows the language. In a Python app use pytest with `aws_cdk.assertions`, and in
 a Go app `awscdk/v2/assertions` with `go test`.

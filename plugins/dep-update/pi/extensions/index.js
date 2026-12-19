@@ -1363,7 +1363,7 @@ async function detectProject(target) {
 }
 
 // lib/src/dep-bump.ts
-var USER_AGENT = "opencode-dep-update (+https://github.com/sjors-agentic/opencode-plugins)";
+var USER_AGENT = "pi-dep-update (+https://github.com/sjors-agentic/pi-plugins)";
 var FETCH_TIMEOUT_MS = 1e4;
 var SCAN_TIMEOUT_MS = 300000;
 

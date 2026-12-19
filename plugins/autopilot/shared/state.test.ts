@@ -172,7 +172,7 @@ describe("ping line", () => {
   })
 
   test("busy read-only subagents take no write lane", () => {
-    const children = [child("ses_a", true, T0, { agent: "coder" }), child("ses_b", true, T0, { agent: "explore" }), child("ses_c", false, T0, { agent: "coder" })]
+    const children = [child("ses_a", true, T0, { agent: "coder" }), child("ses_b", true, T0, { agent: "scout" }), child("ses_c", false, T0, { agent: "coder" })]
     const result = tick(running({ kind: "goal", text: "x" }), snapshot({ children }))
     expect(result.ping.startsWith("♥ 14:32 · 1/4 lanes ·")).toBe(true)
   })

@@ -12,7 +12,7 @@ import { canonical, detectProject, isDir, isFile, REQ_NAME, readText } from "./d
 
 export { detectProject, parseRequirement } from "./dep-detect.ts"
 
-export const USER_AGENT = "opencode-dep-update (+https://github.com/sjors-agentic/opencode-plugins)"
+export const USER_AGENT = "pi-dep-update (+https://github.com/sjors-agentic/pi-plugins)"
 export const FETCH_TIMEOUT_MS = 10_000
 /**
  * Aggregate bound for one scan. A registered tool's execute runs under no harness

@@ -6,7 +6,7 @@ description: Scaffold a project with its language tools after project and govern
 
 Interview the user, then set the project up with each language's own tools. Never copy template trees by hand. Keep what an existing repository already has unless the user asks to change it.
 
-For Pi configuration, installed packages, project-local skills, prompt templates, MCP servers, and reloading, load the `new-project` skill. Do not duplicate its harness setup here.
+For Pi configuration, installed packages, project-local skills, prompt templates, MCP servers, and reloading, load the `new-project` skill when it is installed. Do not duplicate its harness setup here.
 
 Preferences live in other skills; load them by id: `toolchain-guide` (routes to the stack, language, CI, cache and shell skills), `architecture-guide`, `quality-code-design`, `license-picker`. Where neither this skill nor those say what to use, ask the user. Do not invent a pick.
 
@@ -37,7 +37,7 @@ Tree and file contents: `references/layout.md`.
 
 ## 3. Pi project tooling
 
-Follow `new-project` for Pi project packages, skills, prompt templates and MCP servers. Project-local skills use `.pi/skills/<id>/SKILL.md`, prompt templates `.pi/prompts/<name>.md`; settings and MCP configuration live in `.pi/settings.json` and `.pi/mcp.json`. Review project resources before granting project trust.
+When the `new-project` skill is installed, follow it for Pi project packages, skills, prompt templates and MCP servers. Project-local skills use `.pi/skills/<id>/SKILL.md`, prompt templates `.pi/prompts/<name>.md`; settings and MCP configuration live in `.pi/settings.json` and `.pi/mcp.json`. Review project resources before granting project trust.
 
 ## 4. Tracking and workflow (if chosen)
 

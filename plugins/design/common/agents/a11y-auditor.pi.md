@@ -26,9 +26,10 @@ edit config, or write a file: report a missing upstream skill to your caller.
    and the token file paths. With no route in the brief, audit the source alone
    and label every finding source-only.
 2. Follow the `accessibility-audit` skill for the route: check the routed upstream skill
-   per the preflight, open the surface in the browser, and measure. Your tools include no
-   `accessibility-scanner` MCP server, so report scanner status as not configured, measure
-   with the browser and the skill's axe CLI fallback, and state whether automated scanning ran.
+   per the preflight, open the surface in the browser, and measure. The design package registers the
+   `accessibility-scanner` MCP server. Use its tools when they are in your tool list.
+   When they are not, report scanner status as not configured, measure with the browser and
+   the skill's axe CLI fallback, and state whether automated scanning ran.
 3. Audit every applicable A and AA criterion, naming its number in every finding. These
    fail most often, but are not the whole of AA; a criterion you did not exercise goes
    under Untested, never into a pass.

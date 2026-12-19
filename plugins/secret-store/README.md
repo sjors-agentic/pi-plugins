@@ -3,7 +3,7 @@
 One tool, `safety_secret_store`, that stores a new secret without a shell. It ships for OpenCode and
 pi. Use it instead of a shell command that carries a secret value into `op item create|edit` or
 `fnox set`. The
-[project-secrets](https://github.com/sjors-agentic/harness-plugins/tree/main/plugins/project-secrets)
+[project-secrets](https://github.com/sjors-agentic/pi-plugins/tree/main/plugins/project-secrets)
 skill's `references/store.md` says when to use it.
 
 The tool, its `safety_secret_store` and `safety_secret_command` permissions and their messages keep

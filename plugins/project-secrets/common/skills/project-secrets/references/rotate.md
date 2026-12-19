@@ -9,9 +9,10 @@ Source: https://fnox.jdx.dev/cli/daemon/clear, /cli/remove, /cli/set, /guide/syn
      With `safety_secret_store`: for 1Password, store it as a new item (for example
      `<project> <purpose> <date>`). The tool repoints the reference, and the user deletes the old
      item. For `host` or another age provider, a `fnox-store` target replaces the value.
-     Without the tool: `op item edit <item> "credential=$(<command>)" >/dev/null` for 1Password, and
-     `<command> | fnox set NAME --provider host` or `fnox set NAME --generate --force --provider host`
-     for `host`.
+     Without the tool: for 1Password, create a new item with the stdin pipeline in
+     `references/store.md` and repoint the reference with `fnox set NAME '<item>/credential'`; the
+     user deletes the old item. Never put the value in an `op` argument. For `host`, use
+     `<command> | fnox set NAME --provider host` or `fnox set NAME --generate --force --provider host`.
    - User-only value: the user edits the 1Password field, or runs `fnox set NAME --provider host` again.
    - Before you overwrite a value the user supplied, ask the user.
 2. Drop the cached copy: `fnox daemon clear NAME`. The next `fnox exec` reads the new value.

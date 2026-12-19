@@ -21,6 +21,6 @@ Modifications:
   1. Only the LOGIC branch is vendored, renamed prototype-logic. The UI branch's in-app
      ?variant= technique is a route row in design/skills/design-prototype instead.
   2. Promoting the pure module into real code requires tests at its real seam.
-  3. The demo goes to a user-named path or ~/tmp and is not committed to a side branch.
+  3. The demo goes to a user-named path or a mktemp -d directory and is not committed to a side branch.
   4. A run check precedes hand-over; the frontmatter description follows this
      repository's authoring contract.

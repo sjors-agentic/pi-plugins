@@ -14,7 +14,7 @@ THIS FILE HAS BEEN MODIFIED from the original. Changes:
      route in design-prototype, so the "what should this look like" trigger stays there.
   2. Promotion: upstream lifted the untested module into real code on its own. The pure
      module now enters real code only with tests at its real seam.
-  3. Location and capture: the demo goes to a user-named path or ~/tmp, never into a
+  3. Location and capture: the demo goes to a user-named path or a `mktemp -d` directory, never into a
      checkout, and is not committed to a side branch outside the delivery workflow.
   4. Added a run check before hand-over, and rewrote the frontmatter description to this
      repository's authoring contract.
@@ -57,7 +57,8 @@ pushed through real cases. It speaks the domain's language, so a non-developer c
    edge case, and an attempt at something that should be illegal. Restrained styling: one
    accent colour, no animation.
 4. **Write and check it.** Write the file to the path the user names; with no path, to
-   `~/tmp/prototype-logic-{slug}/index.html`. When a browser tool is available, open the
+   `index.html` in a `mktemp -d` directory. When the user must open it outside the terminal,
+   copy it to `~/unison`. When a browser tool is available, open the
    file and run each walkthrough once. → report the absolute path and any console error.
 5. **Hand it over** and iterate: "wait, that shouldn't be possible" is a bug in the idea,
    which is the point. Add actions or scenarios on request.

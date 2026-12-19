@@ -1,6 +1,6 @@
 ---
 name: ci-github-actions
-description: Use when writing GitHub Actions workflows, required checks, matrices, caches, action pinning or build attestation.
+description: Use when writing GitHub Actions workflows, srobroek/ci-workflows callers, required checks, caches, pinning or releases.
 metadata:
   opencode/autoinvoke: false
 ---
@@ -9,22 +9,67 @@ metadata:
 
 Language-neutral workflow structure. Language-specific cache and toolchain setup lives in the language plugin's skills.
 
+## Shared workflows
+
+- In the owner's repositories, CI files are thin callers of the reusable workflows
+  in `srobroek/ci-workflows`. A caller holds triggers, permissions, concurrency and
+  parameters; the job logic lives in ci-workflows, pinned by full SHA. Every CI file
+  starts with the Managed CI header. Before you write or change a caller, read
+  [references/shared-workflows.md](references/shared-workflows.md). It has the header,
+  the pin rule (the full SHA of a release, with its version in a comment) and also covers
+  Biome, supply chain, CodeQL, the release App, private repositories on GitHub Free,
+  and forks and mirrors.
+- A new repository starts from `srobroek/repo-template`, which already holds these callers.
+  Do not hand-write its CI.
+- The sections below are the structure the shared workflows follow. Apply them
+  directly in repositories outside the owner's.
+
 ## One required gate
 
-- One `ci-gate` job is the only required status check. It runs `if: always()`, `needs:` every other job, and fails unless they all passed or were allowed to skip. Branch protection names one check, so adding or renaming jobs never touches repository settings.
+- Make one `ci-gate` job the only required **workflow** check. It runs `if: always()`,
+  `needs:` every check job and change detection, never a runner selector, and fails unless each job
+  passed or is one the detection marks idle. External app checks (for example a
+  license-agreement bot) stay separate required contexts. The detection job emits
+  the idle jobs as an output, so a job it selected cannot be skipped unnoticed:
 
   ```yaml
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      idle-jobs: ${{ steps.route.outputs.idle }}   # e.g. "test,build" for a docs-only change
+    steps:
+      - id: route
+        run: ...   # writes idle=<comma-separated jobs that this change does not need>
   ci-gate:
     if: always()
-    needs: [lint, test, build]
+    needs: [changes, lint, test, build]
     runs-on: ubuntu-latest
     steps:
       - uses: re-actors/alls-green@<sha> # release/v1
         with:
           jobs: ${{ toJSON(needs) }}
-          allowed-skips: build
+          allowed-skips: ${{ needs.changes.outputs.idle-jobs }}
   ```
 
+  `changes` is not in the allowed skips, so a failed detection fails the gate. A job
+  that detection selected and that was skipped anyway also fails it. Branch
+  protection names one workflow check, and adding or renaming jobs never touches
+  repository settings.
+- In a ci-workflows caller, the gate is a job named `ci-gate` that calls
+  `ci-gate.yml`, and the required context is `ci-gate / verdict`. A gate job written in the
+  repository itself publishes the context `ci-gate`.
+- Make the gate strict about what ran. Accept `skipped` only for a job the
+  detection marks idle. Reason: a gate that accepts a fixed list of skips passes when
+  an expected job is skipped by mistake. Keep an explicit docs-only idle path (every
+  routed job idle) and an explicit failing result for a draft PR. Test the gate
+  with active plus skipped, failure, cancellation, docs-only and draft inputs.
+- Keep required context names stable, and publish them on every run, including
+  docs-only and draft runs. Reason: a required name that some runs never publish
+  leaves those PRs waiting.
+- A required gate waits for every job in its `needs`, so a non-required job in
+  that list still blocks the merge queue. Check what each required job `needs`,
+  not only the required list. Queue and ruleset rules: `delivery-git-workflow`,
+  `references/repo-setup-parallel-agents.md`, section 8.
 - Never put `paths:` or `paths-ignore:` on the trigger of a workflow whose jobs are required checks: a skipped required check stays pending and blocks the merge. Skip inside the workflow instead (a `dorny/paths-filter` job feeding each job's `if:`, with `ci-gate` listing those jobs in `allowed-skips`).
 
 ## Matrix and concurrency
@@ -42,6 +87,35 @@ Language-neutral workflow structure. Language-specific cache and toolchain setup
   Release, publish and deploy workflows never cancel in progress: it leaves a half-published release.
 - When two or more agents land PRs in one repository, load `delivery-git-workflow` (`repo-setup-parallel-agents.md`: merge queue and CI lanes).
 
+## Split long jobs
+
+The merge queue and PR runs wait for the slowest job, so shorten the critical path.
+
+- Split one long job into parallel jobs, one per concern: lint, typecheck, static
+  analysis, doctests, generated-file drift checks, and the test suite. Reason: the run
+  takes as long as its slowest job, and a failing lint no longer waits behind a long
+  build.
+- Shard the test suite by partition (nextest `--partition hash:K/N`, vitest or
+  Playwright `--shard`). Empty shards are legal.
+- For a compiled language, compare two layouts by measurement: each shard builds on a
+  shared build cache, or one build is archived and every shard downloads it. Measure
+  transfer, rebuild and relocation cost for both. In one measured case the archive
+  was 4.9 GB, each shard spent about 5 minutes downloading and extracting it, and two
+  tests that run a built helper binary failed after the archive was relocated, so
+  building per shard was faster there.
+- Read the critical path from job timings (`gh run view <run-id> --json jobs`) and
+  tune the slowest job first. In the measured case it was the compile step of a test
+  shard, but measure your own.
+- Pick the shard count by measurement. Each shard repeats setup and compile, so more
+  shards cost runner minutes, and a shared runner pool can make the extra jobs wait
+  for a runner longer than they save (`delivery-git-workflow`,
+  `references/repo-setup-parallel-agents.md`, section 4).
+- Keep the whole-selection zero-test signal when scoped runs (changed crates or
+  packages, `related` specs) are sharded. An empty shard is fine. An empty selection
+  must be announced or flagged once, not by every shard, and a documented empty scope
+  differs from an unexpected one. Reason: six shards that each pass on zero tests
+  hide a selection bug.
+
 ## Scheduled workflows
 
 Long checks (full mutation, fuzz campaigns, shuffled test runs, drift, dependency rescans) live in their own `scheduled.yml`, never in `ci-gate`.
@@ -58,6 +132,16 @@ Long checks (full mutation, fuzz campaigns, shuffled test runs, drift, dependenc
 - `permissions: contents: read` at the top of each workflow; widen per job.
 - Attest released artifacts with `actions/attest-build-provenance` (job needs `id-token: write` and `attestations: write`); consumers verify with `gh attestation verify`.
 - Prefer OIDC trusted publishing (npm, PyPI) over long-lived tokens. For a first npm publish or a failed one, read [references/npm-publish.md](references/npm-publish.md).
+
+## Releases
+
+- Open release PRs and push release tags with a token from the org's release App,
+  minted by `actions/create-github-app-token` in the job that uses it. A PR or tag
+  made with `GITHUB_TOKEN` starts no workflow, so its CI never runs. The App and its
+  variables: [references/shared-workflows.md](references/shared-workflows.md),
+  "Release App".
+- Keep release, sign and publish jobs on hosted runners, with `cancel-in-progress:
+  false`.
 
 ## Speed
 
