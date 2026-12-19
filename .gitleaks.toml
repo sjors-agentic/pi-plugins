@@ -1,9 +1,13 @@
+title = "gitleaks config"
+
 [extend]
 useDefault = true
 
-# Test fixture: a made-up 16-char repo key, not a credential.
+# The findings are a fake key in unit tests: the counting string `0123456789abcdef`. The allowlist covers
+# test files and this exact value only, so any other string in a test, and any string elsewhere, still fires.
 [[allowlists]]
-description = "delivery test fixture repo key"
+description = "A counting-string key that delivery tests pass around."
+targetRules = ["generic-api-key"]
 condition = "AND"
-paths = ['''plugins/delivery/shared/(auto-cleanup|landing-receipt)\.test\.ts''']
-regexes = ['''0123456789abcdef''']
+paths = ['''^plugins/.+\.test\.ts$''']
+regexes = ['''^0123456789abcdef$''']
