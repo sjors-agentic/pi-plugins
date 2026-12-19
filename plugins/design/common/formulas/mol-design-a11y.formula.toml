@@ -10,7 +10,7 @@
 # 4 steps, no human gate. The `mol-` prefix marks a formula meant for `bd mol
 # bond`; formulas resolve by filename stem.
 #
-# PRECONDITION: the skills named here ship in the design plugin (srobroek.design).
+# PRECONDITION: the skills named here ship in the design plugin (@srobroek/pi-design).
 #
 # EVERY FINDING CARRIES THREE NUMBERS: its WCAG 2.2 criterion number, the measured
 # value, and the required value. A finding recorded as "contrast too low" cannot be

@@ -11,7 +11,7 @@
 # bond`; formulas resolve by filename stem.
 #
 # PRECONDITION: the skills and agents named here ship in the design plugin
-# (srobroek.design).
+# (@srobroek/pi-design).
 #
 # WHY A BONDED MOLECULE RATHER THAN A LOOP: a formula DAG is acyclic and a `needs`
 # cycle is rejected at pour, so iteration cannot be expressed as an edge back to an

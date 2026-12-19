@@ -43,6 +43,18 @@ On pi and OpenCode the design plugin installs no detector hook. Do not run
 They read and edit `.impeccable/config.json`, and the tool reads that file too. On Claude Code, the skill's hooks
 page applies as written.
 
+## Agents the plugin does not ship
+
+The plugin ships no `impeccable-finish-reviewer`, `impeccable-documenter`,
+`impeccable-asset-producer`, `impeccable-manual-edit-applier` or `impeccable-motion-reviewer`,
+whatever `new-work`, `animate`, `live` or `visualize` say. Never spawn them, and ignore "no
+subagent capability" gates that name them. Run the role inline from
+`reference/degraded/<role>.md` (`finish-reviewer`, `documenter`, `motion-reviewer`); for the other
+two, produce the plates and apply the edits in the current thread. For an independent finish review, hand the
+`design-critic` agent the same inputs.
+A host without the `component_review` tool takes the `component-review capture` and `serve`
+route the reference gives.
+
 ## Sign-in
 
 Do not open a message with the `npx impeccable login` prompt that `init` asks for. Mention

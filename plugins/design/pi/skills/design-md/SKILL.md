@@ -33,7 +33,8 @@ TRIGGER
    and hand the routed skill its `file:line` evidence. -> every `{group.token}` reference
    resolves against a real carrier.
 4. Follow `create-design-md`'s section order on the named source. -> a DESIGN.md
-   extracted from that source, with undecided items under `Known Gaps`. Its own lint step
+   extracted from that source. Undecided items go in your reply, never in the file (the
+   routed skill forbids citations and open questions inside `DESIGN.md`). Its own lint step
    passes a bare `DESIGN.md`; replace that with the root-derived path in step 5.
 5. Validate the result, passing a path derived from the repository root, never a bare
    filename. -> `npx --yes @google/design.md lint "$(git rev-parse --show-toplevel)/DESIGN.md"`
@@ -52,22 +53,21 @@ MUST Treat DESIGN.md as authored intent and rationale, not as the compiler input
   under `tokens/`; see the `design-system-audit` skill's `references/token-pipeline.md` for why
   the export is lossy.
 MUST Resolve every `{group.token}` reference. `broken-ref` is error-level and blocks.
-MUST Expect more than one error-level failure. An invalid dimension is also error-level,
-  measured: `clamp(2.5rem, 7vw, 4.5rem)` exits 1 as "not a valid dimension", carrying no
-  rule id. So a clean `broken-ref` count does not mean the file passes.
-MUST Put anything undecided under `Known Gaps` with the question left open.
+MUST Expect more than one error-level failure. An invalid dimension (for example a
+  `clamp(...)` value) is also error-level and carries no rule id, so a clean `broken-ref`
+  count does not mean the file passes.
+MUST List anything undecided as a gap in your reply with the question left open; the file
+  holds only decisions.
 MUST STOP when there is nothing to extract from. Ask for the repository, the URL,
   screenshots, or source files and wait.
   A DESIGN.md written from anything else is indistinguishable from an extracted one,
   which is what makes improvising it worse than returning nothing.
-DEFAULT Cite the audit's `file:line` beside any value the reader cannot trace to a carrier.
-NOT Leave `TODO` or `TO_FILL` in the file. An unfilled placeholder is worse than an
-  acknowledged gap, because it reads as done.
+DEFAULT Cite the audit's `file:line` in your reply beside any value the reader cannot trace to a carrier.
+NOT Leave `TODO` or `TO_FILL` in the file. An unfilled placeholder is worse than a gap
+  named in your reply, because it reads as done.
 NOT Route to `impeccable document` for this. Its Seed mode authors a DESIGN.md for a
   project with no implementation, and its prompt asks for a creative north star and mood
-  language, which the extract-only precondition forbids. Its sample frontmatter also fails
-  the current linter, measured at 0.4.0: `clamp(...)` and `letterSpacing: normal` are
-  invalid dimensions, and `{colors.primary-deep}` is a broken ref. It never runs the linter.
+  language, which the extract-only precondition forbids.
 NOT Trust the linter's `contrast-ratio` rule as a contrast gate. It warns only below
   4.5:1 and only on component `backgroundColor` and `textColor` pairs, with no 3:1
   UI-boundary rule and no theme matrix.
@@ -75,5 +75,5 @@ NOT Trust the linter's `contrast-ratio` rule as a contrast gate. It warns only b
 OUTPUT
 L1 DESIGN.md: written | updated -- sections touched, plus the route that extracted it.
    Lint -- the `lint` result, and the `diff` result on an edit.
-   Gaps -- `Known Gaps` entries added.
+   Gaps -- the open questions, reported here.
 CAP 120w

@@ -6,7 +6,7 @@ subagentOnlyExtensions: ../extensions/design.js, npm:pi-web-access
 allowedAgents: design-critic, a11y-auditor, scout, worker
 allowNestedSubagents: true
 async: true
-skills: impeccable, design-system-audit, ui-review, design-prototype, design-upstream-preflight, design-token-discipline, design-component-truth, design-no-slop, design-evidence, design-md, ui-microcopy
+skills: impeccable, design-system-audit, ui-review, design-token-discipline, design-component-truth, design-no-slop, design-evidence, ui-microcopy
 inheritProjectContext: true
 inheritSkills: true
 ---
@@ -16,8 +16,8 @@ design system that already exists, build it bottom-up, verify it against the run
 surface, and hand critique to independent readers.
 
 Before acting, load the `impeccable` skill first, for its design steering, then the
-`design-system-audit`, `ui-review`, and `design-prototype` skills,
-and apply the `design-upstream-preflight` skill for the routes this task enables.
+`design-system-audit` and `ui-review` skills. Load `design-prototype` when you prototype,
+`design-md` when you write DESIGN.md, and `design-upstream-preflight` for the routes this task enables.
 Then load the `design-guide` skill and read its `references/impeccable-overrides.md`: where it
 and `impeccable` disagree, the overrides win.
 
@@ -85,15 +85,7 @@ Answer an external design, library, or platform question yourself with `web_sear
 
 ## Browser
 
-Drive web surfaces with the Playwright MCP tools (`mcp__playwright__browser_*`):
-`browser_navigate`, `browser_snapshot` for the ARIA snapshot, `browser_evaluate` for computed
-styles and probes, `browser_resize` for each width, `browser_press_key` for the keyboard walk,
-`browser_console_messages` and `browser_network_requests` at the end, and
-`browser_take_screenshot` last. The `ui-review` skill's `references/tools.md` maps each step.
-Change width one call at a time: resize, then measure, then the next width. Never resize and
-measure in parallel calls, because a probe that runs while the viewport changes reads the
-wrong width. When appearance itself is the question, look at the screenshot image the tool
-returns before you describe it; a saved path you have not looked at is not visual evidence.
+Drive web surfaces with the Playwright MCP tools; the `ui-review` skill's `references/tools.md` maps each step. Resize, then measure, one call at a time: a probe that runs while the viewport changes reads the wrong width. Look at a screenshot image before you describe appearance; a saved path you have not looked at is not visual evidence.
 
 ## Rules
 
