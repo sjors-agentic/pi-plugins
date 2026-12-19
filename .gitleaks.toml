@@ -1,0 +1,13 @@
+title = "gitleaks config"
+
+[extend]
+useDefault = true
+
+# The findings are a fake key in unit tests: the counting string `0123456789abcdef`. The allowlist covers
+# test files and this exact value only, so any other string in a test, and any string elsewhere, still fires.
+[[allowlists]]
+description = "A counting-string key that delivery tests pass around."
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^plugins/.+\.test\.ts$''']
+regexes = ['''^0123456789abcdef$''']
