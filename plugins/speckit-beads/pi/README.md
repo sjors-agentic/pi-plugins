@@ -80,8 +80,8 @@ extension is available. Each phase has its own timeout.
 catalog. That catalog is discovery-only by default, so their default installs fail.
 Setup changes that trust policy only on explicit opt-in.
 
-Before a workflow, report skipped capabilities. Select `speckit-basic` for core commands
-only, or use the direct-work fallbacks of the formulas, with the same deliverables and
+Before a workflow, report skipped capabilities. Use the direct-work fallbacks of the formulas,
+with the same deliverables and
 checks. Never skip a review or verification because its extension is not installed.
 
 | Input | Effect |
@@ -330,7 +330,7 @@ without it the skill reports the missing guidance.
 
 ## Formulas
 
-- Depth: `speckit-basic`, `speckit-lean`, `speckit-feature`
+- Depth: `speckit-lean`, `speckit-feature`
 - Bonds: `mol-speckit-iterate`, `mol-speckit-fix-findings`, `mol-speckit-bugfix`, `mol-speckit-refine`
 
 ## Claude Code

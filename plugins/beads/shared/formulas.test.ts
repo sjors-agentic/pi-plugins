@@ -54,43 +54,16 @@ describe("beads-feature", () => {
     for (const step of feature.steps) expect(step.labels).toEqual([`feature:${step.id}`])
   })
 
-  test("routes every agent step to a shipped agent; review loops on findings; deliver files flag follow-ups", () => {
+  test("steps carry no agent routing; review loops on findings; deliver files flag follow-ups", () => {
     const step = (id: string) => feature.steps.find((candidate) => candidate.id === id)
-    const routes = Object.fromEntries(
-      feature.steps.filter((s) => s.id !== "signoff").map((s) => [s.id, String(s.metadata?.execution_agent_type)]),
-    )
-    expect(routes).toEqual({
-      design: "implementer-high",
-      tests: "implementer",
-      implement: "operator",
-      docs: "implementer",
-      review: "code-reviewer",
-      deliver: "shepherd",
-    })
-    expect(step("signoff")?.metadata).toBeUndefined()
-    const plugins = join(FORMULAS_DIR, "..", "..", "..")
-    const agents = new Set(
-      readdirSync(plugins, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .flatMap((plugin) => {
-          try {
-            return readdirSync(join(plugins, plugin.name, "common", "agents")).map((file) => file.replace(/\.pi\.md$/, ""))
-          } catch {
-            return []
-          }
-        }),
-    )
-    // shortcut: the formula still routes by the OpenCode agent ids implementer, implementer-high and operator, which no
-    // pi plugin ships (pi has `coder` and `mechanic`). Map them in the follow-up cut of the beads-guide vocabulary.
-    const notShippedInPi = new Set(["implementer-high", "implementer", "operator"])
-    for (const agent of Object.values(routes)) if (!notShippedInPi.has(agent)) expect(agents).toContain(agent)
+    for (const s of feature.steps) expect(s.metadata?.execution_agent_type).toBeUndefined()
     expect(step("review")?.description).toContain("child of this step")
     expect(step("review")?.description).toContain("review_pass")
     expect(step("review")?.description).toContain("After pass 3")
-    expect(step("review")?.description).toContain("updates those docs in the same change")
+    expect(step("review")?.description).toContain("updates them in the same change")
     expect(step("deliver")?.description).toContain("Flag:")
-    expect(step("design")?.description).toContain("close this step with a note")
-    expect(step("docs")?.description).toContain("README")
+    expect(step("design")?.description).toContain("close with a note")
+    expect(step("docs")?.description).toContain("Update the project's docs")
   })
 
   test("names every step after the feature and uses only declared vars", () => {

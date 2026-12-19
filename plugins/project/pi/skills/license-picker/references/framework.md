@@ -37,36 +37,18 @@ Is this a library consumed as a dependency?
 
 ## Key principles
 
-1. **Copyleft strength should match the threat model, not the principle.**
-   "People should contribute" is a value; the license is a mechanism. Match the
-   mechanism to the concrete scenario (hostile fork? proprietary patching? SaaS
-   wrap?), not to the abstract principle.
-
-2. **Friction only matters where substitutes exist.** MPL on a commodity crate
-   loses to MIT alternatives. MPL on a niche crate with no substitutes costs
-   nothing -- users accept it because rewriting is harder than the allowlist edit.
-
-3. **Copyleft on applications is nearly free.** Nobody links against a CLI tool;
-   the license doesn't affect users who just run it. Fork protection costs zero
-   adoption.
-
-4. **Copyleft on templates is actively harmful.** Template output inherits the
-   template's license headers. Copyleft on template files punishes your own
-   users' generated projects.
-
-5. **LGPL is a trap in non-C ecosystems.** Without a shared library, compliance
-   means shipping the application's object code or source so users can relink
-   (§4(d)(0)); monomorphization blurs the library boundary. Use MPL instead --
-   same reciprocity, language-agnostic file boundary.
-
-6. **Apache-2.0 ≠ MIT.** Apache adds a patent grant and retaliation clause. For
-   libraries where patent risk exists, prefer Apache over MIT. MPL-2.0 also has
-   a patent grant (§2.1).
-
-7. **Relicensing is a one-way door after external contributions.** Tightening
-   (permissive → copyleft) is possible while sole author. After external PRs
-   land without a CLA or copyright assignment, loosening or dual-licensing
-   requires contributor consent or rewriting their contributions.
+1. **Match copyleft strength to the concrete threat** (hostile fork, proprietary patching,
+   SaaS wrap), not to the abstract principle.
+2. **Friction only matters where substitutes exist.** MPL on a commodity crate loses to MIT
+   alternatives; on a niche crate it costs nothing.
+3. **Copyleft on applications is nearly free**; nobody links against a CLI tool.
+4. **Copyleft on templates is harmful**: template output inherits the template's headers.
+5. **LGPL is a trap in non-C ecosystems** (static linking, relink obligation). Use MPL.
+6. **Apache-2.0 is not MIT.** Apache adds a patent grant and retaliation clause; MPL-2.0 has
+   a patent grant too (§2.1).
+7. **Relicensing is a one-way door after external contributions.** Tightening is possible
+   while sole author. After external PRs land without a CLA or assignment, loosening or
+   dual-licensing needs contributor consent or a rewrite.
 
 ## CLA considerations
 

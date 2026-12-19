@@ -16,9 +16,8 @@
 #     blocks a task was recorded as rejected on bd 1.3.0 ("epics can only block other epics");
 #     1.4.0 pours it (checked). `implement` stays a task: plain tasks parent child beads fine
 #     (hierarchical IDs).
-#   - A step that stays in the pour must not `needs` a step its `condition` removes. bd 1.3.0
-#     dropped that edge silently; bd 1.4.0 fails the pour. This formula still does it for
-#     autonomous=yes (plan needs clarify-approval, and more); a known gap on bd 1.4.0.
+#   - A step that stays in the pour must not `needs` a step its `condition` removes: bd 1.4.0
+#     fails the pour. The `[[compose.branch]]` rules at the end route around the optional gates.
 formula = "speckit-feature"
 description = "SpecKit feature workflow for {{feature}}: specify through retro with human approval gates"
 type = "workflow"
@@ -114,7 +113,7 @@ labels = ["speckit:critique", "spec:{{feature}}"]
 title = "critique {{feature}}"
 type = "task"
 needs = ["checklist"]
-description = "Run /speckit.critique.run (mandatory plan + task quality gate). Parallel with security-review. If the extension is unavailable, perform the described work directly, record the fallback on this bead, keep the same deliverable and checks, and never skip review or verification."
+description = "Run /speckit.critique.run (mandatory plan + task quality gate). Parallel with security-review. If the extension is unavailable, use the fallback in the speckit-setup skill."
 
 [steps.metadata]
 skill_hints = "speckit.critique.run"
@@ -125,7 +124,7 @@ labels = ["speckit:security-review", "spec:{{feature}}"]
 title = "security review {{feature}}"
 type = "task"
 needs = ["checklist"]
-description = "Run /speckit.security-review.plan (mandatory security review of plan/tasks). Parallel with critique. If the extension is unavailable, perform the described work directly, record the fallback on this bead, keep the same deliverable and checks, and never skip review or verification."
+description = "Run /speckit.security-review.plan (mandatory security review of plan/tasks). Parallel with critique. If the extension is unavailable, use the fallback in the speckit-setup skill."
 
 [steps.metadata]
 skill_hints = "speckit.security-review.plan"
@@ -219,7 +218,7 @@ labels = ["speckit:qa", "spec:{{feature}}"]
 title = "qa {{feature}}"
 type = "task"
 needs = ["review"]
-description = "Run /speckit.qa.run; failures route through fix-findings. If the extension is unavailable, perform the described work directly, record the fallback on this bead, keep the same deliverable and checks, and never skip review or verification."
+description = "Run /speckit.qa.run; failures route through fix-findings. If the extension is unavailable, use the fallback in the speckit-setup skill."
 
 [steps.metadata]
 skill_hints = "speckit.qa.run"
@@ -243,7 +242,7 @@ labels = ["speckit:security-review-post", "spec:{{feature}}"]
 title = "post-implementation security review {{feature}}"
 type = "task"
 needs = ["qa"]
-description = "Run /speckit.security-review.branch as a subagent. Parallel with code-review. If the extension is unavailable, perform the described work directly, record the fallback on this bead, keep the same deliverable and checks, and never skip review or verification."
+description = "Run /speckit.security-review.branch as a subagent. Parallel with code-review. If the extension is unavailable, use the fallback in the speckit-setup skill."
 
 [steps.metadata]
 skill_hints = "speckit.security-review.branch"
@@ -255,7 +254,7 @@ labels = ["speckit:cleanup", "spec:{{feature}}"]
 title = "cleanup {{feature}}"
 type = "task"
 needs = ["code-review", "security-review-post"]
-description = "Run /speckit.cleanup (post-implementation quality gate) on the main thread. If the extension is unavailable, perform the described work directly, record the fallback on this bead, keep the same deliverable and checks, and never skip review or verification."
+description = "Run /speckit.cleanup (post-implementation quality gate) on the main thread. If the extension is unavailable, use the fallback in the speckit-setup skill."
 
 [steps.metadata]
 skill_hints = "speckit.cleanup"
@@ -292,7 +291,7 @@ labels = ["speckit:retro", "spec:{{feature}}"]
 title = "retro {{feature}}"
 type = "task"
 needs = ["sync-drift", "sync-conflicts"]
-description = "Run /speckit.retro.run. If the extension is unavailable, perform the described work directly, record the fallback on this bead, keep the same deliverable and checks, and never skip review or verification."
+description = "Run /speckit.retro.run. If the extension is unavailable, use the fallback in the speckit-setup skill."
 
 [steps.metadata]
 skill_hints = "speckit.retro.run"

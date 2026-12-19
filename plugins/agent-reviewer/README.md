@@ -19,9 +19,8 @@ Every reply starts with its `VERDICT:` line. When the delivery plugin is install
 Each permission list is an allowlist: a deny on every action, then the tools the agent
 uses. No reviewer can edit, spawn subagents, ask the user, or run Code Mode (`execute`),
 so the Code Mode catalog stays out of their requests. Skills are allowed by family
-pattern only (`quality-*` from the quality plugin, `review-*` from this one, and
-`ast-grep-*` from the ast-grep plugin on `code-reviewer` and `security-auditor`), so a
-skill added to any of those families is covered. Reads
+pattern only (`quality-*` from the quality plugin and `review-*` from this one), so a
+skill added to either family is covered. Reads
 outside the workspace (`external_directory`) and `.env` files ask.
 
 Every agent declares the `reviewer` tier in the `x-opencode-model-role` request header and

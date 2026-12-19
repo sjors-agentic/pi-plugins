@@ -1,7 +1,7 @@
 # TypeScript
 
 Load the `lang-typescript-*` skills for quality, testing, packaging, types and profiling
-detail, and `toolchain-frontend` for the framework pick.
+detail, and `toolchain-guide` for the framework pick.
 
 ## Apps and monorepos: use Better-T-Stack
 
@@ -26,7 +26,7 @@ CLI or script, offer the existing language toolchain or `bun init` as one option
    `biome` (the preferred linter/formatter), and `--git`. Check the repository first; preserve
    its package manager, runtime and lint/format setup. For a new project, present npm, pnpm or
    Bun and Biome, ESLint/Prettier or Oxlint as alternatives; offer the project's existing
-   tools when available. Framework preference by surface is in `toolchain-frontend` (React +
+   tools when available. Framework preference by surface is in `toolchain-guide` (React +
    Vite for SPAs, Next.js for SSR, Astro for content); map it to the closest option and say
    when Better-T-Stack lacks it (for example React + Vite). Ask about auth, payments, database
    and deploy target; do not guess.
@@ -69,7 +69,7 @@ TypeScript, Bun types and Biome are one option, not a requirement.
 | API break (libraries only) | `attw` + `publint` + API Extractor |
 | Docs | TypeDoc (libraries) |
 | Validation | Zod at runtime boundaries; OpenAPI for HTTP contracts |
-| Server state / UI | TanStack Query for server state; shadcn/ui and Base UI with React (`toolchain-frontend`) |
+| Server state / UI | TanStack Query for server state; shadcn/ui and Base UI with React (`toolchain-guide`) |
 
 Versions: the concerns tables in `lang-typescript-libraries` (`references/testing.md`, `references/quality.md`) name each tool, its minimum version and its install command. Follow the install policy in `toolchain-languages` (`references/concerns.md`): detect, recommend, ask before installing. Do not repeat versions here.
 

@@ -1,7 +1,7 @@
 # Worktrees (Worktrunk)
 
 Ask: will several agents or branches run in parallel? If yes, set up Worktrunk (the
-`worktrunk` plugin skills `worktrunk-worktrees` and `worktrunk-preflight` cover usage; check
+`worktrunk` plugin skill `worktrunk-worktrees` covers usage; check
 `wt config --help` for current options before writing config). Ask for the setup command
 (default `just setup-worktree`; a fresh-clone `just setup` also works), and the dev command
 (`just dev` or `bun run dev`) only if the project serves something.

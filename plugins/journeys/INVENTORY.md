@@ -5,7 +5,7 @@ Author, validate and maintain user journeys: seven skills, the journeys.py helpe
 
 | Kind | pi |
 | --- | --- |
-| skills | journey-campaign, journey-consolidate, journey-init, journey-verify, journey-verify-changed, journey-write, journeys-guide |
+| skills | journey-init, journey-verify, journey-write, journeys-guide |
 | agents | journey-scribe, journey-validator |
 | commands | - |
 | rules | - |

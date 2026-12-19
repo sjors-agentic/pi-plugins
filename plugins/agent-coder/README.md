@@ -80,10 +80,9 @@ plugin's family are allowed by id:
 | --- | --- |
 | `lang-go`, `lang-python`, `lang-typescript`, `lang-rust` | `lang-*` |
 | `quality` | `quality-*` |
-| `toolchain` | `toolchain-*`, `ops-*`; `shell-language`, `terraform-language`, `backend-background-jobs`, `ci-github-actions`, `coexistence-worktree`, `infrastructure-tfstate-guard` |
+| `toolchain` | `toolchain-*`, `ops-*`; `shell-language`, `terraform-language`, `ci-github-actions`, `infrastructure-tfstate-guard` |
 | `architecture` | `architecture-*` |
 | `trunk-dev`, `worktrunk` | `trunk-dev-*`, `worktrunk-*` |
-| `ast-grep` | `ast-grep-*` |
 | `dep-update`, `whats-new` | `dep-update`, `whats-new` |
 | `delivery` | `delivery-git-workflow` |
 | `aws` | `aws-guidance` |

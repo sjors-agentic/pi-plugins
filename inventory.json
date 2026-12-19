@@ -227,11 +227,8 @@
       "harnesses": {
         "pi": {
           "skills": [
-            "architecture-docs-files",
             "architecture-guide",
-            "architecture-ownership",
-            "architecture-repositories",
-            "architecture-top-level"
+            "architecture-repositories"
           ],
           "agents": [
             "architect"
@@ -272,27 +269,6 @@
           "required": true
         }
       ]
-    },
-    {
-      "name": "ast-grep",
-      "version": "1.4.1",
-      "description": "Structural code search with the ast-grep CLI, plus when to use Semgrep or rust-analyzer instead.",
-      "category": "development",
-      "harnesses": {
-        "pi": {
-          "skills": [
-            "ast-grep-search"
-          ],
-          "agents": [],
-          "commands": [],
-          "rules": [],
-          "hooks": [],
-          "tools": [],
-          "extensions": [],
-          "mcp": []
-        }
-      },
-      "scope": "global"
     },
     {
       "name": "authoring",
@@ -385,7 +361,7 @@
     {
       "name": "beads",
       "version": "2.10.1",
-      "description": "Beads issue tracking: bd prime session context, shell gates on bd, git and gh commands, store pinning and the Beads skills.",
+      "description": "Beads issue tracking: a per-session actor on every bash call, the Beads tools and the Beads skills.",
       "category": "development",
       "harnesses": {
         "pi": {
@@ -458,19 +434,12 @@
     {
       "name": "business-rules",
       "version": "1.2.0",
-      "description": "Business rules for any project: where the logic lives, host-code guards and adapters, the CEL adoption standard, rule tests, the rules CI gate, and CEL authoring skills adapted from cel-expr/skills.",
+      "description": "Business rules as CEL: where the logic lives, host-code guards, rule tests, the rules CI gate, CEL gotchas and the cel-expr tools, in one skill.",
       "category": "development",
       "harnesses": {
         "pi": {
           "skills": [
-            "business-rules-cel",
-            "business-rules-cel-authoring",
-            "business-rules-cel-debugging",
-            "business-rules-cel-testing",
-            "business-rules-ci",
-            "business-rules-code",
-            "business-rules-guide",
-            "business-rules-testing"
+            "business-rules"
           ],
           "agents": [],
           "commands": [],
@@ -885,11 +854,8 @@
       "harnesses": {
         "pi": {
           "skills": [
-            "journey-campaign",
-            "journey-consolidate",
             "journey-init",
             "journey-verify",
-            "journey-verify-changed",
             "journey-write",
             "journeys-guide"
           ],
@@ -964,7 +930,7 @@
     },
     {
       "name": "lang-rust",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "description": "Rust skills: fmt, clippy and test checks, testing with nextest, proptest and insta, crates and workspaces, CI, sqlx persistence, Tauri and profiling.",
       "category": "development",
       "harnesses": {
@@ -1339,21 +1305,16 @@
       "harnesses": {
         "pi": {
           "skills": [
-            "backend-background-jobs",
             "ci-github-actions",
-            "coexistence-worktree",
             "infrastructure-tfstate-guard",
             "ops-no-global-cargo-target",
             "ops-toolchain-cache-policy",
             "shell-language",
             "terraform-language",
             "toolchain-api",
-            "toolchain-frontend",
             "toolchain-guide",
-            "toolchain-infrastructure",
             "toolchain-languages",
-            "toolchain-quality-observability",
-            "toolchain-stack-defaults"
+            "toolchain-quality-observability"
           ],
           "agents": [],
           "commands": [],
@@ -1377,7 +1338,6 @@
         "pi": {
           "skills": [
             "trunk-dev-feature-flags",
-            "trunk-dev-guide",
             "trunk-dev-release-setup",
             "trunk-dev-workflow"
           ],
@@ -1430,12 +1390,11 @@
     {
       "name": "worktrunk",
       "version": "1.0.6",
-      "description": "Worktrunk (wt) skills: work in linked worktrees and run deterministic preflight checks before an agent run or merge.",
+      "description": "Worktrunk (wt) skill: work in linked worktrees, with a longer timeout for wt switch.",
       "category": "development",
       "harnesses": {
         "pi": {
           "skills": [
-            "worktrunk-preflight",
             "worktrunk-worktrees"
           ],
           "agents": [],

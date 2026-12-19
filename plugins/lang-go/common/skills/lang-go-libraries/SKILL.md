@@ -41,7 +41,7 @@ description: Compare Go libraries before writing code for web, data, AWS, messag
 | Configuration | `os.LookupEnv` into typed structs | `knadh/koanf/v2` for layered sources. |
 | Database integration tests | `testcontainers-go` | Real database behavior. |
 | Dependency security | `govulncheck` | Reachability-aware; add artifact SCA. |
-| Rules or expressions | `cel.dev/cel-go` | Set environment options explicitly. See `business-rules-guide`. |
+| Rules or expressions | `cel.dev/cel-go` | Set environment options explicitly. See `business-rules`. |
 
 ## References
 

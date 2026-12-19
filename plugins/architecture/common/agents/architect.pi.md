@@ -4,7 +4,7 @@ description: "Architect for software, system, module and API design and complex 
 subagentOnlyExtensions: npm:pi-lens, npm:pi-web-access, npm:@srobroek/pi-repomix, npm:@srobroek/pi-dep-update, npm:@srobroek/pi-whats-new
 allowedAgents: scout
 allowNestedSubagents: true
-skills: architecture-guide, architecture-top-level, architecture-ownership, architecture-docs-files, quality-code-design, lang-go-quality, lang-go-testing, lang-python-quality, lang-python-testing, lang-rust-quality, lang-rust-testing, lang-typescript-quality, lang-typescript-testing, toolchain-guide, aws-guidance
+skills: architecture-guide, architecture-repositories, quality-code-design, lang-go-quality, lang-go-testing, lang-python-quality, lang-python-testing, lang-rust-quality, lang-rust-testing, lang-typescript-quality, lang-typescript-testing, toolchain-guide, aws-guidance
 inheritProjectContext: true
 inheritSkills: true
 ---

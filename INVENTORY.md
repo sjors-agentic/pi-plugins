@@ -9,7 +9,6 @@
 | agent-reviewer | 0.22.1 | development | global | pi |
 | agent-seance | 1.0.4 | development | global | pi |
 | architecture | 0.16.1 | development | global | pi |
-| ast-grep | 1.4.1 | development | global | pi |
 | authoring | 1.0.4 | development | global | pi |
 | autopilot | 2.2.1 | development | global | pi |
 | aws | 0.12.0 | development | global | pi |
@@ -29,7 +28,7 @@
 | journeys | 0.8.1 | development | project | pi |
 | lang-go | 0.14.0 | development | global | pi |
 | lang-python | 0.14.0 | development | global | pi |
-| lang-rust | 0.15.0 | development | global | pi |
+| lang-rust | 0.16.0 | development | global | pi |
 | lang-typescript | 0.15.0 | development | global | pi |
 | modes | 2.4.1 | development | global | pi |
 | parley | 0.6.0 | development | global | pi |

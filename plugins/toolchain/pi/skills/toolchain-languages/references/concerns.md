@@ -20,21 +20,7 @@ need to know which check a project is missing.
 
 ## Install policy
 
-- Detect the tool with the first command in the row's Detect/install cell before you rely on it.
-  Detect commands never install or sync: run them before you ask.
-- Detect offline: read the project's installed tree (`node_modules/.bin`, `uv pip show`,
-  `go.mod` tool directives, `cargo <sub> --version`); never use a probe that falls back to
-  PATH or the network.
-- When it is missing, recommend the install command from the Detect/install cell and ask the user
-  for permission before you run it. Never install a tool, add a dependency or change a
-  lockfile without that permission.
-- Prefer the project's own tool manager: a dev dependency in the manifest (`package.json`,
-  `pyproject.toml` dependency groups, `go.mod` `tool` directives, `Cargo.toml`), then
-  `mise.toml`, then the system package manager.
-- Use the latest release the manager offers. Record the version you used in the report. A
-  project lockfile still pins what the project already resolved.
-- When the user declines, or the tool cannot run on this platform, use the row's fallback
-  where it has one and report the gap.
+Detect a tool with the row's Detect/install command, which never installs. When the tool is missing, ask before you install it, preferring a project dev dependency, then `mise.toml`, then the system package manager. Record the version you used; report a declined or unavailable tool as a gap.
 
 ## Concerns
 
@@ -121,17 +107,9 @@ Surfaces file: `plugins/toolchain/common/skills/toolchain-languages/references/s
 | Shell | `shell` | shell | `shell-language` | `plugins/toolchain/common/skills/shell-language/references/concerns.md` |
 | Terraform and OpenTofu | `terraform` | iac | `terraform-language` | `plugins/toolchain/common/skills/terraform-language/references/concerns.md` |
 | AWS CDK | `cdk` | iac | `aws-guidance` | `plugins/aws/common/skills/aws-guidance/references/cdk.md` |
-| Java | `java` | managed | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/java.md` |
-| Kotlin | `kotlin` | managed | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/kotlin.md` |
-| C# and .NET | `dotnet` | managed | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/dotnet.md` |
-| Ruby | `ruby` | managed | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/ruby.md` |
-| PHP | `php` | managed | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/php.md` |
-| Swift | `swift` | native | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/swift.md` |
-| C and C++ | `cpp` | native | `toolchain-languages` | `plugins/toolchain/common/skills/toolchain-languages/references/cpp.md` |
 
-Java, Kotlin, .NET, Ruby, PHP, Swift and C/C++ have no language plugin yet: their files
-document the choices, and a project still researches commands and versions before it adopts
-them. Tools shared by every language are in [shared-tools.md](shared-tools.md).
+Tools shared by every language are in [shared-tools.md](shared-tools.md). A language without a
+row here (Java, Kotlin, .NET, Ruby, PHP, Swift, C and C++) is researched per project.
 
 ## Run tokens
 

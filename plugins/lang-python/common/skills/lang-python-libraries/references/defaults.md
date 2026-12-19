@@ -112,5 +112,5 @@ Use the default unless the condition in the last column applies. Keep the projec
 | Time / IDs | Aware `datetime` with `zoneinfo`; `uuid.uuid7` | UUIDv4 when the ID must not disclose time |
 | Docs / releases | `Sphinx`; `towncrier` fragments, PyPI Trusted Publishing | |
 | Feature flags | `openfeature-sdk` | |
-| Rules / expressions | `cel-expr-python`, exact pin (`business-rules-guide`) | |
+| Rules / expressions | `cel-expr-python`, exact pin (`business-rules`) | |
 | Lint and types | `ruff` with `pyright` or `mypy` (`lang-python-quality`) | |

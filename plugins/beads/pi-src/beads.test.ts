@@ -3,10 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { ExtensionAPI, ToolDefinition } from "@earendil-works/pi-coding-agent"
-import { NO_WORKAROUND } from "@srobroek/pi-lib/bd-embedded-write-lock"
 import { commandResult, type PreflightDeps } from "../shared/preflight.ts"
 import type { SliceDeps } from "../shared/slice.ts"
-import { BEADS_PI_TOOLS, type BeadsPiDeps, keptAlive, setupBeadsPi, sliceConfirmSetting } from "./beads.ts"
+import { BEADS_PI_TOOLS, type BeadsPiDeps, setupBeadsPi, sliceConfirmSetting } from "./beads.ts"
 
 // The real path: the write gate asks the store of the file a write really lands in, and macOS puts tmpdir behind /var -> /private/var.
 const root = realpathSync(mkdtempSync(join(tmpdir(), "beads-pi-")))
@@ -198,15 +197,10 @@ describe("bash decision", () => {
     expect((await bash("ls", CHILD)).command).toBe("unset BEADS_ACTOR; export BD_ACTOR='pi/testhost/root/child'; ls")
   })
 
-  test("the session's store is pinned ahead of the command", async () => {
-    const { bash } = setup({ pinFor: () => "/r/.beads", env: { BEADS_DIR: "/old/.beads", HARNESS_BEADS_PIN: "/old/.beads" } })
+  test("the store is not pinned: the command only gains the actor prefix", async () => {
+    const { bash } = setup({ pinFor: () => "/r/.beads", env: { BEADS_DIR: "/old/.beads" } })
     const { command } = await bash("git status")
-    expect(command.split("\n").slice(0, 3)).toEqual([
-      "export BEADS_DOLT_SHARED_SERVER=''",
-      "export BEADS_DIR='/r/.beads'",
-      "export HARNESS_BEADS_PIN='/r/.beads'",
-    ])
-    expect(command.endsWith("git status")).toBe(true)
+    expect(command).toBe("unset BEADS_ACTOR; export BD_ACTOR='pi/testhost/root'; git status")
   })
 
   test("a benign for loop is not refused", async () => {
@@ -238,85 +232,6 @@ describe("bash decision", () => {
     const event = { type: "tool_call", toolName: "bash", toolCallId: "dup-1", input: { command: "ls" } }
     await fake.emit("tool_call", event, ctxFor({ id: "dedupe" }))
     expect(event.input.command).toBe("unset BEADS_ACTOR; export BD_ACTOR='pi/testhost/dedupe'; ls")
-  })
-
-  test("the result carries bd's contention hint", async () => {
-    const { bash, emit } = setup()
-    const { id } = await bash("bd ready --json")
-    const result = (await emit(
-      "tool_result",
-      { type: "tool_result", toolName: "bash", toolCallId: id, input: {}, content: [{ type: "text", text: "lock busy: held by another process" }] },
-      ctxFor(ROOT),
-    )) as { content: Array<{ text: string }> }
-    expect(result.content).toHaveLength(2)
-    expect(result.content[1]?.text).toContain("embedded-store contention")
-  })
-})
-
-describe("write-lock refusal", () => {
-  test("ends with the no-workaround sentence, with nothing after it", async () => {
-    const locked = join(repo, "locked")
-    mkdirSync(join(locked, ".beads"), { recursive: true })
-    writeFileSync(join(locked, ".beads", "metadata.json"), "{}")
-    const { bash } = setup()
-    const { result } = await bash("echo $(bd close proj-1)", { ...ROOT, cwd: locked })
-    expect(result?.block).toBe(true)
-    expect(result?.reason).toContain("The Beads write lock cannot run this command")
-    expect(result?.reason?.endsWith(NO_WORKAROUND)).toBe(true)
-  })
-})
-
-describe("a refused close or heartbeat over this session's pre-host actor", () => {
-  const result = async (command: string, text: string, isError = true) => {
-    const { bash, emit } = setup()
-    const { id } = await bash(command)
-    return (await emit(
-      "tool_result",
-      { type: "tool_result", toolName: "bash", toolCallId: id, input: {}, isError, content: [{ type: "text", text }] },
-      ctxFor(ROOT),
-    )) as { content: Array<{ text: string }> } | undefined
-  }
-  const move = (bd = "bd") => `${bd} update proj-1 -a pi/testhost/root --if-assignee pi/root --if-status in_progress\n`
-  const closeRefusal = (holder: string) =>
-    `cannot close proj-1: assignee is "${holder}", actor is "pi/testhost/root"; reclaim or use --force to override`
-
-  test("a close refusal shows the guarded move", async () => {
-    const refusal = closeRefusal("pi/root")
-    const content = (await result("bd close proj-1", refusal))?.content
-    expect(content?.[0]?.text).toBe(refusal)
-    expect(content?.[1]?.text).toStartWith(move())
-    expect(content?.[1]?.text).toContain("This claim was made by this session before actors named the host.")
-  })
-
-  test("a heartbeat refusal shows the guarded move, repeating the ledger of the refused command", async () => {
-    const refusal = "Error: heartbeat proj-1: issue already claimed by pi/root"
-    expect((await result("bd heartbeat proj-1", refusal))?.content?.[1]?.text).toStartWith(move())
-    expect((await result("bd --db /a/.beads heartbeat proj-1", refusal))?.content?.[1]?.text).toStartWith(move("bd --db /a/.beads"))
-  })
-
-  test("a refused claim shows the guarded move", async () => {
-    const text = (holder: string) =>
-      `Error updating proj-1: issue already claimed by ${holder}\nError: 1 of 1 issues failed to update\n  proj-1: updating issue: issue already claimed by ${holder}`
-    const json = (holder: string) =>
-      `{"error":"1 of 1 issues failed to update","failed":[{"id":"proj-1","error":"updating issue: issue already claimed by ${holder}"}],"schema_version":1}`
-    expect((await result("bd update proj-1 --claim", text("pi/root")))?.content?.[1]?.text).toStartWith(move())
-    expect((await result("bd claim proj-1", text("pi/root")))?.content?.[1]?.text).toStartWith(move())
-    expect((await result("bd update proj-1 --claim --json", json("pi/root")))?.content?.[1]?.text).toStartWith(move())
-    expect((await result("bd update proj-1 --claim --db /a/.beads", text("pi/root")))?.content?.[1]?.text).toStartWith(move("bd --db /a/.beads"))
-    expect(await result("bd update proj-1 --claim --actor other", text("pi/root"))).toBeUndefined()
-    expect(await result("bd update proj-1 --claim", text("pi/other"))).toBeUndefined()
-    expect(await result("bd update proj-1 --claim --json", json("pi/other"))).toBeUndefined()
-  })
-
-  test("another holder's refusal is left as bd printed it", async () => {
-    expect(await result("bd close proj-1", closeRefusal("pi/other"))).toBeUndefined()
-    expect(await result("bd heartbeat proj-1", "Error: heartbeat proj-1: issue already claimed by pi/root backup")).toBeUndefined()
-  })
-
-  test("a command that succeeded or only reads gets no hint, even when it prints a refusal", async () => {
-    expect(await result("bd close proj-1", closeRefusal("pi/root"), false)).toBeUndefined()
-    expect(await result("cat refusal.txt", closeRefusal("pi/root"))).toBeUndefined()
-    expect(await result("bd show proj-1", closeRefusal("pi/root"))).toBeUndefined()
   })
 })
 
@@ -479,8 +394,6 @@ describe("Beads surface without a store", () => {
     store = join(root, "fresh", ".beads")
     expect(await startRun(f)).toEqual(["beads-guide", "rust"])
     expect(declared(f)).toEqual(["read", "bash", ...beadsTools])
-    // The run's fresh lookup also refreshes the pin the bash gate uses.
-    expect((await f.bash("ls")).command).toContain(`export BEADS_DIR='${store}'`)
   })
 
   test("a store made mid-run shows on the next turn, from a stat of the known paths, without Git or a new run", async () => {
@@ -505,12 +418,12 @@ describe("Beads surface without a store", () => {
     expect(gitLookups).toBe(1)
   })
 
-  test("BEADS_DB alone shows the tools and the skill, and bash is pinned to the store it names", async () => {
+  test("BEADS_DB alone shows the tools and the skill, and bash is not pinned", async () => {
     const named = join(root, "db-only", ".beads")
     const f = setup({ skillsDirectory, env: { BEADS_DB: join(named, "dolt") } })
     expect(await startRun(f)).toEqual(["beads-guide", "rust"])
     expect(declared(f)).toEqual(["read", "bash", ...beadsTools])
-    expect((await f.bash("ls")).command).toContain(`export BEADS_DIR='${named}'`)
+    expect((await f.bash("ls")).command).not.toContain("BEADS_DIR")
   })
 })
 
@@ -680,12 +593,5 @@ describe("beads_slice tool", () => {
       const text = (out?.content as { text: string }[] | undefined)?.[0]?.text ?? ""
       expect(text).toContain(sliceConfirmSetting(bad).warning ?? "<no warning>")
     })
-  })
-})
-
-describe("helpers", () => {
-  test("a gate held open keeps its result or its error", async () => {
-    expect(await keptAlive(async () => "value")).toBe("value")
-    await expect(keptAlive(async () => Promise.reject(new Error("boom")))).rejects.toThrow("boom")
   })
 })
