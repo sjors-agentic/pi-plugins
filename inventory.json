@@ -194,7 +194,7 @@
     },
     {
       "name": "agent-seance",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "description": "seance subagent and read-only seance_read tool: answer a question from a past pi session transcript.",
       "category": "development",
       "harnesses": {
