@@ -5,28 +5,31 @@
 #       ├── design
 #       ├── tests             (only with tdd=yes, the default)
 #       ├── implement         (the feature's tasks are its children)
-#       ├── docs              (project docs, not only the feature's)
+#       ├── docs              (project docs)
 #       ├── review            (findings are its children; re-reviewed until clean)
 #       ├── signoff           (human gate; only with signoff=yes, the default)
 #       └── deliver           (lands the change; files flag follow-ups)
 #
 # Bond it under its epic, or under a SpecKit run's implement step for one user story:
 #   bd mol bond beads-feature <parent> --type parallel --pour --ref <slug> --var title="<title>"
-# bd titles the root from the title var (a formula without one gets the formula name).
+# Give each feature its own --ref: a reused ref merges the second bond into the first.
+# Read the root id from id_mapping["beads-feature"] (<parent>.<slug>) and claim it.
+# File tasks with parent_id set to the implement step. Close the root after deliver; bd does not.
 # bd refuses to close a step while it has an open child, so tasks hold implement open and
 # findings hold review open; no waits_for is needed.
 #
-# Each step carries a fixed `feature:<step>` label, so `bd ready --label feature:review`
-# lists every review waiting across features. bd 1.4.0 fills variables into labels, metadata and
-# assignee (gastownhall/beads#5754), but the formula's only identifying var is `title`, a free-text
-# display name. A title with a comma breaks `bd list --label` queries, and one near 255 characters
-# exceeds the label limit and fails the pour, so no label carries it. Find one feature's steps
-# through its root: `bd list --parent <root>` or `bd mol show <root>`.
+# Never `blocks` between an epic and its features, or between two features: bd marks every child
+# of a blocked parent blocked. Put cross-feature order on task edges. Route by metadata, not
+# `assignee`: a preset assignee blocks `bd update --claim` for everyone else.
 #
-# The review loop lives in the review step's description, not in a bd `loop`: bd cooks a
-# conditional loop once and leaves its `until` to an external runtime it does not ship.
+# Each step carries a `feature:<step>` label, so `bd ready --label feature:review` lists every
+# review waiting. No label names the feature (a free-text title can break label queries or exceed
+# the 255-character label limit); find one feature's steps with `bd list --parent <root>`.
+#
+# The review loop lives in the review step's description, not in a bd `loop`: bd expands a loop
+# at pour time and nothing in bd runs the next pass of an `until` loop.
 formula = "beads-feature"
-description = "Feature {{title}}: design it, test it first, build its tasks, bring the project docs up to date, review it until clean, get it signed off and deliver it as one change."
+description = "Feature {{title}}: design it, test it first, build its tasks, update the docs, review it until clean, get it signed off and deliver it as one change."
 type = "workflow"
 version = 1
 
@@ -49,8 +52,7 @@ id = "design"
 title = "design {{title}}"
 type = "task"
 labels = ["feature:design"]
-metadata = { execution_agent_type = "implementer-high" }
-description = "Decide the feature's technical design: components, interfaces, data and the risks to settle first. Record it on this bead or in the doc the project keeps designs in. When a plan already covers it (SpecKit plan.md, an ADR), close this step with a note naming that document."
+description = "Decide the technical design and record it on this bead or in the project's design doc. When a plan already covers it (SpecKit plan.md, an ADR), close with a note naming it."
 
 [[steps]]
 id = "tests"
@@ -59,8 +61,7 @@ type = "task"
 needs = ["design"]
 condition = "{{tdd}} == yes"
 labels = ["feature:tests"]
-metadata = { execution_agent_type = "implementer" }
-description = "Write the feature's acceptance tests from its acceptance criteria before any implementation. Close this step when they run and fail for the missing behaviour, not for setup errors. Test tasks go under this step. Red-green inside each implement task still applies."
+description = "Write the acceptance tests from the acceptance criteria. Close when they fail for the missing behaviour, not for setup errors."
 
 [[steps]]
 id = "implement"
@@ -68,8 +69,7 @@ title = "implement {{title}}"
 type = "task"
 needs = ["design"]
 labels = ["feature:implement"]
-metadata = { execution_agent_type = "operator" }
-description = "The feature's tasks are children of this step, each routed by its own execution_agent_type: bd ready, bd update <id> --claim, bd close <id> --reason. This step does no work itself: close it after its last child closes."
+description = "The feature's tasks are children of this step. Close it after its last child closes."
 
 [[steps]]
 id = "docs"
@@ -77,8 +77,7 @@ title = "docs {{title}}"
 type = "task"
 needs = ["implement"]
 labels = ["feature:docs"]
-metadata = { execution_agent_type = "implementer" }
-description = "Bring the project's docs up to date with this change, not only the feature's own notes: README, docs/, AGENTS.md, skills and command help. Generated files such as CHANGELOG.md are out of scope. Close with a note listing the files changed, or why none needed a change."
+description = "Update the project's docs to match the change. Close with the files changed, or why none needed a change."
 
 [[steps]]
 id = "review"
@@ -86,8 +85,7 @@ title = "review {{title}}"
 type = "task"
 needs = ["docs"]
 labels = ["feature:review"]
-metadata = { execution_agent_type = "code-reviewer" }
-description = "Review the feature's code, tests and docs together against its acceptance criteria, in passes. Each pass: file every finding as a child of this step (bd create --parent <this step>) with execution_agent_type set to the agent that fixes it, usually implementer, and record the pass number with bd update <this step> --set-metadata review_pass=<N>. The fixes go back to those agents. A fix that changes behaviour the docs describe updates those docs in the same change, as the docs step defined them, and names the files on its finding. When every finding has closed, review again, docs included. Close this step after a pass that files no finding. After pass 3 with findings still open, stop and hand the step to the person."
+description = "Review code, tests and docs against the acceptance criteria in passes. File each finding as a child of this step (bd create --parent <this step>), record the pass with bd update <this step> --set-metadata review_pass=<N>, and review again once every finding has closed. A fix that changes behaviour the docs describe updates them in the same change. Close after a pass with no finding. After pass 3 with findings open, stop and hand the step to the person."
 
 [[steps]]
 id = "signoff"
@@ -96,7 +94,7 @@ type = "task"
 needs = ["review"]
 condition = "{{signoff}} == yes"
 labels = ["feature:signoff"]
-description = "Human sign-off on the reviewed change before it lands. Show the person the change, the review verdict and the passes it took. Only bd gate resolve closes the gate, and only after the person approves."
+description = "Show the person the change and the review verdict. Only bd gate resolve closes the gate, and only after the person approves."
 
 [steps.gate]
 type = "human"
@@ -107,8 +105,7 @@ title = "deliver {{title}}"
 type = "task"
 needs = ["review"]
 labels = ["feature:deliver"]
-metadata = { execution_agent_type = "shepherd" }
-description = "Land the feature as one change, as its delivery requirement says, and record merge_sha. When the PR's Flag: line names a flag, file its enable and remove tasks as children of the feature's epic before closing. Then close the feature's root."
+description = "Land the change as its delivery requirement says and record merge_sha. When the PR's Flag: line names a flag, file its enable and remove tasks under the feature's epic. Then close the feature's root."
 
 # A kept step may not name a step its condition drops: bd 1.4.0 fails the pour. A branch
 # rule waits on an optional step only when the pour keeps it, and goes around it otherwise.

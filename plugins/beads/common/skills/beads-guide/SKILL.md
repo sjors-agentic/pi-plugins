@@ -15,10 +15,9 @@ this table. Scripts named in a reference sit in this skill's directory.
 | `BEADS_DIR` or a ledger outside the checkout ([Project ledger store](https://github.com/sjors-agentic/harness-plugins/blob/main/plugins/beads/README.md#project-ledger-store)) | [references/setup.md](references/setup.md) |
 | Starting ledger work, or asked for a beads preflight (read-only readiness checks) | [references/preflight.md](references/preflight.md) |
 | Creating, planning or bulk-editing beads: acceptance, metadata, routing, deps | [references/ledger.md](references/ledger.md) |
-| A task that depends on another workstream's unfinished work: contracts, stubs, swap beads, soft blocks | [references/ledger.md](references/ledger.md) |
+| A task that depends on another workstream's unfinished work: contracts, stubs, swap beads, soft blocks | [references/contracts-and-stubs.md](references/contracts-and-stubs.md) |
 | Closing or reviewing a bead: the evidence a close needs | [references/evidence.md](references/evidence.md) |
 | Auditing the ledger: status, stale or closable beads, wrong epic or feature, wrong dependencies, spec drift, ledger hygiene | [references/hygiene.md](references/hygiene.md) |
-| `lock busy`, `workspace gate busy` or a failed `bd dolt pull`/`push` | [references/contention-retry.md](references/contention-retry.md) |
 
 To see what needs the user, which agents work on what, what is blocked, and a map of an epic's features and tasks, call the `beads_overview` tool on OpenCode and pi. On Claude Code, run `python3 <this skill's directory>/overview.py --compact [scope]`. The scope is `current` (the default), `epics`, `all` or a bead id. The tool returns compact JSON: read it and summarise, never paste it. Narrow the scope or filter by type or label before you raise `limit`, and ask for `format: "markdown"` (`--map`) only when the user wants the map. The overview is read-only.
 
@@ -26,4 +25,4 @@ When a `bd` command is refused, the ledger is busy, a claim lapses or a bead lan
 
 ## Actor attribution
 
-The beads plugin starts every subagent shell call with `unset BEADS_ACTOR; export BD_ACTOR='opencode/<host>/<root-session>/<agent>/<session>'`. Run `bd` bare; the actor is already yours. Main sessions get no prefix and set `BEADS_ACTOR` themselves. An actor you set later in the command wins (`--actor`, then `BEADS_ACTOR`, then `BD_ACTOR`). The actor gate only warns when a subagent command ends with no actor; main sessions are not checked.
+The beads plugin starts every shell call, in the root session and in subagents, with `unset BEADS_ACTOR; export BD_ACTOR='pi/<host>/<root-session>/.../<session>'`. Run `bd` bare; the actor is already yours. `bd update --claim` is idempotent for the same actor, so a shared actor would let two sessions claim one bead. An actor you set later in the command wins (`--actor`, then `BEADS_ACTOR`, then `BD_ACTOR`).

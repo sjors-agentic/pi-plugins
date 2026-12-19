@@ -15,13 +15,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-MODULE_PATH = Path(__file__).with_name("hygiene.py")
+MODULE_PATH = Path(__file__).parents[1].joinpath("common/skills/beads-guide", "hygiene.py")
 SPEC = importlib.util.spec_from_file_location("beads_hygiene", MODULE_PATH)
 assert SPEC and SPEC.loader
 hygiene = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(hygiene)
 
-EVAL_DIR = Path(__file__).resolve().parents[3] / "evals" / "beads-hygiene"
+EVAL_DIR = Path(__file__).resolve().parents[1] / "evals" / "beads-hygiene"
 SEED = [json.loads(line) for line in (EVAL_DIR / "seed.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
 KEY = json.loads((EVAL_DIR / "answer-key.json").read_text(encoding="utf-8"))
 NOW = dt.datetime(2026, 12, 1, tzinfo=dt.UTC)
