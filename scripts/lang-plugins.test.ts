@@ -12,12 +12,11 @@ const skillsOf = (plugin: string) =>
     existsSync(path.join(PLUGINS, plugin, "common", "skills", name, "SKILL.md")),
   )
 
-test("every lang-<language> plugin is a srobroek.lang-<language> package", () => {
+test("every lang-<language> plugin is a lang-<language> package", () => {
   expect(langPlugins().length).toBeGreaterThan(0)
   for (const plugin of langPlugins()) {
     const pkg = JSON.parse(readFileSync(path.join(PLUGINS, plugin, "package.json"), "utf8")) as { name: string }
     expect(pkg.name).toBe(plugin)
-    expect(readFileSync(path.join(PLUGINS, plugin, "opencode", "src", "index.ts"), "utf8")).toContain(`"srobroek.${plugin}"`)
   }
 })
 

@@ -4313,6 +4313,7 @@ async function runFormulas(input, cwd, store, authorize) {
 
 // plugins/beads/shared/overview.ts
 import { execFile } from "child_process";
+import { existsSync as existsSync3 } from "fs";
 import { dirname as dirname5, join as join6 } from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 var OVERVIEW_TOOL = "beads_overview";
@@ -4338,7 +4339,7 @@ var OVERVIEW_INPUT = {
   },
   additionalProperties: false
 };
-var OVERVIEW_SCRIPT = join6(dirname5(fileURLToPath2(import.meta.url)), "..", "skills", "beads-guide", "overview.py");
+var OVERVIEW_SCRIPT = [join6("skills", "beads-guide", "overview.py"), join6("common", "skills", "beads-guide", "overview.py")].map((path) => join6(dirname5(fileURLToPath2(import.meta.url)), "..", path)).find((path) => existsSync3(path));
 var OVERVIEW_TIMEOUT_MS = 150000;
 var MAX_BUFFER = 8 * 1024 * 1024;
 var NO_CURRENT_EPIC = 3;
@@ -5912,7 +5913,7 @@ async function bdCreateSliceAdvisory(command, env, options) {
 
 // plugins/beads/shared/binary-hooks.ts
 import { spawnSync as spawnSync3 } from "child_process";
-import { closeSync as closeSync4, existsSync as existsSync3, openSync as openSync4, readdirSync as readdirSync2, readFileSync as readFileSync4, readSync as readSync3, realpathSync as realpathSync4, statSync as statSync6 } from "fs";
+import { closeSync as closeSync4, existsSync as existsSync4, openSync as openSync4, readdirSync as readdirSync2, readFileSync as readFileSync4, readSync as readSync3, realpathSync as realpathSync4, statSync as statSync6 } from "fs";
 import { isAbsolute as isAbsolute6, join as join8, resolve as resolve8, sep } from "path";
 var BINARY_MAGICS = [
   [254, 237, 250, 206],
@@ -5951,7 +5952,7 @@ function hooksDirectory(cwd, git) {
     return isAbsolute6(configured.stdout) ? configured.stdout : resolve8(cwd, configured.stdout);
   }
   const conventional = join8(cwd, ".git", "hooks");
-  return existsSync3(conventional) ? conventional : undefined;
+  return existsSync4(conventional) ? conventional : undefined;
 }
 function fileHasMarker(path, magicsOnly = false) {
   const fd = openSync4(path, "r");

@@ -29,9 +29,8 @@ const EXCEPTIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     wireloom: "named after the upstream Wireloom tool; design-guide routes to it",
     impeccable: "vendored upstream skill under its upstream name; design-guide and the design agents load it by id",
   },
-  project: { "license-picker": "users invoke it by name; docs/adoption.md lists it" },
+  project: { "license-picker": "users invoke it by name" },
   quality: { "prototype-logic": "quality-code-design and design-prototype route to it by id" },
-  session: { "resume-session": "users invoke it by name" },
   toolchain: {
     "backend-background-jobs": "a listed skill under its original id; coding agents allow it by id",
     "ci-github-actions": "toolchain-guide routes to it by id",

@@ -17,7 +17,6 @@
 | build | 0.14.1 | development | project | pi |
 | business-rules | 1.2.0 | development | global | pi |
 | chezmoi | 1.0.1 | development | global | pi |
-| child-gates | 1.0.5 | development | global | pi |
 | code-challenge | 2.9.1 | development | global | pi |
 | debate | 1.4.1 | productivity | global | pi |
 | delivery | 1.5.0 | development | global | pi |

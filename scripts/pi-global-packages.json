@@ -11,7 +11,6 @@
     "@srobroek/pi-aws-guidance",
     "@srobroek/pi-beads-enforcer",
     "@srobroek/pi-chezmoi-editor",
-    "@srobroek/pi-child-gates",
     "@srobroek/pi-code-challenge",
     "@srobroek/pi-code-quality",
     "@srobroek/pi-debate",

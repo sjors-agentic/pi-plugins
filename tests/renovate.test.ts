@@ -12,23 +12,6 @@ interface Manager {
 }
 const managers = config.customManagers as Manager[]
 
-test("Renovate ignores the regeneration workflow's commit author", () => {
-  const workflow = readFileSync(path.join(root, ".github/workflows/renovate-regenerate.yml"), "utf8")
-  const author = /git config user\.email '([^']+)'/.exec(workflow)?.[1]
-  expect(author).toBeDefined()
-  expect(config.gitIgnoredAuthors).toContain(author)
-})
-
-test("Renovate can update the repomix permission example's fallback pin", () => {
-  const file = "docs/design/repomix.md"
-  const text = readFileSync(path.join(root, file), "utf8")
-  const permission = text.split("- **Permission**:")[1]?.split("- **Skill**:")[0] ?? ""
-  const hits = managers
-    .filter((manager) => selected(manager).includes(file))
-    .flatMap((manager) => manager.matchStrings.flatMap((source) => [...permission.matchAll(new RegExp(source, "g"))]))
-  expect(hits.map((hit) => hit.groups?.depName)).toEqual(["repomix"])
-})
-
 /** Renovate's "/regex/" pattern form; Renovate compiles named groups and lookaheads as JS does. */
 const filePattern = (pattern: string) => new RegExp(pattern.slice(1, -1))
 
@@ -96,24 +79,5 @@ test("the .mcp.json managers capture every uvx and npx pin, on one line or acros
   for (const text of [JSON.stringify(servers), JSON.stringify(servers, null, 2)]) {
     expect(pins(uvx, text)).toEqual(["mcp-proxy-for-aws-cli@2.0.0", "awslabs.aws-pricing-mcp-server@1.1.2"])
     expect(pins(npx, text)).toEqual(["accessibility-scanner-mcp@0.3.1", "@wire-dsl/mcp-server@0.1.3"])
-  }
-})
-
-test("Renovate never bumps an OpenCode host module", () => {
-  const source = readFileSync(path.join(root, "scripts/build.ts"), "utf8")
-  const block = /const HOST_MODULES = \[([^\]]*)\]/.exec(source)?.[1]
-  expect(block).toBeDefined()
-  const hostModules = [...(block ?? "").matchAll(/"([^"]+)"/g)].map((hit) => hit[1] as string)
-  expect(hostModules.length).toBeGreaterThan(0)
-  const rule = (config.packageRules as { matchPackageNames?: string[]; enabled?: boolean }[]).find(
-    (candidate) => candidate.enabled === false && candidate.matchPackageNames?.includes("effect"),
-  )
-  expect(rule).toBeDefined()
-  const names = rule?.matchPackageNames ?? []
-  for (const entry of hostModules) {
-    // `effect/*` is a subpath of a package; `@opentui/*` is a scope glob and is a package pattern itself.
-    const base = entry.replace(/\/\*$/, "")
-    const pkg = base.startsWith("@") && !base.includes("/") ? entry : base
-    expect(names).toContain(pkg)
   }
 })

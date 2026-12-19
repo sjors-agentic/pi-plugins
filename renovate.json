@@ -110,14 +110,14 @@
   ],
   "packageRules": [
     {
-      "description": "pi-subagents pins the launch shapes child-gates resolves (plugins/child-gates/pi-src/child-gates/placement.test.ts). A bump gets its own PR; a failing pin test there is the review prompt.",
+      "description": "pi-subagents is the runtime of the plugins' agents and its launch shapes may change. A bump gets its own PR.",
       "matchPackageNames": [
         "pi-subagents"
       ],
       "automerge": false
     },
     {
-      "description": "An impeccable bump re-vendors a third-party skill and engine launcher. re-vendor it in the PR (bun scripts/vendor-impeccable.ts); a person reviews the vendored diff, so it never automerges. fix(design) releases the design plugin.",
+      "description": "An impeccable bump re-vendors a third-party skill and engine launcher. Re-vendor it in the PR (bun scripts/vendor-impeccable.ts); a person reviews the vendored diff, so it never automerges. fix(design) releases the design plugin.",
       "matchPackageNames": [
         "pbakaus/impeccable"
       ],

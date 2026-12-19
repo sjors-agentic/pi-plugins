@@ -5,6 +5,7 @@
  */
 
 import { execFile } from "node:child_process"
+import { existsSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -37,8 +38,10 @@ export const OVERVIEW_INPUT = {
   additionalProperties: false,
 } as const
 
-/** The shipped script: `opencode/src/`, `opencode/dist/` and `pi/extensions/` all sit one level below `skills/`. */
-export const OVERVIEW_SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "..", "skills", "beads-guide", "overview.py")
+/** The shipped script: the bundle in `pi/extensions/` sits one level below `skills/`, `shared/` one level below `common/skills/`. */
+export const OVERVIEW_SCRIPT = [join("skills", "beads-guide", "overview.py"), join("common", "skills", "beads-guide", "overview.py")]
+  .map((path) => join(dirname(fileURLToPath(import.meta.url)), "..", path))
+  .find((path) => existsSync(path)) as string
 
 /** A cold embedded store takes 30-50 s to open; the script's own bd timeout is 120 s. */
 export const OVERVIEW_TIMEOUT_MS = 150_000

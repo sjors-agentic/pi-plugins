@@ -12,7 +12,7 @@ import type { LedgerHost } from "../shared/ledger.ts"
 import { DENY_QUESTION, REPROMPT } from "../shared/policy.ts"
 import type { Run } from "../shared/rundir.ts"
 import { type Clock, Ticks } from "../shared/timer.ts"
-import { EXPORT_REVIEW_INPUT, MERGE_INPUT, STATUS_INPUT } from "../shared/tools.ts"
+import { STATUS_INPUT } from "../shared/tools.ts"
 import { ASK_FALLBACK, MESSAGE_TYPE, setupAutopilotPi } from "./autopilot.ts"
 import { fileStorage } from "./storage.ts"
 
@@ -193,13 +193,11 @@ afterEach(async () => {
 })
 
 describe("registration", () => {
-  test("the OpenCode tool names and schemas, without autopilot_review, and the /autopilot command", async () => {
+  test("the tool names and schemas, without merge, export_review and autopilot_review, and the /autopilot command", async () => {
     const setup = await start()
-    expect([...setup.tools.keys()].sort()).toEqual(["autopilot_export_review", "autopilot_log", "autopilot_merge", "autopilot_status"])
+    expect([...setup.tools.keys()].sort()).toEqual(["autopilot_log", "autopilot_status"])
     expect(setup.tools.get("autopilot_status")?.parameters).toBe(STATUS_INPUT)
     expect(setup.tools.get("autopilot_log")?.parameters).toBe(LOG_INPUT_SCHEMA)
-    expect(setup.tools.get("autopilot_merge")?.parameters).toBe(MERGE_INPUT)
-    expect(setup.tools.get("autopilot_export_review")?.parameters).toBe(EXPORT_REVIEW_INPUT)
     expect(setup.tools.get("autopilot_status")?.description).not.toContain("automation_create")
     expect(setup.commands.has("autopilot")).toBe(true)
   })
@@ -351,31 +349,6 @@ describe("turn ends and compaction", () => {
     await armed(setup)
     await setup.emit("session_compact", { type: "session_compact", reason: "threshold" }, ctxFor(LEAD))
     expect(setup.messages.at(-1)).toMatchObject({ message: { content: expect.stringContaining("still armed after compaction") }, options: { triggerTurn: true, deliverAs: "followUp" } })
-  })
-})
-
-describe("autopilot_merge authorization", () => {
-  const params = { pr: 12, sha: "a".repeat(40), method: "squash" }
-
-  test("outside a run a session without a dialog is refused, and the user's answer decides otherwise", async () => {
-    const setup = await start()
-    await expect(tool(setup, "autopilot_merge", params)).rejects.toThrow("cannot show a dialog")
-    await expect(tool(setup, "autopilot_merge", params, { ...LEAD, hasUI: true, confirm: false })).rejects.toThrow("declined")
-    // Approved: the merge goes on to read the PR, which this fake gh cannot answer.
-    expect((await tool(setup, "autopilot_merge", params, { ...LEAD, hasUI: true, confirm: true })).text).toContain("refused: the PR's base branch is unreadable")
-  })
-
-  test("in a run the merge grant decides, and a merge without it is denied and journaled", async () => {
-    const plain = await start()
-    await armed(plain)
-    await expect(tool(plain, "autopilot_merge", params, { ...LEAD, hasUI: true, confirm: true })).rejects.toThrow("autopilot never approves a permission ask")
-    expect(journal().some((entry) => entry.type === "blocker" && entry.summary === "permission ask denied: autopilot_merge")).toBe(true)
-  })
-
-  test("under --allow merge the run allows it without asking", async () => {
-    const setup = await start()
-    await armed(setup, { allow: ["merge"] })
-    expect((await tool(setup, "autopilot_merge", params)).text).toContain("refused: the PR's base branch is unreadable")
   })
 })
 

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { realpathSync } from "node:fs"
+import { existsSync, realpathSync } from "node:fs"
 import { dirname, isAbsolute, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { type BoundedBytes, readBoundedBytes } from "@srobroek/pi-lib/bounded-read"
@@ -24,8 +24,10 @@ export const VALIDATE_INPUT = {
   additionalProperties: false,
 } as const
 
-// The shipped references: `src/` and the bundled `dist/` both sit one level below `skills/`.
-const SCHEMAS = join(dirname(fileURLToPath(import.meta.url)), "..", "skills", "code-challenge", "references")
+// The shipped references: the bundle in `pi/extensions/` sits one level below `skills/`, `shared/` one level below `common/skills/`.
+const SCHEMAS = [join("skills", "code-challenge", "references"), join("common", "skills", "code-challenge", "references")]
+  .map((path) => join(dirname(fileURLToPath(import.meta.url)), "..", path))
+  .find((path) => existsSync(path)) as string
 
 const load = (name: string) => JSON.parse(readBoundedText(join(SCHEMAS, name))) as Schema
 

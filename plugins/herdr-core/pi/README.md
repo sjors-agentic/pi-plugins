@@ -1,5 +1,7 @@
 # herdr-core
 
+> **Pending.** Kept for now. It stays only if pi-subagents machine placement needs it; see `PI-SUBAGENTS-UPSTREAM.md` in the migration notes. Drop it otherwise.
+
 The pi package `@srobroek/pi-herdr-core` adds an `hc` inspector to
 [pi-subagents](https://github.com/nicobailon/pi-subagents). With it, the pi-subagents
 `inspector.open` action works in Herdr desktop and other [hc](https://herdr.dev)

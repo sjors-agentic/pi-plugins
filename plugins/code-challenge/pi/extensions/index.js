@@ -4053,7 +4053,7 @@ async function runScanTool(raw, call, deps = {}) {
 
 // plugins/code-challenge/shared/validate.ts
 import { execFileSync } from "child_process";
-import { realpathSync as realpathSync4 } from "fs";
+import { existsSync as existsSync2, realpathSync as realpathSync4 } from "fs";
 import { dirname as dirname3, isAbsolute as isAbsolute5, join as join10, relative as relative3, sep as sep2 } from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 
@@ -4134,7 +4134,7 @@ var VALIDATE_INPUT = {
   required: ["run_dir"],
   additionalProperties: false
 };
-var SCHEMAS = join10(dirname3(fileURLToPath2(import.meta.url)), "..", "skills", "code-challenge", "references");
+var SCHEMAS = [join10("skills", "code-challenge", "references"), join10("common", "skills", "code-challenge", "references")].map((path) => join10(dirname3(fileURLToPath2(import.meta.url)), "..", path)).find((path) => existsSync2(path));
 var load = (name) => JSON.parse(readBoundedText(join10(SCHEMAS, name)));
 function failure(read) {
   if (read.kind === "absent")

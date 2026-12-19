@@ -506,29 +506,6 @@
       "piName": "pi-chezmoi-editor"
     },
     {
-      "name": "child-gates",
-      "version": "1.0.5",
-      "description": "Registers the safety and Beads gate packages in every native pi-subagents child, and refuses a launch whose gates are not in force.",
-      "category": "development",
-      "harnesses": {
-        "pi": {
-          "skills": [
-            "leaf-delegation"
-          ],
-          "agents": [],
-          "commands": [],
-          "rules": [],
-          "hooks": [],
-          "tools": [],
-          "extensions": [
-            "child-gates"
-          ],
-          "mcp": []
-        }
-      },
-      "scope": "global"
-    },
-    {
       "name": "code-challenge",
       "version": "2.9.1",
       "description": "Challenge code for simplification, performance, stability, hand-rolled code and structure, with evidence for every finding.",

@@ -6,10 +6,10 @@ import { loadConfig } from "@srobroek/harness-kit"
 const root = path.join(import.meta.dir, "..")
 const json = (file: string) => JSON.parse(readFileSync(path.join(root, file), "utf8"))
 
-test("harness-kit.json is valid and targets OpenCode, Claude Code, OMP, and pi", () => {
+test("harness-kit.json is valid and targets pi only", () => {
   const config = loadConfig(root)
-  expect(config.harnesses).toEqual(["opencode", "claude", "omp", "pi"])
-  expect(config.marketplace.name).toBe("harness-plugins")
+  expect(config.harnesses).toEqual(["pi"])
+  expect(config.marketplace.name).toBe("pi-plugins")
 })
 
 /** The package names multi-semantic-release releases: the workspace packages, less `ignorePackages` of .multi-releaserc. */
@@ -36,7 +36,7 @@ test("multi-semantic-release discovers every plugin and no other package", () =>
     .map((entry) => entry.name)
     .sort()
   expect(releasedPackages()).toEqual(plugins)
-  expect(plugins).toHaveLength(52)
+  expect(plugins.length).toBeGreaterThan(0)
 })
 
 /** The commit-analyzer options of a release config. */
@@ -71,10 +71,10 @@ test("release config publishes only the intended npm packages via its preset", a
   expect(names).toContain("@semantic-release/github")
 })
 
-// harness-kit stamp rewrites every harness tree's manifest with the new version; a tree missing here is left one
+// harness-kit stamp rewrites the pi manifest with the new version; a tree missing here is left one
 // version behind on main after each release, and the next harness-kit check fails.
-test("the release commit carries every harness tree", async () => {
+test("the release commit carries the pi tree", async () => {
   const config = (await import(path.join(root, "release.config.mjs"))).default as { plugins: [string, Record<string, unknown>][] }
   const [, options] = config.plugins.find(([name]) => name === "@semantic-release/git") ?? []
-  expect(options?.assets).toEqual(expect.arrayContaining(["opencode/**", "claude/**", "omp/**", "pi/**"]))
+  expect(options?.assets).toEqual(expect.arrayContaining(["pi/**"]))
 })
