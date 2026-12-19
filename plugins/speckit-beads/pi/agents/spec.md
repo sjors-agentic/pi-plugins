@@ -40,7 +40,7 @@ When the user points at a decision record (`docs/adr/` or `docs/decisions/`), re
    - `tasks`: create the task beads by the workflow section's TASK STATE route (it loads `speckit-ledger`), never `tasks.md`
    - `analyze`: inline, task state from `bd query 'spec_id="<NNN-slug>"' --json`
    Close each step's bead when its artifact is written. At a human gate, ask for approval, then `bd gate resolve <gate-id>` and `bd close <step-id>`.
-4. **Handoff.** Stop at the first ready step outside your boundary: one that edits outside `specs/`, runs project checks with no `execution_agent_type`, or commits. By profile: `implement` and `final-checkpoint` in `speckit-basic`; also `qa` and `docs-update` in `speckit-lean`; also `security-review-post` and `cleanup` in `speckit-feature`. Your supervisor works exactly those steps (or dispatches the task beads to implementers) and brings you back for verify-return. If the problem framing turns out to be wrong, say so instead of patching the spec.
+4. **Handoff.** Stop at the first ready step outside your boundary: one that edits outside `specs/`, runs project checks with no `execution_agent_type`, or commits. By profile: `implement`, `final-checkpoint`, `qa` and `docs-update` in `speckit-lean`; also `security-review-post` and `cleanup` in `speckit-feature`. Your supervisor works exactly those steps (or dispatches the task beads to implementers) and brings you back for verify-return. If the problem framing turns out to be wrong, say so instead of patching the spec.
 
 ## Helpers
 

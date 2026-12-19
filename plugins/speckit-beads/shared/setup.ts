@@ -66,7 +66,6 @@ export async function unavailable(bin: string, deadline: number, signal?: AbortS
 export const FORMULAS = [
   "speckit-feature",
   "speckit-lean",
-  "speckit-basic",
   "mol-speckit-iterate",
   "mol-speckit-fix-findings",
   "mol-speckit-bugfix",
