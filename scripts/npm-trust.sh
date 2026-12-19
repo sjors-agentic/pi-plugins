@@ -15,6 +15,8 @@
 # Idempotent: a package that already trusts this repository and file is skipped. A package that is not on npm yet is
 # reported and skipped: npm can attach a trusted publisher only to a package that exists, so publish it once first.
 # A package with a trusted publisher for another repository is reported and left alone unless --replace is given.
+# Listing trusted publishers needs 2FA too, also with --dry-run (which only reads). When npm answers EOTP the script
+# prints the steps once and exits 3 without touching anything; authenticate in the browser and rerun.
 # Needs npm 11.15 or later. npm asks for 2FA on the first change; choose "skip 2FA for the next 5 minutes" on the
 # website, and the loop (2 s apart, as the npm docs advise) runs inside that window. A final listing shows
 # `npm trust list` for every package.
@@ -32,7 +34,7 @@ while [ $# -gt 0 ]; do
     --repo) repo="${2:?--repo needs owner/repo}"; shift ;;
     --file) file="${2:?--file needs a workflow file name}"; shift ;;
     --only) only="${2:?--only needs package names}"; shift ;;
-    -h | --help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "npm-trust: unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
@@ -69,26 +71,87 @@ if [ "$dry" = 0 ]; then
 fi
 
 # Prints "<trust id> match|other" for each trusted publisher of $1 ("match": it names $repo and $file), or nothing.
-# Fails when the listing cannot be read. The registry's JSON shape is not relied on beyond an id and the two strings.
+# Fails when the listing cannot be read: status 75 when npm wants a one-time password (EOTP), 1 otherwise. npm's own
+# message goes to stderr, never away. The registry's JSON shape is not relied on beyond an id and the two strings.
 trusts() {
-  local out
-  out="$(npm trust list "$1" --json 2>/dev/null)" || return 1
+  local out errf rc=0
+  errf="$(mktemp)"
+  out="$(npm trust list "$1" --json 2>"$errf")" || rc=$?
+  if [ "$rc" != 0 ]; then
+    if grep -q EOTP <<<"$out" || grep -q EOTP "$errf"; then
+      local url
+      # npm puts the URL in the JSON ("authUrl") and in its stderr; the JSON detail string also holds it, so stop at a backslash.
+      url="$({ printf '%s\n' "$out"; cat "$errf"; } | grep -o 'https\?://www\.npmjs\.com/auth/[^[:space:]"\\]*' | head -n1 || true)"
+      {
+        echo "npm-trust: npm wants two-factor authentication (EOTP) before it lists trusted publishers."
+        echo "  1. Open ${url:-the authentication URL npm printed above} in a browser and authenticate."
+        echo '  2. Choose "skip 2FA for the next 5 minutes".'
+        echo "  3. Rerun this script within those 5 minutes."
+      } >&2
+      rm -f "$errf"
+      return 75
+    fi
+    {
+      echo "        npm exited $rc"
+      sed 's/^/        npm stderr: /' "$errf"
+      printf '%s' "$out" | head -c 600 | sed 's/^/        npm stdout: /'
+      echo
+    } >&2
+    rm -f "$errf"
+    return 1
+  fi
+  rm -f "$errf"
+  # Reads the listing on stdin. Accepts an array, an object with a list under trustedPublishers / publishers / items / data /
+  # results, or one bare entry; an empty list or empty output means "none"; text before the first [ or { is skipped. An entry
+  # may carry any extra fields (permissions, type, ...): only id, repository and file are read, and the repository and file
+  # must equal ours when the entry has them (otherwise the whole entry text must contain both). Anything else is reported on
+  # stderr with the raw start of the output, and the exit status is 4.
   # shellcheck disable=SC2016
   printf '%s' "$out" | node -e '
     const [repo, file] = process.argv.slice(1)
     let text = ""
     process.stdin.on("data", (chunk) => (text += chunk)).on("end", () => {
-      if (text.trim() === "") return
-      const data = JSON.parse(text)
-      const items = Array.isArray(data) ? data : Array.isArray(data.trustedPublishers) ? data.trustedPublishers : [data]
+      const fail = (why) => {
+        console.error(`        parse error: ${why}`)
+        console.error(`        npm stdout: ${text.slice(0, 600)}`)
+        process.exit(4)
+      }
+      const start = text.search(/[\[{]/)
+      if (start < 0) return text.trim() === "" ? undefined : fail("no JSON in the output")
+      let data
+      try {
+        data = JSON.parse(text.slice(start))
+      } catch (error) {
+        return fail(error.message)
+      }
+      if (data === null || typeof data !== "object") return fail("unexpected JSON value")
+      if (!Array.isArray(data) && data.error) return fail(`npm reported ${JSON.stringify(data.error).slice(0, 300)}`)
+      const listKey = ["trustedPublishers", "publishers", "items", "data", "results"].find((key) => Array.isArray(data[key]))
+      const items = Array.isArray(data) ? data : listKey ? data[listKey] : [data]
       for (const item of items) {
         if (item === null || typeof item !== "object" || Object.keys(item).length === 0) continue
         const flat = JSON.stringify(item)
-        console.log(`${item.id ?? "?"} ${flat.includes(repo) && flat.includes(file) ? "match" : "other"}`)
+        const named = typeof item.repository === "string" && typeof item.file === "string"
+        const match = named ? item.repository === repo && item.file === file : flat.includes(repo) && flat.includes(file)
+        console.log(`${item.id ?? "?"} ${match ? "match" : "other"} ${flat}`)
       }
     })
   ' "$repo" "$file"
 }
+
+# Set while a package has lost its trusted publisher and not yet got ours; the trap names it on Ctrl-C or termination.
+switching=""
+on_interrupt() {
+  echo >&2
+  if [ -n "$switching" ]; then
+    echo "HALF-SWITCHED $switching: its old trusted publisher was revoked and ours was not confirmed. Run: npm trust list $switching" >&2
+    echo "  then rerun this script with --replace --only $switching" >&2
+  else
+    echo "npm-trust: interrupted; no package was half-switched" >&2
+  fi
+  exit 130
+}
+trap on_interrupt INT TERM
 
 created=0 kept=0 skipped=0 failed=0
 for package in $packages; do
@@ -97,12 +160,18 @@ for package in $packages; do
     skipped=$((skipped + 1))
     continue
   fi
-  if ! current="$(trusts "$package")"; then
-    echo "FAIL    $package: could not read its trusted publishers"
+  rc=0
+  current="$(trusts "$package")" || rc=$?
+  if [ "$rc" = 75 ]; then
+    echo "STOP    $package: two-factor authentication needed; nothing was changed" >&2
+    exit 3
+  fi
+  if [ "$rc" != 0 ]; then
+    echo "FAIL    $package: could not read its trusted publishers (npm's reason is above)"
     failed=$((failed + 1))
     continue
   fi
-  if grep -q " match\$" <<<"$current"; then
+  if grep -q '^[^ ]* match ' <<<"$current"; then
     echo "OK      $package: already trusts $repo $file"
     kept=$((kept + 1))
     continue
@@ -113,9 +182,23 @@ for package in $packages; do
       skipped=$((skipped + 1))
       continue
     fi
-    while read -r id _; do
-      if [ "$dry" = 1 ]; then echo "DRY     npm trust revoke $package --id=$id"; else npm trust revoke "$package" --id="$id"; fi
+    # The registry holds one trusted publisher per package, so ours cannot be created first. Record what is revoked.
+    revoked_ok=1
+    while read -r id state old; do
+      if [ "$dry" = 1 ]; then
+        echo "DRY     npm trust revoke $package --id=$id   (was: $old)"
+      else
+        echo "REVOKE  $package id=$id was: $old"
+        switching="$package"
+        npm trust revoke "$package" --id="$id" || { revoked_ok=0; break; }
+      fi
     done <<<"$current"
+    if [ "$revoked_ok" = 0 ]; then
+      echo "FAIL    $package: npm trust revoke failed; check: npm trust list $package"
+      failed=$((failed + 1))
+      switching=""
+      continue
+    fi
   fi
   if [ "$dry" = 1 ]; then
     echo "DRY     npm trust github $package --file $file --repo $repo --allow-publish --yes --dry-run"
@@ -123,10 +206,15 @@ for package in $packages; do
   elif npm trust github "$package" --file "$file" --repo "$repo" --allow-publish --yes; then
     echo "CREATED $package"
     created=$((created + 1))
+    switching=""
     sleep 2
   else
+    if [ -n "$switching" ]; then
+      echo "HALF-SWITCHED $package: revoked, but creating ours failed. Run: npm trust list $package; then rerun with --replace --only $package"
+    fi
     echo "FAIL    $package: npm trust github failed"
     failed=$((failed + 1))
+    switching=""
   fi
 done
 
