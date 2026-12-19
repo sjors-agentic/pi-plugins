@@ -6,19 +6,19 @@ import { dirname as dirname8, isAbsolute as isAbsolute6, join as join10, relativ
 import { fileURLToPath as fileURLToPath3 } from "url";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
-// ../lib/src/beads-host.ts
+// lib/src/beads-host.ts
 import { hostname as osHostname } from "os";
 
-// ../lib/src/shell-tokenizer.ts
+// lib/src/shell-tokenizer.ts
 var SEPARATORS = new Set([";", "&", "|", "(", ")", `
 `]);
 var DOUBLE_QUOTE_ESCAPES = new Set(["$", "`", '"', "\\", `
 `]);
 
-// ../lib/src/shell-command.ts
+// lib/src/shell-command.ts
 var INTERPRETERS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 
-// ../lib/src/beads-host.ts
+// lib/src/beads-host.ts
 var HOST_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 function actorHost(env = process.env, hostname = osHostname) {
   const clean = (value) => {
@@ -36,7 +36,7 @@ function actorHost(env = process.env, hostname = osHostname) {
 var GLOBAL_VALUE_FLAGS = new Set(["--actor", "--database", "--db", "-C", "--directory", "--dolt-auto-commit", "--mem-profile"]);
 var LEDGER_FLAGS = new Set(["--database", "--db", "-C", "--directory"]);
 
-// ../lib/src/beads-store.ts
+// lib/src/beads-store.ts
 import { spawnSync } from "child_process";
 import { lstatSync, readdirSync, realpathSync, statSync } from "fs";
 import { basename, dirname, isAbsolute, resolve } from "path";
@@ -223,7 +223,7 @@ function isDir(path) {
   }
 }
 
-// ../lib/src/pi-session-header.ts
+// lib/src/pi-session-header.ts
 import { closeSync, lstatSync as lstatSync2, openSync, readSync } from "fs";
 var HEADER_BYTES = 16 * 1024;
 function readSessionHeader(file) {
@@ -256,7 +256,7 @@ function headerView(value) {
   return typeof header.parentSession === "string" && header.parentSession !== "" ? { id: header.id, parentSession: header.parentSession } : { id: header.id };
 }
 
-// ../lib/src/pi-settings.ts
+// lib/src/pi-settings.ts
 import { readFileSync } from "fs";
 var PI_SETTINGS_FILE = "settings.json";
 var isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -295,7 +295,7 @@ import { existsSync } from "fs";
 import { dirname as dirname2, join as join2, resolve as resolve3 } from "path";
 import { fileURLToPath } from "url";
 
-// ../lib/src/formulas.ts
+// lib/src/formulas.ts
 import { accessSync, constants, copyFileSync, lstatSync as lstatSync3, mkdirSync, readFileSync as readFileSync2, statSync as statSync2 } from "fs";
 import { isAbsolute as isAbsolute2, join, resolve as resolve2 } from "path";
 function describeFormulaFailure(failure) {
@@ -534,7 +534,7 @@ async function runFormulas(input, cwd, store, authorize) {
 import { randomUUID } from "crypto";
 import { existsSync as existsSync3, realpathSync as realpathSync3, statSync as statSync5 } from "fs";
 import { dirname as dirname4, join as join5, resolve as resolve6 } from "path";
-// ../lib/src/bd-actor-gate.ts
+// lib/src/bd-actor-gate.ts
 var VALUE_FLAGS = new Set([
   "--actor",
   "--database",
@@ -610,7 +610,7 @@ function invocationFromArgv(args) {
   };
 }
 
-// ../lib/src/bd-embedded-write-lock.ts
+// lib/src/bd-embedded-write-lock.ts
 import { spawnSync as spawnSync2 } from "child_process";
 import {
   closeSync as closeSync3,
@@ -624,7 +624,7 @@ import {
 import { hostname } from "os";
 import { basename as basename2, dirname as dirname3, isAbsolute as isAbsolute4, join as join4, resolve as resolve5 } from "path";
 
-// ../lib/src/backoff.ts
+// lib/src/backoff.ts
 var POLL_MS = 20;
 var POLL_MAX_MS = 400;
 function backoffDelayMs(attempt, random = Math.random) {
@@ -632,11 +632,11 @@ function backoffDelayMs(attempt, random = Math.random) {
   return Math.max(1, Math.round(ceiling / 2 + ceiling / 2 * random()));
 }
 
-// ../lib/src/beads-ledger.ts
+// lib/src/beads-ledger.ts
 import { realpathSync as realpathSync2, statSync as statSync3 } from "fs";
 import { isAbsolute as isAbsolute3, join as join3, resolve as resolve4 } from "path";
 
-// ../lib/src/bounded-read.ts
+// lib/src/bounded-read.ts
 import { closeSync as closeSync2, constants as constants2, fstatSync, lstatSync as lstatSync4, openSync as openSync2, readSync as readSync2 } from "fs";
 var MAX_LEDGER_FILE_BYTES = 64 * 1024;
 function readBoundedBytes(path, maxBytes) {
@@ -676,7 +676,7 @@ function readBounded(path, maxBytes = MAX_LEDGER_FILE_BYTES) {
   return read.kind === "bytes" ? { kind: "text", text: read.bytes.toString("utf8") } : { kind: "unreadable" };
 }
 
-// ../lib/src/beads-ledger.ts
+// lib/src/beads-ledger.ts
 function isDirectory(path) {
   try {
     return statSync3(path).isDirectory();
@@ -692,7 +692,7 @@ function canonicalPath(path) {
   }
 }
 
-// ../lib/src/bd-embedded-write-lock.ts
+// lib/src/bd-embedded-write-lock.ts
 var LOCK_NAME = "omp-embedded-write.lock";
 var STEAL_NAME = "omp-embedded-write-steal.lock";
 var LEASE_MS = 120000;
@@ -1292,7 +1292,7 @@ async function withEmbeddedWriteLock(cwd, owner, write, env = process.env, deadl
   }
 }
 
-// ../lib/src/beads-pin.ts
+// lib/src/beads-pin.ts
 var EMBEDDED_PIN_ENV = { BEADS_DOLT_SHARED_SERVER: "" };
 var PIN_MARKER_ENV = "HARNESS_BEADS_PIN";
 function pinVariables(store) {
@@ -1339,7 +1339,7 @@ function pinnedEnvironment(cwd, base, pinFor = sessionPinFor) {
   return selectStore(cwd, base, pinFor).env;
 }
 
-// ../lib/src/subprocess.ts
+// lib/src/subprocess.ts
 import { constants as constants3 } from "os";
 var EXIT_GRACE_MS = 2000;
 var EXIT_POLL_MS = 100;
