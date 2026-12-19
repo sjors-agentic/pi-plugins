@@ -1,3 +1,9 @@
+## design [0.19.1](https://github.com/sjors-agentic/pi-plugins/compare/design--v0.19.0...design--v0.19.1) (2026-12-19)
+
+### Bug Fixes
+
+* PR 0 correctness fixes from the cleanup plan ([#11](https://github.com/sjors-agentic/pi-plugins/issues/11)) ([49d9202](https://github.com/sjors-agentic/pi-plugins/commit/49d92025d813e8e2ad8df363ae3abfdb5da09fdd))
+
 ## design [0.19.0](https://github.com/srobroek/harness-plugins/compare/design--v0.18.3...design--v0.19.0) (2026-12-17)
 
 ### Features

@@ -673,7 +673,7 @@
     },
     {
       "name": "design",
-      "version": "0.19.0",
+      "version": "0.19.1",
       "description": "UI and UX design skills: design-system audit, DESIGN.md, rendered-surface review, accessibility audit, motion, microcopy, prototypes, and wireframes.",
       "category": "development",
       "harnesses": {
