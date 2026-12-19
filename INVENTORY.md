@@ -30,7 +30,7 @@
 | lang-python | 0.14.0 | development | global | pi |
 | lang-rust | 0.16.1 | development | global | pi |
 | lang-typescript | 0.15.0 | development | global | pi |
-| modes | 2.4.1 | development | global | pi |
+| modes | 2.4.2 | development | global | pi |
 | parley | 0.6.0 | development | global | pi |
 | project | 2.5.3 | productivity | global | pi |
 | project-secrets | 1.3.1 | productivity | global | pi |
