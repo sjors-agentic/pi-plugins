@@ -15,7 +15,7 @@
         "@semantic-release/exec": "8.0.0",
         "@semantic-release/git": "12.0.0",
         "@semantic-release/github": "13.0.0",
-        "@srobroek/harness-kit": "1.13.0",
+        "@srobroek/harness-kit": "1.13.1",
         "@types/bun": "1.4.5",
         "@types/spdx-expression-parse": "4.0.0",
         "@visulima/yaml": "2.0.0",
@@ -423,7 +423,7 @@
 
     "@smithy/types": ["@smithy/types@4.21.0", "", { "dependencies": { "tslib": "^2.6.2" } }, "sha512-4zXqqxCPZFUQ5ByaqaCrMCiaKo2aJ7df05sVEy+hdWMtDzNXIkPoy8S0ZpgYZSrBAii/3YtLAAkfq92lNeEd0g=="],
 
-    "@srobroek/harness-kit": ["@srobroek/harness-kit@1.13.0", "", { "peerDependencies": { "@anolilab/multi-semantic-release": "*", "@anthropic-ai/claude-code": "*", "@semantic-release/changelog": "*", "@semantic-release/exec": "*", "@semantic-release/git": "*", "@visulima/yaml": "*", "conventional-changelog-conventionalcommits": "*", "semantic-release": "*" }, "optionalPeers": ["@anolilab/multi-semantic-release", "@anthropic-ai/claude-code", "@semantic-release/changelog", "@semantic-release/exec", "@semantic-release/git", "@visulima/yaml", "conventional-changelog-conventionalcommits", "semantic-release"], "bin": { "harness-kit": "src/cli.ts" } }, "sha512-6vhvtQfVj6LJ+brQgfag8g+NGKjP21jlQ5BqDMErgGt3QlN2HJy7sxKWT4BhDS+aWhPyEe/N6gojx7DCGUWYlg=="],
+    "@srobroek/harness-kit": ["@srobroek/harness-kit@1.13.1", "", { "peerDependencies": { "@anolilab/multi-semantic-release": "*", "@anthropic-ai/claude-code": "*", "@semantic-release/changelog": "*", "@semantic-release/exec": "*", "@semantic-release/git": "*", "@visulima/yaml": "*", "conventional-changelog-conventionalcommits": "*", "semantic-release": "*" }, "optionalPeers": ["@anolilab/multi-semantic-release", "@anthropic-ai/claude-code", "@semantic-release/changelog", "@semantic-release/exec", "@semantic-release/git", "@visulima/yaml", "conventional-changelog-conventionalcommits", "semantic-release"], "bin": { "harness-kit": "src/cli.ts" } }, "sha512-GOszdR0KjS/xlzNwUqwxFtqGZrFnteMH25nUEKqZqKL711j7vHR5RDqnLoBvynnk/TQZup6axPomnFG9kP633w=="],
 
     "@srobroek/pi-lib": ["@srobroek/pi-lib@workspace:lib"],
 
