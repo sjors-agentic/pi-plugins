@@ -2,37 +2,37 @@
 
 Checked 2026-11-16.
 
-Every language fills every concern below, in this order, in its own `## Concerns` table.
-`bun run concerns` (`scripts/check-concerns.ts`) fails a language whose table misses a
-concern, uses a marker this page does not define, or skips a required run. Read this page
-when you add a language, change a language's tool choice, or need to know which check a
-project is missing.
+Every language fills the concerns below, in this order, in its own `## Concerns` table.
+A language leaves a row out when its kind allows N/A for the concern or a tool in
+[shared-tools.md](shared-tools.md) covers it. `bun run concerns` (`scripts/check-concerns.ts`)
+fails a table that misses another concern, uses a marker this page does not define, or skips
+a required run. Read this page when you add a language, change a language's tool choice, or
+need to know which check a project is missing.
 
 ## How to use a language's table
 
 1. Load the language's files from [Languages](#languages). Read the row for the concern.
 2. Keep the project's existing tool for the concern unless the task is a migration. Use the
-   row's Default otherwise, or an alternative whose condition holds.
+   row's Default otherwise.
 3. Before you run a tool, follow the [install policy](#install-policy).
 4. Run each concern at the times in its Run cell. A concern you could not run is reported as
    not run, with the reason, never as a pass.
 
 ## Install policy
 
-- Detect the tool with the first command in the row's Install cell before you rely on it.
+- Detect the tool with the first command in the row's Detect/install cell before you rely on it.
   Detect commands never install or sync: run them before you ask.
 - Detect offline: read the project's installed tree (`node_modules/.bin`, `uv pip show`,
   `go.mod` tool directives, `cargo <sub> --version`); never use a probe that falls back to
   PATH or the network.
-- When it is missing, recommend the install command from the Install cell and ask the user
+- When it is missing, recommend the install command from the Detect/install cell and ask the user
   for permission before you run it. Never install a tool, add a dependency or change a
   lockfile without that permission.
 - Prefer the project's own tool manager: a dev dependency in the manifest (`package.json`,
   `pyproject.toml` dependency groups, `go.mod` `tool` directives, `Cargo.toml`), then
   `mise.toml`, then the system package manager.
-- Use the latest release the manager offers. The Maintenance cell gives a minimum version.
-  Record the version you used in the report. A project lockfile still pins what
-  the project already resolved.
+- Use the latest release the manager offers. Record the version you used in the report. A
+  project lockfile still pins what the project already resolved.
 - When the user declines, or the tool cannot run on this platform, use the row's fallback
   where it has one and report the gap.
 
@@ -74,7 +74,7 @@ project is missing.
 | `iac-cost` | Cost | iac | Cost estimate of the planned change | none | - |
 
 Every language fills the testing and quality groups. Only a language of kind `iac` fills
-the iac group. A language without a UI component model says `N/A` for `component`.
+the iac group. A language without a UI component model leaves out `component`.
 
 ## Surface concerns
 
@@ -152,10 +152,8 @@ only on code paths the project names as critical; elsewhere it reports.
 `surfaces.md` has a `Checked YYYY-MM-DD.` line, then one `## <surface-id>` section per row of
 [Surfaces](#surfaces), in that order. Each section holds a table with the language header
 below and one row per surface concern, in the order of [Surface concerns](#surface-concerns).
-Cells follow the [cell rules](#cells), with these differences: `Inherits:` is not allowed, and
-`N/A:` is allowed only for the concerns in the surface's N/A column. An optional
-`### Tradeoffs` in the section has one `#### <concern-id>` per concern with two or more
-alternatives, each with `- **tool**: wins when ...; costs ...` bullets.
+Cells follow the [cell rules](#cells), except that `Inherits:` is not allowed. A surface leaves
+out a concern its N/A column allows.
 
 ## Table format
 
@@ -165,30 +163,25 @@ Each language file has a `Checked YYYY-MM-DD.` line, then these sections in orde
    header:
 
    ```markdown
-   | Concern | Default | Maintenance | Install | Alternatives | Use both when | Run | Avoid |
+   | Concern | Default | Detect/install | Run |
    ```
 
-2. `## Tradeoffs`: one `### <concern-id>` per concern with two or more alternatives, with one
-   bullet per tool: `- **tool**: wins when ...; costs ...`.
-3. `## Language-specific`: optional, the language's own rows (HTTP mocks, factories, cloud
+2. `## Language-specific`: optional, the language's own rows (HTTP mocks, factories, cloud
    emulators), in any table shape. It never repeats a canonical concern.
 
 A language may split its rows over several files, for example testing rows in `testing.md`
-and quality rows in `quality.md`. Each concern appears in exactly one file.
+and quality rows in `quality.md`. Each concern appears in exactly one file. A row for a
+concern that is N/A for the kind, or covered by a shared tool, is left out, not filled with
+`N/A`.
 
 ### Cells
 
 | Column | Allowed values |
 | --- | --- |
 | Concern | The concern id in backticks |
-| Default | A backticked tool name, optionally followed by a short note, `Built-in: <feature>`, `Shared: <shared-tool-id>`, `Inherits: <language-id>`, `N/A: <reason>`, only where the concern allows N/A for this kind, `No maintained tool: <fallback>` |
-| Maintenance | `>= <minimum version> · <latest release date YYYY-MM-DD> · <status>`, status one of `active`, `maintenance`, `beta`, `pre-1.0`, `preview`. `-` for Shared, Inherits, N/A and No maintained tool; `-` or the full form for Built-in. A deprecated or archived tool is never a Default |
-| Install | `` `<detect command>` · `<install command>` `` for a tool. `Built-in`, `Shared`, `Inherits`, or `-` for N/A and No maintained tool |
-| Alternatives | `None`, or `tool: condition` items separated by `; ` |
-| Use both when | When to combine the Default with an alternative, or `-` |
-| Run | Run tokens joined by ` + `; must include the concern's required tokens unless the Default is N/A |
-| Avoid | What not to do, and why, or `-` |
+| Default | A backticked tool name, optionally followed by a short note, `Built-in: <feature>`, `Inherits: <language-id>` or `No maintained tool: <fallback>` |
+| Detect/install | `` `<detect command>` · `<install command>` `` for a tool. `Built-in` or `Inherits` for those Defaults, `-` for No maintained tool |
+| Run | Run tokens joined by ` + `; must include the concern's required tokens |
 
-`Shared:` points to a row in [shared-tools.md](shared-tools.md) that lists the concern.
 `Inherits:` takes another language's row for the same concern, for example CDK inherits
-TypeScript's linter; it never points at a row that is itself Inherits or N/A.
+TypeScript's linter; it never points at a row that is itself Inherits.

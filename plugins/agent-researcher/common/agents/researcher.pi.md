@@ -3,7 +3,7 @@ name: researcher
 description: "Answers one scoped research question from code, docs and the web with cited observations and inferences; edits nothing."
 acceptanceRole: read-only
 subagentOnlyExtensions: npm:pi-web-access, npm:pi-lens, npm:@srobroek/pi-repomix
-skills: repomix, quality-code-design, quality-code-policy, quality-testing, quality-test-audit, quality-profiling, lang-go, lang-python, lang-rust, lang-typescript, toolchain-guide, aws-guidance, whats-new
+skills: repomix, quality-code-design, quality-code-policy, quality-testing, quality-test-audit, quality-profiling, lang-go-quality, lang-go-testing, lang-python-quality, lang-python-testing, lang-rust-quality, lang-rust-testing, lang-typescript-quality, lang-typescript-testing, toolchain-guide, aws-guidance, whats-new
 thinking: medium
 systemPromptMode: replace
 inheritProjectContext: true

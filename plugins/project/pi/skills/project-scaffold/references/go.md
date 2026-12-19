@@ -1,6 +1,6 @@
 # Go
 
-Load `lang-go` (router) for quality, testing, packaging and profiling detail.
+Load the `lang-go-*` skills for quality, testing, packaging and profiling detail.
 
 ## Init
 

@@ -5,7 +5,7 @@ Go skills: build, lint, go test -race, tidy and govulncheck checks, testing and 
 
 | Kind | pi |
 | --- | --- |
-| skills | lang-go, lang-go-libraries, lang-go-packaging, lang-go-profiling, lang-go-quality, lang-go-testing |
+| skills | lang-go-libraries, lang-go-packaging, lang-go-profiling, lang-go-quality, lang-go-testing |
 | agents | - |
 | commands | - |
 | rules | - |

@@ -1,77 +1,44 @@
 ---
 name: lang-python-libraries
 description: Compare Python libraries before writing code for services, data, AWS, MCP, telemetry, CLI, testing or security.
-metadata:
-  opencode/autoinvoke: false
 ---
 
 # Python libraries
 
-Checked 2026-11-16.
-
-## How to use
-
 - Keep the project's existing choice unless the task is a migration. Prefer repository code, the standard library, framework features, then a listed library.
-- Otherwise use the default below. Choose an alternative only for its listed condition.
-- A departure from both needs a named gap; report the choice and reason. A dependency the request did not name needs approval, even when this guide lists it.
-- Re-check fast-moving MCP, LLM SDK and OpenTelemetry rows on the package registry before adding them. Pin application additions and lock transitive dependencies; libraries declare tested ranges.
-- Load the matching reference before designing or writing code for that concern. Defaults and selection conditions are recommendations, not upstream endorsements.
-- Load `toolchain-api` for API style, contract standards and API test tooling. Load `quality-code-design` and its `middleware.md` and `telemetry.md` references for shared design rules.
-- Keep one framework per HTTP surface: FastAPI for services that also run outside Lambda; Powertools Event Handler for Lambda-only HTTP. Never stack both on one surface.
-- Load `lang-python-quality` and `lang-python-testing` for check commands; `aws-guidance` for Lambda runtime, layer and infrastructure decisions.
+- Otherwise use the default. Choose an alternative only for its listed condition. A departure needs a named gap; report the choice and reason. A dependency the request did not name needs approval, even when listed here.
+- Pin application additions and lock transitive dependencies; libraries declare tested ranges.
+- Load `toolchain-api` for API style and contracts, `quality-code-design` (`middleware.md`, `telemetry.md`) for shared design rules, `lang-python-quality` and `lang-python-testing` for check commands, `aws-guidance` for Lambda runtime, layers and infrastructure.
+- One framework per HTTP surface: FastAPI for services that also run outside Lambda, Powertools Event Handler for Lambda-only HTTP. Never stack both.
 
 ## Default stack
 
-| Concern | Default | Notes |
-| --- | --- | --- |
-| Runtime | Python `3.14`, conventional GIL build | `3.15` is released; adopt after wheel/dependency tests |
-| Packaging | `uv` `>= 0.13` | Locked applications; workspaces for monorepos |
-| API service | `fastapi` `>= 0.162` | Keep its declared `starlette` compatibility range |
-| Full-stack web | `Django` `>= 6` | Admin, sessions, auth and ORM requirements |
-| ASGI server | `uvicorn` `>= 0.54` | One process per orchestrated container |
-| Middleware | Pure ASGI; framework dependencies | Infrastructure wrappers outside route-specific authorization |
-| Boundary validation | `pydantic` `>= 2` | Internal records use `dataclasses` |
-| Settings | `pydantic-settings` `>= 2` | Validate once at startup |
-| HTTP client | `httpx` `>= 0.28` | Reuse clients; explicit timeout budget |
-| OpenAPI client | `openapi-python-client` `>= 0.30` | Model-only generation uses `datamodel-code-generator` `>= 0.95` |
-| TypeSpec-sourced models | `datamodel-code-generator`, pinned exactly in the Contract tooling table of `toolchain-api`, from the normalized JSON Schema, `--use-missing-sentinel` | A contract type comes from TypeSpec, never hand-written. Keep pydantic's default regex engine; 28/29 on the spike (2026-11-25), the miss is Unicode `\d`. Route and gates in `toolchain-api` |
-| gRPC | `grpcio` `>= 1` | Official generated protobuf bindings |
-| GraphQL | `strawberry-graphql` `>= 0.341` | `ariadne` `>= 1` for schema-first |
-| Server push | Framework WebSockets; `sse-starlette` `>= 3` | Test proxy timeouts and disconnect cleanup |
-| Relational persistence | `SQLAlchemy` `>= 2`, `psycopg` `>= 3` | `Alembic` `>= 1` migrations |
-| Redis/Valkey | `redis` `>= 8` | `valkey` `>= 6` for a Valkey-specific stack |
-| Object storage | `boto3` `>= 1` | `fsspec`/`s3fs` `>= 2026` for filesystem consumers |
-| Data processing | `polars` `>= 2`, `duckdb` `>= 2` | Tabular expressions and embedded analytical SQL |
-| Jobs | `dramatiq` `>= 2` | Durable workflows use `temporalio` `>= 1` |
-| Scheduling | Platform scheduler; `APScheduler` `>= 3` | In-process schedules are not durable queues |
-| Kafka | `confluent-kafka` `>= 2` | Do not adopt its incompatible preview line |
-| Service logs | `logging` plus `structlog` `>= 26` | Libraries only use `logging` |
-| Telemetry | `opentelemetry-api`/`opentelemetry-sdk` `>= 1` | OTLP to Collector; logs remain Development |
-| AWS/Lambda | `boto3` `>= 1`, `aws-lambda-powertools` `>= 3` | Thin handlers, Logger/EMF Metrics, ADOT traces, no Tracer |
-| MCP | `mcp` `>= 2` | `fastmcp` `>= 4` for richer composition/auth |
-| LLM calls | `anthropic` `>= 2` or `openai` `>= 3` | Vendor SDK before agent framework |
-| CLI | `typer` `>= 0.29`, `rich` `>= 15` | `argparse` for dependency-free tools |
-| Tests | `pytest` `>= 9`, `hypothesis` `>= 6`, `coverage` `>= 7` | Async plugin matches concurrency model |
-| Auth/crypto | `PyJWT` `>= 2`, `pwdlib` `>= 0.3`, `cryptography` `>= 50` | Argon2 passwords; explicit issuer/audience/algorithm |
-| Quality/security | `ruff` `>= 0.17`, `pyright` `>= 1` or `mypy` `>= 2` | Optional SAST, dependency audit and dead-code scans |
-| Resilience | `stamina` `>= 26` | Bounded retries only for safe operations |
-| Concurrency | `asyncio` task groups; `anyio` `>= 4` | Own tasks and propagate cancellation |
-| Time/IDs | `datetime`, `zoneinfo`, `uuid` | UUIDv7 on Python `3.14` or later |
-| Rules or expressions | `cel-expr-python` `== 0.1.4` | CEL checker on cel-cpp. Pin the exact version. `common-expression-language` has no checker. See `business-rules-guide`. |
-| Feature flags | `openfeature-sdk` `>= 0.10` | Provider-independent evaluation; safe fallback |
+| Concern | Default |
+| --- | --- |
+| Runtime | Python `3.14`, conventional GIL build |
+| Packaging | `uv`, locked applications, workspaces for monorepos |
+| API service | `fastapi` with `uvicorn` |
+| Boundary validation | `pydantic`; internal records use `dataclasses` |
+| Settings | `pydantic-settings`, validated once at startup |
+| HTTP client | `httpx`, reused, explicit timeout |
+| TypeSpec-sourced models | `datamodel-code-generator`, pinned exactly per `toolchain-api`, from the normalized JSON Schema, `--use-missing-sentinel`. A contract type comes from TypeSpec, never hand-written. Keep pydantic's default regex engine |
+| Persistence | `SQLAlchemy`, `psycopg`, `Alembic` |
+| Jobs | `dramatiq`; durable workflows `temporalio` |
+| Logs | `logging` plus `structlog`; libraries use `logging` only |
+| Telemetry | OpenTelemetry API and SDK, OTLP to a Collector |
+| AWS / Lambda | `boto3`, Powertools `Logger` and `Metrics`, ADOT traces, no `Tracer` |
+| MCP / LLM | `mcp`; `anthropic` or `openai` before any agent framework |
+| CLI | `typer` and `rich`; `argparse` for dependency-free tools |
+| Tests | `pytest`, `hypothesis`, `coverage` |
+| Auth / crypto | `PyJWT`, `pwdlib` (Argon2), `cryptography` |
+| Lint / types | `ruff`, `pyright` or `mypy` |
+| Rules or expressions | `cel-expr-python`, exact version pin (see `business-rules-guide`) |
+| Feature flags | `openfeature-sdk`, safe fallback |
 
 ## References
 
 | File | Covers |
 | --- | --- |
-| [services.md](references/services.md) | Frameworks, middleware, protocols, auth, templates and content |
-| [data.md](references/data.md) | Models, formats, databases, cache, storage, search and analytics |
-| [messaging.md](references/messaging.md) | Jobs, workflows, schedules, brokers and idempotency |
-| [observability.md](references/observability.md) | Logging, OpenTelemetry, metrics and telemetry tests |
-| [aws.md](references/aws.md) | Lambda, Powertools, middleware, ADOT and service clients |
-| [ai.md](references/ai.md) | MCP, vendor SDKs, agent frameworks and GenAI telemetry |
-| [cli.md](references/cli.md) | Commands, prompts, TUI, output and configuration |
+| [defaults.md](references/defaults.md) | Defaults by topic: services, data, messaging, observability, AWS, CLI, AI, security, runtime |
 | [testing.md](references/testing.md) | Test runner, property, fuzz, mutation, snapshot, coverage, integration, contract and load tests |
 | [quality.md](references/quality.md) | Lint, format, types, SAST, dependency audit, dead code, complexity, API breaks and docs |
-| [security.md](references/security.md) | Crypto, sanitization, secrets, SBOM, licences, images and workflows |
-| [runtime.md](references/runtime.md) | Runtime, packaging, containers, lifecycle, resilience and helpers |
