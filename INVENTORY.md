@@ -10,7 +10,7 @@
 | agent-seance | 1.0.5 | development | global | pi |
 | architecture | 0.16.2 | development | global | pi |
 | authoring | 1.0.4 | development | global | pi |
-| autopilot | 2.2.2 | development | global | pi |
+| autopilot | 2.2.3 | development | global | pi |
 | aws | 0.12.1 | development | global | pi |
 | beads | 2.10.1 | development | project | pi |
 | build | 0.14.1 | development | project | pi |
