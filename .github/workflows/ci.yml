@@ -120,7 +120,7 @@ jobs:
     uses: srobroek/ci-workflows/.github/workflows/pr-title.yml@4f60ce152d6d3c9d9a1a76c2c806bd5515180d1b # v1.4.0
     permissions: {}
 
-  # T3: the release dry run (heavy.yml). Runs on dispatch and the ci:heavy label; release.yml
+  # T3: the full verify (heavy.yml). Runs on dispatch and the ci:heavy label; release.yml
   # runs it before every release. A skipped heavy job counts as a pass in ci-gate.
   heavy:
     needs: plan

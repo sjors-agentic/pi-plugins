@@ -28,7 +28,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  # The heavy tier gates every release: a failed release dry run publishes nothing. The Release flow
+  # The heavy tier gates every release: a failed `just verify` publishes nothing. The Release flow
   # has no release PR, so the gate runs here, on the commit that is about to release.
   heavy:
     if: ${{ inputs.plugin == '' && vars.RELEASE_ENABLED == 'true' }}
