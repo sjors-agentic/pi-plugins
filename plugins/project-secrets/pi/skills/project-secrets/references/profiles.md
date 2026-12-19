@@ -1,7 +1,5 @@
 # Environments and profiles
 
-Source: https://fnox.jdx.dev/guide/profiles, /guide/config-files.
-
 Put environment differences in `fnox.production.toml` (top-level entries there belong to the
 `production` profile) or in `[profiles.production.secrets]` in `fnox.toml`. A secret
 redefined in a profile replaces the whole entry.

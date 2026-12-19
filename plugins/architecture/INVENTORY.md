@@ -5,7 +5,7 @@ Architecture skills: capability-first top-level layout, ownership boundaries, an
 
 | Kind | pi |
 | --- | --- |
-| skills | architecture-docs-files, architecture-guide, architecture-ownership, architecture-repositories, architecture-top-level |
+| skills | architecture-guide, architecture-repositories |
 | agents | architect |
 | commands | - |
 | rules | - |

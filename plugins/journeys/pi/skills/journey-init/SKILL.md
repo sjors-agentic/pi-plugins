@@ -31,7 +31,7 @@ search subagent only if the repo is large and unfamiliar.
    - API/service: OpenAPI files, route frameworks, Dockerfiles exposing ports.
    A repo can be several of these -- propose one profile per shape.
 3. **Available drivers:** Playwright/WDIO configs, MCP servers in
-   `.mcp.json`, `opencode.json` (`mcp.servers`) or `.claude/settings.json` (browser or app-driving servers),
+   `.mcp.json` or other MCP config (browser or app-driving servers),
    e2e harnesses, `just`/`make`/npm scripts for dev/launch/reset. Note
    concrete launch and reset commands -- these seed profile `notes`.
 4. **Tracker reality:** is this a GitHub repo with `gh` authenticated
@@ -76,14 +76,13 @@ not cover is an open question in your report -- never guess it.
 1. Create the journeys directory. Copy `templates/FORMAT.md` verbatim AND
    `scripts/journeys.py` from this skill's directory into it -- the
    helper travels with the repo so every future skill and validator invokes
-   `<journeys-dir>/journeys.py`, never a path inside an installed skill. In
-   OpenCode, the journeys plugin's `journeys_index` tool runs the same helper.
-   In Claude Code, copy it from `${CLAUDE_SKILL_DIR}/scripts/journeys.py`.
+   `<journeys-dir>/journeys.py`, never a path inside an installed skill. The
+   `journeys_index` tool runs the same helper when it is available.
 2. Write `README.md` from `templates/README.template.md` with frontmatter
    and all sections filled from phases 1 to 2 -- real launch commands, real doc
    pointers, real intent-evidence locations. Delete placeholder text.
-3. Generate the index: `journeys_index` with command `index` in OpenCode, or
-   `python3 <journeys-dir>/journeys.py index <journeys-dir>`.
+3. Generate the index: `journeys_index` with command `index`, or (headless, where
+   the tool refuses) `python3 <journeys-dir>/journeys.py index <journeys-dir>`.
 4. If reporter is `local`, create `TRACKER.md` with a `# Journey findings`
    heading and nothing else.
 5. Report what was created and, if migration was chosen, hand off to
@@ -96,5 +95,5 @@ not cover is an open question in your report -- never guess it.
   (monorepos: ask which app the journeys belong to; one journeys dir per
   product, not per package).
 - The scaffold must be immediately lintable:
-  `journeys_index` command `lint` in OpenCode, or `python3 <journeys-dir>/journeys.py lint <journeys-dir>` exits 0 on a fresh
+  `journeys_index` command `lint`, or `python3 <journeys-dir>/journeys.py lint <journeys-dir>`, exits 0 on a fresh
   scaffold (no journeys yet).

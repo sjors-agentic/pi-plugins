@@ -74,7 +74,7 @@ languages. Prefer one evaluator whose result the other side displays.
 
 ## Tools
 
-- `cel-expr-mcp` MCP server (registered in this plugin's `.mcp.json`): use it to compile, evaluate and test one
+- `cel-expr` MCP server (registered in this plugin's `.mcp.json`): use it to compile, evaluate and test one
   expression in a session. Do not use its `cel_create_environment` tool: take the project's generated
   environment.
 - `cel-expr` CLI: `cel-expr eval -env <env.json> -fds <types.binpb> -expr <expr> -tests <cases.json>` reports

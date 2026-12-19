@@ -1,6 +1,8 @@
 ---
 name: ci-github-actions
 description: Use when writing GitHub Actions workflows, required checks, matrices, caches, action pinning or build attestation.
+metadata:
+  opencode/autoinvoke: false
 ---
 
 # GitHub Actions CI defaults

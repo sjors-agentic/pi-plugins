@@ -58,7 +58,7 @@ A CEL rule that reads a contract's records needs an environment built from the p
 - Skip the type for a scope whose reachable nodes differ in shape.
 
 Rules see only valid records.
-The `business-rules-cel` skill in the `business-rules` plugin gives the pipeline and the standard.
+The `business-rules` skill in the `business-rules` plugin gives the CEL defaults and rule guidance.
 
 **Do not:**
 

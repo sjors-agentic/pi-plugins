@@ -24,7 +24,7 @@ through Better-T-Stack), `monorepo.md`. The standard layout (`layout.md`: baseli
 (`capabilities.md`: OpenAPI, i18n, accessibility, AWS CDK), the `justfile` surface, CI, hook
 and release options (`justfile.md`, `ci-hooks.md`), Worktrunk setup (`worktrees.md`) and
 existing-repository handling (`brownfield.md`) each have their own reference. It points at the `toolchain-*`, `lang-*`,
-`architecture-docs-files` and `trunk-dev-*` skills for preferences instead of copying
+`architecture-guide` and `trunk-dev-*` skills for preferences instead of copying
 them, and asks where those are silent. It also covers mise pinning, a `just check` gate,
 `docs/` and `AGENTS.md`, project `opencode.jsonc`, hooks, a first commit and a
 verification checklist. `references/plugins.md` shows how to list every plugin in this

@@ -5,96 +5,51 @@ description: Use for a new repository, relicensing or “what license should I u
 
 # License Picker
 
-Interactive license selection: structured questions, an OSI-approved recommendation grounded in the user's constraints, and implementation steps.
-
-## Triggers
-
-- "What license should I use", "pick/choose a license", "license this"
-- New open-source repo without a license, or relicensing/license migration
-- A quick factual question about license mechanics, per-file headers, or CLA setup (skip the interview; LOAD `references/framework.md` and answer directly)
+Structured questions, an OSI-approved recommendation grounded in the user's constraints, and implementation steps. For a quick factual question (license mechanics, per-file headers, CLA setup), skip the interview, LOAD `references/framework.md` and answer directly.
 
 ## Workflow
 
 ### Phase 1: Classify the project
 
-Ask the user with structured choices when the host supports them; otherwise ask
-these questions in a normal conversational turn:
+Ask with structured choices when the host supports them, otherwise in plain conversation:
 
-1. **Project type** -- library/dependency, application/tool, template/scaffolding,
-   config/prompts, or framework?
-2. **Language/ecosystem** -- Rust, Python, TypeScript, Go, C/embedded, other?
-   (This determines linking model and ecosystem conventions.)
-3. **Distribution model** -- published package (crates.io/PyPI/npm), standalone
-   binary, SaaS/hosted, or source-only?
+1. **Project type**: library, application/tool, template/scaffolding, config/prompts, or framework?
+2. **Language/ecosystem**: Rust, Python, TypeScript, Go, C/embedded, other? (sets linking model and norms)
+3. **Distribution**: published package, standalone binary, SaaS/hosted, or source-only?
 
 ### Phase 2: Establish the threat model
 
-Ask (these determine copyleft strength):
-
-4. **What bothers you?** (multi-select)
-   - Someone forking and shipping a closed competitor
-   - Companies using your code without sharing bug fixes
-   - Someone wrapping it as a paid hosted service
-   - None of the above -- just want attribution
-   - Unsure / want to understand options
-
-5. **Substitutability** -- are there drop-in alternatives to your project that
-   someone could use instead of accepting your license terms?
-
-6. **Commercial goals** -- do you want to keep dual commercial licensing as an
-   option? (This determines whether you need relicensing rights to every
-   contribution, for example through a CLA.)
+4. **What bothers you?** (multi-select) a closed competitor fork; companies not sharing bug fixes; a paid hosted wrapper; none, just attribution; unsure.
+5. **Substitutability**: could someone use a drop-in alternative instead of accepting your terms?
+6. **Commercial goals**: keep dual commercial licensing as an option? (needs relicensing rights to every contribution, for example through a CLA)
 
 ### Phase 3: Recommend
 
-Based on answers, LOAD `references/decision-matrix.md` and follow the decision
-logic. Present:
+LOAD `references/decision-matrix.md` and follow it; do not freeform the recommendation. Present the license with its SPDX identifier, a one-paragraph explanation, the tradeoffs, and runner-ups with why they are weaker.
 
-- The recommended license with SPDX identifier
-- One-paragraph plain-language explanation of what it does
-- The concrete tradeoffs (what you gain, what it costs)
-- Any runner-up alternatives and why they're weaker for this case
-
-**Push back** if the user's stated principle contradicts their stated constraints
-(e.g., "I want reciprocity" + "I want zero friction" -- those conflict; surface
-it). LOAD `references/common-contradictions.md` for named contradiction patterns.
+Push back when stated principles contradict stated constraints (for example "reciprocity" plus "zero friction"). LOAD `references/common-contradictions.md`.
 
 ### Phase 4: Validate
 
-Before finalizing:
-
-1. Verify the SPDX identifier exists at https://spdx.org/licenses/
-2. If the project is Rust, Go, or embedded and LGPL is a candidate: flag that
-   static linking obliges you to ship the application's object code or source
-   so users can relink, plus any required installation information
-   (LGPL-3.0 §4(d)(0), §4(e)); prefer MPL-2.0
-3. If templates/scaffolding: warn about output contamination if copyleft selected
-4. Check ecosystem norms -- LOAD `references/ecosystem-norms.md` and validate the recommendation against the relevant language section
+1. Verify the SPDX identifier at https://spdx.org/licenses/.
+2. Rust, Go or embedded with LGPL as a candidate: static linking obliges you to ship the application's object code or source so users can relink (LGPL-3.0 §4(d)(0), §4(e)); prefer MPL-2.0.
+3. Templates/scaffolding with copyleft: warn about output contamination.
+4. LOAD `references/ecosystem-norms.md` and check the relevant language section.
 
 ### Phase 5: Implement
 
-Offer to execute (with user confirmation):
+Offer, with user confirmation:
 
-1. Fetch canonical license text (from SPDX or official source)
-2. Write LICENSE file
-3. Update manifest (Cargo.toml / pyproject.toml / package.json) license field
-4. Add per-file headers if required by the license (MPL: notice in each file, or in a LICENSE file in the relevant directory when per-file placement is impractical; GPL/AGPL: recommended; Apache/MIT: no). Offer REUSE for any project that publishes source: SPDX headers, `LICENSES/`, `REUSE.toml` and a `reuse lint` CI job, per `references/reuse.md`
-5. If copyleft + commercial option: set up the chosen relicensing-rights path (CLA.md + CLA bot workflow, or copyright assignment) and state it in CONTRIBUTING.md
-6. Update README with license badge and one-liner explanation
+1. Fetch the canonical license text (SPDX or official source) into `LICENSE`.
+2. Set the manifest `license` field (Cargo.toml / pyproject.toml / package.json).
+3. Add per-file headers where the license needs them (MPL: notice in each file, or a LICENSE file in the directory when per-file placement is impractical; GPL/AGPL: recommended; Apache/MIT: no). Offer REUSE for any project that publishes source: SPDX headers, `LICENSES/`, `REUSE.toml`, a `reuse lint` CI job (`references/reuse.md`).
+4. Copyleft plus commercial option: set up the relicensing-rights path (CLA.md and CLA bot, or copyright assignment) and state it in CONTRIBUTING.md.
+5. Update the README with a license badge and a one-liner.
 
 ## Rules
 
-- Only recommend OSI-approved licenses. If the user asks about SSPL, BSL,
-  Elastic, or similar: explain they are source-available but NOT open-source per
-  OSI, and offer the nearest OSI equivalent.
-- Never recommend a license without explaining what it concretely does and what
-  it costs. No "just use MIT" without rationale.
-- Always surface contradictions between stated goals rather than silently picking
-  a compromise.
-- Validate against real constraints (static linking, dynamic linkers, ecosystem
-  conventions) -- prefer MPL over LGPL for Rust, Go, and embedded.
-- If the user already has a license and asks about changing: check for external
-  contributors first (git log for non-bot/non-owner authors). If present, warn
-  about consent requirements. LOAD `references/framework.md` (Relicensing an existing
-  project, Files under different licenses).
-- LOAD `references/decision-matrix.md` for consistency -- don't freeform the recommendation.
+- Recommend only OSI-approved licenses. SSPL, BSL, Elastic and similar are source-available, not open source: say so and offer the nearest OSI equivalent.
+- Never recommend without saying what the license does and costs. No bare "just use MIT".
+- Surface contradictions between stated goals; never silently compromise.
+- Prefer MPL over LGPL for Rust, Go and embedded.
+- Relicensing an existing project: check `git log` for external contributors first and warn about consent. LOAD `references/framework.md` (Relicensing an existing project, Files under different licenses).

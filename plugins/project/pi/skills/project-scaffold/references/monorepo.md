@@ -2,7 +2,7 @@
 
 Ask first whether it needs to be one. One repository with one language usually wants that
 language's workspace (below), not a polyglot layout. Layout and ownership rules:
-`architecture-top-level` and `architecture-ownership`.
+`architecture-guide`.
 
 ## One language: use its workspace
 
@@ -15,7 +15,7 @@ language's workspace (below), not a polyglot layout. Layout and ownership rules:
 
 ## Several languages
 
-1. Top level by capability, not by language (`architecture-top-level`): for example
+1. Top level by capability, not by language (`architecture-guide`): for example
    `apps/web` (TypeScript), `services/api` (Go), `crates/core` (Rust), plus `docs/`.
 2. Each member is set up from its own reference, inside its directory (`cargo new`,
    `uv init`, `go mod init`, Better-T-Stack with a project directory), without nested git
@@ -24,7 +24,7 @@ language's workspace (below), not a polyglot layout. Layout and ownership rules:
    `just check` fanning out to each member's gate, the license, `docs/`, `AGENTS.md`, CI, release
    config and hooks. Members own their manifests and lockfiles.
 4. Orchestration: `just` for aliases; `moon` for task orchestration in a large repo
-   (`toolchain-stack-defaults`); ask which. Do not add both without a reason.
+   (`toolchain-guide`); ask which. Do not add both without a reason.
 5. CI: one workflow, one `ci-gate` job, per-member jobs gated by `dorny/paths-filter`
    outputs, never `paths:` on the trigger (`ci-github-actions`).
 6. Releases: ask whether members version together or separately; release-please supports

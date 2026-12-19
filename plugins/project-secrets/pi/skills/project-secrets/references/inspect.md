@@ -1,7 +1,5 @@
 # Inspect and diagnose
 
-Source: https://fnox.jdx.dev/cli/ (check, list, config-files, provider, doctor, scan, daemon).
-
 ```sh
 fnox check                     # config valid; required secrets resolve; prints no values
 fnox check --all               # also resolve secrets with if_missing warn or ignore
