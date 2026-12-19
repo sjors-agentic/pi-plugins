@@ -1,6 +1,6 @@
 # Go quality tools
 
-Linters, analyzers and audits for Go. Security controls and secret, SBOM, licence, container and workflow scanners are in [security.md](security.md); testing concerns are in [testing.md](testing.md).
+Linters, analyzers and audits for Go. Security controls and secret, SBOM, licence, container and workflow scanners are in [defaults.md](defaults.md); testing concerns are in [testing.md](testing.md).
 
 Checked 2026-11-16.
 

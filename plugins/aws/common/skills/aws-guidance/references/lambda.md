@@ -1,6 +1,6 @@
 # AWS Lambda standards
 
-Read before you write or change a Lambda function. Checked 2026-11-12. Per-language packages and handler examples are in `lang-<language>-libraries`, `references/aws.md`.
+Read before you write or change a Lambda function. Checked 2026-11-12. Per-language packages and handler examples are in `lang-<language>-libraries`, `references/defaults.md` (section AWS).
 
 ## Handler structure
 

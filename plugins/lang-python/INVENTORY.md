@@ -5,7 +5,7 @@ Python skills: uv, ruff, mypy or pyright and pytest checks, testing, packaging, 
 
 | Kind | pi |
 | --- | --- |
-| skills | lang-python, lang-python-libraries, lang-python-packaging, lang-python-persistence, lang-python-profiling, lang-python-quality, lang-python-testing, lang-python-types |
+| skills | lang-python-libraries, lang-python-packaging, lang-python-persistence, lang-python-profiling, lang-python-quality, lang-python-testing, lang-python-types |
 | agents | - |
 | commands | - |
 | rules | - |

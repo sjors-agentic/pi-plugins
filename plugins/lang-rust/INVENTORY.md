@@ -5,7 +5,7 @@ Rust skills: fmt, clippy and test checks, testing with nextest, proptest and ins
 
 | Kind | pi |
 | --- | --- |
-| skills | lang-rust, lang-rust-ci, lang-rust-libraries, lang-rust-packaging, lang-rust-persistence, lang-rust-profiling, lang-rust-quality, lang-rust-tauri, lang-rust-testing |
+| skills | lang-rust-ci, lang-rust-libraries, lang-rust-packaging, lang-rust-persistence, lang-rust-profiling, lang-rust-quality, lang-rust-tauri, lang-rust-testing |
 | agents | - |
 | commands | - |
 | rules | - |

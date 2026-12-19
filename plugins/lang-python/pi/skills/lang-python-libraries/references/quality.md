@@ -1,6 +1,6 @@
 # Python quality libraries
 
-Choose lint, type, audit and docs tools by capability; `lang-python-quality` owns the check commands. Test tools are in [testing.md](testing.md); crypto, secrets, SBOM and image scanning are in [security.md](security.md).
+Choose lint, type, audit and docs tools by capability; `lang-python-quality` owns the check commands. Test tools are in [testing.md](testing.md); crypto, secrets, SBOM and image scanning are in [defaults.md](defaults.md).
 Follow the install policy in `toolchain-languages` `concerns.md`: detect, recommend the install command, and ask before you add a dependency.
 
 Checked 2026-11-16.

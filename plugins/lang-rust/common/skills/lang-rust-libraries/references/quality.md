@@ -1,6 +1,6 @@
 # Quality tooling
 
-Lint, format, safety, dependency, API and docs checks for Rust. Testing tools are in [testing.md](testing.md); crypto, secrets and scanners for supply chain are in [security.md](security.md); commands are in `lang-rust-quality` and `lang-rust-ci`. Follow the install policy in `toolchain-languages`' `concerns.md`: detect a tool, recommend the install command and ask before you install it. Maintenance cells give a minimum version; use the latest release the manager offers.
+Lint, format, safety, dependency, API and docs checks for Rust. Testing tools are in [testing.md](testing.md); crypto, secrets and scanners for supply chain are in [defaults.md](defaults.md); commands are in `lang-rust-quality` and `lang-rust-ci`. Follow the install policy in `toolchain-languages`' `concerns.md`: detect a tool, recommend the install command and ask before you install it. Maintenance cells give a minimum version; use the latest release the manager offers.
 
 Checked 2026-11-16.
 

@@ -1,6 +1,6 @@
 # TypeScript quality libraries
 
-Choose lint, format, type, audit, API-break and docs tools by capability; `lang-typescript-quality` owns the check commands. Test tools are in [testing.md](testing.md); crypto, secrets, SBOM and image scanning are in [security.md](security.md).
+Choose lint, format, type, audit, API-break and docs tools by capability; `lang-typescript-quality` owns the check commands. Test tools are in [testing.md](testing.md); crypto, secrets, SBOM and image scanning are in [defaults.md](defaults.md).
 Follow the install policy in `toolchain-languages` `concerns.md`: detect with the first command, recommend the install command, and ask before you add a dependency. Install commands use `npm i -D`; use the project's package manager equivalent (`bun add -d`, `pnpm add -D`).
 
 Checked 2026-11-16.

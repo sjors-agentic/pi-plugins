@@ -5,7 +5,7 @@ TypeScript and JavaScript skills: install, lint, tsc and test checks, testing, m
 
 | Kind | pi |
 | --- | --- |
-| skills | lang-typescript, lang-typescript-libraries, lang-typescript-packaging, lang-typescript-profiling, lang-typescript-quality, lang-typescript-testing, lang-typescript-types |
+| skills | lang-typescript-libraries, lang-typescript-packaging, lang-typescript-profiling, lang-typescript-quality, lang-typescript-testing, lang-typescript-types |
 | agents | - |
 | commands | - |
 | rules | - |

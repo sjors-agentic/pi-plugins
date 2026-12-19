@@ -37,7 +37,7 @@ Checked 2026-11-16.
 
 - Test pure logic directly and adapters against real semantics. Keep contracts for fakes and real implementations aligned.
 - Preserve failing seeds and corpora, isolate ports, databases and files, inject clocks, and await conditions. Review snapshot changes manually.
-- Run benchmarks on pinned configurations. Use telemetry test exporters from `observability.md`, not network backends for ordinary tests.
+- Run benchmarks on pinned configurations. Use telemetry test exporters from `defaults.md`, not network backends for ordinary tests.
 - Run cargo-mutants under the default `cargo test`, which includes doctests. `--test-tool=nextest` (or `test_tool = "nextest"` in `.cargo/mutants.toml`) skips doctests, so doctest-only coverage shows as missed; use it only where a suite needs process isolation or runs measurably faster, and accept those misses.
 
 - Install in CI with `taiki-e/install-action` for nextest, cargo-mutants, cargo-llvm-cov and cargo-deny where it offers them; cargo-fuzz needs a nightly toolchain; cargo-llvm-cov needs `rustup component add llvm-tools-preview`; the insta library is added with `cargo add --dev insta`.

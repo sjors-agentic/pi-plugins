@@ -1,6 +1,6 @@
 # AWS service clients: library or raw SDK
 
-Read before you write code that talks to an AWS service. Checked 2026-11-12. Use the AWS SDK for control-plane calls (create, configure, administer) and for simple, exact requests. Use a higher-level library when it removes a concrete burden: mapping, pagination, multipart transfers, leasing and checkpoints, caching, credential refresh, or replay. Versions and per-language detail are in `lang-<language>-libraries`, `references/aws.md`.
+Read before you write code that talks to an AWS service. Checked 2026-11-12. Use the AWS SDK for control-plane calls (create, configure, administer) and for simple, exact requests. Use a higher-level library when it removes a concrete burden: mapping, pagination, multipart transfers, leasing and checkpoints, caching, credential refresh, or replay. Versions and per-language detail are in `lang-<language>-libraries`, `references/defaults.md` (section AWS).
 
 | Service | Python | TypeScript | Go | Rust | Avoid |
 | --- | --- | --- | --- | --- | --- |
