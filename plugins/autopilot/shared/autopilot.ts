@@ -24,24 +24,15 @@ import {
   DENY_QUESTION,
   EXTERNAL_DIRECTORY,
   endsWithQuestion,
-  grantedMergeAsk,
   identifyRoot,
   isAskTool,
   type Lstat,
-  MERGE_ACTION,
-  MERGE_METHODS,
-  mergeDrift,
-  mergeOutcome,
-  mergeRefusal,
-  mergeResource,
-  mergeResponse,
   ownWorktreeAsk,
   REPROMPT,
   type RootIdentity,
   recordableLane,
   reviewExportAsk,
   rootIntact,
-  type Witnessed,
 } from "./policy.ts"
 import { claimNames, describeClaimFailure, releaseClaims, takeClaims } from "./review-claim.ts"
 import { type ExportResult, exportDirFor, exportReview, reviewCurrentKey, reviewManifestKey, verifyExport } from "./review-export.ts"
@@ -66,7 +57,7 @@ import { autopilotRoot, findRun, type Run, RunDir, RunFileError, runCommand } fr
 import { countBeads, newRunState, type RunState, runIdFor, type Snapshot, TICK_MS, tick, tickPrompt } from "./state.ts"
 import { HANDOFF_LABEL, handoffDescription, renderSummary } from "./summary.ts"
 import { realClock, Ticks } from "./timer.ts"
-import type { ExportReviewInput, MergeInput, ReviewInput, StatusInput } from "./tools.ts"
+import type { ReviewInput, StatusInput } from "./tools.ts"
 
 /** Marks a session whose parent lookup failed, so its lineage is neither a run's nor confirmed unrelated. */
 const UNKNOWN_LINEAGE = Symbol("unknown lineage")
@@ -1467,7 +1458,6 @@ export class Autopilot {
    */
   async #autoAllowed(event: PermissionEvaluation, state: RunState, dir: RunDir): Promise<boolean> {
     const asked = { action: event.action, effect: event.effect, resources: event.resources }
-    if (grantedMergeAsk({ ...asked, allow: state.options.allow })) return true
     if (event.action === EXTERNAL_DIRECTORY && reviewExportAsk({ ...asked, root: await this.#currentExport(dir), canon: realPath })) return true
     if (event.action !== EXTERNAL_DIRECTORY || !state.worktrees?.length) return false
     const { listed } = await this.host.worktrees()
@@ -1502,90 +1492,6 @@ export class Autopilot {
     } catch {
       return undefined
     }
-  }
-
-  /** Required-status-checks protection of `base`. An unprotected branch reads as empty; any other failure is `undefined`, which refuses. */
-  async #protection(cwd: string, base: string): Promise<unknown> {
-    const result = await this.#run(cwd, "gh", ["api", `repos/{owner}/{repo}/branches/${base}/protection/required_status_checks`], GH_TIMEOUT_MS)
-    if (!result.ok) return /Branch not protected/i.test(result.stderr) ? {} : undefined
-    try {
-      return JSON.parse(result.stdout)
-    } catch {
-      return undefined
-    }
-  }
-
-  /**
-   * Merge one PR at one reviewed head. The host's permission check comes first (the hook allows it
-   * only under `--allow merge`), then the approval and checks are read from the forge, and `gh`
-   * merges only if the head is still `sha`.
-   */
-  async merge(sessionID: string, input: MergeInput): Promise<string> {
-    const pr = String(input.pr ?? "").trim()
-    const sha = String(input.sha ?? "").trim().toLowerCase()
-    const method = String(input.method ?? "")
-    const journal = async (entry: Omit<JournalEntry, "ts">) => {
-      const running = await this.runningFor(sessionID)
-      try {
-        running?.dir.append({ ts: new Date(this.#now()).toISOString(), ...entry })
-      } catch (error) {
-        this.#warn("could not journal a merge", { error: errorText(error) })
-      }
-    }
-    const refuse = async (reason: string) => {
-      await journal({ type: "issue", summary: `merge of #${pr || "?"} refused: ${reason}`, evidence: sha })
-      return `refused: ${reason}`
-    }
-    if (!/^\d+$/.test(pr)) return refuse("pr must be a PR number")
-    if (!/^[0-9a-f]{40}$/.test(sha)) return refuse("sha must be the full 40-digit head commit")
-    if (!(MERGE_METHODS as readonly string[]).includes(method)) return refuse(`method must be one of ${MERGE_METHODS.join(", ")}`)
-    await this.host.authorize({ sessionID, action: MERGE_ACTION, resources: [mergeResource(pr, sha)] })
-    const cwd = await this.#sessionDirectory(sessionID)
-    const api = (path: string) => this.#gh(cwd, ["api", `repos/{owner}/{repo}/${path}`, "--paginate", "--slurp"])
-    const view = await this.#gh(cwd, ["pr", "view", pr, "--json", "state,headRefOid,baseRefName,author"])
-    const base = typeof (view as { baseRefName?: unknown } | undefined)?.baseRefName === "string" ? (view as { baseRefName: string }).baseRefName : ""
-    if (!/^[A-Za-z0-9._/-]+$/.test(base) || base.includes("..")) return refuse("the PR's base branch is unreadable or unusual")
-    const [reviews, comments, runs, status, protection, rules, repo] = await Promise.all([
-      api(`pulls/${pr}/reviews`),
-      api(`issues/${pr}/comments`),
-      api(`commits/${sha}/check-runs`),
-      api(`commits/${sha}/status`),
-      this.#protection(cwd, base),
-      api(`rules/branches/${base}`),
-      this.#gh(cwd, ["repo", "view", "--json", "squashMergeAllowed,rebaseMergeAllowed,mergeCommitAllowed"]),
-    ])
-    const running = await this.runningFor(sessionID)
-    const granted = running?.state?.options.allow.includes("self-review") === true
-    const witness = granted && running ? await this.#resolveReview(running.lead, pr, sha) : undefined
-    if (witness?.state === "unreadable") return refuse(`the plugin review record could not be read, so the merge cannot rest on it (${witness.reason})`)
-    const witnessed: Witnessed = { granted, approvedSha: witness?.state === "done" && witness.record.verdict === "approve" ? witness.record.sha : undefined }
-    const refusal = mergeRefusal({ sha, method, view, reviews, comments, runs, status, protection, rules, repo, witnessed })
-    if (refusal !== undefined) return refuse(refusal)
-    // Re-read right before merging: a retarget or a push since the reads above voids them.
-    const drift = mergeDrift({ view: await this.#gh(cwd, ["pr", "view", pr, "--json", "baseRefName,headRefOid"]), base, sha })
-    if (drift !== undefined) return refuse(drift)
-    // The synchronous REST merge: GitHub answers merged or refuses, and never defers to auto-merge or a queue.
-    const put = mergeResponse(await this.#run(cwd, "gh", ["api", "-X", "PUT", `repos/{owner}/{repo}/pulls/${pr}/merge`, "-f", `sha=${sha}`, "-f", `merge_method=${method}`], GH_TIMEOUT_MS))
-    if (!put.ok) return refuse(put.reason)
-    const outcome = mergeOutcome(await this.#gh(cwd, ["pr", "view", pr, "--json", "state,headRefOid,mergeCommit,autoMergeRequest"]), sha)
-    if (!outcome.ok) return refuse(outcome.reason)
-    const note = witness?.state === "done" && witnessed.approvedSha === sha ? `; plugin review ${witness.record.reviewerSession} approved this head` : ""
-    await journal({ type: "action", summary: `merged #${pr} at ${sha} (${method}) as ${put.sha}${note}`, evidence: sha })
-    return `merged #${pr} at ${sha} with ${method}`
-  }
-
-  /**
-   * Export a review round into the run directory for reviewers that cannot run git. The manifest
-   * hash is kept in plugin storage by PR and head (the trust anchor for `verifyExport`), and the
-   * export is recorded as the run's current one, the only directory the permission hook opens.
-   */
-  async exportReview(sessionID: string, input: ExportReviewInput): Promise<string> {
-    const running = await this.runningFor(sessionID)
-    if (!running?.state) return "refused: no running autopilot run for this session"
-    const pr = String(input.pr ?? "").trim()
-    if (!/^\d{1,9}$/.test(pr) || Number(pr) < 1) return "refused: pr must be a positive PR number"
-    const result = await this.#publishExport({ dir: running.dir, state: running.state }, pr, input.base, input.head)
-    return result.ok ? JSON.stringify(result.exported, null, 2) : `refused: ${result.reason}`
   }
 
   /** Export a round and record its manifest hash by PR and head, and as the run's current export. */
