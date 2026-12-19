@@ -12,4 +12,4 @@ Toolchain defaults as skills: stack, frontend, infrastructure, languages, observ
 | hooks | - |
 | tools | - |
 | extensions | - |
-| mcp | - |
+| mcp | context7 |

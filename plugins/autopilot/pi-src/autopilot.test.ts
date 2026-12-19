@@ -168,7 +168,7 @@ async function armed(setup: Setup, answers: Record<string, unknown> = {}) {
 
 const askCall = (toolName = "parley_ask") => ({ type: "tool_call", toolCallId: "t-1", toolName, input: {} })
 
-const latest = () => join(gitDir, "opencode-scratch", "autopilot", "latest")
+const latest = () => join(gitDir, "agent-scratch", "autopilot", "latest")
 const journal = () =>
   readFileSync(join(latest(), "journal.jsonl"), "utf8")
     .trim()
@@ -587,5 +587,5 @@ test("the storage the lead armed is plain JSON a child process reads", async () 
   const setup = await start()
   await armed(setup)
   const stored = (await fileStorage(agentStore).get("armed/lead")) as { [key: string]: Json }
-  expect(stored).toMatchObject({ runId: expect.any(String), root: join(gitDir, "opencode-scratch", "autopilot") })
+  expect(stored).toMatchObject({ runId: expect.any(String), root: join(gitDir, "agent-scratch", "autopilot") })
 })

@@ -1343,7 +1343,9 @@
           "hooks": [],
           "tools": [],
           "extensions": [],
-          "mcp": []
+          "mcp": [
+            "context7"
+          ]
         }
       },
       "scope": "global"

@@ -1,0 +1,2 @@
+# MCP servers a skill or agent relies on that the user supplies, so no plugin registers them.
+# One per line: <server>  # <reason>. check-mcp.ts reads this file.

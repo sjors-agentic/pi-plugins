@@ -35,12 +35,12 @@ export const runCommand: Run = (cwd, command, args, timeoutMs = 20_000, env) =>
     )
   })
 
-/** `<git common dir>/opencode-scratch/autopilot`, or `undefined` outside a git repository. */
+/** `<git common dir>/agent-scratch/autopilot`, or `undefined` outside a git repository. */
 export async function autopilotRoot(directory: string, run: Run = runCommand): Promise<string | undefined> {
   const result = await run(directory, "git", ["rev-parse", "--git-common-dir"])
   if (!result.ok) return undefined
   const common = result.stdout.trim()
-  return join(isAbsolute(common) ? common : resolve(directory, common), "opencode-scratch", "autopilot")
+  return join(isAbsolute(common) ? common : resolve(directory, common), "agent-scratch", "autopilot")
 }
 
 /**
