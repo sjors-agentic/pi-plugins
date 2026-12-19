@@ -40,7 +40,7 @@ The owner's picks. Keep the project's existing choice unless the task is a migra
 
 | Concern | Default | Use instead when |
 | --- | --- | --- |
-| Jobs | `bullmq` | `pg-boss` when PostgreSQL is the durable store. Design rules: `backend-background-jobs`. |
+| Jobs | `bullmq` | `pg-boss` when PostgreSQL is the durable store. |
 | Workflows | `@temporalio/client` with matching worker packages | An already chosen managed workflow system. |
 | In-process schedule | `croner` | Durable or multi-replica schedules: BullMQ job schedulers or EventBridge Scheduler. |
 | Kafka | `@confluentinc/kafka-javascript` | `kafkajs` when pure JS is required. |
@@ -107,7 +107,7 @@ JSON goes to stdout and diagnostics to stderr. Never print setting values.
 | Dates | Native `Date`/`Intl`; `Temporal` where the runtime ships it | `date-fns`. |
 | IDs | `crypto.randomUUID()` | `uuid` for variants; `nanoid` for compact IDs. |
 | Feature flags | `@openfeature/server-sdk` with an injected provider; see `quality-code-design`'s `feature-flags.md` | None. |
-| Rules or expressions | `@bufbuild/cel`; see `business-rules-guide` | None. |
+| Rules or expressions | `@bufbuild/cel`; see `business-rules` | None. |
 | Containers | Official Node or Bun image, pinned by digest, multi-stage | None. |
 | Shutdown | Stop intake, drain, close pools, flush telemetry | None. |
 

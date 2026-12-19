@@ -14,7 +14,7 @@ OpenAPI), organization for the contact.
   description, contact name and repo URL, license when published), `servers`, a `health` tag
   and a worked `/health` `getHealth` example so the gate is green before the first endpoint.
 - Tools: Redocly CLI (`@redocly/cli`, mise `npm:@redocly/cli`) and `oasdiff` (mise
-  `github:oasdiff/oasdiff`), at the versions in `toolchain-api`'s Contract tooling table.
+  `github:oasdiff/oasdiff`), pinned in the project's lockfile or mise config (tool list: `toolchain-api`'s Contract tooling table).
 - Source of truth, tasks and required CI gates: `toolchain-api`. Wire these into `just check`:
   `redocly lint openapi.yaml` with a committed `redocly.yaml`, and the breaking-change check
   against the PR base: `git show origin/main:openapi.yaml > "$base"` then
@@ -62,7 +62,7 @@ route.
 
 ## Infrastructure: AWS CDK (TypeScript)
 
-Ask first whether Terraform or OpenTofu is the baseline (`toolchain-infrastructure`); CDK
+Ask first whether Terraform or OpenTofu is the baseline (`toolchain-guide`); CDK
 only when application code and AWS constructs are tightly coupled. If chosen:
 
 - Destination `infrastructure/` (repo-relative, ask if different). Generate with the
