@@ -24,7 +24,8 @@
         {
           "package": "pi-subagents",
           "for": "the subagent tool",
-          "required": true
+          "required": true,
+          "source": "git:github.com/nicobailon/pi-subagents"
         },
         {
           "package": "pi-lens",
@@ -77,7 +78,8 @@
         {
           "package": "pi-subagents",
           "for": "the subagent tool",
-          "required": true
+          "required": true,
+          "source": "git:github.com/nicobailon/pi-subagents"
         },
         {
           "package": "pi-lens",
@@ -110,7 +112,8 @@
         {
           "package": "pi-subagents",
           "for": "the subagent tool",
-          "required": true
+          "required": true,
+          "source": "git:github.com/nicobailon/pi-subagents"
         },
         {
           "package": "pi-lens",
@@ -215,7 +218,8 @@
         {
           "package": "pi-subagents",
           "for": "the seance subagent",
-          "required": true
+          "required": true,
+          "source": "git:github.com/nicobailon/pi-subagents"
         }
       ]
     },
@@ -319,7 +323,8 @@
         {
           "package": "pi-subagents",
           "for": "the subagent tool that runs the run's write lanes and reviewers",
-          "required": true
+          "required": true,
+          "source": "git:github.com/nicobailon/pi-subagents"
         },
         {
           "package": "@srobroek/pi-parley-rounds",
@@ -412,7 +417,8 @@
         {
           "package": "pi-subagents",
           "for": "the subagent tool",
-          "required": true
+          "required": true,
+          "source": "git:github.com/nicobailon/pi-subagents"
         },
         {
           "package": "pi-lens",
@@ -568,7 +574,8 @@
         {
           "package": "pi-subagents",
           "for": "council advisors and the council protocol",
-          "required": true
+          "required": true,
+          "source": "git:github.com/nicobailon/pi-subagents"
         }
       ]
     },
@@ -639,7 +646,8 @@
         {
           "package": "pi-subagents",
           "for": "the orchestrator and shepherd agents and the orchestrator's subagent tool",
-          "required": false
+          "required": false,
+          "source": "git:github.com/nicobailon/pi-subagents"
         },
         {
           "package": "pi-web-access",
@@ -745,7 +753,8 @@
         {
           "package": "pi-subagents",
           "for": "the design agents, /design-review and /council-product",
-          "required": true
+          "required": true,
+          "source": "git:github.com/nicobailon/pi-subagents"
         },
         {
           "package": "pi-web-access",
@@ -1009,7 +1018,8 @@
         {
           "package": "pi-subagents",
           "for": "the debug, refactor and concept agents and their helper launches",
-          "required": true
+          "required": true,
+          "source": "git:github.com/nicobailon/pi-subagents"
         },
         {
           "package": "pi-lens",
@@ -1198,7 +1208,8 @@
         {
           "package": "pi-subagents",
           "for": "the analyzer subagent of each round",
-          "required": true
+          "required": true,
+          "source": "git:github.com/nicobailon/pi-subagents"
         }
       ]
     },

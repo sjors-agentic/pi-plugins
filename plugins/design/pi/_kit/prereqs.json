@@ -25,7 +25,8 @@
     {
       "package": "pi-subagents",
       "for": "the design agents, /design-review and /council-product",
-      "required": true
+      "required": true,
+      "source": "git:github.com/nicobailon/pi-subagents"
     },
     {
       "package": "pi-web-access",

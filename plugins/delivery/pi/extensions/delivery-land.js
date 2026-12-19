@@ -1256,6 +1256,7 @@ var package_default = {
     companions: [
       {
         package: "pi-subagents",
+        source: "git:github.com/nicobailon/pi-subagents",
         for: "the orchestrator and shepherd agents and the orchestrator's subagent tool"
       },
       {

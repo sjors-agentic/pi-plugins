@@ -48,6 +48,7 @@
     "companions": [
       {
         "package": "pi-subagents",
+        "source": "git:github.com/nicobailon/pi-subagents",
         "for": "the analyzer subagent of each round",
         "required": true
       }

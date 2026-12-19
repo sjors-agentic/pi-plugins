@@ -5,7 +5,8 @@
     {
       "package": "pi-subagents",
       "for": "the subagent tool",
-      "required": true
+      "required": true,
+      "source": "git:github.com/nicobailon/pi-subagents"
     },
     {
       "package": "pi-lens",

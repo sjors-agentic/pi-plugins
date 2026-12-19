@@ -63,5 +63,5 @@ This package works with these pi packages. Install them next to it.
 
 | Package | Required | For | Install |
 | --- | --- | --- | --- |
-| `pi-subagents` | yes | the subagent tool | `pi install npm:pi-subagents` |
+| `pi-subagents` | yes | the subagent tool | `pi install git:github.com/nicobailon/pi-subagents` |
 | `pi-lens` | yes | code-intelligence and structural-edit tools for the subagent | `pi install npm:pi-lens` |
