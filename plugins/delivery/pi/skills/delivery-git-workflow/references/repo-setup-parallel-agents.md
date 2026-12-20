@@ -56,7 +56,7 @@ GitHub offers merge queues only in public repositories that an organization owns
 
 - Set `strict_required_status_checks_policy: true`.
 - Keep the full matrix on PRs: do not cut the PR lane (section 2).
-- Land one PR at a time. Before you land the next PR, rebase its branch onto main and let its checks pass. Rebasing is the only update this fallback allows: never merge main into a PR branch.
+- Land one PR at a time. Before you land the next PR, rebase its branch onto main and let its checks pass. Rebasing is the only update this fallback allows: never merge main into a PR branch. A PR in a stack is the exception: it never rebases, and updates by merge ([stacked-prs.md](stacked-prs.md)).
 
 ## 2. Run two CI lanes
 

@@ -19,19 +19,23 @@ Create more than one bead with a single `bd create --graph plan.json`. Never loo
 - Release only your own claim: `bd unclaim ID --if-assignee "<your actor>"`. Never run `bd reclaim --any-replica` without `--id`.
 
 # DEPENDENCY SEMANTICS
-Add a `blocks` edge only when the consumer needs the producer's code or output: an artifact, contract, schema or decision that the producer creates, or a region both beads write that cannot be sequenced otherwise. Titles, epic order, review order and a shared topic are not blockers: use `related` or `tracks`, which keep the consumer in `bd ready`. When in doubt, do not block. Use `discovered-from` for a mid-work follow-up. On bd 1.4.0 only `blocks` hides a dependent from `bd ready`.
+Add a `blocks` edge only when the consumer needs the producer's code or output: it cannot be written without the producer's code, an artifact, contract or schema the producer creates, or a decision or research finding the consumer implements. Titles, epic order, review order, a shared topic and a shared region are not blockers: use `related` or `tracks`, which keep the consumer in `bd ready`. A consumer that needs a PR's code before it merges stacks on it (STACKED DEPENDENTS below). When in doubt, do not block. Use `discovered-from` for a mid-work follow-up. On bd 1.4.0 only `blocks` hides a dependent from `bd ready`.
 
 A dependency on another workstream's implementation is not a blocker when a contract covers it: block the consumer on the contract bead, link it `related` to the implementation, and file a `stub` swap bead. When two or more beads need one interface, this is the default: the contract lands first as a small PR and the dependents run in parallel on main. Read [contracts-and-stubs.md](contracts-and-stubs.md) before planning that.
 
 # STACKED DEPENDENTS
-A dependent PR may start from its parent's reviewed head before the parent merges. The PR rules and limits are in `references/stacked-prs.md` of `delivery-git-workflow`: one linear chain of at most 3 unmerged PRs, one child per parent, all under one epic or feature bead. A `blocks` edge would keep the child out of `bd ready` until the parent closes at its merge, so record a stack this way:
+A dependent PR may start from its parent's reviewed head before the parent merges. The PR rules and limits are in `references/stacked-prs.md` of `delivery-git-workflow`: one linear chain of at most 3 unmerged PRs, one child per parent, all under one epic or feature bead. A `blocks` edge would keep the child out of `bd ready` until the parent closes at its merge, so record a stack this way. The orchestrator of the epic is the only dispatcher that stacks children on P.
 
 1. Plan the child C with a `blocks` edge on its parent P (`bd dep add C P`), because C needs P's code.
-2. When P's PR is pr-ready (approved at the exact head, PR CI green), check the limits. P has no other dependent labelled `stacked` (`bd dep list P --direction up`). When P carries `stacked` and the bead of P's own parent also carries `stacked`, C waits until the bottom PR merges.
-3. While C is still blocked, record the stack: `bd update C --set-metadata stacked_on=<P's PR URL>` and `bd label add C stacked`.
+2. When P's PR is pr-ready (approved at the exact head, PR CI green), check the limits on `bd dep list P --direction up --json`, which carries each dependent's `dependency_type`, `labels` and `metadata`:
+   - C is P's only dependent that needs P's code. With two or more, none stacks: the shared interface goes through a contract bead ([contracts-and-stubs.md](contracts-and-stubs.md)).
+   - No other dependent's `metadata.stacked_on` names P's PR.
+   - The chain stays within 3 unmerged PRs. When P carries `stacked`, read its own parent, the bead behind P's `stacked_on`. When that bead also carries `stacked`, C waits until the bottom PR merges.
+3. While C is still blocked, record the stack: `bd update C --set-metadata stacked_on=<P's PR URL> --set-metadata stacked_on_sha=<P's approved head SHA>` and `bd label add C stacked`.
 4. Swap the edge in one transaction. A pair holds one edge, and a failed batch rolls back: `printf 'dep remove C P\ndep add C P related\n' | bd batch`. The `related` edge is the stack record and keeps C in `bd ready`.
-5. When P is ejected from the queue or gets `REVISE` and C is not claimed yet, swap back: `printf 'dep remove C P\ndep add C P blocks\n' | bd batch`. A claimed C pauses instead: its writer stops at the next clean push and comments the pause on C.
-6. When P merges and closes, run `bd label remove C stacked`. Keep the `related` edge as history.
+5. When a writer claims C, and again before it merges a changed P into C, it compares P's live head (`gh pr view <P> --json headRefOid`) with `stacked_on_sha`. A different head must be pr-ready first. Then it updates `stacked_on_sha`.
+6. When P is ejected from the queue or gets `REVISE`, swap back, claimed or not: `printf 'dep remove C P\ndep add C P blocks\n' | bd batch`. The edge keeps a lapsed claim from returning C to `bd ready`. A claimed C's writer stops at its next clean push and comments that SHA and the pause on C. Swap to `related` again, and update `stacked_on_sha`, once P is pr-ready at its current head with the cause of the ejection or `REVISE` fixed.
+7. When P merges and closes, run `bd label remove C stacked`. Keep the `related` edge as history.
 
 Keep the `blocks` edge through the merge, with no swap, when C needs a release or tag built from P, a migration or deploy that P applies first, or an artifact published from main.
 

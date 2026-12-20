@@ -38,7 +38,7 @@ File the four beads and five edges in one `bd create --graph` plan (see GRAPH PL
 - Mark every stub `// STUB(<S-id>): what this fakes` (`#` in Python, TOML, YAML). One marker names one swap bead. `git grep -E 'STUB\([A-Za-z0-9._-]+\)'` finds real markers.
 - Wire every stub into C's runner in T's own tests, and import C's shared types. No local copies of contract types.
 - When part of a bead's acceptance needs another workstream's feature F, move that part to a new `stub` bead S' with `bd dep add S' F` and `bd dep add S' <original>`, then close the original on the rest.
-- After each close of a C, B or T, run `bd ready --label stub` and start the ready swap beads. While CI runs, a review is open or a PR waits in the merge queue, start work from the whole `bd ready` set.
+- After each close of a C, B or T, run `bd ready --label stub` and start the ready swap beads. While CI runs, a review is open or a PR waits in the merge queue, start work from the whole ready set (`bd ready --limit 0`).
 - A breaking contract change is a new contract bead C2 with one swap bead per affected stub. Additive changes need the owner's sign-off and regenerated outputs in the same PR.
 - When S lands, check that `git grep 'STUB(<S-id>)'` is empty, close S, and `bd label remove T soft-blocked`.
 

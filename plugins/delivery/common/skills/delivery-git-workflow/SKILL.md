@@ -39,7 +39,7 @@ An ambiguous or contradictory policy is a hold, not permission to guess. Pass th
 
 ## Dependent work and stacked PRs
 
-A dependent task starts once its parent PR is pr-ready (approved at the exact head, PR CI green), not when it merges. It branches from the parent's head, with the parent's branch as its PR base. A stack is one linear chain of at most 3 unmerged PRs of one epic or feature. When the parent's head changes, merge the parent branch into the child. The queue takes a child only after its parent has merged. Fan-out wider than one child goes through a contract-or-stub PR first. Limits, the exceptions that still wait for the merge, and the landing steps: [references/stacked-prs.md](references/stacked-prs.md).
+A dependent task starts once its parent PR is pr-ready (approved at the exact head, PR CI green), not when it merges. It branches from the parent's head, with the parent's branch as its PR base. A stack is one linear chain of at most 3 unmerged PRs of one epic or feature. When the parent's head changes, merge the parent branch into the child; no PR in a stack rebases. The queue takes a child only after its parent has merged. A child that conflicts with the landed parent merges the base in, the one case where a PR branch takes main by merge. Fan-out wider than one child goes through a contract-or-stub PR first. Limits, the exceptions that still wait for the merge, and the landing steps: [references/stacked-prs.md](references/stacked-prs.md).
 
 ## Land and clean up
 
