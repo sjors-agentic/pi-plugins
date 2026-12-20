@@ -5,8 +5,9 @@ description: "Load before answering which stack, dependency, package manager, li
 
 # Toolchain guide
 
-Defaults below. For anything a row in the routing table covers, load that skill by id in
-this turn and answer from it.
+Defaults below. For anything a row in the routing table covers, read that skill's file
+(hidden from the skill list; the path is relative to this skill's directory) in this turn and
+answer from it.
 
 ## Stack, package manager, task runner
 
@@ -38,11 +39,11 @@ this turn and answer from it.
 
 ## Routing
 
-| Situation | Load skill |
+| Situation | Read file |
 | --- | --- |
-| Per-language libraries or tools, choosing a language, or about to write your own code for a common concern | `toolchain-languages` |
-| REST/OpenAPI, gRPC, Connect, GraphQL, events, webhooks, MCP; API design rules and tests | `toolchain-api` |
-| Logging, tracing, metrics, quality and security scanners for a service, worker or CI | `toolchain-quality-observability` |
-| GitHub Actions workflows: required checks, matrices, caches, action pinning, attestation | `ci-github-actions` |
-| Toolchain download or compiler caches, worktree build output, cache roots and sizes | `ops-toolchain-cache-policy` |
-| Config that would set `CARGO_TARGET_DIR` or `build.target-dir` machine-wide | `ops-no-global-cargo-target` |
+| Per-language libraries or tools, choosing a language, or about to write your own code for a common concern | `../toolchain-languages/SKILL.md` |
+| REST/OpenAPI, gRPC, Connect, GraphQL, events, webhooks, MCP; API design rules and tests | `../toolchain-api/SKILL.md` |
+| Logging, tracing, metrics, quality and security scanners for a service, worker or CI | `../toolchain-quality-observability/SKILL.md` |
+| GitHub Actions workflows: required checks, matrices, caches, action pinning, attestation | `../ci-github-actions/SKILL.md` |
+| Toolchain download or compiler caches, worktree build output, cache roots and sizes | `../ops-toolchain-cache-policy/SKILL.md` |
+| Config that would set `CARGO_TARGET_DIR` or `build.target-dir` machine-wide | `../ops-no-global-cargo-target/SKILL.md` |
