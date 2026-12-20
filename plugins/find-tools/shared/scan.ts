@@ -100,8 +100,7 @@ export type Harness = "claude" | "opencode" | "omp" | "pi"
 export type ScanParams = { query: string; sources?: string[] }
 
 export const SOURCE_TIMEOUT_MS = 10_000
-export const REPOSITORY = "sjors-agentic/harness-plugins"
-export const REPO_SPEC = `github:${REPOSITORY}::path:plugins`
+export const REPOSITORY = "sjors-agentic/pi-plugins"
 const INVENTORY_URL = `https://raw.githubusercontent.com/${REPOSITORY}/main/inventory.json`
 /**
  * The catalog each harness installs from. Claude Code and OMP read their own marketplace file.
@@ -114,7 +113,7 @@ export const CATALOG_URLS: Record<Harness, string> = {
   omp: `https://raw.githubusercontent.com/${REPOSITORY}/main/.omp-plugin/marketplace.json`,
   pi: INVENTORY_URL,
 }
-export const DEFAULT_CATALOG_URL = CATALOG_URLS.opencode
+export const DEFAULT_CATALOG_URL = CATALOG_URLS.pi
 
 export function catalogUrlFor(harness: Harness): string {
   return CATALOG_URLS[harness]
@@ -318,7 +317,7 @@ type CatalogEntry = { name: string; description?: string; source?: string; piNam
  * or this repository's generated `inventory.json` (`plugins` whose entries carry `harnesses`).
  * From an inventory only plugins that ship a tree for `harness` are kept, with their npm `piName`.
  */
-export function catalogEntries(json: unknown, harness: Harness = "opencode"): { kind: "marketplace" | "skills" | "inventory"; entries: CatalogEntry[] } | undefined {
+export function catalogEntries(json: unknown, harness: Harness = "pi"): { kind: "marketplace" | "skills" | "inventory"; entries: CatalogEntry[] } | undefined {
   const obj = record(json)
   const list = Array.isArray(json) ? json : Array.isArray(obj?.plugins) ? obj.plugins : obj?.skills
   if (!Array.isArray(list)) return undefined
@@ -343,7 +342,7 @@ export function catalogIndexUrl(url: string): string {
   return url.endsWith("/") ? `${url}index.json` : url
 }
 
-export function catalogHits(url: string, own: boolean, json: unknown, terms: readonly string[], harness: Harness = "opencode"): Hit[] | undefined {
+export function catalogHits(url: string, own: boolean, json: unknown, terms: readonly string[], harness: Harness = "pi"): Hit[] | undefined {
   const parsed = catalogEntries(json, harness)
   if (!parsed) return undefined
   const ranked = parsed.entries
@@ -856,7 +855,7 @@ export async function scanSources(params: ScanParams, deps: ScanDeps = {}): Prom
   const selected = params.sources === undefined ? null : new Set(requested)
   const jobs: Record<SourceName, (signal: AbortSignal) => Promise<SourceResult>> = {
     local: () => scanLocal(deps.local),
-    catalog: (signal) => scanCatalog(fetchFn, signal, query, deps.catalogUrl ?? catalogUrlFor(deps.harness ?? "opencode"), deps.skillCatalogs ?? [], deps.harness ?? "opencode"),
+    catalog: (signal) => scanCatalog(fetchFn, signal, query, deps.catalogUrl ?? catalogUrlFor(deps.harness ?? "pi"), deps.skillCatalogs ?? [], deps.harness ?? "pi"),
     mcp_registry: (signal) => scanMcpRegistry(fetchFn, signal, query),
     npm: (signal) => scanNpm(fetchFn, signal, query),
     github: (signal) => scanGithub(run, which, signal, ms, query),

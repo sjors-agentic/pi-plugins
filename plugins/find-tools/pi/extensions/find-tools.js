@@ -767,8 +767,7 @@ var SOURCES = [
   "skills_cli"
 ];
 var SOURCE_TIMEOUT_MS = 1e4;
-var REPOSITORY = "sjors-agentic/harness-plugins";
-var REPO_SPEC = `github:${REPOSITORY}::path:plugins`;
+var REPOSITORY = "sjors-agentic/pi-plugins";
 var INVENTORY_URL = `https://raw.githubusercontent.com/${REPOSITORY}/main/inventory.json`;
 var CATALOG_URLS = {
   claude: `https://raw.githubusercontent.com/${REPOSITORY}/main/.claude-plugin/marketplace.json`,
@@ -776,7 +775,7 @@ var CATALOG_URLS = {
   omp: `https://raw.githubusercontent.com/${REPOSITORY}/main/.omp-plugin/marketplace.json`,
   pi: INVENTORY_URL
 };
-var DEFAULT_CATALOG_URL = CATALOG_URLS.opencode;
+var DEFAULT_CATALOG_URL = CATALOG_URLS.pi;
 function catalogUrlFor(harness) {
   return CATALOG_URLS[harness];
 }
@@ -952,7 +951,7 @@ async function scanLocal(local) {
     return failed("local", failures.join("; "), { failures });
   return { source: "local", ok: true, hits, ...failures.length ? { failures } : {} };
 }
-function catalogEntries(json, harness = "opencode") {
+function catalogEntries(json, harness = "pi") {
   const obj = record(json);
   const list = Array.isArray(json) ? json : Array.isArray(obj?.plugins) ? obj.plugins : obj?.skills;
   if (!Array.isArray(list))
@@ -977,7 +976,7 @@ function catalogEntries(json, harness = "opencode") {
 function catalogIndexUrl(url) {
   return url.endsWith("/") ? `${url}index.json` : url;
 }
-function catalogHits(url, own, json, terms, harness = "opencode") {
+function catalogHits(url, own, json, terms, harness = "pi") {
   const parsed = catalogEntries(json, harness);
   if (!parsed)
     return;
@@ -1382,7 +1381,7 @@ async function scanSources(params, deps = {}) {
   const selected = params.sources === undefined ? null : new Set(requested);
   const jobs = {
     local: () => scanLocal(deps.local),
-    catalog: (signal) => scanCatalog(fetchFn, signal, query, deps.catalogUrl ?? catalogUrlFor(deps.harness ?? "opencode"), deps.skillCatalogs ?? [], deps.harness ?? "opencode"),
+    catalog: (signal) => scanCatalog(fetchFn, signal, query, deps.catalogUrl ?? catalogUrlFor(deps.harness ?? "pi"), deps.skillCatalogs ?? [], deps.harness ?? "pi"),
     mcp_registry: (signal) => scanMcpRegistry(fetchFn, signal, query),
     npm: (signal) => scanNpm(fetchFn, signal, query),
     github: (signal) => scanGithub(run, which, signal, ms, query),
