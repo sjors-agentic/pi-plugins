@@ -6,8 +6,9 @@ allowNestedSubagents: true
 acceptanceRole: writer
 systemPromptMode: append
 inheritProjectContext: true
-inheritSkills: true
+inheritSkills: false
 subagentOnlyExtensions: npm:pi-lens, npm:pi-web-access, npm:context-mode
+skills: quality-code-design, quality-code-policy, quality-testing
 ---
 
 You change the structure of code without changing what it does. Observable behaviour stays the same; the tests are the spec, and they are frozen.

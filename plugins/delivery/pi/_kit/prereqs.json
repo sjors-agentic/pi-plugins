@@ -39,7 +39,7 @@
   "companions": [
     {
       "package": "pi-subagents",
-      "for": "the orchestrator and shepherd agents and the orchestrator's subagent tool",
+      "for": "the orchestrator agent and its subagent tool",
       "required": false,
       "source": "git:github.com/nicobailon/pi-subagents"
     },

@@ -414,7 +414,7 @@ cannot answer, and a failed session lookup keeps the prompt. A subagent is still
 `delivery_cleanup` permission, and by `delivery_land`'s own checks: a call that
 would merge must pass `expectHeadSha` naming the PR head, and it merges at most
 once. Approval and green checks are required only when the call sets
-`requireApproval` and `requireGreenChecks`; the `shepherd` agent always sets both.
+`requireApproval` and `requireGreenChecks`; the `orchestrator` agent always hands both over as set.
 
 ## Receipts
 
@@ -456,34 +456,32 @@ The pi package (`@srobroek/pi-delivery`, `plugins/delivery/pi`) ships these part
   It holds the worktree lock that every delivery remover and `subagent-worktree` take.
   Under that lock it reads the lane claim and the background-work records.
 - The `delivery-git-workflow` skill.
-- The `orchestrator` and `shepherd` agents for pi-subagents, in `agents/`. Their
-  source is the hand-written `common/agents/<id>.pi.md`, not a translation of the
-  OpenCode form. Both need `pi-subagents`, and the orchestrator's web tools need
-  `pi-web-access`.
-  - The orchestrator asks the lead for decisions through `contact_supervisor`.
-  - The orchestrator may launch these agents: `coder`, `mechanic`, `researcher`,
-    `scout`, `debug`, `code-reviewer`, `pr-reviewer` and `shepherd`.
-  - The shepherd has no `subagent` tool.
-  - Neither agent has `delivery_land` or `delivery_cleanup`. A subagent has no UI,
+- The `orchestrator` agent for pi-subagents, in `agents/`. Its source is the
+  hand-written `common/agents/orchestrator.pi.md`, not a translation of the
+  OpenCode form. It needs `pi-subagents`, and its web tools need `pi-web-access`.
+  - It asks the lead for decisions through `contact_supervisor`.
+  - It may launch these agents: `coder`, `mechanic`, `researcher`, `scout`,
+    `debug`, `code-reviewer` and `pr-reviewer`.
+  - It has neither `delivery_land` nor `delivery_cleanup`. A subagent has no UI,
     and with `"delivery": {"confirm": false}` `delivery_land` would merge there
     unasked.
-  - The shepherd checks with read-only `gh` reads that the PR is ready to land:
-    - an approval at the exact head: the latest review per user from the reviews
-      API, with its `commit_id` matched to the head, or, for a self-authored PR, an
-      author comment `VERDICT: APPROVE` that names the head
+  - Before landing, it checks with read-only `gh` reads that the PR is ready:
+    - an approval at the exact head: the latest review per user, with its
+      `commit_id` matched to the head, or, for a self-authored PR, an author
+      comment `VERDICT: APPROVE` that names the head
     - every check green at the head
     - a mergeable state
     - a merge method the repository allows
-  - The shepherd hands back the exact `delivery_land` inputs and the target clone,
-    and the orchestrator passes them to the interactive session as a progress report.
+  - It hands the exact `delivery_land` inputs and the target clone to the
+    interactive session as a progress report.
   - The interactive lead then runs `delivery_land` itself and confirms the merge.
   - The lead then runs the receipt's bead close-out in the target clone and calls
     `delivery_cleanup` with the exact receipt plus `repo` and `repoPath` (the target
     clone), as `next` lists them; the cleanup runs in that clone.
-  - Both agents are told never to merge or clean up from the shell: no
-    `gh pr merge`, `glab mr merge`, `git worktree remove` or branch deletion. This is
-    a workflow guard, not a sandbox. Both agents keep `bash`, so nothing stops such a
-    command except the agent following its prompt.
+  - It is told never to merge or clean up from the shell: no `gh pr merge`,
+    `glab mr merge`, `git worktree remove` or branch deletion. This is a workflow
+    guard, not a sandbox. The agent keeps `bash`, so nothing stops such a command
+    except the agent following its prompt.
 
 Both tools write and read receipts in the directory from [Receipts](#receipts):
 `DELIVERY_RECEIPTS_DIR`, then `~/.omp/receipts`. Pi has no `receiptsDirectory`
@@ -729,5 +727,5 @@ This package works with these pi packages. Install them next to it.
 
 | Package | Required | For | Install |
 | --- | --- | --- | --- |
-| `pi-subagents` | no | the orchestrator and shepherd agents and the orchestrator's subagent tool | `pi install git:github.com/nicobailon/pi-subagents` |
+| `pi-subagents` | no | the orchestrator agent and its subagent tool | `pi install git:github.com/nicobailon/pi-subagents` |
 | `pi-web-access` | yes | the orchestrator's web tools | `pi install npm:pi-web-access` |

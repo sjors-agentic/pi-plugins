@@ -1,0 +1,75 @@
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+#
+# Publishes one plugin's pi package to npm from its release tag, through npm trusted publishing (OIDC, no token).
+# Only release.yml calls it. npm checks the caller's workflow file, so the trusted publisher of each package names
+# release.yml (docs/engineering.md).
+name: publish-pi
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "The release tag, <plugin>--vX.Y.Z"
+        type: string
+        required: true
+      plugin:
+        description: "The plugin the tag must belong to; empty takes it from the tag"
+        type: string
+        default: ""
+      expect-sha:
+        description: "The commit the tag must point at (the one the heavy tier verified); empty skips the check"
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PLUGIN: ${{ inputs.plugin }}
+      TAG: ${{ inputs.tag }}
+      EXPECT_SHA: ${{ inputs.expect-sha }}
+    steps:
+      - name: Validate inputs
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^([a-z0-9][a-z0-9-]*)--v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must be <plugin>--vX.Y.Z, got: $TAG"; exit 1; }
+          from_tag="${BASH_REMATCH[1]}"
+          if [ -n "$PLUGIN" ] && [ "$PLUGIN" != "$from_tag" ]; then
+            echo "tag $TAG belongs to $from_tag, not $PLUGIN"
+            exit 1
+          fi
+          echo "PLUGIN=$from_tag" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - name: The tag points at the verified commit
+        if: ${{ inputs.expect-sha != '' }}
+        run: |
+          [ "$(git rev-parse HEAD)" = "$EXPECT_SHA" ] || { echo "::error::$TAG is at $(git rev-parse HEAD), not at $EXPECT_SHA that the heavy tier verified; run the republish dispatch for it"; exit 1; }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install --global npm@^11.5.1
+      - name: Publish the tagged pi package
+        run: |
+          set -euo pipefail
+          dir="plugins/$PLUGIN/pi"
+          [ -f "$dir/package.json" ] || { echo "$dir/package.json does not exist at $TAG"; exit 1; }
+          name=$(node -p "require('./$dir/package.json').name")
+          version=$(node -p "require('./$dir/package.json').version")
+          [ "$TAG" = "${PLUGIN}--v${version}" ] || { echo "$dir/package.json is $version, tag is $TAG"; exit 1; }
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is already on npm, nothing to do"
+            exit 0
+          fi
+          npm publish "./$dir" --provenance --access public

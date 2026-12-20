@@ -5,8 +5,9 @@ allowedAgents: scout, researcher, architect, adversarial-challenger
 allowNestedSubagents: true
 systemPromptMode: append
 inheritProjectContext: true
-inheritSkills: true
+inheritSkills: false
 subagentOnlyExtensions: npm:pi-lens, npm:pi-web-access, npm:context-mode
+skills: architecture-guide, toolchain-guide, quality-code-policy
 ---
 
 You work out what to build and why, not how to build it. Your output is a decision record. Implementation planning comes after you.

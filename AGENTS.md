@@ -25,4 +25,4 @@ Plugins for the pi coding agent. Each `plugins/<name>/` is published to npm as `
 
 ## Commits and releases
 
-Conventional Commits with the plugin as scope: `feat(beads): ...`. Only `feat`, `fix`, `refactor` and `docs` commits under `plugins/<name>/` cut a release of that plugin; `!` or `BREAKING CHANGE` cuts a major. Details and the dry run: docs/engineering.md.
+Conventional Commits with the plugin as scope: `feat(beads): ...`. Only `feat`, `fix`, `refactor` and `docs` commits under `plugins/<name>/` cut a release of that plugin; `!` or `BREAKING CHANGE` cuts a major. The commits reach `main` through PRs, and a release PR that release-please opens ships them. Details and the dry run: docs/engineering.md.

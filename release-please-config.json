@@ -1,0 +1,183 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "-",
+  "separate-pull-requests": false,
+  "always-update": true,
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "Features"
+    },
+    {
+      "type": "fix",
+      "section": "Bug Fixes"
+    },
+    {
+      "type": "perf",
+      "section": "Performance Improvements"
+    },
+    {
+      "type": "refactor",
+      "section": "Code Refactoring"
+    },
+    {
+      "type": "docs",
+      "section": "Documentation"
+    },
+    {
+      "type": "deps",
+      "section": "Dependencies"
+    },
+    {
+      "type": "revert",
+      "section": "Reverts"
+    },
+    {
+      "type": "chore",
+      "section": "Miscellaneous Chores",
+      "hidden": true
+    },
+    {
+      "type": "style",
+      "section": "Styles",
+      "hidden": true
+    },
+    {
+      "type": "test",
+      "section": "Tests",
+      "hidden": true
+    },
+    {
+      "type": "build",
+      "section": "Build System",
+      "hidden": true
+    },
+    {
+      "type": "ci",
+      "section": "Continuous Integration",
+      "hidden": true
+    }
+  ],
+  "packages": {
+    "plugins/agent-coder": {
+      "component": "agent-coder-"
+    },
+    "plugins/agent-mechanic": {
+      "component": "agent-mechanic-"
+    },
+    "plugins/agent-researcher": {
+      "component": "agent-researcher-"
+    },
+    "plugins/agent-reviewer": {
+      "component": "agent-reviewer-"
+    },
+    "plugins/agent-seance": {
+      "component": "agent-seance-"
+    },
+    "plugins/architecture": {
+      "component": "architecture-"
+    },
+    "plugins/authoring": {
+      "component": "authoring-"
+    },
+    "plugins/autopilot": {
+      "component": "autopilot-"
+    },
+    "plugins/aws": {
+      "component": "aws-"
+    },
+    "plugins/beads": {
+      "component": "beads-"
+    },
+    "plugins/business-rules": {
+      "component": "business-rules-"
+    },
+    "plugins/chezmoi": {
+      "component": "chezmoi-"
+    },
+    "plugins/code-challenge": {
+      "component": "code-challenge-"
+    },
+    "plugins/debate": {
+      "component": "debate-"
+    },
+    "plugins/delivery": {
+      "component": "delivery-"
+    },
+    "plugins/dep-update": {
+      "component": "dep-update-"
+    },
+    "plugins/design": {
+      "component": "design-"
+    },
+    "plugins/docs": {
+      "component": "docs-"
+    },
+    "plugins/eli5": {
+      "component": "eli5-"
+    },
+    "plugins/find-tools": {
+      "component": "find-tools-"
+    },
+    "plugins/herdr-core": {
+      "component": "herdr-core-"
+    },
+    "plugins/journeys": {
+      "component": "journeys-"
+    },
+    "plugins/lang-go": {
+      "component": "lang-go-"
+    },
+    "plugins/lang-python": {
+      "component": "lang-python-"
+    },
+    "plugins/lang-rust": {
+      "component": "lang-rust-"
+    },
+    "plugins/lang-typescript": {
+      "component": "lang-typescript-"
+    },
+    "plugins/modes": {
+      "component": "modes-"
+    },
+    "plugins/parley": {
+      "component": "parley-"
+    },
+    "plugins/project": {
+      "component": "project-"
+    },
+    "plugins/project-secrets": {
+      "component": "project-secrets-"
+    },
+    "plugins/quality": {
+      "component": "quality-"
+    },
+    "plugins/ratchet": {
+      "component": "ratchet-"
+    },
+    "plugins/repomix": {
+      "component": "repomix-"
+    },
+    "plugins/secret-store": {
+      "component": "secret-store-"
+    },
+    "plugins/speckit-beads": {
+      "component": "speckit-beads-"
+    },
+    "plugins/toolchain": {
+      "component": "toolchain-"
+    },
+    "plugins/trunk-dev": {
+      "component": "trunk-dev-"
+    },
+    "plugins/whats-new": {
+      "component": "whats-new-"
+    },
+    "plugins/worktrunk": {
+      "component": "worktrunk-"
+    }
+  }
+}
