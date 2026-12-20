@@ -29,7 +29,17 @@ test("router skills exist", () => {
   expect(routers().length).toBeGreaterThan(0)
 })
 
-test("each router is listed and routes only to hidden skills of its own plugin", () => {
+/** Router members that stay listed: skills in other plugins name them, and a hidden skill cannot be read across packages. */
+const LISTED_MEMBERS = new Set([
+  "ci-github-actions",
+  "ops-no-global-cargo-target",
+  "ops-toolchain-cache-policy",
+  "toolchain-api",
+  "toolchain-languages",
+  "toolchain-quality-observability",
+])
+
+test("each router is listed and routes to hidden skills of its own plugin, or to a listed member named elsewhere", () => {
   for (const router of routers()) {
     const info = parseSkillFile(router.text)
     expect(info.disableModelInvocation).toBeUndefined()
@@ -39,7 +49,9 @@ test("each router is listed and routes only to hidden skills of its own plugin",
       const file = path.join(PLUGINS, router.plugin, "common", "skills", router.name, row)
       const id = path.basename(path.dirname(file))
       expect(existsSync(file), `${router.name} routes to missing ${router.plugin}/${id}`).toBe(true)
-      expect(parseSkillFile(readFileSync(file, "utf8")).disableModelInvocation, `${router.name} member ${id} is still listed`).toBe(true)
+      const hidden = parseSkillFile(readFileSync(file, "utf8")).disableModelInvocation
+      if (LISTED_MEMBERS.has(id)) expect(hidden, `${router.name} member ${id} must stay listed`).toBeUndefined()
+      else expect(hidden, `${router.name} member ${id} is still listed`).toBe(true)
     }
   }
 })

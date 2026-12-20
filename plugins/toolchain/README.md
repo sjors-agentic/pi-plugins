@@ -3,10 +3,10 @@
 Toolchain, backend, infrastructure and operations defaults, as skills the model
 loads when the description matches.
 
-On pi the `toolchain-*`, `ops-*` and `ci-*` skills set `disable-model-invocation: true` and are
-listed as one router, `toolchain-guide`, whose body maps each situation to the skill to load
-by id; the other skills stay listed. Claude Code ignores that key, so there
-every skill is listed and triggers directly.
+Every skill is listed and triggers on its description. Skills in other plugins (the `lang-*`
+skills, `architecture-repositories`, `project-scaffold`, `quality-code-design`) name `toolchain-api`,
+`toolchain-languages` and the `ci-*` and `ops-*` skills, so none of them is hidden.
+`toolchain-guide` maps each situation to the skill to read.
 
 | Skill | When |
 | --- | --- |

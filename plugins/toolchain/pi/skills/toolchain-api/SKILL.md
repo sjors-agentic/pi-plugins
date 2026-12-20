@@ -1,7 +1,6 @@
 ---
 name: toolchain-api
 description: Use when choosing or designing an API (REST/OpenAPI, gRPC, Connect, GraphQL, events, webhooks, MCP) or its tests.
-disable-model-invocation: true
 ---
 
 # API standards

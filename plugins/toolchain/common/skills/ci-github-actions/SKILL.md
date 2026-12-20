@@ -1,7 +1,6 @@
 ---
 name: ci-github-actions
 description: Use when writing GitHub Actions workflows, srobroek/ci-workflows callers, required checks, caches, pinning or releases.
-disable-model-invocation: true
 ---
 
 # GitHub Actions CI defaults
