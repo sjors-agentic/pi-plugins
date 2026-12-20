@@ -1,0 +1,53 @@
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+#
+# Runs the heavy tier (heavy.yml) when main has a commit since the last successful nightly. The
+# audits run every night, whatever changed: a new advisory needs no commit.
+# Routing is best-effort: the heavy job runs on a hosted runner.
+name: nightly
+
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  since:
+    uses: srobroek/ci-workflows/.github/workflows/nightly-since.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    permissions:
+      contents: read
+      actions: read
+
+  plan:
+    needs: since
+    if: ${{ !cancelled() }}
+    uses: srobroek/ci-workflows/.github/workflows/plan.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    permissions:
+      contents: read
+    with:
+      nightly-changed: ${{ needs.since.outputs.changed }}
+      blacksmith-enabled: ${{ vars.BLACKSMITH_ENABLED }}
+    secrets:
+      RUNNER_SELECT_APP_KEY: ${{ secrets.RUNNER_SELECT_APP_KEY }}
+
+  heavy:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.heavy == 'true' }}
+    uses: ./.github/workflows/heavy.yml
+    permissions:
+      contents: read
+
+  supply-chain:
+    uses: srobroek/ci-workflows/.github/workflows/supply-chain.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    permissions:
+      contents: read
+    with:
+      # The dependency graph is off for this repository, so the dependency-review API answers 403.
+      dependency-review: "off"
+
+  security:
+    uses: srobroek/ci-workflows/.github/workflows/security.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    permissions:
+      contents: read
+      actions: read
