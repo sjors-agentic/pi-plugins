@@ -1,3 +1,12 @@
+# Changelog
+
+## [2.2.4](https://github.com/sjors-agentic/pi-plugins/compare/autopilot--v2.2.3...autopilot--v2.2.4) (2026-12-20)
+
+
+### Bug Fixes
+
+* shorten per-request tool descriptions and schemas (plan PR 4) ([#25](https://github.com/sjors-agentic/pi-plugins/issues/25)) ([a9a2fc0](https://github.com/sjors-agentic/pi-plugins/commit/a9a2fc0d10b5d48674a84534233adf61fbfd3299))
+
 ## autopilot [2.2.3](https://github.com/sjors-agentic/pi-plugins/compare/autopilot--v2.2.2...autopilot--v2.2.3) (2026-12-19)
 
 ### Bug Fixes

@@ -145,6 +145,13 @@
 
 # Changelog
 
+## [0.18.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-researcher--v0.17.2...agent-researcher--v0.18.0) (2026-12-20)
+
+
+### Features
+
+* **agents:** slim agent prompts, fold shepherd and external-repo-worker, drop build plugin ([#21](https://github.com/sjors-agentic/pi-plugins/issues/21)) ([058f0e2](https://github.com/sjors-agentic/pi-plugins/commit/058f0e27b44c1cb6d7b754e818148633b70df68d))
+
 ## [0.7.0](https://github.com/srobroek/opencode-plugins/compare/agent-researcher--v0.6.0...agent-researcher--v0.7.0) (2026-11-20)
 
 
