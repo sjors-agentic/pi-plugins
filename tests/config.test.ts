@@ -91,6 +91,9 @@ test("the families file lists every plugin with its tag prefix and no release ca
   }
 })
 
+/** A GitHub expression, built so the linter does not read it as a stray template placeholder. */
+const expr = (body: string) => "$" + `{{ ${body} }}`
+
 type Job = { needs?: string | string[]; uses?: string; if?: string; permissions?: Record<string, string> }
 const release = parse(readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8")) as { jobs: Record<string, Job> }
 const needs = (job: Job) => [job.needs ?? []].flat()
@@ -112,9 +115,9 @@ test("a republish publishes only the commit the heavy tier verified", () => {
   expect(needs(release.jobs["republish-heavy"] as Job)).toEqual(["resolve"])
   expect(needs(release.jobs.republish as Job)).toEqual(expect.arrayContaining(["resolve", "republish-heavy"]))
   // One resolution of the tag feeds both the heavy run and the publish check.
-  expect(withInputs("republish-heavy").ref).toBe("${{ needs.resolve.outputs.sha }}")
-  expect(withInputs("republish")["expect-sha"]).toBe("${{ needs.resolve.outputs.sha }}")
-  expect(withInputs("publish")["expect-sha"]).toBe("${{ github.sha }}")
+  expect(withInputs("republish-heavy").ref).toBe(expr("needs.resolve.outputs.sha"))
+  expect(withInputs("republish")["expect-sha"]).toBe(expr("needs.resolve.outputs.sha"))
+  expect(withInputs("publish")["expect-sha"]).toBe(expr("github.sha"))
 })
 
 // The regenerate build runs repository code, so only the push job may hold the App token.
@@ -138,7 +141,7 @@ test("release.yml pushes nothing to main: the release goes through a release PR"
 // commit of an annotated tag (its peeled line), not the tag object, and the commit of a lightweight tag.
 test("the republish resolver returns the commit of an annotated and of a lightweight tag", () => {
   const jobs = parse(readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8")).jobs as Record<string, { outputs?: Record<string, string>; steps?: { id?: string; run?: string }[] }>
-  expect(jobs.resolve?.outputs?.sha).toBe("${{ steps.tag.outputs.sha }}")
+  expect(jobs.resolve?.outputs?.sha).toBe(expr("steps.tag.outputs.sha"))
   const script = jobs.resolve?.steps?.find((step) => step.id === "tag")?.run ?? ""
   expect(script).not.toBe("")
 
