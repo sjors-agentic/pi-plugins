@@ -1,5 +1,5 @@
 ---
-# Lanes for the shared plan workflow (srobroek/ci-workflows plan.yml).
+# Lanes for the shared plan workflow (sjors-agentic/ci-workflows plan.yml).
 # A lane name is the id of its job in ci.yml, and ci-gate expects
 # exactly these. No lane filters by path; `pr-title` filters by event
 # and is skipped everywhere but pull requests.

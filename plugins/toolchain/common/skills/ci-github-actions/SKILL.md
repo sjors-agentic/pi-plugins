@@ -1,6 +1,6 @@
 ---
 name: ci-github-actions
-description: Use when writing GitHub Actions workflows, srobroek/ci-workflows callers, required checks, caches, pinning or releases.
+description: Use when writing GitHub Actions workflows, sjors-agentic/ci-workflows callers, required checks, caches, pinning or releases.
 ---
 
 # GitHub Actions CI defaults
@@ -10,7 +10,7 @@ Language-neutral workflow structure. Language-specific cache and toolchain setup
 ## Shared workflows
 
 - In the owner's repositories, CI files are thin callers of the reusable workflows
-  in `srobroek/ci-workflows`. A caller holds triggers, permissions, concurrency and
+  in `sjors-agentic/ci-workflows`. A caller holds triggers, permissions, concurrency and
   parameters; the job logic lives in ci-workflows, pinned by full SHA. Every CI file
   starts with the Managed CI header. Before you write or change a caller, read
   [references/shared-workflows.md](references/shared-workflows.md). It has the header,
