@@ -9,8 +9,9 @@
  */
 
 import { resolve } from "node:path"
-import { commandWords, type HereDocument, scanShell } from "@srobroek/pi-lib"
+import { commandWords } from "@srobroek/pi-lib/command-words"
 import { DEFAULT_GIT_WRAPPERS, isGitCommand } from "@srobroek/pi-lib/git-wrappers"
+import { type HereDocument, scanShell } from "@srobroek/pi-lib/shell-command"
 
 export type Invocation = {
   /** The command and its arguments; `argv[0]` is a basename. */

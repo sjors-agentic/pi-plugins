@@ -1,4 +1,6 @@
-import { commandWords, scanShell, shellCall } from "@srobroek/pi-lib"
+import { commandWords } from "@srobroek/pi-lib/command-words"
+import { scanShell } from "@srobroek/pi-lib/shell-command"
+import { shellCall } from "@srobroek/pi-lib/tool-targets"
 
 /**
  * `wt switch` runs the post-create and pre-start hooks in the foreground. A shell tool

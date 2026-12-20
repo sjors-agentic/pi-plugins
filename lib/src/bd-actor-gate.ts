@@ -637,8 +637,6 @@ export function environmentForInput(
   return env
 }
 
-export { agentActor } from "./beads-host.ts"
-
 const literal = (value: string | undefined): string | null => {
   if (!value?.trim() || /[$`\\\0]/.test(value)) return null
   return value.trim()

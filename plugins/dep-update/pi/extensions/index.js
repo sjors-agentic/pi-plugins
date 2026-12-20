@@ -2000,18 +2000,11 @@ function loadPiPluginSettings(path, plugin, fallback) {
 }
 
 // lib/src/shell-result.ts
-function record(value) {
-  return value !== null && typeof value === "object" ? value : undefined;
-}
-function shellOutput(result) {
-  const output = record(result?.output)?.output;
-  return typeof output === "string" ? output : undefined;
-}
 function appendResultText(result, text) {
   const content = result.content;
   if (Array.isArray(content))
     return { ...result, content: [...content, { type: "text", text }] };
-  const base = typeof content === "string" ? content : shellOutput(result) ?? "";
+  const base = typeof content === "string" ? content : "";
   return { ...result, content: base === "" ? text : `${base}${base.endsWith(`
 `) ? "" : `
 `}${text}` };

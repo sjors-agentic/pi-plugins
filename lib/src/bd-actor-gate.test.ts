@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test"
 import {
   actorPresent,
   actorValues,
-  agentActor,
   bdInvocations,
   decideActorGate,
   decideActorParsed,
@@ -93,25 +92,6 @@ describe("actorValues / environmentForInput", () => {
       "omp/Main/a",
       "omp/Main/b",
     ])
-  })
-})
-
-describe("agentActor", () => {
-  test("names a subagent by root session, agent and its own session", () => {
-    expect(agentActor({ sessionID: "ses_child", parentID: "ses_lead", rootID: "ses_root", agent: "build" })).toBe(
-      "opencode/testhost/ses_root/build/ses_child",
-    )
-  })
-
-  test("gives a main session no actor", () => {
-    expect(agentActor({ sessionID: "ses_main", rootID: "ses_main", agent: "build" })).toBeUndefined()
-    expect(agentActor(undefined)).toBeUndefined()
-  })
-
-  test("keeps the same agent distinct across sessions", () => {
-    const one = agentActor({ sessionID: "ses_a", parentID: "ses_r", rootID: "ses_r", agent: "general" })
-    const two = agentActor({ sessionID: "ses_b", parentID: "ses_r", rootID: "ses_r", agent: "general" })
-    expect(one).not.toBe(two)
   })
 })
 

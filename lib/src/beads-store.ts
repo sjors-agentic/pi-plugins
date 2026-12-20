@@ -26,7 +26,7 @@ export class StoreUnresolvedError extends Error {
 export function configuredStore(options: Readonly<Record<string, unknown>>, projectRoot: string): string | undefined {
   if (!("store" in options)) return undefined
   const value = options.store
-  const message = "Invalid beads store option: expected a path to a directory containing metadata.json or embeddeddolt/; fix or remove options.store in the project OpenCode config"
+  const message = "Invalid beads store option: expected a path to a directory containing metadata.json or embeddeddolt/; fix or remove the `store` option"
   if (typeof value !== "string" || value.trim() === "") throw new Error(message)
   try {
     const store = realpathSync(resolve(projectRoot, value))

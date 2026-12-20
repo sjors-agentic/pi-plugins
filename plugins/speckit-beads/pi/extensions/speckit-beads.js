@@ -2281,7 +2281,7 @@ import {
   writeSync
 } from "fs";
 import { hostname } from "os";
-import { basename as basename4, dirname as dirname6, isAbsolute as isAbsolute7, join as join7, resolve as resolve8 } from "path";
+import { dirname as dirname6, isAbsolute as isAbsolute7, join as join7, resolve as resolve8 } from "path";
 
 // lib/src/backoff.ts
 var POLL_MS = 20;
@@ -2293,9 +2293,6 @@ function backoffDelayMs(attempt, random = Math.random) {
 
 // lib/src/shell-command.ts
 var INTERPRETERS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
-// lib/src/beads-host.ts
-var GLOBAL_VALUE_FLAGS = new Set(["--actor", "--database", "--db", "-C", "--directory", "--dolt-auto-commit", "--mem-profile"]);
-var LEDGER_FLAGS = new Set(["--database", "--db", "-C", "--directory"]);
 // lib/src/bd-actor-gate.ts
 var VALUE_FLAGS = new Set([
   "--actor",
@@ -2570,7 +2567,6 @@ var STEAL_NAME = "omp-embedded-write-steal.lock";
 var LEASE_MS = 120000;
 var RENEW_MS = 20000;
 var WAIT_MS = 120000;
-var PREFLIGHT_WAIT_KEY = Symbol.for("com.srobroek.beads.embedded-write-lock.preflight-wait-ms.v1");
 var leaseMs = LEASE_MS;
 var renewMs = RENEW_MS;
 var nextToken = 0;
@@ -2713,60 +2709,6 @@ function embeddedStoreFor(cwd, env = process.env) {
   const store = storeFor([], cwd, env);
   return store !== undefined && embedded(store) ? store : undefined;
 }
-var FLOCK_VALUE_OPTIONS = new Set(["-w", "--wait", "--timeout", "-E", "--conflict-exit-code"]);
-var SKIPS_STORE_INIT = new Set([
-  "bash",
-  "bootstrap",
-  "codex-hook",
-  "completion",
-  "context",
-  "cursor-hook",
-  "doctor",
-  "dolt",
-  "fish",
-  "formula",
-  "help",
-  "hook",
-  "hooks",
-  "human",
-  "init",
-  "merge",
-  "metrics",
-  "onboard",
-  "powershell",
-  "prime",
-  "quickstart",
-  "schema",
-  "send-metrics",
-  "setup",
-  "version",
-  "where",
-  "worktree",
-  "zsh"
-]);
-var OPENS_STORE = {
-  dolt: new Set(["push", "pull", "commit"]),
-  human: new Set(["list", "respond", "dismiss", "stats"])
-};
-var MIGRATE_SKIPS_STORE_INIT = new Set([
-  "from-server-to-proxied-server",
-  "from-proxied-server-to-server",
-  "from-shared-server-to-proxied-server",
-  "from-proxied-server-to-shared-server",
-  "legacy-sqlite"
-]);
-var LIST_PREFIXES = new Set(["then", "else", "do"]);
-var SHELL_INTERPRETERS = {
-  bash: true,
-  dash: true,
-  fish: true,
-  ksh: true,
-  mksh: true,
-  sh: true,
-  zsh: true
-};
-var SHELL_RUNNING = { ...SHELL_INTERPRETERS, ".": true, eval: true, parallel: true, source: true, watch: true, xargs: true };
-var READ_ONLY_AFTER_CD = new Set(["cat", "du", "file", "grep", "head", "ls", "pwd", "rg", "stat", "tail", "tree", "wc"]);
 function ageOf(path) {
   try {
     return Date.now() - statSync5(path).mtimeMs;
@@ -3427,23 +3369,12 @@ function sessionStore(cwd, env, pinFor = sessionPinFor) {
   const pin = ambientStore(cwd, { ...own, BEADS_DIR: undefined }, pinFor);
   return pin === undefined ? undefined : { store: pin, chosenBy: "pin" };
 }
-function shellPin(cwd, env, pinFor = sessionPinFor) {
-  const chosen = sessionStore(cwd, env, pinFor);
-  return chosen?.chosenBy === "pin" ? chosen.store : undefined;
-}
 function selectStore(cwd, base, pinFor = sessionPinFor) {
   const own = withoutInheritedPin(base);
-  const pin = shellPin(cwd, own, pinFor);
-  const set = pin === undefined ? {} : pinVariables(pin);
-  const unset = [];
-  if (pin === undefined) {
-    if (base.BEADS_DIR !== undefined && own.BEADS_DIR === undefined)
-      unset.push("BEADS_DIR");
-    if (base[PIN_MARKER_ENV] !== undefined)
-      unset.push(PIN_MARKER_ENV);
-  }
+  const chosen = sessionStore(cwd, own, pinFor);
+  const set = chosen?.chosenBy === "pin" ? pinVariables(chosen.store) : {};
   const env = { ...own, ...set };
-  return { env, set, unset };
+  return { env, set };
 }
 function pinnedEnvironment(cwd, base, pinFor = sessionPinFor) {
   return selectStore(cwd, base, pinFor).env;

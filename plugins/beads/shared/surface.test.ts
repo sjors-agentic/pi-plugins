@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { shellPin } from "./store-pin.ts"
+import { selectStore } from "./store-pin.ts"
 import { beadsSurfaceFor, storeRetired } from "./surface.ts"
 
 // The nested-directory case runs `git init` and the real `git rev-parse` lookup; measured at
@@ -63,7 +63,7 @@ describe("beadsSurfaceFor", () => {
   test("BEADS_DB alone names a store, as it does for the shell pin", () => {
     const dir = checkout("beads-db")
     const env = { BEADS_DB: join(root, "elsewhere", ".beads", "dolt") }
-    expect(shellPin(dir, env, () => undefined)).toBe(join(root, "elsewhere", ".beads"))
+    expect(selectStore(dir, env, () => undefined).set.BEADS_DIR).toBe(join(root, "elsewhere", ".beads"))
     expect(beadsSurfaceFor(dir, env, () => undefined)).toEqual(on)
   })
 

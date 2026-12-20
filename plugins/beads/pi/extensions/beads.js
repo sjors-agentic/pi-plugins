@@ -6,19 +6,8 @@ import { dirname as dirname8, isAbsolute as isAbsolute6, join as join10, relativ
 import { fileURLToPath as fileURLToPath3 } from "url";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
-// lib/src/beads-host.ts
+// lib/src/actor-host.ts
 import { hostname as osHostname } from "os";
-
-// lib/src/shell-tokenizer.ts
-var SEPARATORS = new Set([";", "&", "|", "(", ")", `
-`]);
-var DOUBLE_QUOTE_ESCAPES = new Set(["$", "`", '"', "\\", `
-`]);
-
-// lib/src/shell-command.ts
-var INTERPRETERS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
-
-// lib/src/beads-host.ts
 var HOST_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 function actorHost(env = process.env, hostname = osHostname) {
   const clean = (value) => {
@@ -33,8 +22,6 @@ function actorHost(env = process.env, hostname = osHostname) {
   }
   return clean(env.BEADS_NODE_ID) ?? clean(process.env.BEADS_NODE_ID) ?? short ?? "unknown";
 }
-var GLOBAL_VALUE_FLAGS = new Set(["--actor", "--database", "--db", "-C", "--directory", "--dolt-auto-commit", "--mem-profile"]);
-var LEDGER_FLAGS = new Set(["--database", "--db", "-C", "--directory"]);
 
 // lib/src/beads-store.ts
 import { spawnSync } from "child_process";
@@ -534,6 +521,15 @@ async function runFormulas(input, cwd, store, authorize) {
 import { randomUUID } from "crypto";
 import { existsSync as existsSync3, realpathSync as realpathSync3, statSync as statSync5 } from "fs";
 import { dirname as dirname4, join as join5, resolve as resolve6 } from "path";
+
+// lib/src/shell-tokenizer.ts
+var SEPARATORS = new Set([";", "&", "|", "(", ")", `
+`]);
+var DOUBLE_QUOTE_ESCAPES = new Set(["$", "`", '"', "\\", `
+`]);
+
+// lib/src/shell-command.ts
+var INTERPRETERS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 // lib/src/bd-actor-gate.ts
 var VALUE_FLAGS = new Set([
   "--actor",
@@ -622,7 +618,7 @@ import {
   writeSync
 } from "fs";
 import { hostname } from "os";
-import { basename as basename2, dirname as dirname3, isAbsolute as isAbsolute4, join as join4, resolve as resolve5 } from "path";
+import { dirname as dirname3, isAbsolute as isAbsolute4, join as join4, resolve as resolve5 } from "path";
 
 // lib/src/backoff.ts
 var POLL_MS = 20;
@@ -698,7 +694,6 @@ var STEAL_NAME = "omp-embedded-write-steal.lock";
 var LEASE_MS = 120000;
 var RENEW_MS = 20000;
 var WAIT_MS = 120000;
-var PREFLIGHT_WAIT_KEY = Symbol.for("com.srobroek.beads.embedded-write-lock.preflight-wait-ms.v1");
 var leaseMs = LEASE_MS;
 var renewMs = RENEW_MS;
 var nextToken = 0;
@@ -936,60 +931,6 @@ function embeddedStoreFor(cwd, env = process.env) {
   const store = storeFor([], cwd, env);
   return store !== undefined && embedded(store) ? store : undefined;
 }
-var FLOCK_VALUE_OPTIONS = new Set(["-w", "--wait", "--timeout", "-E", "--conflict-exit-code"]);
-var SKIPS_STORE_INIT = new Set([
-  "bash",
-  "bootstrap",
-  "codex-hook",
-  "completion",
-  "context",
-  "cursor-hook",
-  "doctor",
-  "dolt",
-  "fish",
-  "formula",
-  "help",
-  "hook",
-  "hooks",
-  "human",
-  "init",
-  "merge",
-  "metrics",
-  "onboard",
-  "powershell",
-  "prime",
-  "quickstart",
-  "schema",
-  "send-metrics",
-  "setup",
-  "version",
-  "where",
-  "worktree",
-  "zsh"
-]);
-var OPENS_STORE = {
-  dolt: new Set(["push", "pull", "commit"]),
-  human: new Set(["list", "respond", "dismiss", "stats"])
-};
-var MIGRATE_SKIPS_STORE_INIT = new Set([
-  "from-server-to-proxied-server",
-  "from-proxied-server-to-server",
-  "from-shared-server-to-proxied-server",
-  "from-proxied-server-to-shared-server",
-  "legacy-sqlite"
-]);
-var LIST_PREFIXES = new Set(["then", "else", "do"]);
-var SHELL_INTERPRETERS = {
-  bash: true,
-  dash: true,
-  fish: true,
-  ksh: true,
-  mksh: true,
-  sh: true,
-  zsh: true
-};
-var SHELL_RUNNING = { ...SHELL_INTERPRETERS, ".": true, eval: true, parallel: true, source: true, watch: true, xargs: true };
-var READ_ONLY_AFTER_CD = new Set(["cat", "du", "file", "grep", "head", "ls", "pwd", "rg", "stat", "tail", "tree", "wc"]);
 function ageOf(path) {
   try {
     return Date.now() - statSync4(path).mtimeMs;
@@ -1317,23 +1258,12 @@ function sessionStore(cwd, env, pinFor = sessionPinFor) {
   const pin = ambientStore(cwd, { ...own, BEADS_DIR: undefined }, pinFor);
   return pin === undefined ? undefined : { store: pin, chosenBy: "pin" };
 }
-function shellPin(cwd, env, pinFor = sessionPinFor) {
-  const chosen = sessionStore(cwd, env, pinFor);
-  return chosen?.chosenBy === "pin" ? chosen.store : undefined;
-}
 function selectStore(cwd, base, pinFor = sessionPinFor) {
   const own = withoutInheritedPin(base);
-  const pin = shellPin(cwd, own, pinFor);
-  const set = pin === undefined ? {} : pinVariables(pin);
-  const unset = [];
-  if (pin === undefined) {
-    if (base.BEADS_DIR !== undefined && own.BEADS_DIR === undefined)
-      unset.push("BEADS_DIR");
-    if (base[PIN_MARKER_ENV] !== undefined)
-      unset.push(PIN_MARKER_ENV);
-  }
+  const chosen = sessionStore(cwd, own, pinFor);
+  const set = chosen?.chosenBy === "pin" ? pinVariables(chosen.store) : {};
   const env = { ...own, ...set };
-  return { env, set, unset };
+  return { env, set };
 }
 function pinnedEnvironment(cwd, base, pinFor = sessionPinFor) {
   return selectStore(cwd, base, pinFor).env;
@@ -1786,7 +1716,7 @@ var OVERVIEW_POSTING = [
 `);
 
 // plugins/beads/shared/pi-session.ts
-import { basename as basename3, dirname as dirname6, isAbsolute as isAbsolute5, join as join7, relative, resolve as resolve7 } from "path";
+import { basename as basename2, dirname as dirname6, isAbsolute as isAbsolute5, join as join7, relative, resolve as resolve7 } from "path";
 var SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 var MAX_LINEAGE_DEPTH = 16;
 function sessionLineage(session, readHeader = readSessionHeader, maxDepth = MAX_LINEAGE_DEPTH) {
@@ -1814,7 +1744,7 @@ function isSubagentChild(input) {
     return false;
   if (input.sessionFile === undefined || input.sessionFile === "")
     return true;
-  const childRoot = resolve7(join7(dirname6(parent), basename3(parent, ".jsonl")));
+  const childRoot = resolve7(join7(dirname6(parent), basename2(parent, ".jsonl")));
   const path = relative(childRoot, resolve7(input.sessionFile));
   return path !== "" && !path.startsWith("..") && !isAbsolute5(path);
 }
