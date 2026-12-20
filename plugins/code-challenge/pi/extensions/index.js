@@ -2047,7 +2047,7 @@ var ECOSYSTEMS = ["npm", "pypi", "crates", "go"];
 var LIB_FACTS_TOOL = "challenge_lib_facts";
 var MAX_PACKAGES = 6;
 var LIB_FACTS_DESCRIPTION = `Registry, OSV and GitHub facts for 1-6 packages (npm, pypi, crates, go); facts only, no verdict.
-` + "Per package: latest version and date, releases in 12 and 24 months, licence, downloads, dependents, " + "GitHub activity, dependency counts, size, types, ESM/CJS, OSV advisories (always fresh), and the hard gates " + "unpatchedCve and licenceNotAllowed. A failed source is listed in `missing`; the call still succeeds. " + "Everything but OSV is cached for 7 days.";
+` + "Per package: version, release cadence, licence, downloads, activity, size, OSV advisories (always fresh) and the gates unpatchedCve and licenceNotAllowed. " + "A failed source is listed in `missing`. Cached 7 days except OSV.";
 var LIB_FACTS_INPUT = {
   type: "object",
   properties: {
@@ -3948,23 +3948,23 @@ async function runScan(input, deps = {}, signal) {
 // plugins/code-challenge/shared/scan/index.ts
 var SCAN_TOOL = "challenge_scan";
 var SCAN_DESCRIPTION = `Run existing static analyzers in a lens profile and return normalised code-challenge candidates.
-` + "By default only recipes that execute no repository or downloaded code run; the others are coverage gaps that " + "name what they would run. allowCode=true also runs them: clippy builds the crate (build scripts, proc macros; " + "writes target/), golangci-lint and deadcode compile Go, knip and import-linter load repo config code, and one-off " + "bunx/uvx/go runs download and run pinned packages. Pass allowCode only for a repository the user trusts. " + "Hits carry lens, tool, rule, file, line, message, ruleEnabledInRepo. Quick depth skips build-backed analyzers. " + "The result opens with languages, totals per target directory, lens and rule, and selection counts, then one page " + "of up to 500 candidates, round-robin across target directories (lens, rule, path narrow it; page, pageSize " + 'walk it; every call re-runs the analyzers). A coverage gap with recipe "*" means language detection was partial: pass languages. ' + "With runId, raw output goes to <git-dir>/code-challenge/<runId>/scan/.";
+` + "By default only analyzers that execute no repository or downloaded code run; the others are coverage gaps. " + "allowCode=true also runs them (builds, repo config code, downloaded packages): only for a repository the user trusts. " + "Returns languages, totals and one page of up to 500 candidates (lens, rule, path narrow it; page, pageSize walk it; every call re-runs the analyzers). " + 'A coverage gap with recipe "*" means language detection was partial: pass languages.';
 var SCAN_INPUT = {
   type: "object",
   properties: {
-    root: { type: "string", description: "Target root; defaults to the session directory" },
-    files: { type: "array", items: { type: "string" }, description: "Files, directories or globs to scope the scan" },
-    languages: { type: "array", items: { enum: [...LANGUAGES] }, description: "Languages; auto-detected by default" },
-    lenses: { type: "array", items: { enum: [...LENSES] }, description: "Lenses to keep; all by default" },
-    depth: { enum: [...DEPTHS2], description: "quick skips analyzers that need a build; default standard" },
-    timeoutSeconds: { type: "number", maximum: 900, description: "Per-analyzer timeout in seconds; default 120, at most 900" },
-    runId: { type: "string", description: "Run id; raw outputs go to <git-dir>/code-challenge/<runId>/scan/" },
-    allowCode: { type: "boolean", description: "Also run analyzers that execute repo or downloaded code; only for a trusted repo" },
-    lens: { enum: [...LENSES], description: "Page only candidates of this lens" },
-    rule: { type: "string", description: "Page only candidates of this rule" },
-    path: { type: "string", description: "Page only candidates at or below this root-relative file or directory" },
-    page: { type: "integer", minimum: 1, description: "Page number, from 1; each call re-runs the scan" },
-    pageSize: { type: "integer", minimum: 1, maximum: MAX_PAGE_SIZE, description: `Candidates per page; default ${DEFAULT_PAGE_SIZE}` }
+    root: { type: "string", description: "Default: session directory" },
+    files: { type: "array", items: { type: "string" }, description: "Files, dirs or globs" },
+    languages: { type: "array", items: { enum: [...LANGUAGES] }, description: "Default: detected" },
+    lenses: { type: "array", items: { enum: [...LENSES] }, description: "Default: all" },
+    depth: { enum: [...DEPTHS2], description: "quick skips build-needing analyzers" },
+    timeoutSeconds: { type: "number", maximum: 900, description: "Per analyzer; default 120" },
+    runId: { type: "string", description: "Outputs go to <git-dir>/code-challenge/<runId>/scan/" },
+    allowCode: { type: "boolean", description: "Trusted repo only" },
+    lens: { enum: [...LENSES] },
+    rule: { type: "string" },
+    path: { type: "string", description: "Root-relative file or dir" },
+    page: { type: "integer", minimum: 1 },
+    pageSize: { type: "integer", minimum: 1, maximum: MAX_PAGE_SIZE, description: `Default ${DEFAULT_PAGE_SIZE}` }
   },
   additionalProperties: false
 };
