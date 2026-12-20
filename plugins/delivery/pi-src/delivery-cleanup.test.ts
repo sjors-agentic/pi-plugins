@@ -2,12 +2,9 @@ import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { devNull, hostname, tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent"
-import { withLease } from "@srobroek/pi-lib/lease-lock"
-import { readReports, runningDirectory, runningLeaseFile, writeReport } from "@srobroek/pi-lib/running-reports"
-import { writeClaim } from "@srobroek/pi-lib/worktree-claims"
-import { setHold } from "@srobroek/pi-lib/worktree-locks"
+import { lockFile } from "@srobroek/pi-lib/worktree-locks"
 import { TOOL_FIRST_LINE } from "../../../scripts/check-descriptions.ts"
 import pkg from "../package.json" with { type: "json" }
 import { CLEANUP_INPUT, CLEANUP_OUTPUT } from "../shared/cleanup-tool.ts"
@@ -145,10 +142,17 @@ async function call(tool: CleanupTool, params: object, ctx: ExtensionToolContext
   return { ...result, text, output: result.structuredContent as Record<string, unknown> }
 }
 
+/** The lock record of another remover that is alive and holds the worktree's lock for a minute. */
+function holdLockAsOtherRemover(common: string, worktree: string): void {
+  mkdirSync(dirname(lockFile(common, worktree)), { recursive: true })
+  const taken = Date.now()
+  writeFileSync(lockFile(common, worktree), JSON.stringify({ host: hostname().split(".")[0], pid: process.pid, owner: "other remover", token: "theirs", taken, expires: taken + 60_000 }))
+}
+
 const branchExists = (f: Landed) => git(f.main, ["branch", "--list", f.branch]) !== ""
 
 describe("registration", () => {
-  test("the extension registers one tool, delivery_cleanup, with the OpenCode schemas and OMP's exec tier", () => {
+  test("the extension registers one tool, delivery_cleanup, with its schemas and OMP's exec tier", () => {
     const tools: CleanupTool[] = []
     delivery({ registerTool: (tool: CleanupTool) => void tools.push(tool) } as unknown as ExtensionAPI)
     expect(tools.map((tool) => tool.name)).toEqual(["delivery_cleanup"])
@@ -236,141 +240,14 @@ describe("an explicit cleanup in the session's repository", () => {
     expect(branchExists(f)).toBe(true)
   })
 
-  test("a worktree a lane claims is deferred to its owner, untouched", async () => {
-    const f = await landed("claimed")
+  test("a worktree locked by another remover refuses the cleanup with nothing removed", async () => {
+    const f = await landed("locked")
     const common = (await repositoryContext(f.main))?.commonDir as string
-    writeClaim(common, { directory: f.linked, branch: f.branch, sessionID: "lane", parentID: "lead", createdAt: 1 })
-    const result = await call(cleanupTool(deps(f)), { receipt: f.receiptPath }, context(f.main, false))
-    expect(result.output).toEqual({ ok: true, deferred: "owned by subagent-worktree lane; removed by its owner once finished" })
-    expect(result.text).toBe("delivery_cleanup deferred: owned by subagent-worktree lane; removed by its owner once finished")
-    expect(existsSync(f.linked)).toBe(true)
-  })
-
-  test("background work recorded for the worktree holds the removal, read under the lock", async () => {
-    const f = await landed("held")
-    const common = (await repositoryContext(f.main))?.commonDir as string
-    setHold(common, f.linked, "s1", [{ kind: "bash", id: "b1" }], Date.now())
-    const result = await call(cleanupTool(deps(f)), { receipt: f.receiptPath }, context(f.main, false))
-    expect(result.text).toStartWith("delivery_cleanup refused: worktree.held: observed session s1 has 1 background job(s) running (bash b1)")
+    holdLockAsOtherRemover(common, f.linked)
+    const result = await call(cleanupTool({ ...deps(f), lock: { waitMs: 40 } }), { receipt: f.receiptPath }, context(f.main, false))
+    expect(result.text).toStartWith("delivery_cleanup refused: worktree.held: observed the worktree is locked by another remover")
     expect(existsSync(f.linked)).toBe(true)
     expect(branchExists(f)).toBe(true)
-  })
-
-  // An OpenCode server's idle hook wrote the report; Pi has no session lookup, so a job it cannot place holds.
-  test.each([
-    ["a shell whose command names the worktree", (f: Landed) => ({ kind: "shell", sessionID: "ses_a", shellID: "sh1", command: `tail -f ${f.linked}/log` })],
-    ["a job whose session location cannot be resolved", () => ({ kind: "subagent", sessionID: "ses_a", childSessionID: "ses_child" })],
-  ])("a running report of an OpenCode server holds the removal: %s", async (_name, job) => {
-    const f = await landed("opencode-report")
-    writeReport(receiptDirectory(f.env), { sessionID: "ses_a", jobs: [job(f)], at: Date.now(), pid: process.pid, host: hostname(), instance: "opencode-server" })
-    const result = await call(cleanupTool(deps(f)), { receipt: f.receiptPath }, context(f.main, false))
-    expect(result.text).toStartWith("delivery_cleanup refused: worktree.held")
-    expect(existsSync(f.linked)).toBe(true)
-    expect(branchExists(f)).toBe(true)
-  })
-
-  const reportOf = (command: string, sessionID = "ses_a") => ({
-    sessionID,
-    jobs: [{ kind: "shell", sessionID, shellID: "sh1", command }],
-    at: Date.now(),
-    pid: process.pid,
-    host: hostname(),
-    instance: "opencode-server",
-  })
-
-  /** What an OpenCode server's idle hook does: its report through the real writer API, under the store's lease. */
-  const writeUnderLease = (f: Landed, report: ReturnType<typeof reportOf>) =>
-    withLease(runningLeaseFile(receiptDirectory(f.env)), { owner: "opencode writer", waitMs: 10_000 }, () => writeReport(receiptDirectory(f.env), report))
-
-  // The reports are read at the final check, after the proofs: a report written while the proofs run is seen.
-  test("a report written during the proofs refuses the removal", async () => {
-    const f = await landed("opencode-report-during-proofs")
-    const real = forge(f)
-    let written = false
-    let statuses = 0
-    const run: CliRunner = async (argv, options) => {
-      const git = argv[0] === "git" ? argv.slice(1 + SAFE_GIT_ARGS.length) : []
-      // The first status is the proofs outside the removal section; the second is its own, inside it.
-      if (git.includes("status") && ++statuses === 2) {
-        await writeUnderLease(f, reportOf(`tail -f ${f.linked}/log`, "ses_late"))
-        written = true
-      }
-      return real(argv, options)
-    }
-    const result = await call(cleanupTool({ ...deps(f), cleanup: { run, env: f.env } }), { receipt: f.receiptPath }, context(f.main, false))
-    expect(written).toBe(true)
-    expect(result.text).toContain("session ses_late has a shell running that names the worktree")
-    expect(existsSync(f.linked)).toBe(true)
-  })
-
-  // The lease is Pi's from the final check to the end of the removal: a writer that starts meanwhile waits for it.
-  test("a writer that starts while the worktree is being removed waits for the lease until the removal ends", async () => {
-    const f = await landed("opencode-report-during-removal")
-    const real = forge(f)
-    let writer: Promise<unknown> | undefined
-    let settled = false
-    let settledDuringRemoval: boolean | undefined
-    const run: CliRunner = async (argv, options) => {
-      const git = argv[0] === "git" ? argv.slice(1 + SAFE_GIT_ARGS.length) : []
-      if (git.includes("worktree") && git.includes("remove")) {
-        writer = writeUnderLease(f, reportOf("sleep 60", "ses_late")).then(() => {
-          settled = true
-        })
-        await Bun.sleep(500)
-        settledDuringRemoval = settled
-      }
-      return real(argv, options)
-    }
-    const result = await call(cleanupTool({ ...deps(f), cleanup: { run, env: f.env } }), { receipt: f.receiptPath }, context(f.main, false))
-    await writer
-    expect(result.output).toMatchObject({ ok: true })
-    expect(existsSync(f.linked)).toBe(false)
-    expect(settledDuringRemoval).toBe(false)
-    expect(readReports(receiptDirectory(f.env)).reports.map((report) => report.sessionID)).toEqual(["ses_late"])
-  })
-
-  // Git registers the worktree by one spelling (here a path through a symlinked parent), the receipt by another.
-  test("a report that names only the spelling git registered refuses the removal", async () => {
-    const f = await landed("opencode-report-git-spelling")
-    const home = join(scratch("opencode-report-git-spelling-home"), "home")
-    symlinkSync(f.root, home, "dir")
-    const registered = join(home, "linked")
-    const real = forge(f)
-    // `git worktree list` names the worktree through the symlinked parent; the receipt keeps the canonical path.
-    const run: CliRunner = async (argv, options) => {
-      const result = await real(argv, options)
-      const git = argv[0] === "git" ? argv.slice(1 + SAFE_GIT_ARGS.length) : []
-      return git[0] === "worktree" && git[1] === "list" ? { ...result, stdout: result.stdout.replaceAll(f.linked, registered) } : result
-    }
-    writeReport(receiptDirectory(f.env), reportOf(`tail -f ${registered}/log`))
-    const result = await call(cleanupTool({ ...deps(f), cleanup: { run, env: f.env } }), { receipt: f.receiptPath }, context(f.main, false))
-    expect(result.text).toContain("names the worktree")
-    expect(existsSync(f.linked)).toBe(true)
-  })
-
-  test("a malformed report file holds the removal", async () => {
-    const f = await landed("opencode-report-malformed")
-    mkdirSync(runningDirectory(receiptDirectory(f.env)), { recursive: true })
-    writeFileSync(join(runningDirectory(receiptDirectory(f.env)), "bad.json"), JSON.stringify({ sessionID: "ses_a", jobs: [], at: 1, pid: "x", host: "h", instance: "i" }))
-    const result = await call(cleanupTool(deps(f)), { receipt: f.receiptPath }, context(f.main, false))
-    expect(result.text).toContain("running-work reports cannot be read")
-    expect(existsSync(f.linked)).toBe(true)
-  })
-
-  test("a running report whose process is gone does not hold the removal", async () => {
-    const f = await landed("opencode-report-dead")
-    const dead = Number(execFileSync("sh", ["-c", "echo $$"], { encoding: "utf8" }).trim())
-    writeReport(receiptDirectory(f.env), {
-      sessionID: "ses_a",
-      jobs: [{ kind: "shell", sessionID: "ses_a", shellID: "sh1", command: `tail -f ${f.linked}/log` }],
-      at: Date.now(),
-      pid: dead,
-      host: hostname(),
-      instance: "opencode-server",
-    })
-    const result = await call(cleanupTool(deps(f)), { receipt: f.receiptPath }, context(f.main, false))
-    expect(result.output).toMatchObject({ ok: true })
-    expect(existsSync(f.linked)).toBe(false)
   })
 
   test("a second call reports the worktree already cleaned and writes nothing", async () => {
@@ -417,23 +294,13 @@ describe("another repository, named by repoPath or worktree", () => {
     expect(existsSync(f.linked)).toBe(false)
   })
 
-  test("a lane claim in B's common directory defers the cleanup to its owner, untouched", async () => {
-    const f = await landed("other-claimed")
+  test("a worktree locked by another remover in B's common directory refuses the cleanup", async () => {
+    const f = await landed("other-locked")
     const a = session(f)
     const common = (await repositoryContext(f.main))?.commonDir as string
-    writeClaim(common, { directory: f.linked, branch: f.branch, sessionID: "lane", parentID: "lead", createdAt: 1 })
-    const result = await call(cleanupTool(deps(f, { [a]: "session/repo" })), { repo: "owner/repo", repoPath: f.main, pr: 17 }, context(a, false))
-    expect(result.output).toEqual({ ok: true, deferred: "owned by subagent-worktree lane; removed by its owner once finished" })
-    expect(existsSync(f.linked)).toBe(true)
-  })
-
-  test("background work held in B's common directory refuses the removal", async () => {
-    const f = await landed("other-held")
-    const a = session(f)
-    const common = (await repositoryContext(f.main))?.commonDir as string
-    setHold(common, f.linked, "s1", [{ kind: "bash", id: "b1" }], Date.now())
-    const result = await call(cleanupTool(deps(f, { [a]: "session/repo" })), { repo: "owner/repo", repoPath: f.main, pr: 17 }, context(a, false))
-    expect(result.text).toStartWith("delivery_cleanup refused: worktree.held: observed session s1 has 1 background job(s) running (bash b1)")
+    holdLockAsOtherRemover(common, f.linked)
+    const result = await call(cleanupTool({ ...deps(f, { [a]: "session/repo" }), lock: { waitMs: 40 } }), { repo: "owner/repo", repoPath: f.main, pr: 17 }, context(a, false))
+    expect(result.text).toStartWith("delivery_cleanup refused: worktree.held: observed the worktree is locked by another remover")
     expect(existsSync(f.linked)).toBe(true)
   })
 

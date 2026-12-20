@@ -17,9 +17,9 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs"
+import { homedir } from "node:os"
 import { basename, dirname, isAbsolute, join, resolve } from "node:path"
 import { markedCommonDir } from "@srobroek/pi-lib/checkout-marker"
-import { receiptsRoot } from "@srobroek/pi-lib/running-reports"
 import { SAFE_GIT_ARGS } from "@srobroek/pi-lib/safe-git"
 import { type CliOptions, runCli } from "./forge-adapter.ts"
 
@@ -459,6 +459,13 @@ export async function canonicalLedger(
   timeoutMs: number = GIT_TIMEOUT_MS,
 ): Promise<CanonicalLedger | null> {
   return (await repositoryContext(cwd, run, timeoutMs))?.ledger ?? null
+}
+
+/** The receipts root: `DELIVERY_RECEIPTS_DIR`, else `~/.omp/receipts`. */
+function receiptsRoot(env: NodeJS.ProcessEnv): string {
+  const configured = env.DELIVERY_RECEIPTS_DIR?.trim() ?? ""
+  const home = env.HOME?.trim() ?? ""
+  return configured === "" ? join(home === "" ? homedir() : home, ".omp", "receipts") : resolve(configured)
 }
 
 /**

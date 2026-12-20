@@ -1,41 +1,24 @@
 // The pi extension of delivery: one tool, `delivery_cleanup`, for an explicit call in the session's
 // repository, or in another repository's clone named by `repo` with `repoPath` or `worktree`. It runs
-// the OpenCode plugin's `cleanupDelivery` (`opencode/src/cleanup.ts`) with
-// its proofs, removal and continuation receipt, under the on-disk worktree lock every delivery
-// remover and `subagent-worktree` take (`@srobroek/pi-lib/worktree-locks`). The input
-// contract and the result text come from `opencode/src/cleanup-tool.ts`, which the OpenCode tool
-// uses too.
+// `cleanupDelivery` (`../shared/cleanup.ts`) with its proofs, removal and continuation receipt, under
+// the on-disk worktree lock every delivery remover takes (`@srobroek/pi-lib/worktree-locks`): two
+// pi sessions can clean the same worktree at once. The input contract and the result text come from
+// `../shared/cleanup-tool.ts`.
 //
 // There is no retry, no background or post-land cleanup and no clone registry. A cleanup of another
-// repository runs in that clone under the same coordination bound to its git common directory (its
-// lane claims, holds and removal lock); a receipt or worktree of another repository named without
-// `repo` is refused. Nothing here prompts, so a session without a UI (a
-// subagent) runs it the same way; OMP's approval mode decides whether to ask before the call.
+// repository runs in that clone under the same lock, bound to its git common directory; a receipt or
+// worktree of another repository named without `repo` is refused. Nothing here prompts, so a session
+// without a UI (a subagent) runs it the same way; OMP's approval mode decides whether to ask before
+// the call.
 //
 // The settings, the result form and the schema cast come from `./host.ts`, which `delivery_land`
 // shares; only types and `getAgentDir` come from the host package.
 
-import { mkdirSync } from "node:fs"
-import { hostname } from "node:os"
 import type { ExtensionAPI, ToolDefinition } from "@earendil-works/pi-coding-agent"
-import { type HeldLease, holdLease } from "@srobroek/pi-lib/lease-lock"
-import { blockWithoutSessionLookup, runningLeaseFile } from "@srobroek/pi-lib/running-reports"
-import { processAlive } from "@srobroek/pi-lib/subprocess"
-import { canonicalDirectory, ownershipOf, readClaim } from "@srobroek/pi-lib/worktree-claims"
-import { holdsState, type LockOptions, lockedWorktreeRead, lockedWorktreeRemoval } from "@srobroek/pi-lib/worktree-locks"
-import { ownershipDeferral } from "../shared/auto-cleanup.ts"
-import { type CleanupDeps, type CleanupFailure, cleanupDelivery, type DeliveryCleanupParams, type RemovalFacts } from "../shared/cleanup.ts"
-import {
-  CLEANUP_ACTION,
-  CLEANUP_INPUT,
-  CLEANUP_OUTPUT,
-  CleanupDeferred,
-  type CleanupToolResult,
-  cleanupToolResult,
-  deferredToolResult,
-  explicitDeferral,
-} from "../shared/cleanup-tool.ts"
-import { type GitRunner, receiptDirectory, repositoryContext } from "../shared/landing-receipt.ts"
+import { type LockOptions, lockedWorktreeRead } from "@srobroek/pi-lib/worktree-locks"
+import { type CleanupDeps, cleanupDelivery, type DeliveryCleanupParams } from "../shared/cleanup.ts"
+import { CLEANUP_ACTION, CLEANUP_INPUT, CLEANUP_OUTPUT, type CleanupToolResult, cleanupToolResult } from "../shared/cleanup-tool.ts"
+import { type GitRunner, repositoryContext } from "../shared/landing-receipt.ts"
 import { callGitlabHosts, schema, toToolResult } from "./host.ts"
 
 /** The lease owner written into the lock record. Diagnostic only: the lock is the same one every remover takes. */
@@ -51,21 +34,12 @@ export const UNRESOLVED_COMMON =
 
 export const DESCRIPTION =
   "Remove a landed PR's worktree and local branch after proving its landing receipt.\n" +
-  "Explicit calls only. Another repository needs repo with repoPath or worktree. Proves the merge and closed beads, refuses a dirty tree, unpushed commits or a claimed worktree, then removes the worktree (no force) and branch and writes a continuation receipt. It asks nothing."
-
-/**
- * Why `worktree` may not be removed right now, or undefined: a lane claims it (or its claim cannot
- * be read), or background work recorded for it is running (or its records cannot be read or
- * written). Read under the worktree lock, which every writer of these records takes too.
- */
-export function removalBlock(common: string, worktree: string, now: number): string | undefined {
-  return ownershipDeferral(ownershipOf(readClaim(common, worktree))) ?? holdsState(common, worktree, now)
-}
+  "Explicit calls only. Another repository needs repo with repoPath or worktree. Proves the merge and closed beads, refuses a dirty tree, unpushed commits or a worktree a process still uses, then removes the worktree (no force) and branch and writes a continuation receipt. It asks nothing."
 
 /** Test seams; a host passes none. */
 export type PiCleanupDeps = {
   /** Further deps for `cleanupDelivery` (a runner, a clock, bounds, the environment); never the coordination or the signal. */
-  cleanup?: Omit<CleanupDeps, "signal" | "proofSection" | "removalSection" | "authorize" | "coordinate">
+  cleanup?: Omit<CleanupDeps, "signal" | "proofSection" | "removalSection" | "coordinate">
   /** Lock options over the defaults (for example a shorter wait). */
   lock?: Partial<LockOptions>
   /** The Git reader behind the session repository's common directory. */
@@ -75,14 +49,13 @@ export type PiCleanupDeps = {
   settingsPath?: string
 }
 
-type SessionCoordination = Required<Pick<CleanupDeps, "proofSection" | "removalSection" | "finalCheck" | "authorize" | "coordinate">>
+type SessionCoordination = Required<Pick<CleanupDeps, "proofSection" | "removalSection" | "coordinate">>
 
 /**
- * The coordination of a cleanup in the session's repository at `cwd`. The proofs and the removal run
- * under the worktree's on-disk lock in the repository's git common directory; under it, before the
- * removal, the lane claim and the background-work records are read fresh. `authorize` prompts
- * nobody: it defers a worktree a lane owns to that owner. Another repository's clone (`coordinate`)
- * gets the same coordination, bound to that clone's root.
+ * The coordination of a cleanup in the session's repository at `cwd`. The proofs and the removal each
+ * run under the worktree's on-disk lock in the repository's git common directory, so a second remover
+ * of the same worktree waits or is refused. Another repository's clone (`coordinate`) gets the same
+ * lock, bound to that clone's root.
  */
 export function sessionCoordination(
   cwd: string,
@@ -91,80 +64,27 @@ export function sessionCoordination(
 ): SessionCoordination {
   const now = deps.now ?? Date.now
   const lock: LockOptions = { sessionID: LOCK_OWNER, now, ...deps.lock }
-  // Observed on every use, like the OpenCode plugin's: a checkout can move between calls.
+  // Observed on every use: a checkout can move between calls.
   // A retargeted cleanup passes the common directory it verified; an observation that differs fails closed.
   const common = async (): Promise<{ dir: string } | { reason: string }> => {
     const observed = (await repositoryContext(cwd, deps.observe))?.commonDir ?? null
     if (verified !== undefined && observed !== verified) return { reason: commonDriftReason(cwd, verified, observed) }
     return observed === null ? { reason: UNRESOLVED_COMMON } : { dir: observed }
   }
-  // The other verified spellings of the worktree (the receipt's own), handed over by the final check.
-  let spellings: readonly string[] = []
-  const receiptsRoot = () => receiptDirectory(deps.cleanup?.env ?? process.env)
-  // The store's lease, taken at the final check (after the proofs, inside the worktree's lock) and kept until the removal ends.
-  let inRemoval = false
-  let lease: HeldLease | undefined
-  const releaseLease = async () => {
-    const held = lease
-    lease = undefined
-    await held?.release()
-  }
-  /**
-   * What the OpenCode servers' running reports say about `worktree`, or undefined. Pi has no session
-   * lookup: a job whose location cannot be established holds, and a report is live by its pid on this host.
-   */
-  const runningBlock = (worktree: string): string | undefined => {
-    const forms = [...new Set([worktree, canonicalDirectory(worktree), ...spellings, ...spellings.map(canonicalDirectory)])]
-    return blockWithoutSessionLookup(receiptsRoot(), forms, { now: now(), host: hostname(), alive: processAlive }, canonicalDirectory)
-  }
   return {
-    // Every verified spelling counts: git's registered path (`worktree`) and the receipt's own, raw and canonical.
-    finalCheck: async (worktree, others = []) => {
-      spellings = others
-      if (inRemoval && lease === undefined) {
-        mkdirSync(receiptsRoot(), { recursive: true })
-        const taken = await holdLease(runningLeaseFile(receiptsRoot()), { owner: LOCK_OWNER, now, ...(deps.lock?.waitMs === undefined ? {} : { waitMs: deps.lock.waitMs }) })
-        if (taken.kind === "failed") return `the running-work store lease could not be taken (${taken.reason}), so running work cannot be ruled out`
-        lease = taken
-      }
-      const blocked = runningBlock(worktree)
-      if (blocked !== undefined) await releaseLease()
-      return blocked
-    },
     proofSection: async (worktree, read) => {
       const resolved = await common()
       if ("reason" in resolved) return { ok: false, reason: resolved.reason }
-      const { dir } = resolved
-      const outcome = await lockedWorktreeRead(dir, worktree, lock, read)
+      const outcome = await lockedWorktreeRead(resolved.dir, worktree, lock, read)
       if (outcome.locked) return outcome.value
       return { ok: false, reason: `worktree.held: observed ${outcome.reason}, expected no competing remover; nothing was removed` }
     },
     removalSection: async (worktree, run) => {
       const resolved = await common()
       if ("reason" in resolved) return { ok: false, reason: resolved.reason }
-      const { dir } = resolved
-      const outcome = await lockedWorktreeRemoval(dir, worktree, lock, {
-        recheck: async () => removalBlock(dir, worktree, now()),
-        // The store's lease is taken by the final check, after the proofs, and let go here when the removal ends
-        // (the order is always worktree lock, then lease): a report an OpenCode server writes meanwhile waits for it.
-        remove: async (): Promise<CleanupFailure | RemovalFacts> => {
-          inRemoval = true
-          try {
-            return await run()
-          } finally {
-            inRemoval = false
-            await releaseLease()
-          }
-        },
-      })
-      if (outcome.removed) return outcome.value
-      return { ok: false, reason: `worktree.held: observed ${outcome.reason}, expected no owner, hold or competing remover; nothing was removed` }
-    },
-    authorize: async ({ worktree }) => {
-      // An unresolved or drifted common directory is refused by the removal section that follows.
-      const resolved = await common()
-      const deferred = "reason" in resolved ? undefined : explicitDeferral(ownershipOf(readClaim(resolved.dir, worktree)))
-      if (deferred !== undefined) throw new CleanupDeferred(deferred)
+      const outcome = await lockedWorktreeRead(resolved.dir, worktree, lock, run)
+      if (outcome.locked) return outcome.value
+      return { ok: false, reason: `worktree.held: observed ${outcome.reason}, expected no competing remover; nothing was removed` }
     },
     coordinate: async ({ common: verified, root }) => {
       const { coordinate: _nested, ...bound } = sessionCoordination(root, deps, verified)
@@ -181,13 +101,8 @@ export async function runCleanup(
   deps: PiCleanupDeps = {},
   gitlabHosts: readonly string[] = [],
 ): Promise<CleanupToolResult> {
-  try {
-    const result = await cleanupDelivery(params, cwd, { ...deps.cleanup, gitlabHosts, signal, ...sessionCoordination(cwd, deps) })
-    return cleanupToolResult(result)
-  } catch (error) {
-    if (error instanceof CleanupDeferred) return deferredToolResult(error.deferred)
-    throw error
-  }
+  const result = await cleanupDelivery(params, cwd, { ...deps.cleanup, gitlabHosts, signal, ...sessionCoordination(cwd, deps) })
+  return cleanupToolResult(result)
 }
 
 /** OMP's approval tier for a tool (omp://approval-mode.md); pi ignores the key. */

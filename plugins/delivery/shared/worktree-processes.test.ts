@@ -184,16 +184,49 @@ describe("worktree process probe", () => {
     expect(await scanProc(["/w/a"], 99, 1000, mk(enoent()))).toEqual({ state: "clear" })
   })
 
-  test("scanProc blocks on a worker thread whose cwd is in the worktree while the leader looks clear", async () => {
+  test("scanProc reads the leader's view once: a worker thread that unshared its cwd or fds is the accepted gap", async () => {
     const fs = fakeFs({ "1": { cwd: "/elsewhere", fds: { "0": "/dev/null" }, uid: 1000 } })
+    const readdirs: string[] = []
     const withWorker = {
       ...fs,
-      readdir: (path: string) => (path === "/proc/1/task" ? ["1", "2"] : path === "/proc/1/task/2/fd" ? ["0"] : fs.readdir(path)),
-      readlink: (path: string) => (path === "/proc/1/task/2/cwd" ? "/w/a/x" : fs.readlink(path)),
+      readdir: (path: string) => {
+        readdirs.push(path)
+        return path === "/proc/1/task" ? ["1", "2"] : path === "/proc/1/task/2/fd" ? ["0"] : fs.readdir(path)
+      },
+      readlink: (path: string) => (path === "/proc/1/task/2/cwd" ? "/w/a/x" : path === "/proc/1/task/2/fd/0" ? "/w/a/f" : fs.readlink(path)),
     }
-    expect(await scanProc(["/w/a"], 99, 1000, withWorker)).toEqual({ state: "busy", users: [{ pid: 1, how: "cwd", path: "/w/a/x" }] })
-    const fdWorker = { ...withWorker, readlink: (path: string) => (path === "/proc/1/task/2/cwd" ? "/e" : path === "/proc/1/task/2/fd/0" ? "/w/a/f" : fs.readlink(path)) }
-    expect(await scanProc(["/w/a"], 99, 1000, fdWorker)).toEqual({ state: "busy", users: [{ pid: 1, how: "fd 0", path: "/w/a/f" }] })
+    expect(await scanProc(["/w/a"], 99, 1000, withWorker)).toEqual({ state: "clear" })
+    expect(readdirs.some((path) => path.includes("/task"))).toBe(false)
+    // The leader's own view still counts.
+    const leaderBusy = { ...withWorker, readlink: (path: string) => (path === "/proc/1/cwd" ? "/w/a/y" : withWorker.readlink(path)) }
+    expect(await scanProc(["/w/a"], 99, 1000, leaderBusy)).toEqual({ state: "busy", users: [{ pid: 1, how: "cwd", path: "/w/a/y" }] })
+  })
+
+  test("scanProc charges a process with many tasks sharing one fd table fds + 1, not fds x tasks", async () => {
+    const fds = 400
+    const tasks = Array.from({ length: 50 }, (_, index) => String(index + 1))
+    const table = Object.fromEntries(Array.from({ length: fds }, (_, index) => [String(index), "/dev/null"]))
+    const base = fakeFs({ "1": { cwd: "/elsewhere", fds: table, uid: 1000 } })
+    const taskReads: string[] = []
+    const shared = {
+      ...base,
+      readdir: (path: string) => (path === "/proc/1/task" ? tasks : base.readdir(path)),
+      readlink: (path: string) => {
+        if (path.includes("/task/")) taskReads.push(path)
+        return base.readlink(path)
+      },
+    }
+    // pid listing (1) + cwd (1) + fds: the old per-task scan needed more than 50 x 400 entries.
+    const result = await scanProc(["/w/a"], 99, 1000, shared, "/proc", { maxEntries: fds + 10 })
+    expect(result).toEqual({ state: "clear" })
+    expect(taskReads).toEqual([])
+    let counted = 0
+    const counting = (path: string) => {
+      counted++
+      return shared.readlink(path)
+    }
+    await scanProc(["/w/a"], 99, 1000, { ...shared, readlink: counting })
+    expect(counted).toBe(fds + 1)
   })
 
   test("scanProc yields to the event loop while scanning", async () => {

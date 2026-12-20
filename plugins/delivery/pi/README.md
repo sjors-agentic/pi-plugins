@@ -53,14 +53,9 @@ Requires Git 2.38 or newer: the content proof compares the landed tree with
   - It refuses unless one of the clone's own remotes names `repo`.
   - The bead ledger and every other check read that clone. The tool writes the receipt
     under the clone's repository key and canonical root.
-  - The cleanup after such a landing uses that repository's own coordination: its lane
-    claims, landing records, holds and removal lock live under its git common directory.
-    `next` scopes the bead close-out commands to the clone and ends with
+  - The cleanup after such a landing uses that repository's own removal lock, which lives
+    under its git common directory. `next` scopes the bead close-out commands to the clone and ends with
     `delivery_cleanup repo=<owner>/<name> repoPath=<root>`.
-  - A cleanup that does not finish is retried at the turn end of the session that landed
-    it. The session lists such clones in `<receipts root>/.clones/<session repo key>.json`,
-    so a restart finds them. An entry is dropped once its receipts are cleaned or
-    superseded and that repository's landing records are collected.
   - Name only clones you control. The tool trusts the clone like the session directory.
   - With no `repo`, or the session's own, a `worktree` must belong to the session
     repository. Any other `worktree` fails before Git runs in it.
@@ -160,90 +155,15 @@ Requires Git 2.38 or newer: the content proof compares the landed tree with
 - The tool never writes the Beads ledger. When the receipt's `beads.ledgerActive`
   is true, `next` lists the `bd update` / `bd close` commands to run, children
   first, before `delivery_cleanup`.
-- With the `autoCleanup` option (default true) and no active ledger, `delivery_land`
-  then runs the same cleanup in-process with the receipt it just wrote: the same
-  proofs, and a non-force removal through OpenCode's registry when it tracks the
-  worktree. The result gains `cleanup: { ok, reason?, removed?, localRefDeleted? }`.
-  A cleanup refusal never turns the landing into an error; `next` keeps
-  `delivery_cleanup` until cleanup finishes. With an active ledger cleanup is not
-  attempted (`cleanup.skipped`), because it proves the beads are closed and those
-  closes come first. `autoCleanup: false` keeps the two-call flow.
-  Cleanup still refuses a worktree that moved past the landed head (`worktree.HEAD`,
-  `worktree.branch`) or that is not clean (changes, an operation in progress, a stash).
-- **One remover per worktree.** A worktree that `subagent-worktree` created as a lane is
-  claimed by a file under the git common directory
-  (`<common>/opencode/lane-claims/<sha1 of the directory>.json`, which every worktree of
-  the repository shares and neither plugin has to import the other to read). While a claim
-  exists, or cannot be read, delivery never removes that worktree, inline or in the
-  background. It writes what it knows to `<common>/opencode/landings/<receiptId>.json`
-  (the landed head, the landing session, a denial) for the owner to read, and the result
-  reports `cleanup: { ok: false, deferred: "owned by subagent-worktree lane" }`.
-- With an active ledger inline cleanup cannot run, so delivery retries it itself for
-  worktrees nothing owns: after each `session.execution.succeeded`,
-  `session.execution.failed` and `session.idle` (debounced 2 s per session, plus the
-  `experimental.idle` hook when the host has it) it re-runs `delivery_cleanup`'s proofs
-  for this repository's receipts whose worktree is still there, at most once per receipt
-  every 5 s and at most 20 receipts per pass, least recently looked at first (receipts that
-  are denied or owned take no slot). Open beads make the proof refuse and the retry is
-  silent; once they close, the next turn end removes the worktree. Immediately before the
-  removal, after the proofs, it checks ownership again (the claim file, and every page of
-  the sessions in the directory; a lookup that fails or is incomplete holds). The session
-  that ran `delivery_land` gets one reminder, when it goes idle with beads still open,
-  naming the beads and their close commands. The retry runs only while `autoCleanup` is
-  on, and no prompt is shown for it.
-- An explicit `delivery_cleanup` of a worktree a lane owns, or whose claim cannot be read,
-  is authorized and re-arms any earlier denial on disk, then stops: it returns
-  `{ ok: true, deferred: "owned by subagent-worktree lane; removed by its owner once finished" }`
-  and removes nothing. The owner removes it when the lane is finished and landed.
-- The coordination files (landing records, denials, claim checks) are written whatever
-  `autoCleanup` says; the option turns off only delivery's own inline cleanup and retry.
-  The last check before any removal delivery makes on its own also re-reads the landing
-  records for that directory: a denial, or a record that cannot be read, blocks it.
-- The idle hook also records the `background` list as holds on disk
-  (`<common>/opencode/holds/…`, the same format `subagent-worktree` writes): a shell that names the
-  worktree, or any job of a session working in it. The last check before a removal reads them, so
-  running background work keeps the worktree. The jobs are written before the lock wait as well
-  (`recordHold`, as `subagent-worktree` writes them), for every worktree before any lock is taken.
-  A write whose lock wait times out behind a long removal hold therefore still blocks every
-  remover until that session's next write. A refusal caused by such a pending hold says
-  "recorded before its lock was taken", with its age, the time after which it is ignored, and its
-  file. Delete the named file only after that session's listed jobs have finished and that
-  session has ended. Until then, wait for its next turn or for the time given.
-  Landing records are dropped only on positive evidence
-  (their own receipt readable and cleaned or superseded); a denial is never dropped by cleanup of
-  stale records, and a missing or unreadable receipt directory deletes nothing.
-- The lock is the Beads embedded write lock's protocol (a leased, token-owned file with a steal
-  lock), shared through `plugins/lib/src/lease-lock.ts`. Delivery's coordination writes (holds,
-  landing records, denials) take it too. The last look (claims, holds, sessions, denials) runs
-  inside the removal section after the final tree, ref and host reads, immediately before the
-  removal call.
-- Every removal delivery makes (explicit, inline, retry) runs its last step inside
-  `lockedWorktreeRemoval`: the same on-disk lock `subagent-worktree` takes, then, under it and after
-  every proof, a final look at claims, background holds, running sessions and denials, then the
-  removal. The reads that prove the target (its identity, the PR read from inside it, a clean tree,
-  a pushed tip) run first without the lock, so the lock is held only for the removal section, which
-  proves them again. A refusal is read again under the same lock (`lockedWorktreeRead`), so it is
-  never the sight of another remover's removal part-way: a half-deleted tree would read as dirty.
-  The prompt, if any, comes before the removal section and outside the lock. If the coordination
-  store cannot be written, or a hold could not be recorded, the worktree is treated as unsafe and kept.
-- After the worktree is removed and its absence is proven, delivery moves the lane's own sessions
-  to the repository's canonical checkout, so none is left pointing at a directory that is gone
-  (`Location not found`). The lane is the session that called the tool (for the background retry,
-  the session whose turn ended), plus the session of each landing record for the worktree, and
-  everything below them whose location is the worktree or any directory inside it. Delivery lists
-  only those sessions' children (`session.list` with `parentID`), never the whole project. It does
-  this after the removal, because the host still lists and reads sessions whose directory is gone,
-  so a session created while the worktree was being removed is found too. It runs even when a
-  later step (branch deletion, a ref probe) cannot finish. Other sessions are not touched. A
-  running session in the worktree or below it still refuses the removal (see the final look
-  above). Moving never fails the cleanup: a session that could not be moved or read, or an
-  incomplete listing, is listed under `skipped` in the result, with the session id and the reason.
-  A session that no longer exists is dropped silently.
-- **A refusal sticks.** If the inline cleanup is refused at its prompt, the landing record
-  keeps `denied` and nothing retries it. A later explicit `delivery_cleanup` call that is
-  authorized clears it; one that is refused records a fresh denial and leaves the old one
-  in place until then.
-  Limitation: the plugin API cannot ask what a permission rule for `delivery_cleanup` resolves to without prompting (the context only offers `assert`, which prompts, and the `evaluate` hook, which cannot be called), so a deny rule is recorded as a denial only when the inline cleanup's own prompt hits it, not when a rule blocks an explicit call before the tool runs.
+- `delivery_land` never runs cleanup: the result's `next` ends with `delivery_cleanup`.
+- **One remover per worktree.** Every removal delivery makes runs under an on-disk lock in the
+  repository's git common directory (`<common>/opencode/locks/<sha1 of the directory>.lock`, a
+  leased, token-owned file with a steal lock, `lib/src/lease-lock.ts`), because two pi sessions can
+  clean the same worktree at once. The reads that prove the target (its identity, the PR read from
+  inside it, a clean tree, a pushed tip) run first without the lock. The removal section runs under
+  it and proves them again. A refusal is read again under the same lock, so it is never the sight of
+  another remover's removal part-way: a half-deleted tree would read as dirty. A second remover
+  waits for the lock and is refused when it cannot take it.
 - If the forge accepted the merge but a later step refused, the result has
   `mergeIssued: true` and no receipt. Run the tool again with the same inputs: it
   sees the PR as MERGED, merges nothing, and writes the receipt.
@@ -272,24 +192,33 @@ one, else the only cleaned one, so an open landing in another repository does no
 A receipt or worktree of another repository named without `repo` fails before any Git
 command runs in it. A `repo` of another repository is accepted once a remote of the
 clone you name with `repoPath` or `worktree` is shown to name `repo`: the cleanup then
-runs in that clone, under that repository's lane claims, holds and removal lock, and
+runs in that clone, under that repository's removal lock, and
 reads its bead ledger. On pi and OpenCode the call is
 `delivery_cleanup repo=<owner>/<name> repoPath=<clone>` (or `worktree=<its worktree>`).
 
-Before it removes the worktree, cleanup asks the operating system which processes still use it (a
-process started with `setsid` can outlive its job; `nohup` only ignores `SIGHUP` and stays in the job's process
-group). A process with its working directory in the worktree, or a file open there, refuses the removal
-(`worktree.busy`). Linux reads `/proc` for every thread of every process except the cleanup process itself, within 200,000 entries and 20 seconds; macOS runs
-`lsof`, ignoring the cleanup process; `lsof` shows only processes the user may inspect, so another user's
-processes are not seen. A probe that cannot answer, or runs past its budget, also defers the removal. Limits on Linux: the
-scan reads each task's `cwd` and `fd` first and checks the owner only when a read fails unexpectedly, so a
-process of another user that it can read still blocks the removal. A task of your user whose `cwd` or
-`fd` read is denied (`EACCES`, as for non-dumpable `ssh-agent` and `gpg-agent`) is skipped; a readable `cwd`
-outside the worktree does not rule out an open file there. Another task of the same process can still block the
-removal. When the cleanup goes on, the result notes how many processes had a skipped task and no blocking task, with
-at most ten pids, so such a process that uses the worktree may not be seen. A denied
-`task` listing of a process of your user makes the probe unknown, and the removal refuses. Processes that only
-hold a path in memory are not seen. The pi and OMP tool runs the same probe.
+Before it removes the worktree, cleanup asks the operating system which processes still use it. A
+process started in the background from pi's bash tool survives the call (reparented to pid 1), and
+`git worktree remove` deletes a tree whose only extra files are gitignored even while such a process
+runs there. A process with its working directory in the worktree, or a file open there, refuses the
+removal (`worktree.busy`). Linux reads `/proc` for every process except the cleanup process itself,
+within 200,000 entries and 20 seconds; macOS runs `lsof`, ignoring the cleanup process; `lsof` shows only
+processes the user may inspect, so another user's processes are not seen. A probe that cannot answer, or
+runs past its budget, also defers the removal. Limits on Linux:
+
+- The scan reads each process's `cwd` and `fd` once, the thread-group leader's view, which the threads
+  of a process share in practice. It reads the tasks one by one only when that view is gone (`ENOENT` or
+  `ESRCH`: a zombie leader whose threads still run). A worker thread that unshared its working directory
+  or descriptor table (`unshare(CLONE_FS)` or `unshare(CLONE_FILES)`) is therefore not seen. That is an
+  accepted gap, like a non-dumpable process.
+- It reads `cwd` and `fd` first and checks the owner only when a read fails unexpectedly, so a process of
+  another user that it can read still blocks the removal.
+- A process of your user whose `cwd` or `fd` read is denied (`EACCES`, as for non-dumpable `ssh-agent` and
+  `gpg-agent`) is skipped, and a readable `cwd` outside the worktree does not rule out an open file there.
+  When the cleanup goes on, the result notes how many such processes there were, with at most ten pids, so
+  a process like that which uses the worktree may not be seen.
+- A denied `task` listing (read only in the zombie-leader case) of a process of your user makes the probe
+  unknown, and the removal refuses.
+- Processes that only hold a path in memory are not seen.
 
 A `repo` also narrows the receipt in the session's own repository: it must equal the
 receipt's `repo.nameWithOwner`, whether the receipt is named by `receipt`, `pr`, `branch`
@@ -426,24 +355,6 @@ different root, set `DELIVERY_RECEIPTS_DIR` or the `receiptsDirectory` option.
 `PI_CODING_AGENT_DIR` is not read. A directory scan reads at most 1000 receipts
 per repository.
 
-### Running reports and `receiptsDirectory`
-
-Running-work reports are written under `<root>/.running/`. The lane owner (`subagent-worktree`) cannot read the
-`receiptsDirectory` option, so it looks at the root the environment names (`DELIVERY_RECEIPTS_DIR`, else
-`~/.omp/receipts`, the shared anchor) and at the roots registered under `<anchor>/.roots/`. With a different
-`receiptsDirectory`, Delivery registers that root before it writes a report there. If it cannot register, receipts stay
-where configured and reports go to the anchor; Delivery logs it. Delivery's own removals judge the anchor, the registered
-roots, its reports root and its configured root.
-
-Limits, stated plainly:
-
-- Upgrade Delivery and `subagent-worktree` together, and run every server against one shared anchor. Servers with
-  different `DELIVERY_RECEIPTS_DIR` values do not see each other's reports.
-- A Delivery that predates the registry writes reports to its override unregistered, so the lane owner cannot see them.
-  Drain or restart those servers after the upgrade before relying on lane removal.
-- The pi and OMP remover reads only the anchor, as before; it does not see reports under a registered override root.
-- Removal is guarded by a final pinned read of HEAD and the branch and by synchronous path, marker, denial and report checks right before dispatch (the denial and unsettled-report checks are OpenCode-only; the pi and OMP remover checks the reports earlier, under the anchor lease). That narrows the window between proof and removal. It is not an atomic snapshot of Git and the filesystem: a process that does not take Delivery's locks can still change the tree in that window.
-
 ## pi and OMP
 
 The pi package (`@srobroek/pi-delivery`, `plugins/delivery/pi`) ships these parts:
@@ -453,8 +364,9 @@ The pi package (`@srobroek/pi-delivery`, `plugins/delivery/pi`) ships these part
   input, output and text.
 - `delivery_cleanup`, in `extensions/delivery-cleanup.js`, for an explicit call. It
   runs the same `cleanupDelivery` as the OpenCode tool, with the same input and text.
-  It holds the worktree lock that every delivery remover and `subagent-worktree` take.
-  Under that lock it reads the lane claim and the background-work records.
+  It runs its proofs and its removal under the on-disk worktree lock that every
+  delivery remover takes, so two pi sessions that clean one worktree at once cannot
+  both remove it.
 - The `delivery-git-workflow` skill.
 - The `orchestrator` agent for pi-subagents, in `agents/`. Its source is the
   hand-written `common/agents/orchestrator.pi.md`, not a translation of the
@@ -545,15 +457,13 @@ The pi tools differ from the OpenCode tools in these ways:
 - The OMP approval mode gates both tools as `exec`, so OMP can also ask before a call.
 - No cleanup runs after a land, and nothing retries one. Call `delivery_cleanup` while
   `next` lists it.
-- Pi keeps no clone registry. The tools do not see OpenCode sessions in a worktree.
 - `delivery_cleanup` cleans up the session's repository, or another repository's clone
   named by `repo` with `repoPath` or a `worktree` of it. It refuses a receipt or worktree
   of another repository named without `repo`.
 - `delivery_land` can land a PR of another repository through `repoPath` or a
   `worktree` of that repository. Clean up that landing with the `delivery_cleanup repo=... repoPath=...`
   call its `next` lists.
-- The `authorize` step of `delivery_cleanup` defers a lane-owned worktree and calls no
-  UI. A session without a UI runs it the same way.
+- `delivery_cleanup` calls no UI. A session without a UI runs it the same way.
 
 These parts stay OpenCode only:
 

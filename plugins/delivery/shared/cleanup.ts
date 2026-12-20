@@ -132,12 +132,6 @@ export type CleanupDeps = {
    */
   signal?: AbortSignal
   /**
-   * Called once every read proof has passed, before the removal section (outside any lock the
-   * section takes, because it may prompt a person). A throw ends the call with nothing removed;
-   * the error propagates.
-   */
-  authorize?: (request: { worktree: string; branch: string; pr: number }) => Promise<void>
-  /**
    * OpenCode's own worktree registry. A worktree it created is tracked there, and a
    * `git worktree remove` behind its back leaves an entry the host can no longer
    * remove, so a listed target is removed through `remove` instead (never forced).
@@ -157,27 +151,14 @@ export type CleanupDeps = {
    * Runs the removal itself (the last identity proof, the worktree removal and the branch deletion)
    * as one critical section: the caller takes whatever lock excludes every other remover, confirms
    * what it must confirm last, then calls `run`. It returns `run`'s result, or a failure when it
-   * refuses. Absent, `run` is called directly. `authorize` (a prompt) happens before and outside it.
+   * refuses. Absent, `run` is called directly.
    * `run` refuses only before its removal command has changed anything.
    */
   removalSection?: (worktree: string, run: () => Promise<CleanupFailure | RemovalFacts>) => Promise<CleanupFailure | RemovalFacts>
   /**
-   * The last look, called inside the removal section after every read (identity, tree, host
-   * registry) and immediately before the removal call, so nothing that changed during those reads
-   * can slip past it. A returned reason refuses the removal.
-   */
-  /** `spellings`: every other verified spelling of the worktree (the receipt's own and its physical path). */
-  finalCheck?: (worktree: string, spellings?: readonly string[]) => Promise<string | undefined>
-  /**
-   * Asked synchronously right before the removal is dispatched, after the last proof, with no await between
-   * the question and the call: a reason refuses the removal. For what can change while `finalCheck` awaits.
-   */
-  beforeRemoval?: () => string | undefined
-  /**
-   * Whether a process still uses the worktree (cwd inside it, or a file open there), asked after the final
-   * check and before the removal. A detached descendant of a finished job (setsid, nohup) escapes the host's
-   * process-group stop and the running reports. Default: the real probe (`/proc` or `lsof`); a probe that
-   * cannot answer refuses (fail closed).
+   * Whether a process still uses the worktree (cwd inside it, or a file open there), asked inside the removal
+   * section before the removal. A process started in the background from a tool call outlives it. Default: the
+   * real probe (`/proc` or `lsof`); a probe that cannot answer refuses (fail closed).
    */
   processProbe?: ProcessProbe
   /**
@@ -195,9 +176,9 @@ export type CleanupDeps = {
   git?: GitRunner
   /**
    * The coordination of another repository, for a `repo` and clone that are not the session's:
-   * its removal section, last check, lane move and host registry, bound to that repository's
-   * common directory. Every one of those fields is taken from here, never from the session's;
-   * `authorize` is replaced when it returns one. Absent, such a cleanup is refused.
+   * its proof and removal sections, post-removal work and host registry, bound to that repository's
+   * common directory. Every one of those fields is taken from here, never from the session's.
+   * Absent, such a cleanup is refused.
    */
   coordinate?: (identity: RepositoryIdentity) => Promise<Coordination | CleanupFailure>
 }
@@ -206,7 +187,7 @@ export type CleanupDeps = {
 export type RepositoryIdentity = { common: string; root: string }
 
 /** What {@link CleanupDeps.coordinate} binds to one repository. */
-export type Coordination = Pick<CleanupDeps, "proofSection" | "removalSection" | "finalCheck" | "beforeRemoval" | "afterRemoval" | "host" | "authorize">
+export type Coordination = Pick<CleanupDeps, "proofSection" | "removalSection" | "afterRemoval" | "host">
 
 /**
  * What the removal section did once its removal command ran, for the result and the continuation
@@ -1422,32 +1403,6 @@ async function verifyLocalRef(
   return planLocalRef(result.stdout.trim(), receipt.pr.headRefOid)
 }
 
-/**
- * The last Git read before a removal is dispatched: HEAD and the checked-out branch of the target, read with the target's
- * pin through the bounded runner, against what the boundary listed. Anything unknown (a read that did not complete, an
- * unexpected answer) refuses. This narrows the window between proof and removal; it is not an atomic snapshot of Git and
- * the filesystem, and a process that does not take the delivery locks can still change the tree afterwards.
- */
-async function verifyHeadAndBranch(
-  boundary: TargetIdentity,
-  run: CliRunner,
-  refReadMs: number,
-): Promise<CleanupFailure | null> {
-  const headArgv = ["rev-parse", "--verify", "HEAD"]
-  const head = await runGit(run, boundary.cwd, headArgv, refReadMs, boundary.pin)
-  if (!completed(head)) return commandFailure("worktree.HEAD", ["git", ...headArgv], head, "exit 0 and the oid proved before the removal")
-  if (head.stdout.trim() !== boundary.target.head) return refuse("worktree.HEAD", head.stdout.trim(), `${boundary.target.head} at the moment of removal`)
-  const branchArgv = ["symbolic-ref", "-q", "HEAD"]
-  const branch = await runGit(run, boundary.cwd, branchArgv, refReadMs, boundary.pin)
-  if (branch.error !== undefined || !branch.ok) return commandFailure("worktree.branch", ["git", ...branchArgv], branch, "a completed branch read")
-  const expected = boundary.target.detached ? null : boundary.target.branch
-  if (expected === null) {
-    // Detached: `symbolic-ref -q` exits 1 with no output; anything else is a change.
-    return branch.exitCode === 1 && branch.stdout.trim() === "" ? null : refuse("worktree.branch", branch.stdout.trim() || `exit ${branch.exitCode}`, "a detached HEAD at the moment of removal")
-  }
-  return branch.exitCode === 0 && branch.stdout.trim() === expected ? null : refuse("worktree.branch", branch.stdout.trim() || `exit ${branch.exitCode}`, `${expected} at the moment of removal`)
-}
-
 async function revalidateBoundary(
   receipt: LandingReceipt,
   cwd: string,
@@ -1586,8 +1541,8 @@ export async function cleanupDelivery(
   const target = await retargetRepository({ repo, repoPath, worktree: rest.worktree }, sessionCwd, read, deps.gitlabHosts ?? [])
   if ("reason" in target) return { ok: false, reason: target.reason }
   if (!target.retargeted) return cleanupInRepository({ ...rest, repo }, target.cwd, deps)
-  // Lane claims, holds, denials and the removal lock belong to that repository. Without a
-  // coordination bound to it, removing from here could take a worktree its owner still holds.
+  // The removal lock belongs to that repository. Without a coordination bound to it, removing
+  // from here would not exclude another remover of the same worktree.
   if (deps.coordinate === undefined) return { ok: false, reason: uncoordinatedReason(repo ?? "", target.cwd) }
   const coordination = await deps.coordinate({ common: target.commonDir, root: target.cwd })
   if (isFailure(coordination)) return coordination
@@ -1597,13 +1552,10 @@ export async function cleanupDelivery(
     target.cwd,
     {
       ...shared,
-    proofSection: coordination.proofSection,
-    removalSection: coordination.removalSection,
-    finalCheck: coordination.finalCheck,
-    beforeRemoval: coordination.beforeRemoval,
-    afterRemoval: coordination.afterRemoval,
+      proofSection: coordination.proofSection,
+      removalSection: coordination.removalSection,
+      afterRemoval: coordination.afterRemoval,
       host: coordination.host,
-      authorize: coordination.authorize ?? deps.authorize,
     },
     sessionCwd,
   )
@@ -1611,7 +1563,7 @@ export async function cleanupDelivery(
 
 /** Why another repository's cleanup is refused when no coordination for it was given. */
 function uncoordinatedReason(repo: string, root: string): string {
-  return `repo: observed ${JSON.stringify(repo.trim())}, a repository other than this session's, with no coordination given for its lane claims, holds and denials; run delivery_cleanup from a session in ${root}, or through the delivery tool, which coordinates there; nothing was removed`
+  return `repo: observed ${JSON.stringify(repo.trim())}, a repository other than this session's, with no coordination given for its removal lock; run delivery_cleanup from a session in ${root}, or through the delivery tool, which coordinates there; nothing was removed`
 }
 
 /**
@@ -1778,8 +1730,6 @@ async function cleanupInRepository(
   const ledger = await verifyLedger(receipt, cwd, resolution.path, run, bounds.bdShowMs, bounds.refReadMs, git, env)
   if (ledger !== null) return ledger
 
-  // The prompt (if any) comes first and outside the critical section: a held lock must never wait on a person.
-  await deps.authorize?.({ worktree: path, branch: receipt.branch.name, pr: receipt.pr.number })
   let absenceProven = false
   const removeSection = async (): Promise<CleanupFailure | RemovalFacts> => {
     const localRef = await verifyLocalRef(receipt, cwd, run, bounds.refReadMs)
@@ -1821,11 +1771,8 @@ async function cleanupInRepository(
     if (signal?.aborted === true)
       return refuse("signal", "an abort", "no interrupt before the worktree removal; nothing was removed")
     const receiptPath = receipt.worktree.path as string
-    const held = await deps.finalCheck?.(targetPath, [...new Set([receiptPath, physicalPath(receiptPath) ?? receiptPath])])
-    if (held !== undefined) {
-      return refuse("worktree.held", held, "no owner, hold, denial or competing remover at the moment of removal; nothing was removed")
-    }
-    // A detached descendant (setsid, nohup) escapes the host's process-group stop and the reports; ask the OS. It can take many seconds, so it runs before the final pinned Git checks below, which must be the last awaited observations.
+    // A process started in the background from pi's bash tool survives the call (reparented to pid 1), and `git worktree
+    // remove` deletes a tree whose only extra files are gitignored even while such a process runs there; ask the OS.
     let uninspectedNote: string | undefined
     {
       const roots = [...new Set([targetPath, boundary.cwd, receiptPath, physicalPath(receiptPath) ?? receiptPath])]
@@ -1839,50 +1786,18 @@ async function cleanupInRepository(
       if (blocked !== undefined) return refuse("worktree.busy", blocked.observed, blocked.expected)
       uninspectedNote = uninspectedNoteOf(probed)
     }
-    // The final check may have waited for locks (the running-reports leases), so the Git proof made before it is stale: the
-    // identity (HEAD and branch against the receipt, the checkout marker), the local ref, the boundary, a clean tree with its
-    // stashes, and the pushed state are proved again here, with the leases held. Only the pull request's merge (immutable, and
-    // a network call) is not read again. Nothing but the synchronous checks below follows.
-    if (deps.finalCheck !== undefined) {
-      if ((signal as AbortSignal | undefined)?.aborted === true)
-        return refuse("signal", "an abort", "no interrupt before the worktree removal; nothing was removed")
-      // The complete boundary again: identity, local ref, clean tree with stashes, pushed. It must be the very target and Git pin the
-      // removal below is bound to; a receipt path that now resolves elsewhere (a parent symlink moved while the leases were awaited) is refused.
-      const again = await revalidateBoundary(receipt, cwd, run, bounds, git)
-      if (isFailure(again)) return again
-      if (
-        again.cwd !== boundary.cwd ||
-        again.target.path !== boundary.target.path ||
-        again.common !== boundary.common ||
-        again.pin.GIT_DIR !== boundary.pin.GIT_DIR ||
-        again.pin.GIT_COMMON_DIR !== boundary.pin.GIT_COMMON_DIR
-      ) {
-        return refuse(
-          "worktree.path",
-          `${receipt.worktree.path} (now ${again.cwd}, was ${boundary.cwd})`,
-          "the physical worktree and Git pin proved before the leases were taken; nothing was removed",
-        )
-      }
-      // Last of the awaited observations: HEAD and the branch, read with the pin that the removal below uses.
-      const final = await verifyHeadAndBranch(boundary, run, bounds.refReadMs)
-      if (final !== null) return final
-    }
-    // An interrupt that arrived during the final lookup still stops the call; once the removal starts, nothing does.
+    // An interrupt that arrived during the probe still stops the call; once the removal starts, nothing does.
     if ((signal as AbortSignal | undefined)?.aborted === true)
       return refuse("signal", "an abort", "no interrupt before the worktree removal; nothing was removed")
     // The dispatch boundary, shared by the host and the git route, is synchronous from here: the receipt's path still resolves to
-    // the physical target proved above, then the markers, then the coordination's last check (denial, unsettled reports).
+    // the physical target proved above, then the markers.
     if (physicalPath(receipt.worktree.path as string) !== boundary.cwd || worktreePathState(boundary.cwd) !== "directory") {
       return refuse("worktree.path", `${receipt.worktree.path} (now ${physicalPath(receipt.worktree.path as string) ?? "absent"}, was ${boundary.cwd})`, "the physical worktree proved before the removal; nothing was removed")
     }
-    // The markers were proved before the host listing and the final check, both of which wait. They are
+    // The markers were proved before the host listing and the process probe, both of which wait. They are
     // proved again here, synchronously, so no wait sits between this proof and the removal call.
     const rebound = markersStillBound(boundary, executionDir, executionPin)
     if (rebound !== null) return rebound
-    const late = deps.beforeRemoval?.()
-    if (late !== undefined) {
-      return refuse("worktree.held", late, "no owner, hold, denial or competing remover at the moment of removal; nothing was removed")
-    }
     // The removal call. A failure refuses only while the target is untouched: git refuses a dirty or
     // locked tree before deleting anything, but a removal that stops part-way (a file it cannot delete,
     // a kill at the bound) has deleted files, and possibly the registration, so a refusal would be false.
