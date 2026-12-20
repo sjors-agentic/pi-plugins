@@ -71,7 +71,7 @@ describe("registration", () => {
     const pi = fakePi()
     registerCodeChallenge(pi.api)
     await pi.commands.get(COMMAND)?.handler("auto deep src/http.ts", {})
-    expect(pi.sent).toEqual([challengePrompt("auto deep src/http.ts", "pi")])
+    expect(pi.sent).toEqual([challengePrompt("auto deep src/http.ts")])
   })
 
   test("a handler outcome becomes one text block and details", () => {

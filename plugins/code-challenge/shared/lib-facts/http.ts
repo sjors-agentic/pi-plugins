@@ -29,7 +29,7 @@ export class HttpError extends Error {
   }
 }
 
-const AGENT = { "user-agent": "opencode-code-challenge" }
+const AGENT = { "user-agent": "pi-code-challenge" }
 
 /**
  * Two GETs with the same key send the same request. The key is the headers as `fetch` sends

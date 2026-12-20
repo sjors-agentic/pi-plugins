@@ -3,7 +3,7 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { CACHE_TTL_MS, cacheFileName, DiskCache, MAX_ENTRY_BYTES } from "./cache.ts"
+import { CACHE_TTL_MS, cacheFileName, DiskCache, defaultCacheDir, MAX_ENTRY_BYTES } from "./cache.ts"
 
 const dirs: string[] = []
 const scratch = () => {
@@ -97,5 +97,12 @@ describe("DiskCache", () => {
     writeFileSync(join(dir, cacheFileName("k")), text)
     expect(new DiskCache(dir, () => T0).get("k")).toBeUndefined()
     expect(files(dir)).toEqual([])
+  })
+})
+
+describe("defaultCacheDir", () => {
+  test("lives under the pi directory of the XDG cache home", () => {
+    expect(defaultCacheDir("/xdg")).toBe(join("/xdg", "pi", "code-challenge", "lib-facts"))
+    expect(defaultCacheDir("")).toEndWith(join(".cache", "pi", "code-challenge", "lib-facts"))
   })
 })
