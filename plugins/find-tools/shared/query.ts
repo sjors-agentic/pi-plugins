@@ -32,7 +32,6 @@ const STOPWORDS: ReadonlySet<string> = new Set([
   "server",
   "servers",
   "mcp",
-  "opencode",
   "agent",
   "agents",
   "reusable",

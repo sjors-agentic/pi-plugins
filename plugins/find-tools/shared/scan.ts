@@ -19,6 +19,9 @@ export const SOURCES = [
   "skills_cli",
 ] as const
 
+/** Sources a scan skips unless `sources` names them: unvetted community lists written for OpenCode. */
+export const OPT_IN_SOURCES: readonly SourceName[] = ["awesome_opencode"]
+
 export type SourceName = (typeof SOURCES)[number]
 
 export type Hit = {
@@ -95,7 +98,7 @@ export type ScanDeps = {
   timeoutMs?: number
 }
 
-export type Harness = "claude" | "opencode" | "omp" | "pi"
+export type Harness = "omp" | "pi"
 
 export type ScanParams = { query: string; sources?: string[] }
 
@@ -105,11 +108,8 @@ const INVENTORY_URL = `https://raw.githubusercontent.com/${REPOSITORY}/main/inve
 /**
  * The catalog each harness installs from. Pi installs from npm and OMP loads the pi bundles, so
  * both read the generated inventory, which lists each plugin's harnesses (and its npm `piName`).
- * This repository publishes no Claude Code or OpenCode marketplace.
  */
 export const CATALOG_URLS: Record<Harness, string> = {
-  claude: `https://raw.githubusercontent.com/${REPOSITORY}/main/.claude-plugin/marketplace.json`,
-  opencode: INVENTORY_URL,
   omp: INVENTORY_URL,
   pi: INVENTORY_URL,
 }
@@ -131,22 +131,18 @@ export function piPackage(name: string, piName?: string): string {
 
 export function installHint(harness: Harness, name: string, piName?: string): string {
   switch (harness) {
-    case "claude":
-      return `/plugin install ${name}@harness-plugins`
     case "omp":
       // OMP loads the pi bundle, which is published on npm; this repository has no OMP marketplace.
       return `${piPackage(name, piName)} (npm package; OMP loads the pi bundle)`
     case "pi":
       return `pi install npm:${piPackage(name, piName)}`
-    case "opencode":
-      return `opencode plugin add 'github:${REPOSITORY}::path:plugins/${name}/opencode'`
   }
 }
 export const AWESOME_OPENCODE_URL = "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/README.md"
 export const MCP_REGISTRY_URL = "https://registry.modelcontextprotocol.io/v0.1/servers"
 export const NPM_SEARCH_URL = "https://registry.npmjs.org/-/v1/search"
 export const SMITHERY_URL = "https://registry.smithery.ai/servers"
-export const NPM_KEYWORDS = ["opencode-plugin", "mcp-server", "agent-skill", "claude-skill"] as const
+export const NPM_KEYWORDS = ["mcp-server", "agent-skill", "claude-skill"] as const
 
 const SEARCH_CAP = 20
 const DETAIL_CHARS = 300
@@ -318,7 +314,7 @@ async function scanLocal(local: LocalInventory | undefined): Promise<SourceResul
 type CatalogEntry = { name: string; description?: string; source?: string; piName?: string }
 
 /**
- * Entries of a Claude or OMP marketplace (`plugins`), a skill index (`skills`), a bare array,
+ * Entries of a marketplace (`plugins`), a skill index (`skills`), a bare array,
  * or this repository's generated `inventory.json` (`plugins` whose entries carry `harnesses`).
  * From an inventory only plugins that ship a tree for `harness` are kept, with their npm `piName`.
  */
@@ -359,7 +355,7 @@ export function catalogHits(url: string, own: boolean, json: unknown, terms: rea
     const install = own
       ? installHint(harness, entry.name, entry.piName)
       : parsed.kind === "skills"
-        ? `project: add "${url}" to "skills" in opencode.json`
+        ? "skill catalog: vet the skill, then copy its directory into .pi/skills/"
         : `Claude Code marketplace entry${entry.source ? ` (source ${entry.source})` : ""}; inspect it before adapting`
     return {
       name: own ? entry.name : `${entry.name} (${new URL(url).host})`,
@@ -421,11 +417,11 @@ type RegistryServer = {
 const shortName = (name: string) =>
   (name.split("/").pop() ?? name).replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "server"
 
-/** An `opencode mcp add` hint: a remote URL when one is listed, else the package runner. */
+/** A `.pi/mcp.json` hint: a remote URL when one is listed, else the package runner. */
 export function registryInstall(server: RegistryServer): Pick<Hit, "install" | "runsCode"> {
   const name = shortName(server.name ?? "server")
   const remote = server.remotes?.find((r) => r.url && !r.url.includes("{"))
-  if (remote?.url) return { install: `opencode mcp add ${name} --url ${remote.url}` }
+  if (remote?.url) return { install: `.pi/mcp.json: ${name} at ${remote.url}` }
   const pkg = server.packages?.find((p) => p.identifier)
   if (pkg?.identifier) {
     const versioned = pkg.version ? `${pkg.identifier}@${pkg.version}` : pkg.identifier
@@ -437,7 +433,7 @@ export function registryInstall(server: RegistryServer): Pick<Hit, "install" | "
           : pkg.registryType === "oci"
             ? `docker run -i --rm ${pkg.identifier}${pkg.version ? `:${pkg.version}` : ""}`
             : undefined
-    if (runner) return { install: `opencode mcp add ${name} -- ${runner}`, runsCode: true }
+    if (runner) return { install: `.pi/mcp.json: ${name} runs ${runner}`, runsCode: true }
   }
   if (server.remotes?.length) return { install: "remote URL needs template variables; see the registry entry" }
   return {}
@@ -499,11 +495,8 @@ type NpmObject = {
 }
 
 function npmInstall(name: string, keywords: ReadonlySet<string>): Pick<Hit, "install" | "runsCode"> {
-  if (keywords.has("opencode-plugin")) {
-    return { install: `project: add "${name}" to "plugins" in opencode.json; user-wide: opencode plugin add ${name}` }
-  }
-  if (keywords.has("mcp-server")) return { install: `opencode mcp add ${shortName(name)} -- npx -y ${name}`, runsCode: true }
-  return { install: "skill package: vet its SKILL.md, then copy the skill directory into .opencode/skills/" }
+  if (keywords.has("mcp-server")) return { install: `.pi/mcp.json: ${shortName(name)} runs npx -y ${name}`, runsCode: true }
+  return { install: "skill package: vet its SKILL.md, then copy the skill directory into .pi/skills/" }
 }
 
 async function scanNpm(fetchFn: typeof fetch, signal: AbortSignal, query: string): Promise<SourceResult> {
@@ -582,7 +575,7 @@ async function scanNpm(fetchFn: typeof fetch, signal: AbortSignal, query: string
 
 // --- GitHub ---------------------------------------------------------------
 
-type GithubSearch = { label: string; path: string; kind: "marketplace" | "skill" | "repo" }
+type GithubSearch = { label: string; path: string; kind: "marketplace" | "skill" }
 
 export function githubSearches(query: string): GithubSearch[] {
   const q = keyTerms(query, 3).join(" ")
@@ -597,11 +590,6 @@ export function githubSearches(query: string): GithubSearch[] {
       path: `search/code?q=${encodeURIComponent(`${q} filename:SKILL.md`)}&per_page=10`,
       kind: "skill",
     },
-    {
-      label: "repos topic:opencode-plugin",
-      path: `search/repositories?q=${encodeURIComponent(`${q} topic:opencode-plugin`)}&sort=stars&per_page=10`,
-      kind: "repo",
-    },
   ]
 }
 
@@ -612,28 +600,13 @@ function githubHits(kind: GithubSearch["kind"], json: unknown): Hit[] | undefine
   for (const raw of items) {
     const item = record(raw)
     if (!item) continue
-    if (kind === "repo") {
-      const name = str(item.full_name)
-      if (!name) continue
-      const stars = typeof item.stargazers_count === "number" ? ` [${item.stargazers_count} stars]` : ""
-      const license = str(record(item.license)?.spdx_id)
-      const pushed = str(item.pushed_at)?.slice(0, 10)
-      const meta = [license, pushed ? `pushed ${pushed}` : ""].filter(Boolean).join(", ")
-      hits.push({
-        name,
-        detail: `${str(item.description) ?? ""}${stars}${meta ? ` (${meta})` : ""}`.trim(),
-        ...(str(item.html_url) ? { url: str(item.html_url) } : {}),
-        install: `project: add "github:${name}" to "plugins" in opencode.json, after checking it is a V2 plugin`,
-      })
-      continue
-    }
     const repo = str(record(item.repository)?.full_name)
     const path = str(item.path)
     if (!repo) continue
     const install =
       kind === "skill"
-        ? `copy the skill directory${path ? ` ${path.replace(/\/?SKILL\.md$/, "") || "."}` : ""} into .opencode/skills/`
-        : "Claude Code marketplace: read its entries; OpenCode does not install from it"
+        ? `copy the skill directory${path ? ` ${path.replace(/\/?SKILL\.md$/, "") || "."}` : ""} into .pi/skills/`
+        : "Claude Code marketplace: read its entries; pi does not install from it"
     hits.push({
       name: path ? `${repo}/${path}` : repo,
       ...(str(item.html_url) ? { url: str(item.html_url) } : {}),
@@ -785,7 +758,7 @@ async function scanSmithery(
       url: `https://smithery.ai/server/${name}`,
       install:
         server.remote === true
-          ? `opencode mcp add ${shortName(name)} --url https://server.smithery.ai/${name}/mcp`
+          ? `.pi/mcp.json: ${shortName(name)} at https://server.smithery.ai/${name}/mcp`
           : "local server: read its Smithery page for the package and run command",
     })
   }
@@ -858,6 +831,7 @@ export async function scanSources(params: ScanParams, deps: ScanDeps = {}): Prom
   }
   // Omitting `sources` selects all; an explicit empty list selects none.
   const selected = params.sources === undefined ? null : new Set(requested)
+  const scanned = SOURCES.filter((source) => selected !== null || !OPT_IN_SOURCES.includes(source))
   const jobs: Record<SourceName, (signal: AbortSignal) => Promise<SourceResult>> = {
     local: () => scanLocal(deps.local),
     catalog: (signal) => scanCatalog(fetchFn, signal, query, deps.catalogUrl ?? catalogUrlFor(deps.harness ?? "pi"), deps.skillCatalogs ?? [], deps.harness ?? "pi"),
@@ -870,7 +844,7 @@ export async function scanSources(params: ScanParams, deps: ScanDeps = {}): Prom
   }
   const completed = new Set<SourceName>()
   const results = await Promise.all(
-    SOURCES.map(async (source): Promise<SourceResult> => {
+    scanned.map(async (source): Promise<SourceResult> => {
       if (selected && !selected.has(source)) {
         return { source, ok: true, skipped: true, reason: "not requested", hits: [] }
       }
@@ -897,7 +871,7 @@ export async function scanSources(params: ScanParams, deps: ScanDeps = {}): Prom
       gaps.push({ source: r.source, kind: "failed", reason: r.reason ?? "failed" })
     }
   }
-  const started = SOURCES.filter((s) => !selected || selected.has(s))
+  const started = scanned.filter((s) => !selected || selected.has(s))
   const cancellation = deps.signal?.aborted
     ? { completed: started.filter((s) => completed.has(s)), timedOut: started.filter((s) => !completed.has(s)) }
     : undefined
