@@ -9,7 +9,6 @@
   "plugins/autopilot": "2.2.3",
   "plugins/aws": "0.12.1",
   "plugins/beads": "2.10.1",
-  "plugins/build": "0.14.2",
   "plugins/business-rules": "1.2.0",
   "plugins/chezmoi": "1.0.1",
   "plugins/code-challenge": "2.9.2",
