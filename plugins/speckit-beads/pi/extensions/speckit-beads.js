@@ -709,7 +709,7 @@ import { tmpdir } from "os";
 import { basename as basename2, dirname as dirname2, join as join3, posix, resolve as resolve2 } from "path";
 var COMMIT_TOOL = "speckit_commit";
 var COMMIT_DESCRIPTION = `Commit SpecKit artifacts: stages only specs/ and .specify/, refuses other staged files, never amends.
-` + "Paths are relative to the SpecKit workspace and default to specs/ and .specify/. Refuses when a requested path lies outside them or the index already holds other files. Commits the checked working-tree snapshot of those paths on top of HEAD, storing each file's bytes exactly as they are on disk: no clean or process filter, no autocrlf conversion. Ignored files stay out; a symlink out of specs/ and .specify/, a submodule or a nested repository is refused. No git hook of any kind runs (pre-commit, commit-msg, reference-transaction, post-index-change), so run the project's checks separately.";
+` + "Paths are relative to the SpecKit workspace. Refuses paths outside them, other staged files, symlinks, submodules and nested repositories. No git hook runs, so run the project's checks separately.";
 var COMMIT_INPUT = {
   type: "object",
   properties: {
@@ -3226,11 +3226,11 @@ function setupInput(integration) {
         description: `specify init integration (default ${integration})`
       },
       script: { type: "string", enum: ["sh", "ps"], description: "default sh" },
-      force: { type: "boolean", description: "Re-run specify init over an existing .specify" },
-      workspace: { type: "string", description: "Repository root; defaults to the session directory" },
+      force: { type: "boolean", description: "Re-run specify init" },
+      workspace: { type: "string", description: "Repository root" },
       installAllowed: {
         type: "boolean",
-        description: "Trust the public community catalog (--install-allowed); only after vetting the extensions"
+        description: "Trust the community catalog (--install-allowed), after vetting"
       },
       skipSpecify: { type: "boolean", description: "Formulas and gitignore only" }
     },
@@ -3238,41 +3238,41 @@ function setupInput(integration) {
   };
 }
 var SETUP_DESCRIPTION = `Resumable SpecKit bootstrap in the session's workspace; a rerun skips the phases already done.
-` + "Phases: specify init, opt-in community catalog, optional extensions, bd init, bundled bd formulas, gitignore spec-status.md. Beads is required: the bd init and formula phases always run. Extension errors are reported as skipped with reasons; setup continues and retries them on rerun. Other failures stop setup. Each phase has its own timeout.";
+` + "Phases: specify init, community catalog, extensions, bd init, bd formulas, gitignore. Extension errors are skipped with reasons and retried on rerun; other failures stop setup.";
 var START_INPUT = {
   type: "object",
   properties: {
     spec: {
       type: "string",
       pattern: "^[0-9]{3}-[a-z0-9-]+$",
-      description: "NNN-slug spec identity; optional on resume when root is given. A new run takes a slug of at most 246 characters (the spec:<id> step label is capped at 255); an existing run resumes under any length"
+      description: "NNN-slug spec identity; optional on resume when root is given; slug at most 246 characters"
     },
-    workspace: { type: "string", description: "Repository root with .beads; defaults to the SpecKit workspace" },
+    workspace: { type: "string", description: "Repository root with .beads" },
     profile: { type: "string", enum: [...PROFILES], description: "default speckit-feature" },
     root: { type: "string", description: "Existing run root; required when several runs exist" },
     approvals: {
       type: "string",
       enum: ["yes", "no"],
-      description: "The user's answer to the approval question; on a migration keep the pending no"
+      description: "The user's answer to the approval question"
     },
     decision: { type: "string", description: "The user's decision, kept in history" },
     migrate: {
       type: "boolean",
-      description: "Only after MIGRATION_REQUIRED: true for the user's yes to migrating, with approvals=no and root"
+      description: "Only after MIGRATION_REQUIRED: the user's yes, with approvals=no and root"
     },
     epic: {
       type: "string",
-      description: "Feature epic to nest the run under; default the one open epic with this spec_id"
+      description: "Feature epic to nest the run under"
     },
     reparent: {
       type: "boolean",
-      description: "Only after REPARENT_REQUIRED: the user's answer to moving the run under its epic, with root"
+      description: "Only after REPARENT_REQUIRED: the user's answer, with root"
     }
   },
   additionalProperties: false
 };
 var START_DESCRIPTION = `Start or resume a spec workflow, with an explicit routine approval choice from the user before pouring.
-` + "Persists and reads back the answer, reuses it on resume, and requires separate consent to migrate an existing gated run. Nests a new run under the spec's feature epic and titles it <spec> (<profile>); moving an existing unparented run needs the user's yes to REPARENT_REQUIRED. Refuses an epic that blocks on a step of the run, and warns when the epic's open blocks edges would hide the run from bd ready. Holds the Beads store's write lock for the whole start. Returns CHOICE_REQUIRED, MIGRATION_REQUIRED or REPARENT_REQUIRED with a question to ask the user, READY when the run can advance, or INCOMPLETE (store-lock wait ran out, a bd command passed its bound, or cancellation) with the step reached and whether a pour was issued; inspect the run before retrying. Reviews, tests and safety confirmations remain required.";
+` + "Reads back the persisted answer; migrating a gated run and reparenting an unparented run need the user's separate yes. " + "Returns CHOICE_REQUIRED, MIGRATION_REQUIRED or REPARENT_REQUIRED with a question for the user, READY when the run can advance, or INCOMPLETE with the step reached and whether a pour was issued: inspect the run before retrying. Reviews, tests and safety confirmations remain required.";
 var within = (base, path) => path === undefined ? base : isAbsolute8(path) ? path : resolve9(base, path);
 var record = (input) => input !== null && typeof input === "object" && !Array.isArray(input) ? input : {};
 function toolDirectory(input, session, speckitWorkspace) {
