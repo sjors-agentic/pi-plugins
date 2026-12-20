@@ -35,9 +35,7 @@ test("custom managers select sources only, never generated copies", () => {
   for (const manager of managers) {
     for (const file of selected(manager)) {
       expect(file).not.toMatch(/^plugins\/[^/]+\/claude\//)
-      expect(file).not.toMatch(/^plugins\/[^/]+\/opencode\/(skills|agents|formulas|dist)\//)
       expect(file).not.toMatch(/INVENTORY\.md$/)
-      expect(file).not.toMatch(/^plugins\/[^/]+\/opencode\/\.mcp\.json$/)
     }
   }
 })

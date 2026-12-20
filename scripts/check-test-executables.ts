@@ -65,7 +65,6 @@ function main(): number {
   const root = path.resolve(import.meta.dir, "..")
   const files = new Map<string, string>()
   for (const pattern of [
-    "plugins/*/opencode/src/**/*.test.ts",
     "plugins/*/shared/**/*.test.ts",
     "plugins/*/pi-src/**/*.test.ts",
     "lib/src/**/*.test.ts",
