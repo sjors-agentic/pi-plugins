@@ -6,6 +6,7 @@
  */
 
 import { existsSync, readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"
 import { Type } from "typebox"
 import { ApprovalAuthority } from "./authority.ts"
@@ -15,6 +16,14 @@ import { spawnLauncher } from "./jobs.ts"
 import { compactionSummary, LoopDriver, realTimers, shouldContinue, type Timers } from "./loop.ts"
 import { ratchetRoot } from "./paths.ts"
 import { configPath, statusPath } from "./state.ts"
+
+/**
+ * Where the built package keeps the `ratchet` skill, beside `extensions/`: a client without slash commands
+ * reads it by this path.
+ */
+export function ratchetSkillPath(extensionUrl: string = import.meta.url): string {
+  return fileURLToPath(new URL("../skills/ratchet/SKILL.md", extensionUrl))
+}
 
 export type RatchetDeps = Partial<Deps> & { timers?: Timers; pollMs?: number }
 
@@ -610,7 +619,7 @@ export function createRatchet(pi: ExtensionAPI, overrides: RatchetDeps = {}): vo
       if (!CONTROL_WORDS.has(word) && p.user_asked !== true) return text({ ok: false, text: START_REFUSED })
       const out = await command(p.args, lastCtx)
       if (out.startPrompt === undefined) return text(out)
-      return text({ ok: true, text: `The ratchet_* tools are on. Read the ratchet skill (/skill:ratchet) and follow it for: ${p.args.trim()}` })
+      return text({ ok: true, text: `The ratchet_* tools are on. Read the ratchet skill at ${ratchetSkillPath()} and follow it for: ${p.args.trim()}` })
     },
   })
 

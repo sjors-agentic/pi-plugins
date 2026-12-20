@@ -91,6 +91,18 @@ describe("decideToolCall", () => {
     expect(await decideToolCall("read", { path: "specs/001-x/tasks.md" }, "/tmp", probe)).toBeUndefined()
   })
 
+  test("refuses the calls pi's built-in edit, write and bash tools make on tasks.md", async () => {
+    const edit = { path: "specs/001-x/tasks.md", edits: [{ oldText: "- [ ] T001", newText: "- [x] T001" }] }
+    expect(await decideToolCall("edit", edit, "/tmp", active)).toBe(DENY_REASON)
+    for (const command of [
+      "sed -i 's/\\[ \\]/[x]/' specs/001-x/tasks.md",
+      "echo '- [ ] T002' >> specs/001-x/tasks.md",
+      "cat >> specs/001-x/tasks.md <<'EOF'\n- [ ] T003\nEOF",
+    ])
+      expect(await decideToolCall("bash", { command }, "/tmp", active), command).toBe(DENY_REASON)
+    expect(await decideToolCall("bash", { command: "cat specs/001-x/tasks.md" }, "/tmp", active)).toBeUndefined()
+  })
+
   test("refuses patch adds, updates, deletes and move destinations", async () => {
     for (const header of [
       "*** Add File: specs/001-x/tasks.md",

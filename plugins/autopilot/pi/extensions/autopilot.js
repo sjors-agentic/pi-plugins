@@ -2659,6 +2659,7 @@ function parseVerdictLine(text, options = {}) {
 // plugins/autopilot/shared/review-session.ts
 var REVIEW_AGENT = "code-reviewer";
 var REVIEW_SOURCE = "autopilot";
+var REVIEWER_DENIED_ACTIONS = ["edit", "write", "bash", "shell", "subagent", "autopilot_*"];
 var REVIEW_DEADLINE_MS = 30 * 60000;
 var MAX_REVIEW_DIFF_BYTES = 256 * 1024;
 var SHA2562 = /^[0-9a-f]{64}$/;
@@ -4592,7 +4593,7 @@ class Autopilot {
       title: `autopilot review of #${pr}`,
       directory: cwd,
       metadata: reviewMetadata({ pr, sha, nonce }),
-      permissions: ["edit", "shell", "subagent", "autopilot_*"].map((action) => ({ action, resource: "*", effect: "deny" }))
+      permissions: REVIEWER_DENIED_ACTIONS.map((action) => ({ action, resource: "*", effect: "deny" }))
     }).catch((error) => errorText(error));
     if (typeof child === "string")
       return `refused: could not create the reviewer session (${child})`;

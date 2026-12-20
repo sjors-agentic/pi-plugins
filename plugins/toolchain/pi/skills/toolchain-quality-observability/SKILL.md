@@ -1,8 +1,6 @@
 ---
 name: toolchain-quality-observability
 description: Use when adding logging, tracing, metrics, or quality and security scanners to a service, worker or CI.
-metadata:
-  opencode/autoinvoke: false
 ---
 
 # Quality and observability defaults

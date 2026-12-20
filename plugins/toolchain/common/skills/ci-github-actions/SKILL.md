@@ -1,8 +1,6 @@
 ---
 name: ci-github-actions
 description: Use when writing GitHub Actions workflows, srobroek/ci-workflows callers, required checks, caches, pinning or releases.
-metadata:
-  opencode/autoinvoke: false
 ---
 
 # GitHub Actions CI defaults

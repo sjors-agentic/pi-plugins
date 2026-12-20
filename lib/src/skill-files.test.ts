@@ -16,27 +16,21 @@ describe("parseSkillFile", () => {
     expect(() => parseSkillFile("no frontmatter")).toThrow("no name")
   })
 
-  test("disable-model-invocation: true turns autoinvoke off", () => {
+  test("disable-model-invocation: true hides the skill from the model", () => {
     expect(parseSkillFile("---\nname: manual\ndisable-model-invocation: true\n---\nx")).toEqual({
       name: "manual",
-      autoinvoke: false,
+      disableModelInvocation: true,
       content: "x",
     })
-    expect(parseSkillFile("---\nname: auto\ndisable-model-invocation: false\n---\nx")).not.toHaveProperty("autoinvoke")
+    expect(parseSkillFile("---\nname: auto\ndisable-model-invocation: false\n---\nx")).not.toHaveProperty(
+      "disableModelInvocation",
+    )
   })
 
-  test("metadata opencode/autoinvoke: false turns autoinvoke off and wins over disable-model-invocation", () => {
-    expect(parseSkillFile("---\nname: ref\nmetadata:\n  opencode/autoinvoke: false\n---\nx")).toEqual({
-      name: "ref",
-      autoinvoke: false,
-      content: "x",
-    })
-    expect(
-      parseSkillFile("---\nname: on\ndisable-model-invocation: true\nmetadata:\n  opencode/autoinvoke: true\n---\nx"),
-    ).not.toHaveProperty("autoinvoke")
-    expect(
-      parseSkillFile("---\nname: other\nnotes:\n  opencode/autoinvoke: false\n---\nx"),
-    ).not.toHaveProperty("autoinvoke")
+  test("OpenCode's metadata opencode/autoinvoke: false does not hide a skill, because pi ignores it", () => {
+    expect(parseSkillFile("---\nname: ref\nmetadata:\n  opencode/autoinvoke: false\n---\nx")).not.toHaveProperty(
+      "disableModelInvocation",
+    )
   })
 })
 

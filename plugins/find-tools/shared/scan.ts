@@ -100,24 +100,28 @@ export type Harness = "claude" | "opencode" | "omp" | "pi"
 export type ScanParams = { query: string; sources?: string[] }
 
 export const SOURCE_TIMEOUT_MS = 10_000
-export const REPOSITORY = "sjors-agentic/harness-plugins"
-export const REPO_SPEC = `github:${REPOSITORY}::path:plugins`
+export const REPOSITORY = "sjors-agentic/pi-plugins"
 const INVENTORY_URL = `https://raw.githubusercontent.com/${REPOSITORY}/main/inventory.json`
 /**
- * The catalog each harness installs from. Claude Code and OMP read their own marketplace file.
- * OpenCode installs straight from GitHub and Pi from npm, so neither has one; both read the
- * generated inventory, which lists each plugin's harnesses (and its npm `piName`).
+ * The catalog each harness installs from. Pi installs from npm and OMP loads the pi bundles, so
+ * both read the generated inventory, which lists each plugin's harnesses (and its npm `piName`).
+ * This repository publishes no Claude Code or OpenCode marketplace.
  */
 export const CATALOG_URLS: Record<Harness, string> = {
   claude: `https://raw.githubusercontent.com/${REPOSITORY}/main/.claude-plugin/marketplace.json`,
   opencode: INVENTORY_URL,
-  omp: `https://raw.githubusercontent.com/${REPOSITORY}/main/.omp-plugin/marketplace.json`,
+  omp: INVENTORY_URL,
   pi: INVENTORY_URL,
 }
-export const DEFAULT_CATALOG_URL = CATALOG_URLS.opencode
+export const DEFAULT_CATALOG_URL = CATALOG_URLS.pi
 
 export function catalogUrlFor(harness: Harness): string {
   return CATALOG_URLS[harness]
+}
+
+/** The inventory tree a harness installs: OMP loads the pi bundle. */
+function bundleOf(harness: Harness): string {
+  return harness === "omp" ? "pi" : harness
 }
 
 /** The npm package of a plugin's Pi tree: `@srobroek/` plus the inventory's `piName`, else `pi-<name>`. */
@@ -130,8 +134,8 @@ export function installHint(harness: Harness, name: string, piName?: string): st
     case "claude":
       return `/plugin install ${name}@harness-plugins`
     case "omp":
-      // OMP installs user-wide by default; the adoption policy defaults to project scope.
-      return `omp plugin install --scope project ${name}@harness-plugins`
+      // OMP loads the pi bundle, which is published on npm; this repository has no OMP marketplace.
+      return `${piPackage(name, piName)} (npm package; OMP loads the pi bundle)`
     case "pi":
       return `pi install npm:${piPackage(name, piName)}`
     case "opencode":
@@ -318,7 +322,7 @@ type CatalogEntry = { name: string; description?: string; source?: string; piNam
  * or this repository's generated `inventory.json` (`plugins` whose entries carry `harnesses`).
  * From an inventory only plugins that ship a tree for `harness` are kept, with their npm `piName`.
  */
-export function catalogEntries(json: unknown, harness: Harness = "opencode"): { kind: "marketplace" | "skills" | "inventory"; entries: CatalogEntry[] } | undefined {
+export function catalogEntries(json: unknown, harness: Harness = "pi"): { kind: "marketplace" | "skills" | "inventory"; entries: CatalogEntry[] } | undefined {
   const obj = record(json)
   const list = Array.isArray(json) ? json : Array.isArray(obj?.plugins) ? obj.plugins : obj?.skills
   if (!Array.isArray(list)) return undefined
@@ -329,7 +333,7 @@ export function catalogEntries(json: unknown, harness: Harness = "opencode"): { 
     const entry = record(item)
     const name = str(entry?.name)
     if (!name) continue
-    if (inventory && record(record(entry?.harnesses)?.[harness]) === undefined) continue
+    if (inventory && record(record(entry?.harnesses)?.[bundleOf(harness)]) === undefined) continue
     const description = str(entry?.description)
     const source = str(entry?.source) ?? str(record(entry?.source)?.url) ?? str(record(entry?.source)?.repo)
     const piName = inventory ? str(entry?.piName) : undefined
@@ -343,7 +347,7 @@ export function catalogIndexUrl(url: string): string {
   return url.endsWith("/") ? `${url}index.json` : url
 }
 
-export function catalogHits(url: string, own: boolean, json: unknown, terms: readonly string[], harness: Harness = "opencode"): Hit[] | undefined {
+export function catalogHits(url: string, own: boolean, json: unknown, terms: readonly string[], harness: Harness = "pi"): Hit[] | undefined {
   const parsed = catalogEntries(json, harness)
   if (!parsed) return undefined
   const ranked = parsed.entries
@@ -360,7 +364,7 @@ export function catalogHits(url: string, own: boolean, json: unknown, terms: rea
     return {
       name: own ? entry.name : `${entry.name} (${new URL(url).host})`,
       ...(entry.description ? { detail: entry.description } : {}),
-      url: own ? `https://github.com/${REPOSITORY}/tree/main/plugins/${entry.name}/${harness}` : url,
+      url: own ? `https://github.com/${REPOSITORY}/tree/main/plugins/${entry.name}/${bundleOf(harness)}` : url,
       install,
     }
   })
@@ -856,7 +860,7 @@ export async function scanSources(params: ScanParams, deps: ScanDeps = {}): Prom
   const selected = params.sources === undefined ? null : new Set(requested)
   const jobs: Record<SourceName, (signal: AbortSignal) => Promise<SourceResult>> = {
     local: () => scanLocal(deps.local),
-    catalog: (signal) => scanCatalog(fetchFn, signal, query, deps.catalogUrl ?? catalogUrlFor(deps.harness ?? "opencode"), deps.skillCatalogs ?? [], deps.harness ?? "opencode"),
+    catalog: (signal) => scanCatalog(fetchFn, signal, query, deps.catalogUrl ?? catalogUrlFor(deps.harness ?? "pi"), deps.skillCatalogs ?? [], deps.harness ?? "pi"),
     mcp_registry: (signal) => scanMcpRegistry(fetchFn, signal, query),
     npm: (signal) => scanNpm(fetchFn, signal, query),
     github: (signal) => scanGithub(run, which, signal, ms, query),

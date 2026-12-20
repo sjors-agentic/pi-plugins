@@ -8,8 +8,6 @@ license: Apache 2.0
 allowed-tools:
   - Bash(npx impeccable *)
   - Bash(<skill-base-dir>/scripts/impeccable *)
-metadata:
-  opencode/autoinvoke: false
 ---
 
 <!-- Vendored from pbakaus/impeccable skill-v4.13.16 (Apache-2.0) and modified by the design plugin; see NOTICE. Written by scripts/vendor-impeccable.ts; do not edit. -->

@@ -1,8 +1,6 @@
 ---
 name: toolchain-languages
 description: Use when choosing a language, picking a library or tool, or before writing your own code for a common concern.
-metadata:
-  opencode/autoinvoke: false
 ---
 
 # Library and tool standards

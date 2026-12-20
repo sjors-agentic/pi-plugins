@@ -1,8 +1,6 @@
 ---
 name: design-prototype
 description: Routes a wireframe, mockup, prototype or deck request to the right producer; triggers on wireframe this or prototype.
-metadata:
-  opencode/autoinvoke: false
 ---
 
 # Design Prototype
@@ -16,12 +14,13 @@ TRIGGER
 - implementing a real surface against the system -> `ui-ux-specialist`
 - verifying a surface that already renders -> `ui-review`
 - whether a state model or logic holds up -> `prototype-logic` (quality plugin)
-- recording the durable visual system -> `design-md`
+- recording the durable visual system -> `../design-md/SKILL.md`
 
 ## Workflow
 1. Pick the route from the fidelity table below, then resolve it by KIND, because the rows
    are not all skills.
-   - A PLUGIN SKILL row (`wireloom`, `impeccable`): load it by name; it ships with the design
+   - A PLUGIN SKILL row (`../wireloom/SKILL.md`, `impeccable`): read the wireloom file by that path
+     (relative to this skill's directory) and load `impeccable` by name; each ships with the design
      plugin and needs no install. For `impeccable`, probe its launcher with downloads off, as
      the `design-upstream-preflight` skill describes:
      `IMPECCABLE_ALLOW_DOWNLOAD= "<skill-base-dir>/scripts/impeccable" engine-probe`, or in
@@ -59,7 +58,7 @@ TRIGGER
 | need | route |
 |---|---|
 | low-fidelity layout, one self-contained file | upstream `html-wireframe` |
-| wireframe inside a Markdown doc, git-diffable | the `wireloom` skill, vendored here, always available |
+| wireframe inside a Markdown doc, git-diffable | the skill at `../wireloom/SKILL.md`, vendored here, always available |
 | shape a new screen or flow before code, or variants of an element in the live browser | the `impeccable` skill (`shape`, `live`, `generate`), vendored here, always available |
 | clickable multi-screen flow with keyboard support | upstream `html-prototype` |
 | vector wireframe as SVG, PNG, or PDF | the `wire-dsl` MCP server, configured as the design plugin's README shows |

@@ -247,6 +247,12 @@ describe("autoLintFiles", () => {
     expect(autoLintFiles("edit", { path: "/repo/AGENTS.md", edits: [] }, false, "/repo")).toEqual(["/repo/AGENTS.md"])
   })
 
+  test("reads pi's edit input, a path with oldText/newText edits", () => {
+    const edits = [{ oldText: "a", newText: "b" }]
+    expect(autoLintFiles("edit", { path: "skills/demo/SKILL.md", edits }, false, "/repo")).toEqual(["/repo/skills/demo/SKILL.md"])
+    expect(autoLintFiles("bash", { command: "echo x > skills/demo/SKILL.md" }, false, "/repo")).toEqual([])
+  })
+
   test("covers no failed call, other tool or other file", () => {
     expect(autoLintFiles("write", { path: "skills/demo/SKILL.md" }, true, "/repo")).toEqual([])
     expect(autoLintFiles("read", { path: "skills/demo/SKILL.md" }, false, "/repo")).toEqual([])

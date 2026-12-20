@@ -7,7 +7,7 @@ import { writeExecutable } from "@srobroek/pi-lib/executable-fixture"
 import { ApprovalAuthority } from "./authority.ts"
 import { addContender, seedFrontier } from "./frontier.ts"
 import { runDir } from "./paths.ts"
-import { createRatchet, extractCost, type RatchetDeps } from "./ratchet.ts"
+import { createRatchet, extractCost, type RatchetDeps, ratchetSkillPath } from "./ratchet.ts"
 import { configPath, newState, readState, statePath, writeState } from "./state.ts"
 import { hashFrozenInputs } from "./workspace.ts"
 
@@ -149,8 +149,15 @@ describe("tool registration", () => {
     expect(f.tools.has("ratchet_init")).toBe(false)
     const started = await run({ args: "goal", user_asked: true })
     expect(started.isError).toBeUndefined()
+    expect(started.content[0].text).toContain(`Read the ratchet skill at ${ratchetSkillPath()} `)
     expect(f.tools.has("ratchet_init")).toBe(true)
     expect((await run({ args: "status" })).isError).toBe(true) // no active run, and a control word needs no user_asked
+  })
+  test("ratchet_command names the skill file the built package ships beside its extension", () => {
+    const built = new URL("../pi/extensions/ratchet.js", import.meta.url).href
+    const path = ratchetSkillPath(built)
+    expect(path).toEndWith(join("pi", "skills", "ratchet", "SKILL.md"))
+    expect(existsSync(path)).toBe(true)
   })
   test("a session that starts with an active run registers the tools", async () => {
     const a = await activate(repo("resume"), "resume1")

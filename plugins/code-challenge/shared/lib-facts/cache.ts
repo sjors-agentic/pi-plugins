@@ -13,9 +13,9 @@ export const CACHE_SCHEMA = "v2"
 
 export type Cached = { body: unknown; link: string | null }
 
-/** The per-user cache directory, following the XDG convention `claude-compat` uses. */
+/** The per-user cache directory: `$XDG_CACHE_HOME` or `~/.cache`, then `pi/code-challenge/lib-facts`. */
 export function defaultCacheDir(xdgCacheHome: string | undefined = process.env.XDG_CACHE_HOME): string {
-  return join(xdgCacheHome || join(homedir(), ".cache"), "opencode", "code-challenge", "lib-facts")
+  return join(xdgCacheHome || join(homedir(), ".cache"), "pi", "code-challenge", "lib-facts")
 }
 
 export function cacheFileName(key: string): string {

@@ -17,7 +17,7 @@ MIT with a LICENSE file (Copyright 2026 Julien Thibeaut). The upstream repositor
 ships `baseline-ui`, `fixing-accessibility`, `fixing-metadata`,
 `fixing-motion-performance`, `improve-ui`, and a root skill. None
 of those is routed to here: `fixing-accessibility` is displaced by
-the `accessibility-audit` skill, `fixing-motion-performance` by the `motion-design` skill,
+the `accessibility-audit` skill, `fixing-motion-performance` by the skill at `../motion-design/SKILL.md` (relative to the skill directory, not to references/),
 and `baseline-ui` and `improve-ui` by `impeccable`.
 
 `fixing-metadata` is the closest call. It covers Open Graph, favicons, canonical URLs,
