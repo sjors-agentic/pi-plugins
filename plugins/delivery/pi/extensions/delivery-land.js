@@ -1257,7 +1257,7 @@ var package_default = {
       {
         package: "pi-subagents",
         source: "git:github.com/nicobailon/pi-subagents",
-        for: "the orchestrator agent and its's subagent tool"
+        for: "the orchestrator agent and its subagent tool"
       },
       {
         package: "pi-web-access",

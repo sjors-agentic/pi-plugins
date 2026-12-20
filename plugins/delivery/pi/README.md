@@ -727,5 +727,5 @@ This package works with these pi packages. Install them next to it.
 
 | Package | Required | For | Install |
 | --- | --- | --- | --- |
-| `pi-subagents` | no | the orchestrator agent and its's subagent tool | `pi install git:github.com/nicobailon/pi-subagents` |
+| `pi-subagents` | no | the orchestrator agent and its subagent tool | `pi install git:github.com/nicobailon/pi-subagents` |
 | `pi-web-access` | yes | the orchestrator's web tools | `pi install npm:pi-web-access` |
