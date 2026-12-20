@@ -25,6 +25,7 @@
   "peerDependencies": {
     "@srobroek/pi-code-quality": "*",
     "@srobroek/pi-dep-update": "*",
+    "@srobroek/pi-repomix": "*",
     "@srobroek/pi-whats-new": "*",
     "pi-lens": "*",
     "pi-subagents": "*",
@@ -35,6 +36,9 @@
       "optional": true
     },
     "@srobroek/pi-dep-update": {
+      "optional": true
+    },
+    "@srobroek/pi-repomix": {
       "optional": true
     },
     "@srobroek/pi-whats-new": {

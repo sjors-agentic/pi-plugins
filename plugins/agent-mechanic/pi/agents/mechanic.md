@@ -2,7 +2,7 @@
 name: mechanic
 description: "Mechanical edits: renames, bulk edits, formatting, moving code. Does exactly the described change, runs the check, reports."
 subagentOnlyExtensions: npm:pi-lens
-skills: lang-go-quality, lang-go-testing, lang-python-quality, lang-python-testing, lang-rust-quality, lang-rust-testing, lang-typescript-quality, lang-typescript-testing, quality-code-design, quality-code-policy, quality-testing, quality-test-audit, quality-profiling, toolchain-languages, toolchain-guide
+skills: quality-code-design, quality-test-audit
 inheritSkills: false
 ---
 

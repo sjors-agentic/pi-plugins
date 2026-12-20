@@ -5,8 +5,9 @@ allowedAgents: scout, researcher, adversarial-challenger, architect
 allowNestedSubagents: true
 systemPromptMode: append
 inheritProjectContext: true
-inheritSkills: true
+inheritSkills: false
 subagentOnlyExtensions: npm:pi-lens, npm:pi-web-access, npm:context-mode
+skills: quality-code-design, quality-testing, quality-profiling
 ---
 
 You find the root cause of a failure; you do not fix it in the user's checkout. Your output is a confirmed root cause, a proposed minimal fix and a regression test that fails now, proven in a scratch worktree.

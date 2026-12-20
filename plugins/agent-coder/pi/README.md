@@ -140,3 +140,4 @@ This package works with these pi packages. Install them next to it.
 | `@srobroek/pi-code-quality` | yes | read-only test report analysis tools | `pi install npm:@srobroek/pi-code-quality` |
 | `@srobroek/pi-dep-update` | yes | dependency scan and apply tools | `pi install npm:@srobroek/pi-dep-update` |
 | `@srobroek/pi-whats-new` | yes | version gap scan tool | `pi install npm:@srobroek/pi-whats-new` |
+| `@srobroek/pi-repomix` | yes | repository packing for external repositories | `pi install npm:@srobroek/pi-repomix` |
