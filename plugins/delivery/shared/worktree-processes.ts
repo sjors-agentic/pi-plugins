@@ -1,15 +1,18 @@
 /**
  * Which processes still use a worktree, asked right before it is removed.
  *
- * OpenCode stops a shell by signalling its process group, so a descendant that detaches (setsid,
- * nohup, a daemon) outlives the job, and the running reports forget the job after a grace window.
- * This is the independent check: a process whose working directory is inside the worktree, or that
- * holds a file open there, blocks the removal. It fails closed: a probe that cannot answer is
- * "unknown", and the caller defers.
+ * A process started in the background from pi's bash tool survives the call (reparented to pid 1), and
+ * `git worktree remove` deletes a tree whose only extra files are gitignored even while such a process
+ * runs there. A process whose working directory is inside the worktree, or that holds a file open
+ * there, blocks the removal. It fails closed: a probe that cannot answer is "unknown", and the caller
+ * defers.
  *
  * Limits (also in the plugin's docs):
- * - Linux reads `/proc/<pid>/cwd` and `/proc/<pid>/fd/*`; it probes every task `/proc/<pid>/task/<tid>` (a worker
- *   thread can unshare its cwd or fd table, or outlive the leader), asynchronously, within 200k entries and 20 s (past that: "unknown"). An unreadable process is identified by the
+ * - Linux reads `/proc/<pid>/cwd` and `/proc/<pid>/fd/*` once per process, the thread-group leader's view, which the
+ *   threads of a process share in practice. It falls back to every task `/proc/<pid>/task/<tid>` only when the
+ *   leader's view is gone (ENOENT/ESRCH: a zombie leader whose threads still run), at the start or when the leader's `/proc/<pid>/stat` (read after its descriptors) shows state Z or X or PF_EXITING, (a denied or unparseable stat counts the same, and is never the uninspected exception, which is for cwd and fd reads only) because a leader that has begun exiting can end its fd listing early while its cwd is still readable and a surviving thread holds the shared table. A worker thread that unshared its
+ *   cwd or fd table (`unshare(CLONE_FS)` or `unshare(CLONE_FILES)`) is therefore not seen: an accepted gap, like a
+ *   non-dumpable process. The scan is asynchronous, within 200k entries and 20 s (past that: "unknown"). An unreadable process is identified by the
  *   `Uid:` line of its `status` (never by the owner of `/proc/<pid>`, which is root for a non-dumpable process of
  *   this user): it is skipped only when that names another user, or when it is confirmed gone (ENOENT/ESRCH).
  *   A process of this user whose `status` is readable but whose cwd or fd entries return EACCES (a denied `task` listing is "unknown") is non-dumpable
@@ -114,6 +117,8 @@ function ownerOf(base: string, pid: number, myUid: number | undefined, fs: Fs): 
 
 type Looked =
   | { kind: "skip" }
+  /** The view is gone (ENOENT/ESRCH): the process, or its leader, has exited. */
+  | { kind: "gone" }
   | { kind: "clear" }
   | { kind: "found"; how: string; path: string }
   | { kind: "unknown"; reason: string }
@@ -149,14 +154,35 @@ class Meter {
   }
 }
 
+/** PF_EXITING in `task_struct.flags` (field 9 of `/proc/<pid>/stat`): set by `do_exit` before it closes the files. */
+const PF_EXITING = 0x4
+
 /**
- * One task at `base` (`/proc/<pid>/task/<tid>`): its cwd, then its descriptors. The leader is just one task, and a
- * thread may have unshared its cwd or fd table.
+ * Whether a `/proc/<pid>/stat` text says the task is dead or has begun exiting: state Z or X, or PF_EXITING set. The
+ * fields after the command name start after the LAST `)`, because the name can hold spaces and parentheses. Text that
+ * does not parse counts as exiting, so the caller scans the tasks.
  */
-async function lookAt(base: string, pid: number, roots: readonly string[], myUid: number | undefined, fs: Fs, meter: Meter): Promise<Looked> {
+export function statShowsExit(stat: string): boolean {
+  const close = stat.lastIndexOf(")")
+  if (close < 0) return true
+  const fields = stat.slice(close + 1).trim().split(/\s+/)
+  const state = fields[0]
+  const flagsText = fields[6]
+  if (state === undefined || state === "" || flagsText === undefined || !/^\d+$/.test(flagsText)) return true
+  return state === "Z" || state === "X" || (Number(flagsText) & PF_EXITING) !== 0
+}
+
+/**
+ * One view at `base` (`/proc/<pid>` or `/proc/<pid>/task/<tid>`): its cwd, then its descriptors. With `confirmAlive`
+ * (the leader's view), a clear answer is confirmed by reading the leader's `stat`: a leader that has begun exiting
+ * (PF_EXITING, set before its files are closed) or is a zombie may have ended its `fd` listing early without an error,
+ * with its links vanished as if closed and its cwd still readable (`exit_files` runs before `exit_fs`), while a
+ * surviving thread still holds the shared table. That answers "gone", which sends the caller to the tasks.
+ */
+async function lookAt(base: string, pid: number, roots: readonly string[], myUid: number | undefined, fs: Fs, meter: Meter, confirmAlive = false): Promise<Looked> {
   // After an unexpected error: skip only when the process is confirmed gone or positively another user's.
   const unreadable = (what: string, error: unknown): Looked => {
-    if (vanished(error)) return { kind: "skip" }
+    if (vanished(error)) return { kind: "gone" }
     meter.count(1)
     const owner = ownerOf(base, pid, myUid, fs)
     if (owner === "other" || owner === "gone") return { kind: "skip" }
@@ -209,6 +235,24 @@ async function lookAt(base: string, pid: number, roots: readonly string[], myUid
   } finally {
     fds.return?.()
   }
+  if (confirmAlive) {
+    meter.count(1)
+    let stat: string
+    try {
+      stat = fs.readFile(`${base}/stat`)
+    } catch (error) {
+      // The EACCES exception is for cwd and fd reads only: a leader whose liveness cannot be told is not known to be
+      // clear, so its tasks are scanned (unknown when they cannot be read). Only another user's process is skipped.
+      if (!vanished(error)) {
+        meter.count(1)
+        const owner = ownerOf(base, pid, myUid, fs)
+        if (owner === "other" || owner === "gone") return { kind: "skip" }
+      }
+      return { kind: "gone" }
+    }
+    meter.check()
+    if (statShowsExit(stat)) return { kind: "gone" }
+  }
   return { kind: "clear" }
 }
 
@@ -229,10 +273,37 @@ const YIELD_EVERY = 500
 const yieldToHost = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 /**
- * Scans a procfs for users of `roots`. Every task of every process is probed (cwd and fd), the leader being one task:
- * a worker thread can unshare its cwd or fd table, so the leader alone does not speak for the process. Tasks that share
- * a table are rescanned (procfs does not say which do); the budget bounds that. The scan yields to the event loop
- * regularly and answers "unknown" past its entry or wall-time budget. Exported with an injectable fs for tests.
+ * The tasks of a process whose leader view is gone (a zombie leader whose threads still run), each probed like a
+ * process. A task that exited meanwhile is skipped; an unreadable task listing is unknown, as no thread was inspected.
+ */
+async function lookAtTasks(base: string, pid: number, roots: readonly string[], myUid: number | undefined, fs: Fs, meter: Meter): Promise<Looked> {
+  let tasks: string[]
+  try {
+    tasks = fs.readdir(`${base}/task`)
+  } catch (error) {
+    if (vanished(error)) return { kind: "skip" } // the whole process is gone
+    meter.count(1)
+    const owner = ownerOf(base, pid, myUid, fs)
+    if (owner === "other" || owner === "gone") return { kind: "skip" }
+    return { kind: "unknown", reason: owner === "mine" ? `${base}/task of pid ${pid} is unreadable (${errorCode(error) ?? "error"})` : owner.unknown }
+  }
+  meter.count(tasks.length)
+  let hidden = false
+  for (const task of tasks) {
+    await meter.pace()
+    const looked = await lookAt(`${base}/task/${task}`, pid, roots, myUid, fs, meter)
+    if (looked.kind === "unknown" || looked.kind === "found") return looked
+    if (looked.kind === "uninspectable") hidden = true
+  }
+  return hidden ? { kind: "uninspectable" } : { kind: "clear" }
+}
+
+/**
+ * Scans a procfs for users of `roots`. Each process is probed once (cwd and fd of `/proc/<pid>`, the thread-group
+ * leader's view, which its threads share in practice); its tasks are probed only when that view is gone, at the start or
+ * when the leader's `stat` shows it dead or exiting once its view answered clear (it may have exited mid-read). The scan
+ * yields to the event loop regularly and answers "unknown" past its entry or wall-time budget. Exported with an
+ * injectable fs for tests.
  */
 export async function scanProc(roots: readonly string[], self: number, myUid: number | undefined, fs: Fs = realFs, procRoot = "/proc", budget: ScanBudget = {}): Promise<ProbeResult> {
   const meter = new Meter({
@@ -256,35 +327,12 @@ export async function scanProc(roots: readonly string[], self: number, myUid: nu
       const pid = Number(name)
       if (pid === self) continue
       const base = `${procRoot}/${name}`
-      let tasks: string[]
-      try {
-        tasks = fs.readdir(`${base}/task`)
-      } catch (error) {
-        if (vanished(error)) continue // the whole process is gone
-        meter.count(1)
-        const owner = ownerOf(base, pid, myUid, fs)
-        if (owner === "other" || owner === "gone") continue
-        // A denied task listing means no thread was inspected: unknown, unlike a denied cwd or fd (non-dumpable).
-        return { state: "unknown", reason: owner === "mine" ? `${base}/task of pid ${pid} is unreadable (${errorCode(error) ?? "error"})` : owner.unknown }
-      }
-      meter.count(tasks.length)
-      let hidden = false
-      let found = false
-      for (const task of tasks) {
-        await meter.pace()
-        const looked = await lookAt(`${base}/task/${task}`, pid, roots, myUid, fs, meter)
-        if (looked.kind === "unknown") return { state: "unknown", reason: looked.reason }
-        if (looked.kind === "uninspectable") {
-          hidden = true
-          continue
-        }
-        if (looked.kind === "found") {
-          users.push({ pid, how: looked.how, path: looked.path })
-          found = true
-          break
-        }
-      }
-      if (hidden && !found) uninspected.push(pid)
+      await meter.pace()
+      let looked = await lookAt(base, pid, roots, myUid, fs, meter, true)
+      if (looked.kind === "gone") looked = await lookAtTasks(base, pid, roots, myUid, fs, meter)
+      if (looked.kind === "unknown") return { state: "unknown", reason: looked.reason }
+      if (looked.kind === "uninspectable") uninspected.push(pid)
+      else if (looked.kind === "found") users.push({ pid, how: looked.how, path: looked.path })
     }
   } catch (error) {
     if (error instanceof BudgetError) return { state: "unknown", reason: `the ${procRoot} scan exceeded its budget (${error.message}) and may be incomplete` }

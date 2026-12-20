@@ -1,32 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
-import { holdLease, outsideLocks, withLease } from "@srobroek/pi-lib/lease-lock"
-import { blockWithoutSessionLookup, MAX_REPORT_BYTES, physicalRoot, readReports, rootsLeaseFile, runningDirectory, runningLeaseFile, writeReport } from "@srobroek/pi-lib/running-reports"
-import { readReports as v1ReadReports, reportBlock as v1ReportBlock } from "@srobroek/pi-lib/testdata/running-reports-v1"
-import {
-  claimFile,
-  landingFile,
-  listLandings,
-  readLanding,
-  readRemoval,
-  removeClaim,
-  writeClaim,
-  writeLanding,
-} from "@srobroek/pi-lib/worktree-claims"
-import {
-  holdsState,
-  LockTimeout,
-  lockedRemoval,
-  lockedWorktreeRead,
-  lockedWorktreeRemoval,
-  lockedWrite,
-  lockFile,
-  readHolds,
-  recordHold,
-  setHold,
-  withDiskLock,
-} from "@srobroek/pi-lib/worktree-locks"
-import { CleanupDeferred, cleanupText } from "./cleanup-tool.ts"
-import { addClone, MAX_CLONES, readClones, registryFile } from "./clone-registry.ts"
+import { lockedWorktreeRead } from "@srobroek/pi-lib/worktree-locks"
+import { cleanupText } from "./cleanup-tool.ts"
 import { probeWorktreeProcesses } from "./worktree-processes.ts"
 
 // Fixture setup creates several real Git repositories and measured about 20s under full-suite load;
@@ -54,7 +28,6 @@ import { devNull, hostname, tmpdir } from "node:os"
 import { basename, dirname, join, relative, resolve } from "node:path"
 import { writeExecutable } from "@srobroek/pi-lib/executable-fixture"
 import pkg from "../package.json" with { type: "json" }
-import { reportFromCleanup, textAfterCleanup } from "./auto-cleanup.ts"
 import {
   acceptWorktree,
   branchDeleteArgs,
@@ -1916,92 +1889,23 @@ describe("delivery_cleanup irreversible boundary", () => {
 })
 
 /**
- * The worktree lock every delivery remover takes (`pending-cleanup.ts`), without the host's last
- * look at claims and sessions, so two calls in one test exclude each other the way two plugin
- * instances do. `sleep` sees the waits for a busy lock. With `holds`, the removal's two looks read
- * the background-work records from disk, as every remover's do.
+ * The worktree lock every delivery remover takes, so two calls in one test exclude each other the way
+ * two pi sessions do. `sleep` sees the waits for a busy lock.
  */
-function lockedDeps(f: Fixture, sessionID: string, sleep?: (ms: number) => Promise<void>, holds = false): Partial<CleanupDeps> {
+function lockedDeps(f: Fixture, sessionID: string, sleep?: (ms: number) => Promise<void>): Partial<CleanupDeps> {
   const common = resolve(f.main, git(f.main, ["rev-parse", "--git-common-dir"]))
   const lock = { sessionID, ...(sleep === undefined ? {} : { sleep }) }
-  const look = async (worktree: string) => (holds ? holdsState(common, worktree, NOW + 10) : undefined)
   return {
     proofSection: async (worktree, read) => {
       const outcome = await lockedWorktreeRead(common, worktree, lock, read)
       return outcome.locked ? outcome.value : { ok: false, reason: outcome.reason }
     },
     removalSection: async (worktree, run) => {
-      const outcome = await lockedWorktreeRemoval(common, worktree, lock, { recheck: () => look(worktree), remove: run })
-      return outcome.removed ? outcome.value : { ok: false, reason: outcome.reason }
+      const outcome = await lockedWorktreeRead(common, worktree, lock, run)
+      return outcome.locked ? outcome.value : { ok: false, reason: outcome.reason }
     },
-    finalCheck: look,
   }
 }
-
-/** `inner`, except that its `nth` call matching `match` first runs `during` and then takes `ms` longer: a slow read under load. */
-function slowCall(inner: CliRunner, match: (argv: readonly string[]) => boolean, nth: number, ms: number, during: () => void): CliRunner {
-  let seen = 0
-  return async (argv, options) => {
-    if (match(argv) && ++seen === nth) {
-      during()
-      await Bun.sleep(ms)
-    }
-    return inner(argv, options)
-  }
-}
-
-describe("delivery_cleanup beside a background job that starts during it", () => {
-  // Scaled down from the real bounds: a hold writer waits 300 ms for the lock (10 s in production) while
-  // one read takes 800 ms (a slow `gh` read, or a `git status` of a large tree, up to `treeScanMs`).
-  const WRITER_WAIT_MS = 300
-  const SLOW_READ_MS = 800
-  const isStatus = (argv: readonly string[]) => argv[0] === "git" && argv.includes("status") && argv.includes("--porcelain")
-  const isPrRead = (argv: readonly string[]) => argv[0] === "gh" && argv[1] === "pr"
-
-  const contend = async (name: string, match: (argv: readonly string[]) => boolean, nth: number) => {
-    const f = await fixture(name)
-    const common = resolve(f.main, git(f.main, ["rev-parse", "--git-common-dir"]))
-    let write: Promise<string> = Promise.resolve("never started")
-    const job = () => {
-      // Another plugin instance's idle gate records a shell it just saw running in the worktree.
-      write = outsideLocks(() =>
-        recordHold(common, f.linked, "ses_bg", [{ kind: "shell", id: "sh_1" }], NOW + 10, { sessionID: "ses_bg", waitMs: WRITER_WAIT_MS }).then(
-          () => "recorded",
-          (error) => (error instanceof LockTimeout ? "starved" : String(error)),
-        ),
-      )
-    }
-    const scripted = runner(f)
-    const result = await cleanupDelivery({ receipt: f.receiptPath }, f.main, {
-      run: slowCall(scripted.run, match, nth, SLOW_READ_MS, job),
-      now: () => NOW + 10,
-      env: f.env,
-      bounds: HEAVY_FIXTURE_BOUNDS,
-      ...lockedDeps(f, "remover", undefined, true),
-    })
-    return { f, result, written: await write, calls: scripted.calls }
-  }
-
-  test("a hold written during a slow first proof is not starved, and the removal refuses", async () => {
-    const { f, result, written, calls } = await contend("hold-during-proof", isPrRead, 1)
-    expect(written).toBe("recorded")
-    expect(refusal(result)).toContain("session ses_bg has 1 background job(s) running (shell sh_1)")
-    expect(calls.filter(isWorktreeRemove)).toEqual([])
-    expect(existsSync(f.linked)).toBe(true)
-  })
-
-  test("a hold whose write is starved by a slow final scan under the removal lock still reaches disk, and the removal refuses", async () => {
-    // The second scan is revalidateBoundary's, inside the removal section, after the removal's first look.
-    const { f, result, written, calls } = await contend("hold-during-final-scan", isStatus, 2)
-    expect(written).toBe("starved")
-    expect(refusal(result)).toContain("session ses_bg has 1 background job(s) running (shell sh_1)")
-    expect(calls.filter(isWorktreeRemove)).toEqual([])
-    expect(existsSync(f.linked)).toBe(true)
-    // The record stays until a later write of that session takes the lock.
-    const common = resolve(f.main, git(f.main, ["rev-parse", "--git-common-dir"]))
-    expect(holdsState(common, f.linked, NOW + 10)).toContain("ses_bg")
-  })
-})
 
 const isWorktreeRemove = (argv: readonly string[]) => argv[0] === "git" && argv[1] === "worktree" && argv[2] === "remove"
 
@@ -2055,15 +1959,17 @@ describe("delivery_cleanup beside another remover", () => {
 
   test("a worktree another remover takes between the proofs and the removal is reported already cleaned", async () => {
     const f = await fixture("taken-before-removal")
+    const locked = lockedDeps(f, "late")
     const { result, calls } = await invoke(
       f,
       { receipt: f.receiptPath },
       {},
       {
-        ...lockedDeps(f, "late"),
-        // The prompt sits between the proofs and the removal section; another remover finishes meanwhile.
-        authorize: async () => {
+        ...locked,
+        // Another remover finishes between the proofs and the removal section.
+        removalSection: async (worktree, run) => {
           git(f.main, ["worktree", "remove", "--force", f.linked])
+          return (locked.removalSection as NonNullable<CleanupDeps["removalSection"]>)(worktree, run)
         },
       },
     )
@@ -2109,24 +2015,6 @@ describe("delivery_cleanup beside another remover", () => {
     expect(done.localRefDeleted).toBe(false)
     expect(scripted.calls.some((argv) => argv[0] === "git" && argv[1] === "branch")).toBe(false)
     expect(readdirSync(dirname(f.receiptPath)).sort()).toEqual(before)
-  })
-
-  test("the final check is given the receipt's own spelling of the worktree beside git's", async () => {
-    const f = await fixture("final-check-spellings")
-    const seen: Array<readonly string[] | undefined> = []
-    const result = await cleanupDelivery({ receipt: f.receiptPath }, f.main, {
-      run: runner(f).run,
-      now: () => NOW + 10,
-      env: f.env,
-      bounds: HEAVY_FIXTURE_BOUNDS,
-      finalCheck: async (_worktree, spellings) => {
-        seen.push(spellings)
-        return undefined
-      },
-    })
-    expect(result.ok).toBe(true)
-    expect(seen).toHaveLength(1)
-    expect(seen[0]).toContain(f.linked)
   })
 
   /** Git stops part-way with the tree still registered and on disk: `before` deletes tracked files, then real git refuses the now-dirty tree, and `after` gives the command the reported shape. */
@@ -2241,11 +2129,9 @@ describe("delivery_cleanup beside another remover", () => {
     expect(scripted.calls.some((argv) => argv[0] === "git" && argv[1] === "branch")).toBe(false)
   })
 
-  /** Every text a failed removal reaches a person or an agent through: the tool's, the land report's, and the idle retry's note. */
+  /** Every text a failed removal reaches a person or an agent through: the result's own and the tool's. */
   const surfaces = (f: Fixture, result: CleanupResult): string[] =>
-    result.ok
-      ? [...result.report.skipped, cleanupText(result), textAfterCleanup("landed", reportFromCleanup(result))]
-      : [result.reason, cleanupText(result), textAfterCleanup("landed", reportFromCleanup(result))]
+    result.ok ? [...result.report.skipped, cleanupText(result)] : [result.reason, cleanupText(result)]
 
   type Shape = {
     name: string
@@ -2681,7 +2567,8 @@ describe("delivery_cleanup command bounds and interrupts", () => {
     expect(bounds((argv) => argv[0] === "bd")).toEqual([120_000])
     expect(bounds((argv) => argv[1] === "worktree" && argv[2] === "remove")).toEqual([600_000])
     expect(bounds((argv) => argv[1] === "branch" && argv[2] === "-d")).toEqual([600_000])
-    expect(bounds((argv) => argv[1] === "status")).toEqual([60_000, 60_000])
+    // The proofs, the removal section's own look, and the look after the process probe.
+    expect(bounds((argv) => argv[1] === "status")).toEqual([60_000, 60_000, 60_000])
     const refReads = bounds(
       (argv) =>
         argv[0] === "git" &&
@@ -2729,10 +2616,11 @@ describe("delivery_cleanup command bounds and interrupts", () => {
       git,
     })
     expect(result.ok).toBe(true)
-    // The repository key, the target's common directory (twice: before the reads and at
-    // the boundary) and the canonical ledger root.
+    // The repository key, the target's common directory (three times: before the reads, at
+    // the boundary and again after the process probe) and the canonical ledger root.
     expect(reads.map((read) => read.argv[0] === "rev-parse" && read.argv.at(-1))).toEqual([
       "--git-common-dir",
+      "--show-toplevel",
       "--show-toplevel",
       "--show-toplevel",
       "--show-toplevel",
@@ -3876,15 +3764,15 @@ describe("delivery_cleanup stash gate on a renamed branch", () => {
   })
 })
 
-describe("reportFromCleanup over the real cleanup", () => {
-  test("a receipt ref that moved is preserved and the report says the ref was not deleted", async () => {
+describe("delivery_cleanup's result over the real cleanup", () => {
+  test("a receipt ref that moved is preserved and the result says the ref was not deleted", async () => {
     const f = await fixture("report-preserved")
     git(f.linked, ["branch", "-m", "renamed-branch"])
     git(f.main, ["branch", f.branch, f.merge])
     const { result } = await invoke(f)
-    const report = reportFromCleanup(result)
-    expect(report).toMatchObject({ ok: true, localRefDeleted: false, alreadyCleaned: false })
-    expect(report.kept?.join("\n")).toContain("no longer points at the reviewed head")
+    const done = removal(result)
+    expect(done).toMatchObject({ localRefDeleted: false, alreadyCleaned: false })
+    expect(done.report.skipped.join("\n")).toContain("no longer points at the reviewed head")
     expect(git(f.main, ["rev-parse", `refs/heads/${f.branch}`])).toBe(f.merge)
     expect(existsSync(f.linked)).toBe(false)
   })
@@ -3893,15 +3781,15 @@ describe("reportFromCleanup over the real cleanup", () => {
     const f = await fixture("report-gone")
     git(f.main, ["worktree", "remove", "--force", f.linked])
     const { result } = await invoke(f)
-    const report = reportFromCleanup(result)
-    expect(report).toMatchObject({ ok: true, alreadyCleaned: true, localRefDeleted: false })
-    expect(report.removed).toBeUndefined()
+    const done = removal(result)
+    expect(done).toMatchObject({ alreadyCleaned: true, localRefDeleted: false })
+    expect(done.report.removed).toEqual([])
   })
 
   test("a removed worktree and deleted branch are reported as removed with the ref deleted", async () => {
     const f = await fixture("report-removed")
     const { result } = await invoke(f)
-    expect(reportFromCleanup(result)).toMatchObject({ ok: true, localRefDeleted: true, alreadyCleaned: false, kept: [] })
+    expect(removal(result)).toMatchObject({ localRefDeleted: true, alreadyCleaned: false })
   })
 })
 
@@ -3954,10 +3842,7 @@ describe("delivery_cleanup round 2", () => {
     const { result } = await invoke(f)
     if (!result.ok) throw new Error(result.reason)
     expect(result.localRefDeleted).toBe(false)
-    const report = reportFromCleanup(result)
-    expect(report).toMatchObject({ ok: true, localRefDeleted: false })
-    expect(report.kept?.join("\n")).toContain("was already gone")
-    expect(textAfterCleanup("landed", report)).not.toContain("and its local branch")
+    expect(result.report.skipped.join("\n")).toContain("was already gone")
   })
 
   test("a ref cleanup deleted is reported as deleted", async () => {
@@ -4014,6 +3899,55 @@ describe("delivery_cleanup beside a process that outlived its job", () => {
     const { result, calls } = await invoke(f, undefined, {}, { processProbe: async () => ({ state: "unknown", reason: "no /proc" }) })
     expect(refusal(result)).toContain("worktree.busy")
     expect(refusal(result)).toContain("process probe unavailable: no /proc")
+    expect(existsSync(f.linked)).toBe(true)
+    expect(mutationCalls(calls)).toEqual([])
+  })
+
+  test("a commit made in the worktree while the probe runs refuses the removal", async () => {
+    const f = await fixture("head-moves-during-probe")
+    const processProbe = async () => {
+      git(f.linked, ["-c", "user.name=probe", "-c", "user.email=probe@example.com", "commit", "--allow-empty", "-q", "-m", "during the probe"])
+      return { state: "clear" as const }
+    }
+    const { result, calls } = await invoke(f, undefined, {}, { processProbe })
+    expect(refusal(result)).toContain("worktree.HEAD")
+    expect(existsSync(f.linked)).toBe(true)
+    expect(mutationCalls(calls)).toEqual([])
+  })
+
+  test("a stash created while the probe runs refuses the removal", async () => {
+    const f = await fixture("stash-during-probe")
+    const processProbe = async () => {
+      writeFileSync(join(f.linked, "stashed.txt"), "x\n")
+      git(f.linked, ["stash", "push", "-u", "-q", "-m", "made during the probe"])
+      return { state: "clear" as const }
+    }
+    const { result, calls } = await invoke(f, undefined, {}, { processProbe })
+    expect(refusal(result)).toContain("worktree.stash: observed")
+    expect(existsSync(f.linked)).toBe(true)
+    expect(mutationCalls(calls)).toEqual([])
+  })
+
+  test("an operation started while the probe runs refuses the removal", async () => {
+    const f = await fixture("operation-during-probe")
+    const processProbe = async () => {
+      writeFileSync(join(git(f.linked, ["rev-parse", "--absolute-git-dir"]), "MERGE_HEAD"), `${f.head}\n`)
+      return { state: "clear" as const }
+    }
+    const { result, calls } = await invoke(f, undefined, {}, { processProbe })
+    expect(refusal(result)).toContain("worktree.operation: observed")
+    expect(existsSync(f.linked)).toBe(true)
+    expect(mutationCalls(calls)).toEqual([])
+  })
+
+  test("a branch switched in the worktree while the probe runs refuses the removal", async () => {
+    const f = await fixture("branch-moves-during-probe")
+    const processProbe = async () => {
+      git(f.linked, ["switch", "-q", "-c", "elsewhere"])
+      return { state: "clear" as const }
+    }
+    const { result, calls } = await invoke(f, undefined, {}, { processProbe })
+    expect(refusal(result)).toContain("worktree.branch")
     expect(existsSync(f.linked)).toBe(true)
     expect(mutationCalls(calls)).toEqual([])
   })
