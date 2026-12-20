@@ -2626,7 +2626,8 @@ function pi_src_default(pi) {
   pi.registerTool({
     name: "dep_scan",
     label: "Dependency Scan",
-    description: "Read-only: classify a project's dependency bumps as PATCH-SAFE, MINOR-CHECK or MAJOR-ADVISORY. Enumerates declared dependencies and queries PyPI/npm for latest versions. A stopped scan returns an incomplete report with unchecked dependencies. Rust and Go deps are advisory-only.",
+    description: `Read-only: classify a project's dependency bumps as PATCH-SAFE, MINOR-CHECK or MAJOR-ADVISORY.
+Queries PyPI/npm for latest versions. A stopped scan returns an incomplete report naming unchecked dependencies. Rust and Go deps are advisory-only.`,
     parameters: scanParameters,
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       const dir = projectDir(ctx.cwd, params.path);
@@ -2642,7 +2643,8 @@ ${stderr}` }], details: { exit } };
   pi.registerTool({
     name: "dep_apply",
     label: "Apply Dependency Bump",
-    description: "Apply one exact dependency bump with the ecosystem package manager; asks first only when the dep-update setting confirm is true. The run is bounded to 10 minutes; failure or cancellation can leave partial changes.",
+    description: `Apply one exact dependency bump with the ecosystem package manager.
+Asks first only when the dep-update setting confirm is true. Bounded to 10 minutes; failure or cancellation can leave partial changes.`,
     parameters: applyParameters,
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       const result = await applyApprovedBump(params, signal, ctx, confirmSetting());

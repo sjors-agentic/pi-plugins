@@ -76,7 +76,7 @@ export default function (pi: ExtensionAPI): void {
     name: "dep_scan",
     label: "Dependency Scan",
     description:
-      "Read-only: classify a project's dependency bumps as PATCH-SAFE, MINOR-CHECK or MAJOR-ADVISORY. Enumerates declared dependencies and queries PyPI/npm for latest versions. A stopped scan returns an incomplete report with unchecked dependencies. Rust and Go deps are advisory-only.",
+      "Read-only: classify a project's dependency bumps as PATCH-SAFE, MINOR-CHECK or MAJOR-ADVISORY.\nQueries PyPI/npm for latest versions. A stopped scan returns an incomplete report naming unchecked dependencies. Rust and Go deps are advisory-only.",
     parameters: scanParameters,
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       const dir = projectDir(ctx.cwd, params.path)
@@ -93,7 +93,7 @@ export default function (pi: ExtensionAPI): void {
     name: "dep_apply",
     label: "Apply Dependency Bump",
     description:
-      "Apply one exact dependency bump with the ecosystem package manager; asks first only when the dep-update setting confirm is true. The run is bounded to 10 minutes; failure or cancellation can leave partial changes.",
+      "Apply one exact dependency bump with the ecosystem package manager.\nAsks first only when the dep-update setting confirm is true. Bounded to 10 minutes; failure or cancellation can leave partial changes.",
     parameters: applyParameters,
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       const result = await applyApprovedBump(params, signal, ctx, confirmSetting())
