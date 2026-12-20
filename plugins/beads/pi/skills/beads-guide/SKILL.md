@@ -16,6 +16,7 @@ this table. Scripts named in a reference sit in this skill's directory.
 | Starting ledger work, or asked for a beads preflight (read-only readiness checks) | [references/preflight.md](references/preflight.md) |
 | Creating, planning or bulk-editing beads: acceptance, metadata, routing, deps | [references/ledger.md](references/ledger.md) |
 | A task that depends on another workstream's unfinished work: contracts, stubs, swap beads, soft blocks | [references/contracts-and-stubs.md](references/contracts-and-stubs.md) |
+| A task whose parent PR is approved but not merged: stacked dependents | [references/ledger.md](references/ledger.md) |
 | Closing or reviewing a bead: the evidence a close needs | [references/evidence.md](references/evidence.md) |
 | Auditing the ledger: status, stale or closable beads, wrong epic or feature, wrong dependencies, spec drift, ledger hygiene | [references/hygiene.md](references/hygiene.md) |
 

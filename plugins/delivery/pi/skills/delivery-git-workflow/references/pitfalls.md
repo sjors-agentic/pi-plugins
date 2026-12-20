@@ -125,3 +125,9 @@
 - **Symptom:** `` Cannot use `-d` or `--delete-branch` when merge queue enabled ``
 - **Cause:** On a branch that requires a merge queue, gh refuses to delete the head branch. That deletion closes the PR and removes it from the queue. `delivery_land` does not pass the flag, so only a direct `gh pr merge` call fails.
 - **Fix:** Land with `delivery_land`. It enqueues the reviewed head, and "Automatically delete head branches" deletes the branch after the merge. Do not retry with `--auto` or `--admin`.
+
+## A stacked child conflicts after its parent lands
+
+- **Symptom:** After the parent PR squash-merged, the child PR shows a merge conflict, often `CONFLICT (add/add)` in a file the parent added. The queue ejects the child, or the readiness check reads `mergeStateStatus` `DIRTY`.
+- **Cause:** The squash commit on main has none of the parent's own commits. A child that edits lines the parent added or changed now differs from main in those lines on both sides.
+- **Fix:** Merge the base into the child through a commit that records the base as holding the parent's head, as step 2 of "Land a child" in [stacked-prs.md](stacked-prs.md) shows. A plain `git merge origin/<base>` uses the old merge base and can bring back a file the child deleted. Compare the result with the child's own change, then push and get a new approval. Never rebase or force-push the child.
