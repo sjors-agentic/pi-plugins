@@ -10,17 +10,19 @@ Classify each code hunk, then look for the matching test change.
 
 | Code change | Expect in the test diff | Flag |
 | --- | --- | --- |
-| New behavior | A test for each behavior, at the lowest level that catches the fault | A behavior with no test that would fail without it |
-| Bug fix | A regression test that reproduces the bug | No regression test, or one that passes without the fix |
+| New behavior | A test for each behavior, at the lowest level that catches the fault; or, when the gate says no test, a named earlier check (type, lint rule, schema, boundary assertion) that fails on the fault | A behavior with neither a test that would fail without it nor a named earlier check that does |
+| Bug fix | A regression test that reproduces the bug; or a named earlier check that now rejects the fault | No regression test and no such check, or a test that passes without the fix |
 | Changed requirement | Updated expected values, and a stated requirement in the commit, pull request or spec | Expected values changed with no stated reason |
 | Refactor that keeps behavior | No assertion changes; mechanical edits only | Rewritten assertions: the behavior changed, or the tests were coupled to structure |
 | Removed behavior | Its tests, fixtures, helpers and snapshots deleted | Tests or fixtures left behind; a new test that only checks that the code is gone |
 | Docs, config or formatting only | Nothing | Test edits with no reason |
-| Test-only change | A named reason: a missing case, a flake fix, pruning | Deleted or weakened tests without a reason, or without a remaining test that gives the same protection |
+| Test-only change | A named reason: a missing case, a flake fix, pruning | Deleted or weakened tests without a reason, or without a remaining test or named checker that gives the same protection |
 
 ## Check each added or changed test
 
-1. It maps to a named behavior, requirement or bug.
+1. It maps to a named behavior, requirement or bug. A behavior with no test has a stated
+   reason from the gate: a named earlier check fails on the fault (a forced fault or the
+   rule shows it), or the behavior is on the "do not test" list.
 2. It goes through the public interface. It does not test private helpers, call order or
    internal state.
 3. It tests one behavior with one logical outcome. Its inputs, action and expected
@@ -46,8 +48,8 @@ requirement states that the behavior changed:
 - an assertion loosened, such as an exact value replaced by a not-null or a contains
   check;
 - an expected value edited to match the new output;
-- a test skipped, deleted, or marked as an expected failure, with no remaining test that
-  gives its protection;
+- a test skipped, deleted, or marked as an expected failure, with no remaining test or
+  named checker that gives its protection;
 - a tolerance widened, a timeout raised, or a retry added;
 - an exception handler that swallows a failure inside a test;
 - a coverage exclusion added;
@@ -62,7 +64,7 @@ still runs the test are correct changes ([maintenance.md](maintenance.md)).
 | Finding | Disposition |
 | --- | --- |
 | Tampering that hides a behavior change or loses protection | Blocking |
-| Changed behavior or a bug fix with no test that fails without it, in code that has tests | Blocking |
+| Changed behavior or a bug fix with no test that fails without it and no named earlier check that fails on the fault, in code that has tests | Blocking |
 | A new test that only checks that removed code, an export or a file is gone | Blocking |
 | Tests or fixtures left behind for removed behavior | Non-blocking |
 | Tests coupled to the implementation: private helpers, call order, internal mocks, an expected value that repeats the code | Non-blocking, unless the test cannot fail for the bug it claims to catch |

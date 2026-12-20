@@ -57,18 +57,19 @@ skill's `references/practice.md`.
    catches it, and what it costs. Then check it against [catalog.md](references/catalog.md);
    a test that fails the gate is a candidate in the Low value group. For each
    candidate, record the test, the class, the evidence, the behavior it claims to protect,
-   and the test that keeps that protection. Then look for weak spots, the catalog's
+   and the test or named checker that keeps that protection. Then look for weak spots, the catalog's
    Strengthen group: surviving mutants and uncovered branches of public behavior. Read
    the suite as a whole too: its fixtures, conventions, runner settings and CI lanes.
    Rank the tests by cost, from the slowest list in [evidence.md](references/evidence.md)
    and each test's share of the suite or its shard, and put the top ones through the gate
-   first. A test over about 1 s for a unit test, or over about 2% of the suite or a shard,
-   must be justified against the gate, made cheaper, or cut.
+   first. A test over 1 s for a unit test, or over 2% of the suite or a shard, crosses a
+   review trigger: justify it against the gate, make it cheaper, or cut it.
 4. **Plan.** Give each candidate one action: delete, merge into a parametrized test,
    rewrite through the public interface, simplify, move to a lower level, fix the flake at
    its cause, quarantine, speed up, extend an existing test, add a test, or keep. Use the plan
-   table in [report.md](references/report.md). A delete or a merge names the test that
-   keeps the protection and the mutants that prove it. An added test names the behavior,
+   table in [report.md](references/report.md). A delete or a merge names the remaining test, or
+   the named checker (type, lint rule, schema, boundary assertion) that fails on the same
+   fault, and the mutants or the forced fault that prove it. An added test names the behavior,
    the mutant or branch it covers, and why no existing test can be extended. Write the
    suite-level recommendations in the report's Recommendations section.
 5. **Challenge.** Give the plan and its evidence to `refactor-challenger` when it is
@@ -88,8 +89,11 @@ skill's `references/practice.md`.
    - `quality_test_compare` against the baseline shows no lost protection for coverage
      and for mutants. Each entry it lists is either an equivalent or irrelevant mutant
      that the user approves, or the batch is reverted;
-   - the suite's runtime from the runner's durations, compared with the baseline, has not
-     grown; an added test that is expensive passes the gate in step 3 first;
+   - the suite's runtime delta from the runner's durations, compared with the baseline,
+     is measured and explained in the batch's commit message and the report. A removal
+     batch is expected to shrink it. A batch that adds a test, or grows the runtime past
+     a review trigger from step 3 (2% of the suite or a shard), needs a justification
+     against the gate;
    - each added test failed first against a forced fault, and now kills the mutant or
      covers the branch it was written for.
 8. **Report.** Use the report template in [report.md](references/report.md): before and
@@ -110,8 +114,10 @@ Say in the report that the comparison was manual.
   directory is allowed.
 - MUST NOT weaken an assertion, edit an expected value, or update a snapshot to make a
   test pass.
-- MUST prove each delete or merge with the test that keeps the protection and a mutation
-  comparison with no unexplained lost protection. Without a mutation tool, record the gap
+- MUST prove each delete or merge with the remaining test, or the named checker that
+  fails on the same fault (shown by a forced fault), and a mutation comparison with no
+  unexplained lost protection. A mutant that only a checker now catches is explained by
+  that checker's failure on the forced fault. Without a mutation tool, record the gap
   and get explicit approval for each deletion.
 - MUST treat "never fails" as a hypothesis until a mutation run or a forced red shows that
   the test detects nothing.
@@ -130,8 +136,8 @@ Say in the report that the comparison was manual.
   expensive check in a tested function: identical output on real data, and a partial
   mode that is visibly distinct, so it cannot pass as the full path.
 - MUST use the standard tool before a hand-rolled checker (an AST walker, a regex
-  scanner, a custom harness), whether you recommend it, write it or keep it
-  ([catalog.md](references/catalog.md), Low value group). A hand-rolled checker needs a
+  scanner, a custom harness), whether you recommend it, write it or keep it (the
+  `quality-testing` skill's `references/standard-tools.md`). A hand-rolled checker needs a
   stated reason.
 - MUST commit each batch separately so that each one can be reverted.
 - MUST add a test only for a behavior that a surviving mutant, an uncovered public branch

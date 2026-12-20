@@ -23,7 +23,7 @@ Write the recommendations as a list grouped by action, worst first. Each item na
 tests or files, the evidence and the expected gain. Include them even when the user
 applies nothing.
 
-- **Drop:** tests to delete, with the test that keeps each one's protection.
+- **Drop:** tests to delete, with the test or named checker that keeps each one's protection.
 - **Merge:** copied tests to fold into parametrized ones.
 - **Rewrite:** tests to move to the public interface, a real object or a fake.
 - **Simplify:** tests to make readable: hidden data to build in the test, large shared

@@ -39,10 +39,16 @@ fixes, load the `quality-test-audit` skill.
 Ask these before each new test. When the answers are weak, write no test.
 
 - What does it prove? Which failure would it catch that nothing else does?
-- How likely is that failure in this code, given the threat model: honest mistakes,
-  crashes, bugs and ordinary concurrent edits, not adversaries?
+- How likely is that failure in this component under its threat model? Take the model
+  from the repository's ADR or SECURITY.md when there is one. For internal and agentic
+  tooling the default is honest mistakes, crashes, bugs and ordinary concurrent edits.
+  Authorization stays in scope where the component has real users: an authenticated
+  caller asking for someone else's data is a realistic failure.
 - Could a cheaper, earlier stage catch it: a type, a lint rule, a schema, an assertion at
-  the boundary?
+  the boundary? When a check of your own would be the answer (an AST walker, a regex
+  scanner, a custom harness), look for a standard tool first
+  ([standard-tools.md](references/standard-tools.md)); a hand-rolled checker needs a
+  stated reason.
 - What does it cost in runtime, flakiness and maintenance?
 
 A contract, spec, acceptance criterion, release-gate item or steering rule that asks for a
@@ -70,8 +76,8 @@ in the hand-off and carry on with the rest of the task.
 - Measure the suite's runtime from the runner's durations whenever you add or change a
   test, or change code that tests exercise, and compare it with main. Put the affected
   tests through the gate above again: still needed, still proving something, still cheap.
-  A test that is expensive (over about 1 s for a unit test, or more than about 2% of the
-  suite or a shard) or no longer worth its place needs a case, a cheaper form, or a cut in
+  A test that crosses a review trigger (over 1 s for a unit test, or over 2% of the suite
+  or a shard) or is no longer worth its place needs a case, a cheaper form, or a cut in
   the same change.
 - Never weaken an assertion, edit an expected value to match new output, skip a test or
   update a snapshot to get green without a requirement that says the behavior changed.
@@ -90,3 +96,4 @@ in the hand-off and carry on with the rest of the task.
 | Testing business rules or CEL expressions: rule case tables, the supported-profile suite per engine, presence and bundle cases | the `business-rules` skill of the `business-rules` plugin |
 | Coverage, mutation testing, property tests, fuzzing | [signals.md](references/signals.md) |
 | Reviewing the test changes in a diff or pull request | [review-tests.md](references/review-tests.md) |
+| A static check could replace a test, or you are about to write a checker of your own | [standard-tools.md](references/standard-tools.md) |

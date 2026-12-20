@@ -20,29 +20,29 @@ Strengthen and Keep, then the suite-level practices. Examples of most classes ar
 
 ## Low value: tests that fail the gate
 
-Apply the `quality-testing` skill's "Before you write a test" gate. The threat model is
-honest mistakes, crashes, bugs and ordinary concurrent edits, not adversaries. A test of a
-requirement is a candidate here too: challenge the requirement first (see the audit rules).
+Apply the `quality-testing` skill's "Before you write a test" gate. Judge each failure
+against the component's own threat model: the repository's ADR or SECURITY.md when there
+is one. For internal and agentic tooling the default is honest mistakes, crashes, bugs and
+ordinary concurrent edits. Authorization stays in scope where the component has real
+users. A test of a requirement is a candidate here too: challenge the requirement first (see the audit rules).
 
 | Class | Signal | Evidence that confirms it | Default action |
 | --- | --- | --- | --- |
 | Proves nothing | The claim is vague, or no plausible change to the code makes the test fail | Read the test; no mutant in the covered code is killed, or a forced red passes | Delete, or assert the outcome it claims |
 | Unrealistic scenario | The setup needs a state the code and its callers cannot reach, or a failure with no history and no mechanism | Read the callers and the history; no path produces the state | Delete |
-| Caught earlier | A type, lint rule, schema or boundary assertion already rejects the failure | The checker fails on the same fault, shown by a forced fault | Delete, and keep the cheaper check |
+| Caught earlier | A type, lint rule, schema or boundary assertion already rejects the failure | The named checker fails on the same fault, shown by a forced fault | Delete, and keep the cheaper check; the named checker is the retained protection |
 | OS-level proof of a static property | Runs a process, a shell or a file-system probe to prove something readable from source, such as a file mode, a config key or an import | The property is a constant or a config line; a lint, a schema or a grep in the build proves it | Replace with a static check |
 | Repeated deterministic run | Loops or reruns a deterministic case to "be sure" | The iterations have the same inputs, and the result never varies | Run once |
 | Exhaustive matrix | A cross product of inputs where most cells share a branch | Mutation shows a few cells kill every mutant | Keep the boundary cases, or generate with a property test |
 | Wall-clock assertion | Asserts elapsed real time or a duration threshold | A timing bound in the assertion, which varies with load | Assert the work done, or move the bound to a benchmark lane |
 | Tests third-party behavior | Asserts what a library, runtime or framework already guarantees | The test passes through to the dependency and exercises none of our code | Delete; test our use of it at the adapter |
 | Test of a test | Proves that another test exists, is marked, is listed or runs, often by building or running the suite | The test reads test names, markers or runner listings and checks no behavior of the code | Delete; read coverage of requirements from the runner's output (JUnit, nextest filters) or a review, and challenge the contract that asked for it |
-| Expensive for its value | Near the top of the cost ranking: over about 1 s for a unit test, or over about 2% of the suite or a shard | The runner's durations and the test's share of the total, against what the gate says it proves | Make it cheaper, move it to a lower level, or cut it |
-| Beyond the threat model | Defends against an adversary or a failure the code does not face, for example fuzzing trusted internal input | The input comes from our own code or an authenticated caller | Delete, or report the requirement that asked for it |
+| Expensive for its value | Near the top of the cost ranking, or past a review trigger: over 1 s for a unit test, or over 2% of the suite or a shard | The runner's durations and the test's share of the total, against what the gate says it proves | Make it cheaper, move it to a lower level, or cut it |
+| Beyond the threat model | Defends against a failure the component does not face under its threat model, for example fuzzing trusted internal input | The threat model (ADR, SECURITY.md or the default) and the callers: the input comes from our own code. Authentication alone is not evidence: a caller asking for someone else's data is an authorization failure, and stays in scope where the component has real users | Delete, or report the requirement that asked for it |
 
-A test that a static check should replace, and a checker you would write for it, start
-from a standard tool: import-linter for import and layer rules, ruff or eslint rules,
-ast-grep or semgrep for code patterns, cargo-deny for dependencies and licences,
-actionlint and zizmor for workflows, and pytest plugins for test conventions. A
-hand-rolled checker needs a stated reason.
+A test that a static check can replace, and a checker you would write for it, start
+from a standard tool, listed in the `quality-testing` skill's
+`references/standard-tools.md`. A hand-rolled checker needs a stated reason.
 
 ## Purge: test assets that nothing uses
 
@@ -105,9 +105,10 @@ Skip a branch or mutant in trivial code, in generated code, or in code that the
 ## Keep
 
 Keep a test, even when it looks redundant, when it is the only test that kills a mutant,
-when it is a contract test that a fake or a consumer relies on, or when it guards a
-requirement that survived the challenge (an audit log, a security exclusion or a public
-API). Record why.
+or when it is a contract test that a fake or a consumer relies on. Any test that exists
+because of a requirement (an audit log, a security exclusion, a public API, or a contract
+that a fake or consumer relies on) is kept only when the requirement survived the
+challenge in the audit rules. Record why.
 
 ## Suite practices
 

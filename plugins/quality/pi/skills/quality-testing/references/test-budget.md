@@ -25,8 +25,9 @@ suite's runtime from the runner's own durations and compare it with main: `pytes
 `cargo nextest`, or Vitest's reporter. Run the same command on the same machine, or read
 main's report from CI. The `quality-test-audit` skill's `evidence.md` lists the commands.
 
-A test is expensive when a unit test takes over about 1 s, or when it adds more than about
-2% to the suite or to a shard. Justify it against the gate in the skill's "Before you
+Two review triggers mark a test as expensive: a unit test that takes over 1 s, and a test
+that adds over 2% to the suite or to a shard. A test that crosses a trigger is not
+forbidden; it needs a reason. Justify it against the gate in the skill's "Before you
 write a test", make it cheaper (a fake at the boundary, a lower level, less setup), or
 cut it. A code change also puts the tests that exercise that code back through the gate:
 is each still needed, does it still prove something, is it still cheap. Settle an
