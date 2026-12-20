@@ -1646,13 +1646,13 @@ var OVERVIEW_INPUT = {
     label: { type: "array", items: { type: "string" }, description: "Only beads with all these labels, as a flat list" },
     steps: { type: "boolean", description: "Draw molecule steps as map nodes" },
     closed: { type: "boolean", description: "Keep closed beads in the tables and the map" },
-    stale_hours: { type: "number", description: "Hours without an update before a claim with no local lease is stale (default 2)" },
+    stale_hours: { type: "number", description: "Hours before an unleased claim is stale (default 2)" },
     max_nodes: { type: "integer", description: "Largest map before tasks are left out (default 60)" },
     prs: { type: "boolean", description: "Look up open PRs with gh or glab (default true)" },
     format: {
       type: "string",
       enum: ["compact", "markdown", "json"],
-      description: "compact (default): one-line JSON to summarise; markdown: the rendered overview with the Mermaid map; json: the whole result"
+      description: "compact (default), markdown (with the Mermaid map) or json"
     },
     limit: { type: "integer", description: "With compact, entries kept per list (default 10; 0 keeps all)" }
   },
@@ -3569,7 +3569,8 @@ function setupBeadsPi(pi, deps = {}) {
   pi.registerTool({
     name: "beads_preflight",
     label: "Beads preflight",
-    description: "Run the read-only Beads readiness checks (beads-guide references/preflight.md) and return its JSON report ({ok, summary, checks}).",
+    description: `Run the read-only Beads readiness checks and return the JSON report ({ok, summary, checks}).
+See beads-guide references/preflight.md.`,
     promptSnippet: "Run the read-only Beads readiness checks (beads-guide preflight)",
     prepareLoadout: hideWithoutStore,
     parameters: Type.Object({

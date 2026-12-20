@@ -284,7 +284,7 @@ export function setupBeadsPi(pi: ExtensionAPI, deps: BeadsPiDeps = {}): void {
     name: "beads_preflight",
     label: "Beads preflight",
     description:
-      "Run the read-only Beads readiness checks (beads-guide references/preflight.md) and return its JSON report ({ok, summary, checks}).",
+      "Run the read-only Beads readiness checks and return the JSON report ({ok, summary, checks}).\nSee beads-guide references/preflight.md.",
     promptSnippet: "Run the read-only Beads readiness checks (beads-guide preflight)",
     prepareLoadout: hideWithoutStore,
     parameters: Type.Object({
