@@ -73,3 +73,4 @@ manifests. Resolve a declaration range separately when needed.
 The plugin registers the `whats-new` skill, unless one with that id already exists.
 The skill links to recipes for registry, git and service-feed endpoints, and to a
 report template.
+<!-- fixture -->
