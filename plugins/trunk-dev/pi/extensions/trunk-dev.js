@@ -59,6 +59,7 @@ import { basename, dirname, join, resolve as resolve2 } from "path";
 
 // plugins/trunk-dev/shared/shell.ts
 import { resolve } from "path";
+
 // lib/src/shell-tokenizer.ts
 var SEPARATORS = new Set([";", "&", "|", "(", ")", `
 `]);
