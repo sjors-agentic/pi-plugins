@@ -28,7 +28,7 @@ const FLAG_NAME = /^[A-Za-z0-9_.-]{1,64}$/
 const BEAD_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 const RUNNER_NAME = "bd-embedded-write-runner"
 /** The actor the OpenCode adapter writes as when the environment names none. */
-export const DEFAULT_ACTOR = "opencode/trunk-dev"
+export const DEFAULT_ACTOR = "pi/trunk-dev"
 
 export type CleanupLinks = { branch?: string; url?: string; bead?: string }
 export type CleanupDecision = { args: string[]; command: string; flag: string }
@@ -49,7 +49,7 @@ function validDate(value: string): boolean {
 
 /** The bead the merged work was for: an explicit id, the agent branch convention, or a `Bead:` trailer. */
 function beadLink(body: string, links: CleanupLinks): string | undefined {
-  const fromBranch = links.branch?.match(/(?:^|\/)(?:omp|opencode)\/agent\/([A-Za-z0-9][A-Za-z0-9._-]{0,127})(?:\/|$)/)?.[1]
+  const fromBranch = links.branch?.match(/(?:^|\/)(?:pi|omp|opencode)\/agent\/([A-Za-z0-9][A-Za-z0-9._-]{0,127})(?:\/|$)/)?.[1]
   const fromBody = body.match(/^(?:Bead|Bead-Id|Closes-Bead):\s*([A-Za-z0-9][A-Za-z0-9._-]{0,127})\s*$/im)?.[1]
   const candidate = links.bead ?? fromBranch ?? fromBody
   return candidate !== undefined && BEAD_ID.test(candidate) ? candidate : undefined
@@ -322,7 +322,7 @@ export function bdEnvironment(env: NodeJS.ProcessEnv, store: string): NodeJS.Pro
   }
 }
 
-/** The Bun binary, never the compiled `opencode` executable that may be `process.execPath`. */
+/** The Bun binary, never the compiled `pi` executable (a Bun binary) that is `process.execPath`. */
 function bunBinary(env: NodeJS.ProcessEnv): string | undefined {
   const own = basename(process.execPath)
   if (own === "bun" || own === "bun.exe") return process.execPath

@@ -38,6 +38,12 @@ describe("decideFlagCleanup", () => {
     expect(JSON.parse(decision?.args[7] ?? "")).toEqual({ trunk_dev_flag: "staged_api", pr: links.url })
   })
 
+  test("reads the pi branch convention", () => {
+    expect(decideFlagCleanup(flagTitle, flagBody, ledger, { ...links, branch: "pi/agent/proj-9" })?.command).toContain(
+      "discovered-from:proj-9",
+    )
+  })
+
   test("reads the omp branch convention too", () => {
     expect(decideFlagCleanup(flagTitle, flagBody, ledger, { ...links, branch: "omp/agent/omp-1" })?.command).toContain(
       "discovered-from:omp-1",
@@ -118,7 +124,7 @@ describe("createCleanup", () => {
     let argv: string[] = []
     let env: NodeJS.ProcessEnv = {}
     let kill: boolean | undefined
-    const result = await createCleanup(decision, "/repo/.beads", "/repo", { BEADS_ACTOR: "opencode/a" }, {
+    const result = await createCleanup(decision, "/repo/.beads", "/repo", { BEADS_ACTOR: "pi/a" }, {
       findRunner: () => runner,
       run: async (cmd, _cwd, e, _timeout, k) => {
         argv = cmd
@@ -138,10 +144,10 @@ describe("createCleanup", () => {
       "bd",
       "--json",
       "--actor",
-      "opencode/a",
+      "pi/a",
       "create",
     ])
-    expect(env).toMatchObject({ BEADS_ACTOR: "opencode/a", BEADS_DIR: "/repo/.beads", BEADS_DOLT_SHARED_SERVER: "" })
+    expect(env).toMatchObject({ BEADS_ACTOR: "pi/a", BEADS_DIR: "/repo/.beads", BEADS_DOLT_SHARED_SERVER: "" })
     expect(kill).toBe(false)
     expect(result).toContain("created cleanup bead cleanup-1")
   })
