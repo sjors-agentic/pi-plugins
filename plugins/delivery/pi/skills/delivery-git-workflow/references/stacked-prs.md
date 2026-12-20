@@ -40,7 +40,8 @@ records the same rule in the ledger.
 
 ## When the parent changes
 
-- No PR in a stack rebases or force-pushes while it has an open child or parent in the stack.
+- No PR in a stack rebases or force-pushes: not while it has an open child or parent, and not
+  after its parent landed.
 - When the parent is pr-ready at a new head, merge that head into the child with
   `git merge <new parent head SHA>`, then push.
 - Each merge gives the child a new head. That head needs green CI and its own approval from an
@@ -58,7 +59,8 @@ records the same rule in the ledger.
 1. Read the child's `gh pr view <child> --json body,baseRefName` and the parent named in its
    `Stacked on` line, `gh pr view <parent> --json state,baseRefName,headRefOid`. The parent's
    `state` must be `MERGED`, and both PRs must name the same base. An approved or queued parent is
-   not merged. The parent's `headRefOid` is P, the head it landed with. When
+   not merged. The parent's `headRefOid` is P, the head it landed with. When your clone lacks
+   P, fetch it with `git fetch origin refs/pull/<parent>/head`. When
    `git merge-base --is-ancestor <P> HEAD` fails, merge P into the child first.
 2. Bring the landed parent into the child, every time. The parent landed as a squash commit, so
    the base no longer holds the parent's commits. A plain merge, and the queue's own merge, would
