@@ -35,9 +35,6 @@ var DOUBLE_QUOTE_ESCAPES = new Set(["$", "`", '"', "\\", `
 
 // lib/src/shell-command.ts
 var INTERPRETERS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
-// lib/src/beads-host.ts
-var GLOBAL_VALUE_FLAGS = new Set(["--actor", "--database", "--db", "-C", "--directory", "--dolt-auto-commit", "--mem-profile"]);
-var LEDGER_FLAGS = new Set(["--database", "--db", "-C", "--directory"]);
 // lib/src/bd-actor-gate.ts
 var VALUE_FLAGS = new Set([
   "--actor",
@@ -667,7 +664,7 @@ var BOUNDED_VERBS = {
   unclaim: true,
   update: true
 };
-var GLOBAL_VALUE_FLAGS2 = {
+var GLOBAL_VALUE_FLAGS = {
   "-C": true,
   "--directory": true,
   "--db": true,
@@ -683,7 +680,7 @@ function isBoundedWrite(argv) {
       return false;
     if (!arg.startsWith("-"))
       return BOUNDED_VERBS[arg] === true;
-    if (GLOBAL_VALUE_FLAGS2[arg] === true)
+    if (GLOBAL_VALUE_FLAGS[arg] === true)
       i++;
   }
   return false;

@@ -6,19 +6,8 @@ import { dirname as dirname8, isAbsolute as isAbsolute6, join as join10, relativ
 import { fileURLToPath as fileURLToPath3 } from "url";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
-// lib/src/beads-host.ts
+// lib/src/actor-host.ts
 import { hostname as osHostname } from "os";
-
-// lib/src/shell-tokenizer.ts
-var SEPARATORS = new Set([";", "&", "|", "(", ")", `
-`]);
-var DOUBLE_QUOTE_ESCAPES = new Set(["$", "`", '"', "\\", `
-`]);
-
-// lib/src/shell-command.ts
-var INTERPRETERS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
-
-// lib/src/beads-host.ts
 var HOST_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 function actorHost(env = process.env, hostname = osHostname) {
   const clean = (value) => {
@@ -33,8 +22,6 @@ function actorHost(env = process.env, hostname = osHostname) {
   }
   return clean(env.BEADS_NODE_ID) ?? clean(process.env.BEADS_NODE_ID) ?? short ?? "unknown";
 }
-var GLOBAL_VALUE_FLAGS = new Set(["--actor", "--database", "--db", "-C", "--directory", "--dolt-auto-commit", "--mem-profile"]);
-var LEDGER_FLAGS = new Set(["--database", "--db", "-C", "--directory"]);
 
 // lib/src/beads-store.ts
 import { spawnSync } from "child_process";
@@ -534,6 +521,15 @@ async function runFormulas(input, cwd, store, authorize) {
 import { randomUUID } from "crypto";
 import { existsSync as existsSync3, realpathSync as realpathSync3, statSync as statSync5 } from "fs";
 import { dirname as dirname4, join as join5, resolve as resolve6 } from "path";
+
+// lib/src/shell-tokenizer.ts
+var SEPARATORS = new Set([";", "&", "|", "(", ")", `
+`]);
+var DOUBLE_QUOTE_ESCAPES = new Set(["$", "`", '"', "\\", `
+`]);
+
+// lib/src/shell-command.ts
+var INTERPRETERS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 // lib/src/bd-actor-gate.ts
 var VALUE_FLAGS = new Set([
   "--actor",
