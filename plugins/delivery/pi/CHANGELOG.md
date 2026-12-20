@@ -476,6 +476,18 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [1.7.0](https://github.com/sjors-agentic/pi-plugins/compare/delivery--v1.6.0...delivery--v1.7.0) (2026-12-20)
+
+
+### Features
+
+* **agents:** use the nine pi-subagents 0.91 tools (plan PR 15) ([#28](https://github.com/sjors-agentic/pi-plugins/issues/28)) ([30ce52e](https://github.com/sjors-agentic/pi-plugins/commit/30ce52e96580495e04c339a094e519a74f329042))
+
+
+### Documentation
+
+* **delivery:** start dependent work at pr-ready with bounded stacks ([#24](https://github.com/sjors-agentic/pi-plugins/issues/24)) ([9347d66](https://github.com/sjors-agentic/pi-plugins/commit/9347d6699f3e9df983c0f02b8bb346001d5b6f85))
+
 ## [1.6.0](https://github.com/sjors-agentic/pi-plugins/compare/delivery--v1.5.1...delivery--v1.6.0) (2026-12-20)
 
 

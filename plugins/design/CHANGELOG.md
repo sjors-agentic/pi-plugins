@@ -213,6 +213,13 @@
 
 # Changelog
 
+## [0.21.0](https://github.com/sjors-agentic/pi-plugins/compare/design--v0.20.0...design--v0.21.0) (2026-12-20)
+
+
+### Features
+
+* **agents:** use the nine pi-subagents 0.91 tools (plan PR 15) ([#28](https://github.com/sjors-agentic/pi-plugins/issues/28)) ([30ce52e](https://github.com/sjors-agentic/pi-plugins/commit/30ce52e96580495e04c339a094e519a74f329042))
+
 ## [0.20.0](https://github.com/sjors-agentic/pi-plugins/compare/design--v0.19.2...design--v0.20.0) (2026-12-20)
 
 
