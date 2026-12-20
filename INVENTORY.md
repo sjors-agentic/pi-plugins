@@ -3,7 +3,7 @@
 
 | Plugin | Version | Category | Scope | Harnesses |
 | --- | --- | --- | --- | --- |
-| agent-coder | 0.22.0 | development | global | pi |
+| agent-coder | 0.23.0 | development | global | pi |
 | agent-mechanic | 0.14.0 | development | global | pi |
 | agent-researcher | 0.18.0 | development | global | pi |
 | agent-reviewer | 0.23.0 | development | global | pi |
@@ -12,14 +12,14 @@
 | authoring | 1.0.4 | development | global | pi |
 | autopilot | 2.2.4 | development | global | pi |
 | aws | 0.12.1 | development | global | pi |
-| beads | 2.11.0 | development | project | pi |
+| beads | 2.11.1 | development | project | pi |
 | business-rules | 1.2.0 | development | global | pi |
 | chezmoi | 1.0.1 | development | global | pi |
-| code-challenge | 2.10.0 | development | global | pi |
-| debate | 1.5.0 | productivity | global | pi |
-| delivery | 1.6.0 | development | global | pi |
+| code-challenge | 2.11.0 | development | global | pi |
+| debate | 1.6.0 | productivity | global | pi |
+| delivery | 1.7.0 | development | global | pi |
 | dep-update | 1.0.5 | development | global | pi |
-| design | 0.20.0 | development | project | pi |
+| design | 0.21.0 | development | project | pi |
 | docs | 0.5.4 | development | global | pi |
 | eli5 | 0.10.0 | productivity | global | pi |
 | find-tools | 1.0.5 | development | global | pi |
@@ -34,12 +34,12 @@
 | project | 2.5.4 | productivity | global | pi |
 | project-secrets | 1.3.2 | productivity | global | pi |
 | quality | 0.25.3 | development | global | pi |
-| ratchet | 1.5.5 | development | global | pi |
+| ratchet | 1.6.0 | development | global | pi |
 | repomix | 0.9.0 | development | global | pi |
 | secret-store | 2.0.6 | development | global | pi |
 | speckit-beads | 3.6.0 | development | project | pi |
 | toolchain | 0.15.2 | development | global | pi |
-| trunk-dev | 2.2.1 | development | global | pi |
+| trunk-dev | 2.2.2 | development | global | pi |
 | whats-new | 1.2.0 | development | global | pi |
 | worktrunk | 1.0.6 | development | project | pi |
 

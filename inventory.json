@@ -2,7 +2,7 @@
   "plugins": [
     {
       "name": "agent-coder",
-      "version": "0.22.0",
+      "version": "0.23.0",
       "description": "coder subagent for any code development task (implement, fix, debug, test, build, profile, upgrade deps) with only coding tools and skills.",
       "category": "development",
       "harnesses": {
@@ -370,7 +370,7 @@
     },
     {
       "name": "beads",
-      "version": "2.11.0",
+      "version": "2.11.1",
       "description": "Beads issue tracking: a per-session actor on every bash call, the Beads tools and the Beads skills.",
       "category": "development",
       "harnesses": {
@@ -444,7 +444,7 @@
     },
     {
       "name": "code-challenge",
-      "version": "2.10.0",
+      "version": "2.11.0",
       "description": "Challenge code for simplification, performance, stability, hand-rolled code and structure, with evidence for every finding.",
       "category": "development",
       "harnesses": {
@@ -502,7 +502,7 @@
     },
     {
       "name": "debate",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "description": "Stress-test a decision from both sides or grill a plan in frontier rounds.",
       "category": "productivity",
       "harnesses": {
@@ -541,7 +541,7 @@
     },
     {
       "name": "delivery",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "description": "Pull-request landing with merge proof and receipts, receipt-driven worktree cleanup, delivery agents and fan-out instructions for OpenCode V2.",
       "category": "development",
       "harnesses": {
@@ -640,7 +640,7 @@
     },
     {
       "name": "design",
-      "version": "0.20.0",
+      "version": "0.21.0",
       "description": "UI and UX design skills: design-system audit, DESIGN.md, rendered-surface review, accessibility audit, motion, microcopy, prototypes, and wireframes.",
       "category": "development",
       "harnesses": {
@@ -1109,7 +1109,7 @@
     },
     {
       "name": "ratchet",
-      "version": "1.5.5",
+      "version": "1.6.0",
       "description": "Runs a measurable process through repeated rounds and keeps a change only when it improves the target metrics within the guard budgets.",
       "category": "development",
       "harnesses": {
@@ -1301,7 +1301,7 @@
     },
     {
       "name": "trunk-dev",
-      "version": "2.2.1",
+      "version": "2.2.2",
       "description": "Trunk-based delivery for OpenCode, Claude Code, and pi: skip-CI and MR/PR advisories, feature-flag cleanup beads, and release-setup skills.",
       "category": "development",
       "harnesses": {

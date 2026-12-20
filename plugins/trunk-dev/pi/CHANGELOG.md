@@ -119,6 +119,13 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [2.2.2](https://github.com/sjors-agentic/pi-plugins/compare/trunk-dev--v2.2.1...trunk-dev--v2.2.2) (2026-12-20)
+
+
+### Documentation
+
+* **delivery:** start dependent work at pr-ready with bounded stacks ([#24](https://github.com/sjors-agentic/pi-plugins/issues/24)) ([9347d66](https://github.com/sjors-agentic/pi-plugins/commit/9347d6699f3e9df983c0f02b8bb346001d5b6f85))
+
 ## [0.9.0](https://github.com/srobroek/opencode-plugins/compare/trunk-dev--v0.8.1...trunk-dev--v0.9.0) (2026-11-20)
 
 
