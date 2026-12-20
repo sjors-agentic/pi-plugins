@@ -67,10 +67,12 @@ in the hand-off and carry on with the rest of the task.
   is listed or runs. Read which requirement has a test from the runner's output (JUnit,
   nextest filters) or in review, and challenge a contract that asks for more
   ([test-budget.md](references/test-budget.md)).
-- Measure the suite's runtime from the runner's durations whenever you add tests or
-  change code, and compare it with main. A new or changed test that is expensive (over
-  about 1 s for a unit test, or more than about 2% of the suite or a shard) needs a case
-  against the gate above, a cheaper form, or a cut.
+- Measure the suite's runtime from the runner's durations whenever you add or change a
+  test, or change code that tests exercise, and compare it with main. Put the affected
+  tests through the gate above again: still needed, still proving something, still cheap.
+  A test that is expensive (over about 1 s for a unit test, or more than about 2% of the
+  suite or a shard) or no longer worth its place needs a case, a cheaper form, or a cut in
+  the same change.
 - Never weaken an assertion, edit an expected value to match new output, skip a test or
   update a snapshot to get green without a requirement that says the behavior changed.
 

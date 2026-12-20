@@ -38,6 +38,12 @@ requirement is a candidate here too: challenge the requirement first (see the au
 | Expensive for its value | Near the top of the cost ranking: over about 1 s for a unit test, or over about 2% of the suite or a shard | The runner's durations and the test's share of the total, against what the gate says it proves | Make it cheaper, move it to a lower level, or cut it |
 | Beyond the threat model | Defends against an adversary or a failure the code does not face, for example fuzzing trusted internal input | The input comes from our own code or an authenticated caller | Delete, or report the requirement that asked for it |
 
+A test that a static check should replace, and a checker you would write for it, start
+from a standard tool: import-linter for import and layer rules, ruff or eslint rules,
+ast-grep or semgrep for code patterns, cargo-deny for dependencies and licences,
+actionlint and zizmor for workflows, and pytest plugins for test conventions. A
+hand-rolled checker needs a stated reason.
+
 ## Purge: test assets that nothing uses
 
 | Class | Signal | Evidence that confirms it | Default action |

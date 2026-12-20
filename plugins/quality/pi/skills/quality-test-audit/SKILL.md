@@ -129,6 +129,10 @@ Say in the report that the comparison was manual.
 - MUST prove a speed-up that changes production code, such as an option that skips an
   expensive check in a tested function: identical output on real data, and a partial
   mode that is visibly distinct, so it cannot pass as the full path.
+- MUST use the standard tool before a hand-rolled checker (an AST walker, a regex
+  scanner, a custom harness), whether you recommend it, write it or keep it
+  ([catalog.md](references/catalog.md), Low value group). A hand-rolled checker needs a
+  stated reason.
 - MUST commit each batch separately so that each one can be reverted.
 - MUST add a test only for a behavior that a surviving mutant, an uncovered public branch
   or a reported bug shows is unprotected. Extend an existing test or a parametrized case

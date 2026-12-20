@@ -20,15 +20,17 @@ checks other tests.
 
 ## Test cost
 
-Whenever tests are added or code changes, measure the suite's runtime from the runner's
-own durations and compare it with main: `pytest --durations=10`, the JUnit timings of
+Whenever a test is added or changed, or the code that tests exercise changes, measure the
+suite's runtime from the runner's own durations and compare it with main: `pytest --durations=10`, the JUnit timings of
 `cargo nextest`, or Vitest's reporter. Run the same command on the same machine, or read
 main's report from CI. The `quality-test-audit` skill's `evidence.md` lists the commands.
 
-A new or changed test is expensive when a unit test takes over about 1 s, or when it adds
-more than about 2% to the suite or to a shard. Justify it against the gate in the skill's
-"Before you write a test", make it cheaper (a fake at the boundary, a lower level, less
-setup), or cut it.
+A test is expensive when a unit test takes over about 1 s, or when it adds more than about
+2% to the suite or to a shard. Justify it against the gate in the skill's "Before you
+write a test", make it cheaper (a fake at the boundary, a lower level, less setup), or
+cut it. A code change also puts the tests that exercise that code back through the gate:
+is each still needed, does it still prove something, is it still cheap. Settle an
+expensive or pointless one in the same change.
 
 ## Tests of tests
 
