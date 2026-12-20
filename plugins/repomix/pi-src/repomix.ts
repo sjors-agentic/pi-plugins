@@ -34,6 +34,8 @@ const parameters = Type.Object({
   include: Type.Optional(Type.Array(Type.String(), { description: properties.include.description })),
   ignore: Type.Optional(Type.Array(Type.String(), { description: properties.ignore.description })),
   compress: Type.Optional(Type.Boolean({ description: properties.compress.description })),
+  style: Type.Optional(Type.Union([Type.Literal("xml"), Type.Literal("markdown"), Type.Literal("plain")], { description: properties.style.description })),
+  lineNumbers: Type.Optional(Type.Boolean({ description: properties.lineNumbers.description })),
   timeoutSeconds: Type.Optional(Type.Integer({ minimum: 1, maximum: properties.timeoutSeconds.maximum, description: properties.timeoutSeconds.description })),
 }, { additionalProperties: false })
 
