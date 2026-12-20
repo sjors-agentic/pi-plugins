@@ -517,12 +517,8 @@ export type StoreResult = { name: string; reference: string; stored: true } | { 
 /** What the model reads about `safety_secret_store`; every host registers the tool with this text. */
 export const SECRET_STORE_DESCRIPTION =
   "Store a new secret in 1Password or a fnox store without a shell: generated, or the stdout of a command you name.\n" +
-  "The value never reaches a command line, an environment, a log, an error or this result. `generate` draws from a " +
-  "CSPRNG. `command` runs argv with no shell after the user allows that run; its stdout, one trailing newline trimmed " +
-  "and at most 64 KiB, is the value. Target `1password` pipes the item JSON to `op item create --vault <vault> -` then " +
-  "records `fnox set NAME '<item>/<field>'` with the config's 1Password provider. Target `fnox-store` pipes the value " +
-  "to `fnox set NAME --provider <p>` for a value-store provider and replaces an existing value. A failure gives the " +
-  "stage, exit code and, for some op failures, a fixed reason, and is not retried."
+  "The value never reaches a command line, environment, log, error or this result. `command` runs argv with no shell after the user allows it; " +
+  "stdout (at most 64 KiB, one trailing newline trimmed) is the value. Target `fnox-store` replaces an existing value. A failure gives the stage and exit code and is not retried."
 
 /** The model-facing schema of `safety_secret_store`; `parseRequest` checks every field again. */
 export const SECRET_STORE_INPUT = {
@@ -532,20 +528,20 @@ export const SECRET_STORE_INPUT = {
     target: {
       type: "object",
       description:
-        '{kind:"1password", vault, item, field?="credential", tags?, provider?} or {kind:"fnox-store", provider} (a value-store provider such as host)',
+        '{kind:"1password", vault, item, field?, tags?, provider?} or {kind:"fnox-store", provider}',
       properties: {
         kind: { type: "string", enum: ["1password", "fnox-store"] },
         vault: { type: "string" },
-        item: { type: "string", description: "1Password item title; no '/'" },
+        item: { type: "string", description: "1Password item title" },
         field: { type: "string" },
         tags: { type: "array", items: { type: "string" } },
-        provider: { type: "string", description: "fnox provider; for 1password, default the only 1Password provider" },
+        provider: { type: "string", description: "fnox provider" },
       },
       required: ["kind"],
     },
     generate: {
       type: "object",
-      description: "A CSPRNG value of at least 128 bits: one of bytes (entropy) or length (characters)",
+      description: "CSPRNG value, at least 128 bits: bytes or length",
       properties: {
         charset: { type: "string", enum: ["hex", "base64url", "alnum", "ascii-printable"] },
         bytes: { type: "integer" },
@@ -555,11 +551,11 @@ export const SECRET_STORE_INPUT = {
     },
     command: {
       type: "object",
-      description: "Run argv with no shell after asking the user; runs with your permission; approve only commands you trust. Its stdout is the value",
+      description: "argv run with no shell after the user allows it; stdout is the value",
       properties: { argv: { type: "array", items: { type: "string" }, minItems: 1 }, cwd: { type: "string" } },
       required: ["argv"],
     },
-    config: { type: "string", description: "Existing fnox config file fnox gets as --config (default fnox.toml); outside the project asks first" },
+    config: { type: "string", description: "fnox config file (default fnox.toml)" },
     description: { type: "string", description: "fnox secret description" },
   },
   required: ["name", "target"],
