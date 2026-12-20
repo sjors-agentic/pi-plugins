@@ -128,17 +128,18 @@ jobs:
         run: |
           set -euo pipefail
           patch="$RUNNER_TEMP/regenerate.patch"
-          # Only generated files: the patch never touches workflows or any other CI configuration.
-          if git apply --numstat "$patch" | grep -F '.github/'; then
-            echo "::error::the regenerate patch changes .github; refusing to push it"
-            exit 1
-          fi
           git apply --index "$patch"
+          # Only generated files. A patch that touches workflows, the justfile or any other CI input is refused.
+          git diff --cached --name-only -z --no-renames > "$RUNNER_TEMP/staged.list"
+          while IFS= read -r -d '' file; do
+            [[ "$file" =~ ^(INVENTORY\.md|inventory\.json|plugins/[^/]+/(INVENTORY\.md|pi/.+))$ ]] || { echo "::error::the regenerate patch changes $file, which is not a generated file; refusing to push it"; exit 1; }
+          done < "$RUNNER_TEMP/staged.list"
           git config user.name "$COMMITTER_NAME"
           git config user.email "$COMMITTER_EMAIL"
           git commit -m "chore(release): regenerate the files derived from the release versions"
-          # A plain push: it fails when the release branch moved since the build, and the next run redoes both jobs.
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${BRANCH}"
+          # The lease makes the push succeed only while the release branch is still at the commit that was built. When it moved
+          # or was deleted, the push fails and the next run redoes both jobs.
+          git push --force-with-lease="refs/heads/${BRANCH}:${BASE_SHA}" "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${BRANCH}"
 
   # The heavy tier gates every publish: a failed `just verify` publishes nothing. The release PR already ran it
   # (ci.yml, read by release/rc-gate); this run covers the merge commit itself. A failed run leaves the tag and the GitHub
@@ -168,19 +169,41 @@ jobs:
       expect-sha: ${{ github.sha }}
 
   # Republish a tag whose npm publish failed (for example a missing trusted publisher, or a heavy run that failed after
-  # the tag): later releases treat the tag as released, so nothing else would publish it. The heavy tier runs again on the
-  # tag first, so a tag that fails it publishes nothing.
-  # Run: gh workflow run release.yml -f plugin=<plugin> -f tag=<plugin>--v<version>
-  republish-heavy:
+  # the tag): later releases treat the tag as released, so nothing else would publish it. The tag is resolved to a commit
+  # once. The heavy tier runs on that commit, and the publish refuses a tag that moved. A tag that fails heavy publishes
+  # nothing. Run: gh workflow run release.yml -f plugin=<plugin> -f tag=<plugin>--v<version>
+  resolve:
     if: ${{ inputs.plugin != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      sha: ${{ steps.tag.outputs.sha }}
+    env:
+      PLUGIN: ${{ inputs.plugin }}
+      TAG: ${{ inputs.tag }}
+      REPO: ${{ github.repository }}
+    steps:
+      - id: tag
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^([a-z0-9][a-z0-9-]*)--v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::tag must be <plugin>--vX.Y.Z, got: $TAG"; exit 1; }
+          [ "${BASH_REMATCH[1]}" = "$PLUGIN" ] || { echo "::error::tag $TAG does not belong to $PLUGIN"; exit 1; }
+          # An annotated tag lists the commit it points at on the peeled (^{}) line; a lightweight tag has only its own line.
+          sha=$(git ls-remote "https://github.com/${REPO}.git" "refs/tags/${TAG}" | awk -F'\t' '$2 ~ /\^\{\}$/ {peeled=$1} $2 !~ /\^\{\}$/ {plain=$1} END {print (peeled != "" ? peeled : plain)}')
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::tag $TAG not found in $REPO"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  republish-heavy:
+    needs: resolve
     uses: ./.github/workflows/heavy.yml
     permissions:
       contents: read
     with:
-      ref: refs/tags/${{ inputs.tag }}
+      ref: ${{ needs.resolve.outputs.sha }}
 
   republish:
-    needs: republish-heavy
+    needs: [resolve, republish-heavy]
     uses: ./.github/workflows/publish-pi.yml
     permissions:
       contents: read
@@ -188,3 +211,4 @@ jobs:
     with:
       plugin: ${{ inputs.plugin }}
       tag: ${{ inputs.tag }}
+      expect-sha: ${{ needs.resolve.outputs.sha }}

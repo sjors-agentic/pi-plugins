@@ -104,9 +104,15 @@ test("a publish waits for the heavy tier and for the release", () => {
 })
 
 // A republish must not override the gate: the heavy tier runs on the tag first.
-test("a republish waits for the heavy tier run on the tag", () => {
+test("a republish publishes only the commit the heavy tier verified", () => {
+  const withInputs = (name: string) => (release.jobs[name] as { with?: Record<string, string> }).with ?? {}
   expect(release.jobs["republish-heavy"]?.uses).toBe("./.github/workflows/heavy.yml")
-  expect(needs(release.jobs.republish as Job)).toEqual(["republish-heavy"])
+  expect(needs(release.jobs["republish-heavy"] as Job)).toEqual(["resolve"])
+  expect(needs(release.jobs.republish as Job)).toEqual(expect.arrayContaining(["resolve", "republish-heavy"]))
+  // One resolution of the tag feeds both the heavy run and the publish check.
+  expect(withInputs("republish-heavy").ref).toBe("${{ needs.resolve.outputs.sha }}")
+  expect(withInputs("republish")["expect-sha"]).toBe("${{ needs.resolve.outputs.sha }}")
+  expect(withInputs("publish")["expect-sha"]).toBe("${{ github.sha }}")
 })
 
 // The regenerate build runs repository code, so only the push job may hold the App token.
