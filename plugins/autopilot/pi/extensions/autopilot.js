@@ -69,7 +69,7 @@ import {
   writeSync
 } from "fs";
 import { hostname } from "os";
-import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute3, join as join2, resolve as resolve3 } from "path";
+import { dirname as dirname2, isAbsolute as isAbsolute3, join as join2, resolve as resolve3 } from "path";
 
 // lib/src/backoff.ts
 var POLL_MS = 20;
@@ -629,7 +629,6 @@ var STEAL_NAME = "omp-embedded-write-steal.lock";
 var LEASE_MS = 120000;
 var RENEW_MS = 20000;
 var WAIT_MS = 120000;
-var PREFLIGHT_WAIT_KEY = Symbol.for("com.srobroek.beads.embedded-write-lock.preflight-wait-ms.v1");
 var leaseMs = LEASE_MS;
 var renewMs = RENEW_MS;
 var nextToken = 0;
@@ -772,60 +771,6 @@ function embeddedStoreFor(cwd, env = process.env) {
   const store = storeFor([], cwd, env);
   return store !== undefined && embedded(store) ? store : undefined;
 }
-var FLOCK_VALUE_OPTIONS = new Set(["-w", "--wait", "--timeout", "-E", "--conflict-exit-code"]);
-var SKIPS_STORE_INIT = new Set([
-  "bash",
-  "bootstrap",
-  "codex-hook",
-  "completion",
-  "context",
-  "cursor-hook",
-  "doctor",
-  "dolt",
-  "fish",
-  "formula",
-  "help",
-  "hook",
-  "hooks",
-  "human",
-  "init",
-  "merge",
-  "metrics",
-  "onboard",
-  "powershell",
-  "prime",
-  "quickstart",
-  "schema",
-  "send-metrics",
-  "setup",
-  "version",
-  "where",
-  "worktree",
-  "zsh"
-]);
-var OPENS_STORE = {
-  dolt: new Set(["push", "pull", "commit"]),
-  human: new Set(["list", "respond", "dismiss", "stats"])
-};
-var MIGRATE_SKIPS_STORE_INIT = new Set([
-  "from-server-to-proxied-server",
-  "from-proxied-server-to-server",
-  "from-shared-server-to-proxied-server",
-  "from-proxied-server-to-shared-server",
-  "legacy-sqlite"
-]);
-var LIST_PREFIXES = new Set(["then", "else", "do"]);
-var SHELL_INTERPRETERS = {
-  bash: true,
-  dash: true,
-  fish: true,
-  ksh: true,
-  mksh: true,
-  sh: true,
-  zsh: true
-};
-var SHELL_RUNNING = { ...SHELL_INTERPRETERS, ".": true, eval: true, parallel: true, source: true, watch: true, xargs: true };
-var READ_ONLY_AFTER_CD = new Set(["cat", "du", "file", "grep", "head", "ls", "pwd", "rg", "stat", "tail", "tree", "wc"]);
 function ageOf(path) {
   try {
     return Date.now() - statSync3(path).mtimeMs;
@@ -2293,7 +2238,7 @@ function releaseClaims(root, names) {
 // plugins/autopilot/shared/review-export.ts
 import { createHash, randomUUID as randomUUID3 } from "crypto";
 import { lstatSync as lstatSync4, mkdirSync as mkdirSync2, readdirSync as readdirSync2, renameSync, rmSync as rmSync2, writeFileSync } from "fs";
-import { basename as basename3, dirname as dirname4, join as join5, sep } from "path";
+import { basename as basename2, dirname as dirname4, join as join5, sep } from "path";
 var REVIEW_DIR = "review";
 var MANIFEST = "manifest.json";
 var DEFAULT_LIMITS = { files: 300, diffBytes: 4 * 1024 * 1024, fileBytes: 512 * 1024, totalBytes: 8 * 1024 * 1024 };
@@ -2554,7 +2499,7 @@ function verifyExport(dir, recordedHash) {
   if (!read.ok)
     return read;
   const { manifest } = read;
-  if (basename3(dir) !== recordedHash || basename3(dirname4(dir)) !== manifest.head)
+  if (basename2(dir) !== recordedHash || basename2(dirname4(dir)) !== manifest.head)
     return refuse(`${dir} is not named <head>/<manifest hash> as its manifest says`);
   const expectedDirs = new Set;
   for (const file of manifest.files) {

@@ -1,31 +1,21 @@
 /**
  * Runs one `bd` mutation as the embedded store's single writer.
  *
- * This is not an extension. It is a process the Bash gate rewrites a validated
- * `bd` command into, because the lock has to be held by something whose lifetime
- * is the mutation's lifetime, and nothing inside the agent process qualifies: the
- * only pre-execution seam fires before the approval prompt, and the only
- * settlement signal fires as soon as native Bash BACKGROUNDS a long command
- * rather than when it finishes. Both ends of that interval are wrong, and the
- * second one is unsafe -- it hands the store to the next writer while `bd` is
- * still writing.
+ * This is not an extension. It is a process the caller spawns, because the lock has to be
+ * held by something whose lifetime is the mutation's lifetime: the lock is taken immediately
+ * before `bd` is spawned and given up in `finally` once it has exited, and this process is
+ * `bd`'s parent, so there is no way for one to outlive the other. A killed runner releases
+ * the lock because the signal handlers and the exit handler in the lock registry both run,
+ * with the lease and the pid check as the backstop for a kill that runs nothing at all.
  *
- * Here the interval is exact. The lock is taken immediately before `bd` is
- * spawned and given up in `finally` once it has exited, and this process is
- * `bd`'s parent, so there is no way for one to outlive the other. Everything Bash
- * can do to the call follows from that: an explicitly async or auto-backgrounded
- * call keeps its lock, because the tool result says nothing about this process;
- * and a call the host kills releases it, because the signal handlers and the exit
- * handler in the lock registry both run, with the lease and the pid check as the
- * backstop for a kill that runs nothing at all.
+ * Its caller is the trunk-dev flag-cleanup hook (`plugins/trunk-dev/shared/flag-cleanup.ts`,
+ * `findRunner`), which finds the built file `bd-embedded-write-runner.js` beside the beads
+ * extension. Keep that name and the flags below in step with it.
  *
  * `bd` inherits this process's stdio and environment, and its exit status becomes
- * this process's exit status, so the agent sees the real result of its own
- * mutation and nothing is reported before it happened.
+ * this process's exit status.
  *
- * Usage, which the gate generates rather than a human writing it:
- *
- *     bun bd-embedded-write-runner.js --beads-store <dir> [--beads-wait-ms <n>] -- bd <args...>
+ *     bun bd-embedded-write-runner.js --beads-store <dir> --beads-store-selected <path> [--beads-wait-ms <n>] -- bd <args...>
  */
 
 import { randomUUID } from "node:crypto"

@@ -17,7 +17,7 @@ import {
   writeSync
 } from "fs";
 import { hostname } from "os";
-import { basename, dirname, isAbsolute, join, resolve } from "path";
+import { dirname, isAbsolute, join, resolve } from "path";
 
 // lib/src/backoff.ts
 var POLL_MS = 20;
@@ -100,7 +100,6 @@ var LEASE_MS = 120000;
 var RENEW_MS = 20000;
 var WAIT_MS = 120000;
 var DEFAULT_WRITE_WAIT_MS = 30000;
-var PREFLIGHT_WAIT_KEY = Symbol.for("com.srobroek.beads.embedded-write-lock.preflight-wait-ms.v1");
 var leaseMs = LEASE_MS;
 var renewMs = RENEW_MS;
 var nextToken = 0;
@@ -170,60 +169,6 @@ function registry() {
   });
   return created;
 }
-var FLOCK_VALUE_OPTIONS = new Set(["-w", "--wait", "--timeout", "-E", "--conflict-exit-code"]);
-var SKIPS_STORE_INIT = new Set([
-  "bash",
-  "bootstrap",
-  "codex-hook",
-  "completion",
-  "context",
-  "cursor-hook",
-  "doctor",
-  "dolt",
-  "fish",
-  "formula",
-  "help",
-  "hook",
-  "hooks",
-  "human",
-  "init",
-  "merge",
-  "metrics",
-  "onboard",
-  "powershell",
-  "prime",
-  "quickstart",
-  "schema",
-  "send-metrics",
-  "setup",
-  "version",
-  "where",
-  "worktree",
-  "zsh"
-]);
-var OPENS_STORE = {
-  dolt: new Set(["push", "pull", "commit"]),
-  human: new Set(["list", "respond", "dismiss", "stats"])
-};
-var MIGRATE_SKIPS_STORE_INIT = new Set([
-  "from-server-to-proxied-server",
-  "from-proxied-server-to-server",
-  "from-shared-server-to-proxied-server",
-  "from-proxied-server-to-shared-server",
-  "legacy-sqlite"
-]);
-var LIST_PREFIXES = new Set(["then", "else", "do"]);
-var SHELL_INTERPRETERS = {
-  bash: true,
-  dash: true,
-  fish: true,
-  ksh: true,
-  mksh: true,
-  sh: true,
-  zsh: true
-};
-var SHELL_RUNNING = { ...SHELL_INTERPRETERS, ".": true, eval: true, parallel: true, source: true, watch: true, xargs: true };
-var READ_ONLY_AFTER_CD = new Set(["cat", "du", "file", "grep", "head", "ls", "pwd", "rg", "stat", "tail", "tree", "wc"]);
 function ageOf(path) {
   try {
     return Date.now() - statSync(path).mtimeMs;

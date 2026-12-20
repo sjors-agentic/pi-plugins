@@ -622,7 +622,7 @@ import {
   writeSync
 } from "fs";
 import { hostname } from "os";
-import { basename as basename2, dirname as dirname3, isAbsolute as isAbsolute4, join as join4, resolve as resolve5 } from "path";
+import { dirname as dirname3, isAbsolute as isAbsolute4, join as join4, resolve as resolve5 } from "path";
 
 // lib/src/backoff.ts
 var POLL_MS = 20;
@@ -698,7 +698,6 @@ var STEAL_NAME = "omp-embedded-write-steal.lock";
 var LEASE_MS = 120000;
 var RENEW_MS = 20000;
 var WAIT_MS = 120000;
-var PREFLIGHT_WAIT_KEY = Symbol.for("com.srobroek.beads.embedded-write-lock.preflight-wait-ms.v1");
 var leaseMs = LEASE_MS;
 var renewMs = RENEW_MS;
 var nextToken = 0;
@@ -936,60 +935,6 @@ function embeddedStoreFor(cwd, env = process.env) {
   const store = storeFor([], cwd, env);
   return store !== undefined && embedded(store) ? store : undefined;
 }
-var FLOCK_VALUE_OPTIONS = new Set(["-w", "--wait", "--timeout", "-E", "--conflict-exit-code"]);
-var SKIPS_STORE_INIT = new Set([
-  "bash",
-  "bootstrap",
-  "codex-hook",
-  "completion",
-  "context",
-  "cursor-hook",
-  "doctor",
-  "dolt",
-  "fish",
-  "formula",
-  "help",
-  "hook",
-  "hooks",
-  "human",
-  "init",
-  "merge",
-  "metrics",
-  "onboard",
-  "powershell",
-  "prime",
-  "quickstart",
-  "schema",
-  "send-metrics",
-  "setup",
-  "version",
-  "where",
-  "worktree",
-  "zsh"
-]);
-var OPENS_STORE = {
-  dolt: new Set(["push", "pull", "commit"]),
-  human: new Set(["list", "respond", "dismiss", "stats"])
-};
-var MIGRATE_SKIPS_STORE_INIT = new Set([
-  "from-server-to-proxied-server",
-  "from-proxied-server-to-server",
-  "from-shared-server-to-proxied-server",
-  "from-proxied-server-to-shared-server",
-  "legacy-sqlite"
-]);
-var LIST_PREFIXES = new Set(["then", "else", "do"]);
-var SHELL_INTERPRETERS = {
-  bash: true,
-  dash: true,
-  fish: true,
-  ksh: true,
-  mksh: true,
-  sh: true,
-  zsh: true
-};
-var SHELL_RUNNING = { ...SHELL_INTERPRETERS, ".": true, eval: true, parallel: true, source: true, watch: true, xargs: true };
-var READ_ONLY_AFTER_CD = new Set(["cat", "du", "file", "grep", "head", "ls", "pwd", "rg", "stat", "tail", "tree", "wc"]);
 function ageOf(path) {
   try {
     return Date.now() - statSync4(path).mtimeMs;
@@ -1786,7 +1731,7 @@ var OVERVIEW_POSTING = [
 `);
 
 // plugins/beads/shared/pi-session.ts
-import { basename as basename3, dirname as dirname6, isAbsolute as isAbsolute5, join as join7, relative, resolve as resolve7 } from "path";
+import { basename as basename2, dirname as dirname6, isAbsolute as isAbsolute5, join as join7, relative, resolve as resolve7 } from "path";
 var SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 var MAX_LINEAGE_DEPTH = 16;
 function sessionLineage(session, readHeader = readSessionHeader, maxDepth = MAX_LINEAGE_DEPTH) {
@@ -1814,7 +1759,7 @@ function isSubagentChild(input) {
     return false;
   if (input.sessionFile === undefined || input.sessionFile === "")
     return true;
-  const childRoot = resolve7(join7(dirname6(parent), basename3(parent, ".jsonl")));
+  const childRoot = resolve7(join7(dirname6(parent), basename2(parent, ".jsonl")));
   const path = relative(childRoot, resolve7(input.sessionFile));
   return path !== "" && !path.startsWith("..") && !isAbsolute5(path);
 }
