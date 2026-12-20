@@ -430,3 +430,4 @@ with `action` `opened`, `updated`, `closed` or `ended`.
 
 For pi, `bun test plugins/parley/pi-src` drives the panel with keypresses and
 no model. `pi -p "Call parley_ask …"` returns `unavailable` (`no_tui`).
+<!-- fixture -->
