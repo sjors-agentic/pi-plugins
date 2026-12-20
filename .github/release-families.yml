@@ -6,8 +6,7 @@
 # release-please-config.json and in .release-please-manifest.json (tests/config.test.ts checks all three).
 version: 1
 base-branch: main
-# Immutable releases are an owner setting this repository does not use.
-immutable-releases: false
+immutable-releases: true
 release-workflow: .github/workflows/release.yml
 release-please-config: release-please-config.json
 release-please-manifest: .release-please-manifest.json
