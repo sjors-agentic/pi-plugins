@@ -17,7 +17,6 @@
     "@srobroek/pi-delivery",
     "@srobroek/pi-dep-update",
     "@srobroek/pi-eli5",
-    "@srobroek/pi-external-repo-worker",
     "@srobroek/pi-find-tools",
     "@srobroek/pi-herdr-core",
     "@srobroek/pi-lang-go",

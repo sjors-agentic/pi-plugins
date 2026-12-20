@@ -6,7 +6,7 @@ Pull-request landing with merge proof and receipts, receipt-driven worktree clea
 | Kind | pi |
 | --- | --- |
 | skills | delivery-git-workflow |
-| agents | orchestrator, shepherd |
+| agents | orchestrator |
 | commands | - |
 | rules | - |
 | hooks | - |

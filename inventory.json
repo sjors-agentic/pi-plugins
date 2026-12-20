@@ -51,6 +51,11 @@
           "package": "@srobroek/pi-whats-new",
           "for": "version gap scan tool",
           "required": true
+        },
+        {
+          "package": "@srobroek/pi-repomix",
+          "for": "repository packing for external repositories",
+          "required": true
         }
       ]
     },
@@ -393,51 +398,6 @@
       "piName": "pi-beads-enforcer"
     },
     {
-      "name": "build",
-      "version": "0.14.2",
-      "description": "External-repository worker subagent: clone, follow the target's conventions, edit, verify, and publish only when delegated.",
-      "category": "development",
-      "harnesses": {
-        "pi": {
-          "skills": [],
-          "agents": [
-            "external-repo-worker"
-          ],
-          "commands": [],
-          "rules": [],
-          "hooks": [],
-          "tools": [],
-          "extensions": [],
-          "mcp": []
-        }
-      },
-      "scope": "project",
-      "piName": "pi-external-repo-worker",
-      "companions": [
-        {
-          "package": "pi-subagents",
-          "for": "the subagent tool",
-          "required": true,
-          "source": "git:github.com/nicobailon/pi-subagents"
-        },
-        {
-          "package": "pi-lens",
-          "for": "code-intelligence tools for the subagent",
-          "required": true
-        },
-        {
-          "package": "pi-web-access",
-          "for": "web search and fetch tools for the subagent",
-          "required": true
-        },
-        {
-          "package": "@srobroek/pi-repomix",
-          "for": "repository packing for the subagent",
-          "required": true
-        }
-      ]
-    },
-    {
       "name": "business-rules",
       "version": "1.2.0",
       "description": "Business rules as CEL: where the logic lives, host-code guards, rule tests, the rules CI gate, CEL gotchas and the cel-expr tools, in one skill.",
@@ -590,8 +550,7 @@
             "delivery-git-workflow"
           ],
           "agents": [
-            "orchestrator",
-            "shepherd"
+            "orchestrator"
           ],
           "commands": [],
           "rules": [],
@@ -605,7 +564,7 @@
         }
       },
       "scope": "global",
-      "discrepancies": "pi (and OMP, which loads the pi bundles) gets delivery_land, delivery_approve (a one-merge grant held in the pi process, for a run with no person at the terminal), an explicit delivery_cleanup for the session's repository, the delivery-git-workflow skill, and the orchestrator and shepherd agents: a merge asks the user first and is refused without a UI or in RPC mode unless a delivery_approve grant covers it. The agents have neither tool: the shepherd checks read-only that a PR is ready to land, and the interactive lead runs delivery_land and then delivery_cleanup in the target clone. No cleanup runs after a land, and there is no retry or clone registry. The other five agents and delivery-fan-out are OpenCode only.",
+      "discrepancies": "pi (and OMP, which loads the pi bundles) gets delivery_land, delivery_approve (a one-merge grant held in the pi process, for a run with no person at the terminal), an explicit delivery_cleanup for the session's repository, the delivery-git-workflow skill, and the orchestrator agent: a merge asks the user first and is refused without a UI or in RPC mode unless a delivery_approve grant covers it. The agent has neither tool: the orchestrator checks read-only that a PR is ready to land, and the interactive lead runs delivery_land and then delivery_cleanup in the target clone. No cleanup runs after a land, and there is no retry or clone registry. The other five agents and delivery-fan-out are OpenCode only.",
       "prerequisites": [
         {
           "bin": "git",
@@ -645,7 +604,7 @@
       "companions": [
         {
           "package": "pi-subagents",
-          "for": "the orchestrator and shepherd agents and the orchestrator's subagent tool",
+          "for": "the orchestrator agent and its's subagent tool",
           "required": false,
           "source": "git:github.com/nicobailon/pi-subagents"
         },
