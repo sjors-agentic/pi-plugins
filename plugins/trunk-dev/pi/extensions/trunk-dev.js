@@ -1195,7 +1195,7 @@ function validDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 function beadLink(body, links) {
-  const fromBranch = links.branch?.match(/^(?:pi|omp|opencode)\/agent\/([A-Za-z0-9][A-Za-z0-9._-]{0,127})(?:\/|$)/)?.[1];
+  const fromBranch = links.branch?.match(/^(?:pi|omp|opencode)\/agent\/([A-Za-z0-9][A-Za-z0-9._-]{0,127})$/)?.[1];
   const fromBody = body.match(/^(?:Bead|Bead-Id|Closes-Bead):\s*([A-Za-z0-9][A-Za-z0-9._-]{0,127})\s*$/im)?.[1];
   const candidate = links.bead ?? fromBranch ?? fromBody;
   return candidate !== undefined && BEAD_ID.test(candidate) ? candidate : undefined;

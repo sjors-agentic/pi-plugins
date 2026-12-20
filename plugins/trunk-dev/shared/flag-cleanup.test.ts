@@ -55,6 +55,14 @@ describe("decideFlagCleanup", () => {
     )
   })
 
+  test("matches the whole agent branch, so a suffixed branch falls back to the Bead: trailer", () => {
+    const suffixed = { ...links, branch: "pi/agent/proj-9/experiment" }
+    expect(decideFlagCleanup(flagTitle, flagBody, ledger, suffixed)?.command).not.toContain("--deps")
+    expect(decideFlagCleanup(flagTitle, `${flagBody}\n\nBead: proj-1234`, ledger, suffixed)?.command).toContain(
+      "discovered-from:proj-1234",
+    )
+  })
+
   test("reads the omp branch convention too", () => {
     expect(decideFlagCleanup(flagTitle, flagBody, ledger, { ...links, branch: "omp/agent/omp-1" })?.command).toContain(
       "discovered-from:omp-1",
