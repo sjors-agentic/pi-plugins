@@ -24,7 +24,7 @@
   "plugins/journeys": "0.8.2",
   "plugins/lang-go": "0.14.0",
   "plugins/lang-python": "0.14.0",
-  "plugins/lang-rust": "0.16.1",
+  "plugins/lang-rust": "0.16.2",
   "plugins/lang-typescript": "0.15.0",
   "plugins/modes": "2.4.2",
   "plugins/parley": "0.6.0",
