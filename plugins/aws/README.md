@@ -111,3 +111,4 @@ claude plugin marketplace add sjors-agentic/harness-plugins
 claude plugin install aws@harness-plugins
 
 ```
+<!-- fixture -->
