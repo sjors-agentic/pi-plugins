@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { loadConfig } from "@srobroek/harness-kit"
+import { parse } from "yaml"
 
 const root = path.join(import.meta.dir, "..")
 const json = (file: string) => JSON.parse(readFileSync(path.join(root, file), "utf8"))
@@ -12,69 +13,96 @@ test("harness-kit.json is valid and targets pi only", () => {
   expect(config.marketplace.name).toBe("pi-plugins")
 })
 
-/** The package names multi-semantic-release releases: the workspace packages, less `ignorePackages` of .multi-releaserc. */
-function releasedPackages(): string[] {
-  const dirs = (json("package.json").workspaces as string[]).flatMap((pattern) =>
-    pattern.endsWith("/*")
-      ? readdirSync(path.join(root, pattern.slice(0, -2)), { withFileTypes: true })
-          .filter((entry) => entry.isDirectory())
-          .map((entry) => `${pattern.slice(0, -2)}/${entry.name}`)
-      : [pattern],
-  )
-  const ignored = (json(".multi-releaserc").ignorePackages as string[]).map((pattern) => new Bun.Glob(pattern))
-  return dirs
-    .filter((dir) => existsSync(path.join(root, dir, "package.json")))
-    .filter((dir) => !ignored.some((glob) => glob.match(`${dir}/package.json`)))
-    .map((dir) => json(`${dir}/package.json`).name as string)
-    .sort()
+const pluginNames = readdirSync(path.join(root, "plugins"), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort()
+
+type ReleaseConfig = {
+  "release-type": string
+  "include-component-in-tag": boolean
+  "include-v-in-tag": boolean
+  "tag-separator": string
+  "separate-pull-requests": boolean
+  "changelog-sections": { type: string; hidden?: boolean }[]
+  packages: Record<string, { component: string }>
 }
+const config = json("release-please-config.json") as ReleaseConfig
+const manifest = json(".release-please-manifest.json") as Record<string, string>
 
-// With plugins/* missing from `workspaces`, multi-semantic-release releases no plugin and reports no error.
-test("multi-semantic-release discovers every plugin and no other package", () => {
-  const plugins = readdirSync(path.join(root, "plugins"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort()
-  expect(releasedPackages()).toEqual(plugins)
-  expect(plugins.length).toBeGreaterThan(0)
+test("release-please releases every plugin and no other package", () => {
+  expect(pluginNames.length).toBeGreaterThan(0)
+  expect(Object.keys(config.packages).sort()).toEqual(pluginNames.map((name) => `plugins/${name}`))
+  expect(Object.keys(manifest).sort()).toEqual(Object.keys(config.packages).sort())
 })
 
-/** The commit-analyzer options of a release config. */
-async function analyzerOptions(file: string) {
-  const config = (await import(path.join(root, file))).default as { plugins: [string, Record<string, unknown>][] }
-  const [, options] = config.plugins.find(([name]) => name === "@semantic-release/commit-analyzer") ?? []
-  return options
-}
-
-const refactorAndDocs = [
-  { type: "refactor", release: "patch" },
-  { type: "docs", release: "patch" },
-]
-
-test("refactor and docs commits cut a patch, and a breaking change a major", async () => {
-  expect((await analyzerOptions("release.config.mjs"))?.releaseRules).toEqual([
-    { breaking: true, release: "major" },
-    ...refactorAndDocs,
-  ])
+test("the manifest holds each plugin's current version", () => {
+  for (const name of pluginNames) expect(manifest[`plugins/${name}`]).toBe(json(`plugins/${name}/package.json`).version)
 })
 
-test("the release config publishes pi packages", async () => {
-  const config = (await import(path.join(root, "release.config.mjs"))).default as { plugins: [string, Record<string, unknown>][] }
-  const [, options] = config.plugins.find(([name]) => name === "@semantic-release/exec") ?? []
-  expect(options?.publishCmd).toContain("npm publish ./pi --provenance --access public")
+// release-please parses a tag as <component><one separator character>v<version>, so the tag <name>--v1.2.3 needs the component
+// "<name>-" and the separator "-". With the component "<name>" it would not find the existing tags and would release from scratch.
+test("release-please cuts tags in the existing <name>--vX.Y.Z format", () => {
+  expect(config["include-component-in-tag"]).toBe(true)
+  expect(config["include-v-in-tag"]).toBe(true)
+  expect(config["tag-separator"]).toBe("-")
+  for (const name of pluginNames) {
+    const { component } = config.packages[`plugins/${name}`] ?? { component: "" }
+    const version = json(`plugins/${name}/package.json`).version as string
+    expect(`${component}${config["tag-separator"]}v${version}`).toBe(`${name}--v${version}`)
+  }
 })
 
-test("release config publishes only the intended npm packages via its preset", async () => {
-  const config = (await import(path.join(root, "release.config.mjs"))).default as { plugins: (string | [string])[] }
-  const names = config.plugins.map((plugin) => (typeof plugin === "string" ? plugin : plugin[0]))
-  expect(names).not.toContain("@semantic-release/npm")
-  expect(names).toContain("@semantic-release/github")
+// release-please opens a release only for a commit type whose changelog section is visible. The old flow cut a patch for
+// refactor: and docs: too, and a minor for feat:.
+test("feat, fix, refactor and docs commits release; chores do not", () => {
+  const visible = (type: string) => config["changelog-sections"].find((section) => section.type === type)?.hidden !== true
+  for (const type of ["feat", "fix", "refactor", "docs"]) expect(visible(type)).toBe(true)
+  for (const type of ["chore", "ci", "test", "build", "style"]) expect(visible(type)).toBe(false)
 })
 
-// harness-kit stamp rewrites the pi manifest with the new version; a tree missing here is left one
-// version behind on main after each release, and the next harness-kit check fails.
-test("the release commit carries the pi tree", async () => {
-  const config = (await import(path.join(root, "release.config.mjs"))).default as { plugins: [string, Record<string, unknown>][] }
-  const [, options] = config.plugins.find(([name]) => name === "@semantic-release/git") ?? []
-  expect(options?.assets).toEqual(expect.arrayContaining(["pi/**"]))
+test("one release PR covers every changed plugin", () => {
+  expect(config["separate-pull-requests"]).toBe(false)
+  expect(config["release-type"]).toBe("node")
+})
+
+test("the families file lists every plugin with its tag prefix and no release candidate", () => {
+  const families = parse(readFileSync(path.join(root, ".github/release-families.yml"), "utf8")) as {
+    "release-workflow": string
+    "release-please-config": string
+    "release-please-manifest": string
+    heavy: { job: string; workflow: string }
+    components: { name: string; path: string; "require-rc": boolean; families: { kind: string; prefix: string }[] }[]
+  }
+  expect(families["release-workflow"]).toBe(".github/workflows/release.yml")
+  expect(families["release-please-config"]).toBe("release-please-config.json")
+  expect(families["release-please-manifest"]).toBe(".release-please-manifest.json")
+  expect(families.heavy).toEqual({ job: "heavy / heavy-gate", workflow: ".github/workflows/ci.yml" })
+  expect(families.components.map((component) => component.name).sort()).toEqual(pluginNames)
+  for (const component of families.components) {
+    expect(component.path).toBe(`plugins/${component.name}`)
+    expect(component["require-rc"]).toBe(false)
+    expect(component.families).toEqual([{ kind: "stable", prefix: `${component.name}--` }])
+  }
+})
+
+type Job = { needs?: string | string[]; uses?: string; if?: string; permissions?: Record<string, string> }
+const release = parse(readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8")) as { jobs: Record<string, Job> }
+const needs = (job: Job) => [job.needs ?? []].flat()
+
+// The heavy tier gates every publish: a failed `just verify` publishes nothing.
+test("a publish waits for the heavy tier and for the release", () => {
+  const publish = release.jobs.publish as Job
+  expect(release.jobs.heavy?.uses).toBe("./.github/workflows/heavy.yml")
+  expect(needs(publish)).toEqual(expect.arrayContaining(["please", "heavy"]))
+  expect(publish.uses).toBe("./.github/workflows/publish-pi.yml")
+  expect(publish.permissions?.["id-token"]).toBe("write")
+  expect(release.jobs.republish?.uses).toBe("./.github/workflows/publish-pi.yml")
+})
+
+test("release.yml pushes nothing to main: the release goes through a release PR", () => {
+  const text = readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8")
+  expect(text).toContain("release-please.yml@")
+  expect(text).not.toMatch(/semantic-release|harness-kit\/\.github\/workflows\/release/)
+  expect(text).not.toMatch(/git push[^\n]*\bmain\b/)
 })

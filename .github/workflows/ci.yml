@@ -29,6 +29,8 @@ jobs:
       contents: read
     with:
       blacksmith-enabled: ${{ vars.BLACKSMITH_ENABLED }}
+      # A release-please PR (branch release-please--*, authored by this bot) runs the heavy tier.
+      bot-login: ${{ vars.RELEASE_APP_BOT_LOGIN }}
     secrets:
       RUNNER_SELECT_APP_KEY: ${{ secrets.RUNNER_SELECT_APP_KEY }}
 
@@ -77,8 +79,6 @@ jobs:
       - run: just check
       - name: Plugin bundles and composed agents are current
         run: just build-check
-      - name: Release prepare step leaves bundles current
-        run: just release-prepare-check
       - run: just steering
       - run: just pitfalls
       - run: just descriptions
@@ -120,8 +120,9 @@ jobs:
     uses: srobroek/ci-workflows/.github/workflows/pr-title.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
     permissions: {}
 
-  # T3: the full verify (heavy.yml). Runs on dispatch and the ci:heavy label; release.yml
-  # runs it before every release. A skipped heavy job counts as a pass in ci-gate.
+  # T3: the full verify (heavy.yml). Runs on dispatch, the ci:heavy label and release-please PRs
+  # (release/rc-gate reads that run); release.yml runs it again before every publish. A skipped
+  # heavy job counts as a pass in ci-gate.
   heavy:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).heavy }}

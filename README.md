@@ -24,7 +24,7 @@ The sources are `plugins/<name>/{package.json,common,pi-src,shared}` and `lib/`.
 
 ## Release
 
-Commits follow Conventional Commits with the plugin as scope (`feat(beads): ...`). Merging to `main` releases each changed plugin on its own: a version bump, a changelog entry, a `<name>--vX.Y.Z` tag and an npm publish with provenance through npm trusted publishing (OIDC, no token). `just release-dry-run` previews what a branch would release.
+Commits follow Conventional Commits with the plugin as scope (`feat(beads): ...`). release-please collects the commits that reach `main` into one release PR. Merging that PR releases each changed plugin on its own: a version bump, a changelog entry, a `<name>--vX.Y.Z` tag and an npm publish with provenance through npm trusted publishing (OIDC, no token). [docs/engineering.md](docs/engineering.md#release) has the flow and the dry run.
 
 ## License
 
