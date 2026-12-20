@@ -92,9 +92,6 @@
     "plugins/beads": {
       "component": "beads-"
     },
-    "plugins/build": {
-      "component": "build-"
-    },
     "plugins/business-rules": {
       "component": "business-rules-"
     },
