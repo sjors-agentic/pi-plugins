@@ -1258,23 +1258,12 @@ function sessionStore(cwd, env, pinFor = sessionPinFor) {
   const pin = ambientStore(cwd, { ...own, BEADS_DIR: undefined }, pinFor);
   return pin === undefined ? undefined : { store: pin, chosenBy: "pin" };
 }
-function shellPin(cwd, env, pinFor = sessionPinFor) {
-  const chosen = sessionStore(cwd, env, pinFor);
-  return chosen?.chosenBy === "pin" ? chosen.store : undefined;
-}
 function selectStore(cwd, base, pinFor = sessionPinFor) {
   const own = withoutInheritedPin(base);
-  const pin = shellPin(cwd, own, pinFor);
-  const set = pin === undefined ? {} : pinVariables(pin);
-  const unset = [];
-  if (pin === undefined) {
-    if (base.BEADS_DIR !== undefined && own.BEADS_DIR === undefined)
-      unset.push("BEADS_DIR");
-    if (base[PIN_MARKER_ENV] !== undefined)
-      unset.push(PIN_MARKER_ENV);
-  }
+  const chosen = sessionStore(cwd, own, pinFor);
+  const set = chosen?.chosenBy === "pin" ? pinVariables(chosen.store) : {};
   const env = { ...own, ...set };
-  return { env, set, unset };
+  return { env, set };
 }
 function pinnedEnvironment(cwd, base, pinFor = sessionPinFor) {
   return selectStore(cwd, base, pinFor).env;

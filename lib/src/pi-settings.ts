@@ -1,6 +1,6 @@
 /**
  * A plugin's options on pi: the object under the plugin's own top-level key in pi's user settings
- * file, `<agentDir>/settings.json`, in the shape the plugin's OpenCode `options` block takes.
+ * file, `<agentDir>/settings.json`.
  *
  * pi passes an extension no options. It accepts keys it does not know in `settings.json` and keeps
  * them when it rewrites the file. This reads the user file alone, never through `pi.getSettings()`,
