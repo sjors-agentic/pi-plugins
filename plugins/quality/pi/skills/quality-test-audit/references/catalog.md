@@ -34,6 +34,8 @@ requirement is a candidate here too: challenge the requirement first (see the au
 | Exhaustive matrix | A cross product of inputs where most cells share a branch | Mutation shows a few cells kill every mutant | Keep the boundary cases, or generate with a property test |
 | Wall-clock assertion | Asserts elapsed real time or a duration threshold | A timing bound in the assertion, which varies with load | Assert the work done, or move the bound to a benchmark lane |
 | Tests third-party behavior | Asserts what a library, runtime or framework already guarantees | The test passes through to the dependency and exercises none of our code | Delete; test our use of it at the adapter |
+| Test of a test | Proves that another test exists, is marked, is listed or runs, often by building or running the suite | The test reads test names, markers or runner listings and checks no behavior of the code | Delete; read coverage of requirements from the runner's output (JUnit, nextest filters) or a review, and challenge the contract that asked for it |
+| Expensive for its value | Near the top of the cost ranking: over about 1 s for a unit test, or over about 2% of the suite or a shard | The runner's durations and the test's share of the total, against what the gate says it proves | Make it cheaper, move it to a lower level, or cut it |
 | Beyond the threat model | Defends against an adversary or a failure the code does not face, for example fuzzing trusted internal input | The input comes from our own code or an authenticated caller | Delete, or report the requirement that asked for it |
 
 ## Purge: test assets that nothing uses

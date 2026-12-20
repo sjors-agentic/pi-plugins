@@ -63,6 +63,14 @@ in the hand-off and carry on with the rest of the task.
 - Never write a test that only checks that code, an export or a file is gone, that
   mirrors the implementation, that re-checks what the compiler or type checker proves,
   or that exists only to raise coverage.
+- Never write a test whose only job is to prove that another test exists, is marked,
+  is listed or runs. Read which requirement has a test from the runner's output (JUnit,
+  nextest filters) or in review, and challenge a contract that asks for more
+  ([test-budget.md](references/test-budget.md)).
+- Measure the suite's runtime from the runner's durations whenever you add tests or
+  change code, and compare it with main. A new or changed test that is expensive (over
+  about 1 s for a unit test, or more than about 2% of the suite or a shard) needs a case
+  against the gate above, a cheaper form, or a cut.
 - Never weaken an assertion, edit an expected value to match new output, skip a test or
   update a snapshot to get green without a requirement that says the behavior changed.
 
@@ -73,7 +81,7 @@ in the hand-off and carry on with the rest of the task.
 | Writing a test, or judging whether one is worth keeping: structure, names, expected values, shared setup, test data, snapshots, test smells | [good-tests.md](references/good-tests.md) |
 | A concrete bad test and its fix: removal checks, copied expected values, call checks, sleeps, tampering, snapshots | [bad-tests.md](references/bad-tests.md) |
 | Choosing a test level, or deciding that something needs no test | [what-to-test.md](references/what-to-test.md) |
-| A behavior collects many tests, tests come from an agent or a generator, or the suite grows faster than the code | [test-budget.md](references/test-budget.md) |
+| A behavior collects many tests, tests come from an agent or a generator, the suite grows faster than the code, a test is expensive, or a test checks other tests | [test-budget.md](references/test-budget.md) |
 | Changing, removing or refactoring tested code; bug fixes, legacy code, flaky tests | [maintenance.md](references/maintenance.md) |
 | Choosing a fake, stub, spy or mock, or a double for a contract | [doubles.md](references/doubles.md) |
 | Two languages or processes share a message contract: one schema, a shared corpus, cross-language tests | [shared-contracts.md](references/shared-contracts.md) |

@@ -60,6 +60,10 @@ skill's `references/practice.md`.
    and the test that keeps that protection. Then look for weak spots, the catalog's
    Strengthen group: surviving mutants and uncovered branches of public behavior. Read
    the suite as a whole too: its fixtures, conventions, runner settings and CI lanes.
+   Rank the tests by cost, from the slowest list in [evidence.md](references/evidence.md)
+   and each test's share of the suite or its shard, and put the top ones through the gate
+   first. A test over about 1 s for a unit test, or over about 2% of the suite or a shard,
+   must be justified against the gate, made cheaper, or cut.
 4. **Plan.** Give each candidate one action: delete, merge into a parametrized test,
    rewrite through the public interface, simplify, move to a lower level, fix the flake at
    its cause, quarantine, speed up, extend an existing test, add a test, or keep. Use the plan
@@ -84,6 +88,8 @@ skill's `references/practice.md`.
    - `quality_test_compare` against the baseline shows no lost protection for coverage
      and for mutants. Each entry it lists is either an equivalent or irrelevant mutant
      that the user approves, or the batch is reverted;
+   - the suite's runtime from the runner's durations, compared with the baseline, has not
+     grown; an added test that is expensive passes the gate in step 3 first;
    - each added test failed first against a forced fault, and now kills the mutant or
      covers the branch it was written for.
 8. **Report.** Use the report template in [report.md](references/report.md): before and

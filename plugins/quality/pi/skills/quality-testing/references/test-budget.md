@@ -1,7 +1,8 @@
 # Test budget
 
 Read when a behavior collects many tests, when an agent or a generator wrote the tests,
-or when the suite grows faster than the code.
+when the suite grows faster than the code, when a test is expensive, or when a test
+checks other tests.
 
 ## A budget per behavior
 
@@ -16,6 +17,27 @@ or when the suite grows faster than the code.
 - Delete a test when another test already gives its protection. Two tests that run the
   same code are not always redundant: a library's contract test and a consumer's test
   can cover the same lines for different reasons.
+
+## Test cost
+
+Whenever tests are added or code changes, measure the suite's runtime from the runner's
+own durations and compare it with main: `pytest --durations=10`, the JUnit timings of
+`cargo nextest`, or Vitest's reporter. Run the same command on the same machine, or read
+main's report from CI. The `quality-test-audit` skill's `evidence.md` lists the commands.
+
+A new or changed test is expensive when a unit test takes over about 1 s, or when it adds
+more than about 2% to the suite or to a shard. Justify it against the gate in the skill's
+"Before you write a test", make it cheaper (a fake at the boundary, a lower level, less
+setup), or cut it.
+
+## Tests of tests
+
+A test whose only job is to prove that another test exists, is marked, is listed or runs
+needs a test of its own, and so on. Example: slopvac's
+`test_every_counted_test_is_in_the_nextest_list_of_the_gate` compiled the whole Rust
+workspace to check a marker parser. Test the parser directly. Track which requirement has
+a test in the runner's output (a JUnit report, a nextest filter that fails on an empty
+selection) or in a review. When a contract asks for such a test, challenge it to the user.
 
 ## Signs of sprawl
 
