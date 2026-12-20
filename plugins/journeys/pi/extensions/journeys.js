@@ -390,7 +390,8 @@ function journeys_default(pi) {
   pi.registerTool({
     name: "journeys_index",
     label: "Index Journeys",
-    description: "Index, structurally lint or prune a user-journeys directory with the bundled journeys.py helper. Lint is structural, not semantic readiness. index rewrites INDEX.md; prune is a dry run unless yes=true. Every prune invocation is confirmed because it may delete runs.",
+    description: `Index, structurally lint or prune a user-journeys directory.
+Lint is structural, not semantic readiness. index rewrites INDEX.md; prune is a dry run unless yes=true and is always confirmed, because it may delete runs.`,
     parameters: Type.Object({
       command: Type.Union([Type.Literal("index"), Type.Literal("lint"), Type.Literal("prune")]),
       journeysDir: Type.String({ description: "Path to the journeys directory" }),
@@ -428,7 +429,8 @@ ${result.stderr}` : result.stdout || result.stderr;
   pi.registerTool({
     name: "journey_install_formulas",
     label: "Install Journey Formulas",
-    description: "Copy the journeys plugin's formula TOMLs into a Beads workspace's .beads/formulas/. Identical copies stay; divergent destinations are refused unless force=true; symlinked paths are always refused.",
+    description: `Copy the journeys plugin's formula TOMLs into a Beads workspace's .beads/formulas/.
+Identical copies stay; divergent destinations are refused unless force=true; symlinked paths are always refused.`,
     parameters: Type.Object({
       repoRoot: Type.String({ description: "Repository root containing .beads/" }),
       force: Type.Optional(Type.Boolean({ description: "Overwrite divergent destination files" }))
