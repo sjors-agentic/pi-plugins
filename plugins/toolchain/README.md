@@ -3,10 +3,8 @@
 Toolchain, backend, infrastructure and operations defaults, as skills the model
 loads when the description matches.
 
-Every skill is listed and triggers on its description. Skills in other plugins (the `lang-*`
-skills, `architecture-repositories`, `project-scaffold`, `quality-code-design`) name `toolchain-api`,
-`toolchain-languages` and the `ci-*` and `ops-*` skills, so none of them is hidden.
-`toolchain-guide` maps each situation to the skill to read.
+Every skill is listed and triggers on its description. `toolchain-guide` maps each situation to
+the skill to read.
 
 | Skill | When |
 | --- | --- |

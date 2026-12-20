@@ -6,7 +6,7 @@ description: "Load before answering which stack, dependency, package manager, li
 # Toolchain guide
 
 Defaults below. For anything a row in the routing table covers, read that skill's file
-(the path is relative to this skill's directory) in this turn and
+(listed too; the path is relative to this skill's directory) in this turn and
 answer from it.
 
 ## Stack, package manager, task runner

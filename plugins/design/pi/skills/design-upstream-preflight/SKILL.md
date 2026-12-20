@@ -34,7 +34,7 @@ holds its SKILL.md (`scripts/impeccable.cmd` on Windows). The launcher finds the
 
 ## Upstream rows
 
-A `../<id>/SKILL.md` path in the last column is a hidden skill: read that file, relative to this skill's directory.
+A `../<id>/SKILL.md` path in the last column is a skill: read that file, relative to this skill's directory.
 
 | Routed name | Upstream repo | Marketplace | Install address | Prerequisite probe | Needed when |
 |---|---|---|---|---|---|

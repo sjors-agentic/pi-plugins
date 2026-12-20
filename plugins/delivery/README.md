@@ -694,9 +694,8 @@ This agent denies `execute`, so OpenCode lists its allowed MCP tools directly, e
   `fanOut: false` and copy the file into your `AGENTS.md`.
 - **Skill `delivery-fan-out`.** The full rules the summary points at: splitting
   work into units, batched background dispatch, self-contained briefs, tier
-  routing, one worktree per writer, and verifying once after integration. It sets
-  `disable-model-invocation: true`, so it stays out of the skill listing and
-  loads by id when the summary sends the lead to it.
+  routing, one worktree per writer, and verifying once after integration. The
+  summary sends the lead to it.
 - **Skill `delivery-git-workflow`.** Covers PR shipping, the review-loop owner,
   squash titles, external-repository hygiene, merge-method choice, approval
   artifacts, the land/close/cleanup order, and Beads linkage. Load it for PR or

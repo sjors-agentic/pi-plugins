@@ -1,7 +1,6 @@
 ---
 name: design-md
 description: Routes DESIGN.md extraction to create-design-md and lints it; triggers on write a DESIGN.md or document the design.
-disable-model-invocation: true
 ---
 
 # DESIGN.md

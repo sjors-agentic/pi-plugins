@@ -11,11 +11,8 @@ See [pi](#pi).
 
 ## Skills
 
-`design-guide` is a router whose body maps each situation to a skill file below, by a path
-relative to its own directory. `design-md`, `design-prototype`, `motion-design` and `wireloom`
-set `disable-model-invocation: true`, so only the router reaches them. Every skill an agent
-names in `skills:` stays listed, because pi-subagents leaves a hidden skill out of a child's
-prompt.
+Every skill below is listed and triggers on its description. `design-guide` is a router whose
+body maps each situation to a skill file, by a path relative to its own directory.
 
 | Skill | Phase | When |
 | --- | --- | --- |

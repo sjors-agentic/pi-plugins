@@ -18,8 +18,8 @@ import { ratchetRoot } from "./paths.ts"
 import { configPath, statusPath } from "./state.ts"
 
 /**
- * Where the built package keeps the hidden `ratchet` skill, beside `extensions/`: pi cannot list it,
- * so a client without slash commands reads it by this path.
+ * Where the built package keeps the `ratchet` skill, beside `extensions/`: a client without slash commands
+ * reads it by this path.
  */
 export function ratchetSkillPath(extensionUrl: string = import.meta.url): string {
   return fileURLToPath(new URL("../skills/ratchet/SKILL.md", extensionUrl))
