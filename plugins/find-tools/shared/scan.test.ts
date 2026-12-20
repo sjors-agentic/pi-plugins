@@ -31,3 +31,19 @@ test("catalogEntries keeps only plugins that ship a pi tree unless told otherwis
   expect(catalogEntries(INVENTORY)?.entries.map((entry) => entry.name)).toEqual(["beads"])
   expect(installHint("pi", "find-tools")).toBe("pi install npm:@srobroek/pi-find-tools")
 })
+
+test("OMP reads the same pi inventory and gets the npm package of the pi bundle as its install hint", async () => {
+  const urls: string[] = []
+  const fetchFn = (async (input: string | URL | Request) => {
+    urls.push(String(input))
+    return new Response(JSON.stringify(INVENTORY))
+  }) as typeof fetch
+  const report = await scanSources({ query: "ledger", sources: ["catalog"] }, { fetchFn, harness: "omp" })
+  expect(urls).toEqual([DEFAULT_CATALOG_URL])
+  const hits = report.results.find((result) => result.source === "catalog")?.hits ?? []
+  expect(hits.map((hit) => hit.name)).toEqual(["beads"])
+  expect(hits[0]?.install).toContain("@srobroek/pi-beads-enforcer")
+  expect(hits[0]?.url).toBe("https://github.com/sjors-agentic/pi-plugins/tree/main/plugins/beads/pi")
+  expect(catalogEntries(INVENTORY, "omp")?.entries.map((entry) => entry.name)).toEqual(["beads"])
+  expect(installHint("omp", "find-tools")).toContain("@srobroek/pi-find-tools")
+})

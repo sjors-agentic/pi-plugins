@@ -772,12 +772,15 @@ var INVENTORY_URL = `https://raw.githubusercontent.com/${REPOSITORY}/main/invent
 var CATALOG_URLS = {
   claude: `https://raw.githubusercontent.com/${REPOSITORY}/main/.claude-plugin/marketplace.json`,
   opencode: INVENTORY_URL,
-  omp: `https://raw.githubusercontent.com/${REPOSITORY}/main/.omp-plugin/marketplace.json`,
+  omp: INVENTORY_URL,
   pi: INVENTORY_URL
 };
 var DEFAULT_CATALOG_URL = CATALOG_URLS.pi;
 function catalogUrlFor(harness) {
   return CATALOG_URLS[harness];
+}
+function bundleOf(harness) {
+  return harness === "omp" ? "pi" : harness;
 }
 function piPackage(name, piName) {
   return `@srobroek/${piName ?? `pi-${name}`}`;
@@ -787,7 +790,7 @@ function installHint(harness, name, piName) {
     case "claude":
       return `/plugin install ${name}@harness-plugins`;
     case "omp":
-      return `omp plugin install --scope project ${name}@harness-plugins`;
+      return `${piPackage(name, piName)} (npm package; OMP loads the pi bundle)`;
     case "pi":
       return `pi install npm:${piPackage(name, piName)}`;
     case "opencode":
@@ -964,7 +967,7 @@ function catalogEntries(json, harness = "pi") {
     const name = str(entry?.name);
     if (!name)
       continue;
-    if (inventory && record(record(entry?.harnesses)?.[harness]) === undefined)
+    if (inventory && record(record(entry?.harnesses)?.[bundleOf(harness)]) === undefined)
       continue;
     const description = str(entry?.description);
     const source = str(entry?.source) ?? str(record(entry?.source)?.url) ?? str(record(entry?.source)?.repo);
@@ -986,7 +989,7 @@ function catalogHits(url, own, json, terms, harness = "pi") {
     return {
       name: own ? entry.name : `${entry.name} (${new URL(url).host})`,
       ...entry.description ? { detail: entry.description } : {},
-      url: own ? `https://github.com/${REPOSITORY}/tree/main/plugins/${entry.name}/${harness}` : url,
+      url: own ? `https://github.com/${REPOSITORY}/tree/main/plugins/${entry.name}/${bundleOf(harness)}` : url,
       install
     };
   });
