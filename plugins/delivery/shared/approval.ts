@@ -1,6 +1,6 @@
 /**
  * The exact-head approval and green-check preconditions `delivery_land` applies when
- * asked (`requireApproval`, `requireGreenChecks`), so the shepherd's checks hold
+ * asked (`requireApproval`, `requireGreenChecks`), so the orchestrator's checks hold
  * whoever calls the tool.
  *
  * Both are read from the forge, never from a caller's claim, and both are bound to the

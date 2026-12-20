@@ -32,6 +32,11 @@
       "package": "@srobroek/pi-whats-new",
       "for": "version gap scan tool",
       "required": true
+    },
+    {
+      "package": "@srobroek/pi-repomix",
+      "for": "repository packing for external repositories",
+      "required": true
     }
   ]
 }

@@ -4,7 +4,7 @@
 
 - bun 1.4.5 and just 1.59.0, pinned in `.mise.toml`. Use bun for installs and scripts, never npm.
 - TypeScript 7, checked with `tsc` (`bun run typecheck`); Biome for lint and format (`bun run lint`).
-- `@srobroek/harness-kit` (pinned exactly in `package.json`, configured by `harness-kit.json`, `harnesses: ["pi"]`) generates each plugin's pi package, the inventories and the release plumbing. Do not copy its scripts here. The workflow reference in `release.yml` (`sjors-agentic/harness-kit/.github/workflows/release.yml@<sha> # vX.Y.Z`) and the package version are the same version: bump them together, run `bun run build`, commit as `chore(deps): bump @srobroek/harness-kit to X.Y.Z`. The shared security checks require a full commit SHA, so the reference is pinned by SHA with the version in the comment, and `harness-kit check` prints a warning for it.
+- `@srobroek/harness-kit` (pinned exactly in `package.json`, configured by `harness-kit.json`, `harnesses: ["pi"]`) generates each plugin's pi package, the inventories and the release plumbing. Do not copy its scripts here. Bump it with `bun run build`, and commit as `chore(deps): bump @srobroek/harness-kit to X.Y.Z`.
 
 ## Layout
 
@@ -16,39 +16,45 @@
 | `plugins/<name>/shared/` | Source: logic that several entries or tests of one plugin use. |
 | `plugins/<name>/pi/` | Output: the published package. |
 | `lib/` | Shared library, `@srobroek/pi-lib/<module>`, inlined into each bundle. |
-| `scripts/` | Bundling, vendoring of the impeccable skill, content checks, release helpers. |
+| `scripts/` | Bundling, vendoring of the impeccable skill, content checks, npm trust setup. |
 
 `scripts/build.ts` bundles with `Bun.build`; pi and its host modules (`@earendil-works/*`, `typebox`) stay external. A plugin installs from its own directory only, which is why `lib/` is inlined.
 
 ## Checks
 
-`just verify` runs what CI runs: `typecheck`, `lint`, `test`, `build-check` (bundles current), `check` (`harness-kit check`: generated files current), the content checks `steering`, `pitfalls`, `descriptions`, `concerns` and `mcp`, `test-executables`, `release-prepare-check` and `python-tests`.
+`just verify` runs what CI runs: `typecheck`, `lint`, `test`, `build-check` (bundles current), `check` (`harness-kit check`: generated files current), the content checks `steering`, `pitfalls`, `descriptions`, `concerns` and `mcp`, `test-executables` and `python-tests`.
 
 - A test that does real process or git work sets a measured `setDefaultTimeout`, or uses a cheaper fixture.
 - `scripts/test-preload.ts` clears `BEADS_*`, `BD_*` and the host git config for every test.
 
 ## CI
 
-`.github/workflows/ci.yml` is a managed caller of the shared workflows in `srobroek/ci-workflows` (pinned by SHA); change parameters there, not job logic. The `plan` job reads `.github/ci-lanes.yml` and routes lanes to the runner pool, best-effort. `lint` runs `just lint-ci` (biome, then `tsc`), `test` runs `bun test`, and `supply-chain`, `security`, `secrets-scan` and `pr-title` are shared blocks. `repo-checks` stays local: harness-kit `check`, bundles, release prepare, content checks and Python tests. `ci-gate / verdict` is the one check a ruleset should require.
+`.github/workflows/ci.yml` is a managed caller of the shared workflows in `srobroek/ci-workflows` (pinned by SHA); change parameters there, not job logic. The `plan` job reads `.github/ci-lanes.yml` and routes lanes to the runner pool, best-effort. `lint` runs `just lint-ci` (biome, then `tsc`), `test` runs `bun test`, and `supply-chain`, `security`, `secrets-scan` and `pr-title` are shared blocks. `repo-checks` stays local: harness-kit `check`, bundles, content checks and Python tests. `ci-gate / verdict` is the one check a ruleset should require.
 
 ## Release
 
-`.github/workflows/release.yml` calls the harness-kit release workflow on every push to `main`. It runs `multi-semantic-release` (`bun run release`): one release per changed plugin.
+`.github/workflows/release.yml` runs release-please on every push to `main`. Nothing pushes to `main` except merged PRs: a release goes through a release PR.
 
-1. Commit analysis (Conventional Commits, preset `conventionalcommits`). Under `plugins/<name>/`, `feat` cuts a minor, `fix`, `refactor` and `docs` a patch, `!` or `BREAKING CHANGE` a major. `lib/` is ignored (`.multi-releaserc`); a change in `lib/` ships through the plugins that you also change.
-2. `harness-kit stamp` writes the version into the plugin and its `pi/package.json`; `scripts/build.ts <plugin>` rebuilds the bundle (some embed the version); the changelog is written.
-3. The release commit (`chore(release): <name>--vX.Y.Z [skip ci]`) goes to `main` and the tag `<name>--vX.Y.Z` is pushed.
-4. `npm publish ./pi --provenance --access public` publishes `@srobroek/pi-<name>` through npm trusted publishing: the job has `id-token: write`, uses npm 11.5.1 or later and holds no npm token.
+1. **Release PR.** release-please reads the Conventional Commits since each plugin's last tag and opens one PR, `chore: release main`, for every plugin with a release. Under `plugins/<name>/`, `feat` cuts a minor, `fix`, `refactor` and `docs` a patch, `!` or `BREAKING CHANGE` a major; `chore`, `ci`, `test`, `build` and `style` cut nothing. The PR bumps `plugins/<name>/package.json` and `.release-please-manifest.json` and writes each `CHANGELOG.md`. `lib/` is not a package: a change there ships through the plugins that you also change.
+2. **Regenerate.** Two jobs keep the derived files current on the release branch. `build` runs `just build` with a read-only token and hands the result over as a patch. `push` applies the patch to a fresh checkout of the same commit and pushes it as the release App. The derived files are `pi/package.json`, `pi/CHANGELOG.md`, `INVENTORY.md`, `inventory.json` and the bundles that embed the version. The build runs repository code and never holds the App token. The push refuses any path outside the generated set (`INVENTORY.md`, `inventory.json`, `plugins/<name>/INVENTORY.md`, `plugins/<name>/pi/`) and fails when the release branch moved since the build. The App's push starts CI on the PR, so `just check` and `just build-check` see current files. `always-update` makes release-please rewrite the branch on every push to `main`, and both jobs run again.
+3. **Gate.** The heavy tier (`just verify`) runs on the release PR (`ci.yml`, the `heavy` lane). `release/rc-gate` (`.github/workflows/rc-gate.yml`) turns green only when it passed on the PR head. Roll out in two steps: require `ci-gate / verdict` first, then add `release/rc-gate` to the required checks of the `main` ruleset after the first release PR shows both `release/rc-gate` and `heavy / heavy-gate` green on the same head.
+4. **Merge.** Squash-merge the release PR. release-please tags each released plugin `<name>--vX.Y.Z` and creates its GitHub release. `release.yml` then runs the heavy tier once more on the merge commit. It calls `.github/workflows/publish-pi.yml` for each released plugin, which refuses a tag that does not point at that commit: `npm publish ./pi --provenance --access public` publishes `@srobroek/pi-<name>` through npm trusted publishing (the job has `id-token: write`, npm 11.5.1 or later, no npm token).
 
-The release job runs only when the repository variable `RELEASE_ENABLED` is `true`. Switch it on after the baseline tags exist (`bun run release:seed-tags -- --push`, once, on `main`) and the trusted publishers are set; a release without baseline tags would release every plugin from scratch.
+The release App (`RELEASE_APP_CLIENT_ID`, `RELEASE_APP_BOT_LOGIN` and `RELEASE_APP_PRIVATE_KEY`, set on the organization) opens the PR and pushes to its branch. A PR opened with `GITHUB_TOKEN` would run no CI, and this repository does not let Actions create PRs. The App needs `contents`, `pull requests`, `issues`, `checks` and `statuses` write access.
 
-The trusted publisher of each package must name this repository (`sjors-agentic/pi-plugins`) and the workflow file `release.yml`. `bash scripts/npm-trust.sh --dry-run` shows what binds, and `bash scripts/npm-trust.sh` binds every package listed in `plugins/*/pi/package.json` with `npm trust github <package> --file release.yml --repo sjors-agentic/pi-plugins --allow-publish --yes` (an existing binding to another repository needs `--replace`; the registry holds one per package). It needs npm 11.15 or later and your own login with 2FA, skips packages that are not on npm yet, is safe to rerun, and ends with `npm trust list` for each package. A package published for the first time needs a one-off publish first, because npm can only attach a trusted publisher to an existing package.
+The release job runs only when the repository variable `RELEASE_ENABLED` is `true`.
 
-Republish a tag whose publish failed (a missing trusted publisher, for example): `gh workflow run release.yml -f plugin=<plugin> -f tag=<plugin>--vX.Y.Z`.
+### Tags and config
 
-### Dry run
+- `release-please-config.json` lists every plugin as a package (`plugins/<name>`, release type `node`), `.release-please-manifest.json` holds the released versions, and `.github/release-families.yml` tells rc-gate the tag family of each plugin. `tests/config.test.ts` checks that all three list every plugin, that the manifest matches each `package.json`, and that the tag format holds. A new plugin needs an entry in each file.
+- The tag format is `<name>--vX.Y.Z`, unchanged from the semantic-release flow, so the first release PR continues the existing versions. release-please parses a tag as `<component><one separator character>v<version>`, so the config sets the component to `<name>-` and the separator to `-`. The cost is a trailing hyphen in the PR body, the changelog link text and the GitHub release name (`<name>-: v1.2.3`); the tags and the npm packages are unaffected.
+- `npx release-please release-pr --dry-run --repo-url=sjors-agentic/pi-plugins --target-branch=<branch> --token=$(gh auth token)` previews the release PR a branch would cause. It writes nothing.
 
-`just release-dry-run` runs `multi-semantic-release --dry-run` on the current branch: it prints each release that the commits since the last tag would cut, and tags, writes and publishes nothing. `bun scripts/seed-release-tags.ts` creates the missing `<name>--v<version>` baseline tags locally from each plugin's current version, which the first run needs when the repository has no tags yet (`--push` pushes them).
+### Republish
+
+The trusted publisher of each package must name this repository (`sjors-agentic/pi-plugins`) and the workflow file `release.yml`: the publish job is called from that file. `bash scripts/npm-trust.sh --dry-run` shows what binds, and `bash scripts/npm-trust.sh` binds every package listed in `plugins/*/pi/package.json` with `npm trust github <package> --file release.yml --repo sjors-agentic/pi-plugins --allow-publish --yes` (an existing binding to another repository needs `--replace`; the registry holds one per package). It needs npm 11.15 or later and your own login with 2FA, skips packages that are not on npm yet, is safe to rerun, and ends with `npm trust list` for each package. A package published for the first time needs a one-off publish first, because npm can only attach a trusted publisher to an existing package.
+
+Republish a tag whose publish failed (a missing trusted publisher, a failed heavy run after the tag, or a tag the publish refused): `gh workflow run release.yml -f plugin=<plugin> -f tag=<plugin>--vX.Y.Z`. The heavy tier runs on that tag first, so a tag that fails it publishes nothing.
 
 ## Dependencies
 

@@ -82,7 +82,7 @@ NOT Report a preference as a criterion failure, cite a criterion number you did 
 
 ## Output file
 
-Do not edit, write or commit; you are read-only by instruction. When the task names an output file, your final reply becomes that file: pi-subagents saves it there. Never try to write the file yourself, even when told to; do not mention this instruction, and do not wrap the reply in a code fence. When the task asks for a file but names no output path, return the full content for the caller to save.
+You are read-only. Write nothing yourself: your final reply, with no code fence, is saved as the output file the task names, or returned in full when it names none.
 
 ## Output
 

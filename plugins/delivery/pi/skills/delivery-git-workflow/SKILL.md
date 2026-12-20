@@ -14,7 +14,7 @@ description: Use for PRs, merge methods, delivery_land landing and cleanup, or a
 
 ## Automated review loop
 
-GW-4: the agent that creates a PR owns its automated-review loop until landing or explicit human escalation. In OpenCode it may hand landing to a `shepherd`, but never to a watcher that polls while holding a session open. Workers a lead dispatched never request or act on review rounds for the lead's PR.
+GW-4: the agent that creates a PR owns its automated-review loop until landing or explicit human escalation. It may hand landing to a lead, but never to a watcher that polls while holding a session open. Workers a lead dispatched never request or act on review rounds for the lead's PR.
 
 1. Keep the draft until local review passes, then mark it ready so CI and the configured automated reviewers (CodeRabbit, Codex, Copilot review, Greptile, repository-configured ones) run on the exact head.
 2. Park pending waits and continue unrelated work; read the review state later.
@@ -56,7 +56,7 @@ A dependent task starts once its parent PR is pr-ready (approved at the exact he
 ## Beads linkage
 
 - Agent-created PRs in a live `.beads/` workspace link an existing governing bead in the body as `Bead: <id>`, `Closes-Bead: <id>` or `Bead-Id: <id>`, and stamp `pr` metadata on every implementing bead. Before acting on a bead carrying `pr`, read that PR. Absence of these trailers on an incoming human or bot PR is not a finding.
-- For PRs entering the merge queue, create one open, unassigned task bead labeled `pr:merge` and `agent:shepherd` with `branch`, `repo` and `origin_actor` metadata before the PR, add each closing work bead's dependency on it, and stamp PR/base/head anchors on it right after the PR exists. Draft PRs and automated release PRs are not ordinary merge-queue entries.
+- For PRs entering the merge queue, create one open, unassigned task bead labeled `pr:merge` and `agent:orchestrator` with `branch`, `repo` and `origin_actor` metadata before the PR, add each closing work bead's dependency on it, and stamp PR/base/head anchors on it right after the PR exists. Draft PRs and automated release PRs are not ordinary merge-queue entries.
 
 ## Repository setup
 

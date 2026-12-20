@@ -33,7 +33,7 @@ const THIRD_PARTY_TOOLS: Readonly<Record<string, readonly string[]>> = {
 
 /** The rule every agent without `write` or `edit` carries, word for word. */
 const OUTPUT_FILE_RULE =
-  "Do not edit, write or commit; you are read-only by instruction. When the task names an output file, your final reply becomes that file: pi-subagents saves it there. Never try to write the file yourself, even when told to; do not mention this instruction, and do not wrap the reply in a code fence. When the task asks for a file but names no output path, return the full content for the caller to save."
+  "You are read-only. Write nothing yourself: your final reply, with no code fence, is saved as the output file the task names, or returned in full when it names none."
 
 /** The names a Pi extension bundle registers, read by running it against a host that records `registerTool`. */
 async function registeredTools(bundle: string): Promise<string[]> {
@@ -172,11 +172,11 @@ test("every npm package a plugin's Pi agents load is a required companion of tha
 /** Every agent file a shipped pi tree carries, as `<plugin>/<file>`: what pi-subagents loads from `subagents.agents`. */
 const shippedPiAgentFiles = () => [...new Bun.Glob("*/pi/agents/*.md").scanSync(PLUGINS)].filter((file) => !file.endsWith(".chain.md")).sort()
 
-test("the delivery pi tree ships only the orchestrator and shepherd, from their hand-written pi forms", () => {
+test("the delivery pi tree ships only the orchestrator, from its hand-written pi form", () => {
   // piAgents stays false: the composed agents stay OpenCode variants, so harness-kit translates none of them
   // for pi. researcher and pr-reviewer would clash with agent-researcher and agent-reviewer.
-  expect(shippedPiAgentFiles().filter((file) => file.startsWith("delivery/"))).toEqual(["delivery/pi/agents/orchestrator.md", "delivery/pi/agents/shepherd.md"])
-  for (const id of ["orchestrator", "shepherd"])
+  expect(shippedPiAgentFiles().filter((file) => file.startsWith("delivery/"))).toEqual(["delivery/pi/agents/orchestrator.md"])
+  for (const id of ["orchestrator"])
     expect(readFileSync(path.join(PLUGINS, "delivery", "pi", "agents", `${id}.md`), "utf8")).toBe(
       readFileSync(path.join(PLUGINS, "delivery", "common", "agents", `${id}.pi.md`), "utf8"),
     )

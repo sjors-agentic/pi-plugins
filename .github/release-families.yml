@@ -1,0 +1,219 @@
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+#
+# The tag-family table (srobroek/ci-workflows docs/rc-gate.md). Every plugin releases on its own
+# tag, <name>--vX.Y.Z, with no release candidates (require-rc: false): the heavy tier runs on the
+# release PR and release/rc-gate reads its result. A new plugin needs an entry here, in
+# release-please-config.json and in .release-please-manifest.json (tests/config.test.ts checks all three).
+version: 1
+base-branch: main
+# Immutable releases are an owner setting this repository does not use.
+immutable-releases: false
+release-workflow: .github/workflows/release.yml
+release-please-config: release-please-config.json
+release-please-manifest: .release-please-manifest.json
+release-pr:
+  head-ref: "release-please--*"
+heavy:
+  job: "heavy / heavy-gate"
+  workflow: .github/workflows/ci.yml
+components:
+  - name: agent-coder
+    path: plugins/agent-coder
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "agent-coder--"}
+  - name: agent-mechanic
+    path: plugins/agent-mechanic
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "agent-mechanic--"}
+  - name: agent-researcher
+    path: plugins/agent-researcher
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "agent-researcher--"}
+  - name: agent-reviewer
+    path: plugins/agent-reviewer
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "agent-reviewer--"}
+  - name: agent-seance
+    path: plugins/agent-seance
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "agent-seance--"}
+  - name: architecture
+    path: plugins/architecture
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "architecture--"}
+  - name: authoring
+    path: plugins/authoring
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "authoring--"}
+  - name: autopilot
+    path: plugins/autopilot
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "autopilot--"}
+  - name: aws
+    path: plugins/aws
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "aws--"}
+  - name: beads
+    path: plugins/beads
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "beads--"}
+  - name: build
+    path: plugins/build
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "build--"}
+  - name: business-rules
+    path: plugins/business-rules
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "business-rules--"}
+  - name: chezmoi
+    path: plugins/chezmoi
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "chezmoi--"}
+  - name: code-challenge
+    path: plugins/code-challenge
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "code-challenge--"}
+  - name: debate
+    path: plugins/debate
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "debate--"}
+  - name: delivery
+    path: plugins/delivery
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "delivery--"}
+  - name: dep-update
+    path: plugins/dep-update
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "dep-update--"}
+  - name: design
+    path: plugins/design
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "design--"}
+  - name: docs
+    path: plugins/docs
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "docs--"}
+  - name: eli5
+    path: plugins/eli5
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "eli5--"}
+  - name: find-tools
+    path: plugins/find-tools
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "find-tools--"}
+  - name: herdr-core
+    path: plugins/herdr-core
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "herdr-core--"}
+  - name: journeys
+    path: plugins/journeys
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "journeys--"}
+  - name: lang-go
+    path: plugins/lang-go
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "lang-go--"}
+  - name: lang-python
+    path: plugins/lang-python
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "lang-python--"}
+  - name: lang-rust
+    path: plugins/lang-rust
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "lang-rust--"}
+  - name: lang-typescript
+    path: plugins/lang-typescript
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "lang-typescript--"}
+  - name: modes
+    path: plugins/modes
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "modes--"}
+  - name: parley
+    path: plugins/parley
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "parley--"}
+  - name: project
+    path: plugins/project
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "project--"}
+  - name: project-secrets
+    path: plugins/project-secrets
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "project-secrets--"}
+  - name: quality
+    path: plugins/quality
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "quality--"}
+  - name: ratchet
+    path: plugins/ratchet
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "ratchet--"}
+  - name: repomix
+    path: plugins/repomix
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "repomix--"}
+  - name: secret-store
+    path: plugins/secret-store
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "secret-store--"}
+  - name: speckit-beads
+    path: plugins/speckit-beads
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "speckit-beads--"}
+  - name: toolchain
+    path: plugins/toolchain
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "toolchain--"}
+  - name: trunk-dev
+    path: plugins/trunk-dev
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "trunk-dev--"}
+  - name: whats-new
+    path: plugins/whats-new
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "whats-new--"}
+  - name: worktrunk
+    path: plugins/worktrunk
+    require-rc: false
+    families:
+      - {kind: stable, prefix: "worktrunk--"}

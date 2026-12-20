@@ -1498,7 +1498,7 @@ export async function landPullRequest(params: LandParams, deps: LandDeps = {}): 
   const unnamed = missingBeadIdentity(identity.ids, first.pr.headRefName, repository.ledger, String(params.pr).trim())
   if (unnamed !== null) return refuse(`${unnamed}; no merge was issued and no receipt was written`)
 
-  // The shepherd's preconditions, read from the forge for the head the merge is bound
+  // The orchestrator's preconditions, read from the forge for the head the merge is bound
   // to. Only a merge needs them: an already-MERGED request is proved, not approved.
   const preconditions: { approval?: Record<string, unknown>; checks?: Record<string, unknown> } = {}
   if (!alreadyMerged && (params.requireApproval === true || params.requireGreenChecks === true)) {
