@@ -94,9 +94,9 @@ a run file is unreadable or corrupt, the plugin reports the error and logs a
 blocker. The plugin never reads such a file as an empty run.
 
 Each tick carries a token and the session that the run is bound to. After
-`/autopilot resume`, the old automation's ticks are stale. They do nothing and
-end that automation, and the resume prompt names the old automation for
-deletion.
+`/autopilot resume`, the old timer's ticks are stale: they do nothing and the
+old timer stops. Resume binds a new token and starts the timer in the resuming
+session.
 
 A tick that decides to stop does the stop itself, so a failed delivery of the
 stop prompt cannot leave the run `running` with no ticks. A stop first moves the
@@ -128,7 +128,8 @@ the actions due. Its actions are:
 - `fallback`
 - `stop`
 
-Code Mode can call `autopilot_status`, and the tick automation calls it.
+The plugin's tick timer calls `autopilot_status` with `tick`. `fallback`
+restarts that timer.
 
 `arm` on a running run changes only the budget and `until`. A new `for` or
 `until_time` replaces the deadline, counted from now, and the change is
@@ -236,19 +237,21 @@ Residual risks:
 
 ## Tick
 
-When the agent arms a run, it creates an OpenCode automation with
-`tools.opencode.automation_create`. The automation runs every 4 minutes until
-the deadline. It is a code action, so a tick runs no model. A tick calls
-`autopilot_status`. The tick sends nothing while the host's session record
-shows the lead session as busy. Otherwise, the tick sends a ping:
+Arming a run, and `/autopilot resume`, start the plugin's in-process timer for
+the lead session. The timer ticks every 4 minutes until the run stops, and a
+tick runs no model: it calls `autopilot_status` with `tick`. The tick sends
+nothing while the session is busy. Otherwise, the tick sends a ping:
 
 ```text
 ♥ 14:32 · 2/4 lanes · ready 4 · blocked 2 (+1 unblocked) · parked 1 · 1h12m left
 ```
 
-If `automation_create` fails, an in-process timer prompts the session instead.
-The plugin unrefs the timer and shares it across the process. The timer also
-skips a tick while the session is busy.
+The plugin unrefs the timer and shares it across the process, so two plugin
+instances never tick one run twice. Each timer carries the token and session
+the run is bound to. A resume elsewhere makes the old timer's ticks stale, and
+it stops. `pi -p` exits after its prompt, so a print-mode run gets no ticks.
+Run files from an older version may name an automation; the plugin reads them
+and ignores that field.
 
 ## Stop conditions
 
@@ -338,7 +341,7 @@ gates to cover the lanes, list this extension for every child in pi's
 | No OpenCode counterpart: `delivery_land`'s merge dialog | `delivery_land` asks a running run on the pi process's event bus before it opens the dialog. The run allows the merge only when the user typed `--allow merge` on the `/autopilot` command line in this session's terminal UI. The grant is held in memory, never read from a file. It allows only while the run is running and within its budget. It allows only a land that names one full head and needs an approval and green checks for it. Any other land in a run is denied without a dialog and journaled. A resumed run, or a merge grant given only in the setup answers, does not cover it. |
 | Re-prompt after a turn that ends in a question | Ported on `agent_settled`, as a plugin message that starts a turn. A turn the user aborted is not re-prompted. |
 | Notice after compaction | Ported on `session_compact`, delivered after the current turn. |
-| Tick automation | pi has no automations. Arming and `/autopilot resume` start the plugin's in-process timer for the lead session. It ticks every 4 minutes and skips while the session is busy. `pi -p` exits after its prompt, so a print-mode run gets no ticks. |
+| Tick | Arming and `/autopilot resume` start the plugin's in-process timer for the lead session. It ticks every 4 minutes and skips while the session is busy. `pi -p` exits after its prompt, so a print-mode run gets no ticks. |
 | Child sessions in the tick | pi lists no child sessions to an extension. The ping counts 0 busy lanes. The stall ladder (nudge, restart, park) and "a finished subagent" as progress do not apply. "Everything left is blocked or parked" never stops a run. The other stop conditions apply. |
 | Plugin storage | One JSON file per key under `$PI_CODING_AGENT_DIR/autopilot/storage/` (default `~/.pi/agent`), which every pi process reads. |
 
