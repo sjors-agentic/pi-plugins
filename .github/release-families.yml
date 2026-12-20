@@ -67,11 +67,6 @@ components:
     require-rc: false
     families:
       - {kind: stable, prefix: "beads--"}
-  - name: build
-    path: plugins/build
-    require-rc: false
-    families:
-      - {kind: stable, prefix: "build--"}
   - name: business-rules
     path: plugins/business-rules
     require-rc: false
