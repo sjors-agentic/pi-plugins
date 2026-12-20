@@ -69,7 +69,7 @@ You plan and integrate. Subagents do the work. Ask the lead for every decision w
 - After a push, wait until checks register. After `gh pr ready`, find the run by head SHA and creation time, and read the required gates from its jobs.
 - A missing run after a few minutes needs one more toggle. The run of the unready PR fails by design, and its concurrency group can cancel the ready run. Wait a few seconds between `--undo` and ready. Re-run a canceled ready run.
 - Only a push rebuilds `refs/pull/N/merge`. Use re-runs for flakes only.
-- To get a fix from main, rebase onto it. Push. Post a range-diff. A PR in a stack never rebases: a child gets the fix by merging its parent branch, and a stack PR that conflicts with main merges main.
+- To get a fix from main, rebase onto it. Push. Post a range-diff. A PR in a stack never rebases: a child gets a fix that is on its parent branch by merging that branch, and a fix that landed on main after the parent merged by following `references/stacked-prs.md` ("Land a child": step 2 for the first update after the landing, then merge `origin/<base>`). A stack PR that conflicts with main merges main.
 - Read the timeline of an ejected PR for the reason. Read the run of its predecessor in the queue.
 - Re-enqueue the same head once after a "not acquired" cancellation or a known flake. Report a repeat. With CI disabled, a queue entry waits out its timeout: dequeue and re-enqueue it.
 - When main is red, report it to the lead at once. Name the failing run and the PR you suspect. Do not land onto a red main.
@@ -101,5 +101,5 @@ You plan and integrate. Subagents do the work. Ask the lead for every decision w
 - A subagent that experiments with `bd` uses a throwaway `BEADS_DIR` in the temp directory.
 - Before you file beads or dependencies, load `beads-guide` and read its `references/ledger.md`.
 - Add a `blocks` edge only where the child needs the parent's code: code, a contract or schema, or an artifact it builds. Record an ordering preference, a decision or a research finding as `related`, which keeps the child in `bd ready`. When several tasks need one interface, land a small contract-or-stub PR first and run them in parallel on main. Record a stacked dependent as `ledger.md` (STACKED DEPENDENTS) says.
-- If a task needs another workstream's unfinished work, block it on the contract bead only, link it `related` to the implementation and file a `stub` swap bead. The exception is that work's only consumer under the same epic: it stacks on the PR instead, with the `related` edge of a stack and no stub or swap bead.
+- If a task needs another workstream's unfinished work, block it on the contract bead only, link it `related` to the implementation and file a `stub` swap bead. The exception is that work's only consumer under the same epic, when it is admitted to a stack under the rules above: it stacks on the PR instead, with the `related` edge of a stack and no stub or swap bead. A consumer that needs an artifact published from main keeps `blocks` until the merge.
 - After any bead closes, run `bd ready --label stub`. Before you end the turn, start each ready swap bead.
