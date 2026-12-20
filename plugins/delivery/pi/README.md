@@ -279,7 +279,7 @@ reads its bead ledger. On pi and OpenCode the call is
 Before it removes the worktree, cleanup asks the operating system which processes still use it (a
 process started with `setsid` can outlive its job; `nohup` only ignores `SIGHUP` and stays in the job's process
 group). A process with its working directory in the worktree, or a file open there, refuses the removal
-(`worktree.busy`). Linux reads `/proc` for every thread of every process except the cleanup process itself, within 200,000 entries and 20 seconds; macOS runs
+(`worktree.busy`). Linux reads `/proc` for every thread of every process except the cleanup process itself, within 2,000,000 entries and 20 seconds (a dev host with about 10,000 threads of your user reads about 1,000,000); macOS runs
 `lsof`, ignoring the cleanup process; `lsof` shows only processes the user may inspect, so another user's
 processes are not seen. A probe that cannot answer, or runs past its budget, also defers the removal. Limits on Linux: the
 scan reads each task's `cwd` and `fd` first and checks the owner only when a read fails unexpectedly, so a

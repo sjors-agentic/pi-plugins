@@ -213,6 +213,16 @@ describe("worktree process probe", () => {
     expect(await scanProc(["/w/a"], 99, 1000, fakeFs(procs), "/proc", { maxEntries: 10_000 })).toEqual({ state: "clear" })
   })
 
+  test("scanProc's default entry budget covers a dev host past the old 200k cap", async () => {
+    // About 250k entries: every task's fd table is read, so a host with many threads of this user passes 200k quickly.
+    const fds: Record<string, string> = {}
+    for (let fd = 0; fd < 1000; fd++) fds[String(fd)] = `/e/${fd}`
+    const procs: Procs = {}
+    for (let pid = 1; pid <= 250; pid++) procs[String(pid)] = { cwd: "/e", fds }
+    expect(await scanProc(["/w/a"], 99, 1000, fakeFs(procs), "/proc", { maxEntries: 200_000 })).toMatchObject({ state: "unknown" })
+    expect(await scanProc(["/w/a"], 99, 1000, fakeFs(procs))).toEqual({ state: "clear" })
+  })
+
   test("scanProc is unknown past its wall-time budget", async () => {
     const procs: Record<string, { cwd: string }> = {}
     for (let i = 1; i <= 10; i++) procs[String(i)] = { cwd: "/e" }

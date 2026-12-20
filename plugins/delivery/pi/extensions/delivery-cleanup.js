@@ -2483,7 +2483,7 @@ async function lookAt(base, pid, roots, myUid, fs, meter) {
   }
   return { kind: "clear" };
 }
-var SCAN_MAX_ENTRIES = 200000;
+var SCAN_MAX_ENTRIES = 2000000;
 var SCAN_MAX_MS = 20000;
 var YIELD_EVERY = 500;
 var yieldToHost = () => new Promise((resolve) => setImmediate(resolve));

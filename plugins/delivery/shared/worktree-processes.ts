@@ -9,7 +9,7 @@
  *
  * Limits (also in the plugin's docs):
  * - Linux reads `/proc/<pid>/cwd` and `/proc/<pid>/fd/*`; it probes every task `/proc/<pid>/task/<tid>` (a worker
- *   thread can unshare its cwd or fd table, or outlive the leader), asynchronously, within 200k entries and 20 s (past that: "unknown"). An unreadable process is identified by the
+ *   thread can unshare its cwd or fd table, or outlive the leader), asynchronously, within 2M entries and 20 s (past that: "unknown"). An unreadable process is identified by the
  *   `Uid:` line of its `status` (never by the owner of `/proc/<pid>`, which is root for a non-dumpable process of
  *   this user): it is skipped only when that names another user, or when it is confirmed gone (ENOENT/ESRCH).
  *   A process of this user whose `status` is readable but whose cwd or fd entries return EACCES (a denied `task` listing is "unknown") is non-dumpable
@@ -223,7 +223,9 @@ export type ScanBudget = {
   yieldEvery?: number
 }
 
-const SCAN_MAX_ENTRIES = 200_000
+// Every task's fd table is read (threads that share one are read once each), so a busy dev host with ~10k threads of
+// this user reads ~1M entries in ~4 s; 2M leaves headroom, and the 20 s deadline still bounds the wall time.
+const SCAN_MAX_ENTRIES = 2_000_000
 const SCAN_MAX_MS = 20_000
 const YIELD_EVERY = 500
 const yieldToHost = () => new Promise<void>((resolve) => setImmediate(resolve))
