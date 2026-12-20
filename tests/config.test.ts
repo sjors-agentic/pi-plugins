@@ -152,7 +152,11 @@ test("the republish resolver returns the commit of an annotated and of a lightwe
     git("commit", "-q", "--allow-empty", "-m", "c")
     git("tag", "-a", "plug--v1.2.3", "-m", "annotated")
     git("tag", "plug--v1.2.4")
+    git("tag", "other--v1.2.3")
     const commit = git("rev-parse", "HEAD").stdout.trim()
+    // ls-remote matches the end of a ref name: this tag must not shadow plug--v1.2.4.
+    git("commit", "-q", "--allow-empty", "-m", "d")
+    git("tag", "-a", "nested/refs/tags/plug--v1.2.4", "-m", "nested")
     const resolve = (tag: string) => {
       const output = path.join(dir, "out")
       rmSync(output, { force: true })
