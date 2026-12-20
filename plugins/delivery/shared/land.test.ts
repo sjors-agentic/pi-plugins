@@ -2581,7 +2581,8 @@ describe("branch reading", () => {
   test("bead ids come from the agent branch convention and nowhere else", () => {
     expect(beadIdsFromBranch("omp/agent/omp-plugins-9ej3.5")).toEqual(["omp-plugins-9ej3.5"])
     expect(beadIdsFromBranch("opencode/agent/opencode-plugins-80h.4")).toEqual(["opencode-plugins-80h.4"])
-    for (const branch of ["main", "omp/integration/omp-plugins-9ej3", "omp/agent/", "feature/omp/agent/x"]) {
+    expect(beadIdsFromBranch("pi/agent/pi-plugins-1ab.2")).toEqual(["pi-plugins-1ab.2"])
+    for (const branch of ["main", "omp/integration/omp-plugins-9ej3", "omp/agent/", "pi/agent/", "feature/pi/agent/x", "feature/omp/agent/x"]) {
       expect(beadIdsFromBranch(branch)).toEqual([])
     }
   })

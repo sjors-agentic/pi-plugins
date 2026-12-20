@@ -2755,7 +2755,7 @@ function clearPending(directory, repository, number, head, generation, nowMs) {
 // plugins/delivery/shared/land.ts
 var GIT_TIMEOUT_MS2 = 5000;
 var POSITIVE_INTEGER2 = /^[1-9][0-9]*$/;
-var AGENT_BRANCH = /^(?:omp|opencode)\/agent\/([A-Za-z0-9][A-Za-z0-9._-]*)$/;
+var AGENT_BRANCH = /^(?:pi|omp|opencode)\/agent\/([A-Za-z0-9][A-Za-z0-9._-]*)$/;
 var BEAD_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 var PR_FIELDS = "id,number,url,state,baseRefName,headRefName,headRefOid,mergeCommit,mergedAt,title";
 var FULL_OID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -3246,7 +3246,7 @@ function missingBeadIdentity(ids, branch, ledger, pr) {
   if (!ledger.active || ids.length > 0)
     return null;
   const root = ledger.root.replaceAll("'", `'\\''`);
-  return `beads.ids: observed no bead identity for branch ${show2(branch)}, expected an "omp/agent/<bead-id>" or "opencode/agent/<bead-id>" branch or an explicit beadId; the ledger at canonical root ${show2(ledger.root)} is active, so this landing has no bead for the native close-out commands. Next: create a task bead for this landing (bd -C '${root}' create "Land PR #${pr}" -t task) and call delivery_land again with beadId set to the id it prints; a repository that no longer tracks work in Beads retires its ledger with a .beads/RETIRED file, which is the user's decision. Do not land around this refusal with gh pr merge, another tool or a subagent: that merge writes no receipt and closes no bead`;
+  return `beads.ids: observed no bead identity for branch ${show2(branch)}, expected a "pi/agent/<bead-id>", "omp/agent/<bead-id>" or "opencode/agent/<bead-id>" branch or an explicit beadId; the ledger at canonical root ${show2(ledger.root)} is active, so this landing has no bead for the native close-out commands. Next: create a task bead for this landing (bd -C '${root}' create "Land PR #${pr}" -t task) and call delivery_land again with beadId set to the id it prints; a repository that no longer tracks work in Beads retires its ledger with a .beads/RETIRED file, which is the user's decision. Do not land around this refusal with gh pr merge, another tool or a subagent: that merge writes no receipt and closes no bead`;
 }
 function receiptQueueMethod(directory, expected) {
   const landed = expected.mergeCommitOid?.trim().toLowerCase() ?? "";

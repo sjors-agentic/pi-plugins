@@ -3901,6 +3901,30 @@ describe("delivery_cleanup beside a process that outlived its job", () => {
     expect(mutationCalls(calls)).toEqual([])
   })
 
+  test("a commit made in the worktree while the probe runs refuses the removal", async () => {
+    const f = await fixture("head-moves-during-probe")
+    const processProbe = async () => {
+      git(f.linked, ["-c", "user.name=probe", "-c", "user.email=probe@example.com", "commit", "--allow-empty", "-q", "-m", "during the probe"])
+      return { state: "clear" as const }
+    }
+    const { result, calls } = await invoke(f, undefined, {}, { processProbe })
+    expect(refusal(result)).toContain("worktree.HEAD")
+    expect(existsSync(f.linked)).toBe(true)
+    expect(mutationCalls(calls)).toEqual([])
+  })
+
+  test("a branch switched in the worktree while the probe runs refuses the removal", async () => {
+    const f = await fixture("branch-moves-during-probe")
+    const processProbe = async () => {
+      git(f.linked, ["switch", "-q", "-c", "elsewhere"])
+      return { state: "clear" as const }
+    }
+    const { result, calls } = await invoke(f, undefined, {}, { processProbe })
+    expect(refusal(result)).toContain("worktree.branch")
+    expect(existsSync(f.linked)).toBe(true)
+    expect(mutationCalls(calls)).toEqual([])
+  })
+
   test("a probe that throws defers the removal", async () => {
     const f = await fixture("probe-throws")
     const { result } = await invoke(f, undefined, {}, { processProbe: async () => { throw new Error("boom") } })
