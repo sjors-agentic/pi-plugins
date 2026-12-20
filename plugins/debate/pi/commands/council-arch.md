@@ -5,8 +5,8 @@ argument-hint: "<question> [--scope ...] [--non-goals ...]"
 
 Run a council on the user's question and constraints at the end of this prompt. If the user gave no question, ask for one.
 
-1. Before you orchestrate, call `subagent({ action: "guide", options: { topic: "council" } })`.
-2. Read the council protocol it returns and follow it, with its required references. Do not type or invoke another slash command.
+1. Before you orchestrate, read the `council-mode` skill from pi-subagents and its `references/pass-contracts.md`.
+2. Follow that council protocol with its required references. Do not type or invoke another slash command.
 3. Use exactly this roster: `council-architect,council-advocate,council-skeptic,council-pragmatist`.
 4. Cap the council at three passes.
 5. Frame the question with these parts:
