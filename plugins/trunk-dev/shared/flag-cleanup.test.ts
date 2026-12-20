@@ -44,6 +44,17 @@ describe("decideFlagCleanup", () => {
     )
   })
 
+  test("matches the agent branch only at the start, so a prefixed branch falls back to the Bead: trailer", () => {
+    const prefixed = { ...links, branch: "feature/pi/agent/proj-9" }
+    expect(decideFlagCleanup(flagTitle, flagBody, ledger, prefixed)?.command).not.toContain("--deps")
+    expect(decideFlagCleanup(flagTitle, `${flagBody}\n\nBead: proj-1234`, ledger, prefixed)?.command).toContain(
+      "discovered-from:proj-1234",
+    )
+    expect(decideFlagCleanup(flagTitle, `${flagBody}\n\nBead: proj-1234`, ledger, { ...links, branch: "pi/agent/proj-9" })?.command).toContain(
+      "discovered-from:proj-9",
+    )
+  })
+
   test("reads the omp branch convention too", () => {
     expect(decideFlagCleanup(flagTitle, flagBody, ledger, { ...links, branch: "omp/agent/omp-1" })?.command).toContain(
       "discovered-from:omp-1",
