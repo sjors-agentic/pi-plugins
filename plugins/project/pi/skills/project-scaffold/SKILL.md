@@ -51,7 +51,7 @@ When the `new-project` skill is installed, follow it for Pi project packages, sk
 
 1. Run `just check` until green. A tool that cannot run is "not run", never a pass. Fixer hooks may rewrite files and fail the first run; review the diff and rerun.
 2. Validate the selected harnesses' config and confirm packages load.
-3. Stage specific files, review, commit once: `chore: scaffold <name>`. Do not push or create the remote unless asked; offer it. On a new GitHub repository, set merge settings and enable immutable releases (`references/governance.md`).
+3. Stage specific files, review, commit once: `chore: scaffold <name>`. Do not push or create the remote unless asked; offer it. On a new GitHub repository, set merge settings (`references/governance.md`). If the repository will publish GitHub releases, offer to enable immutable releases and wait for approval (same file).
 4. Report: what was created, versions chosen, commands to run, open decisions.
 
 Checklist: git initialised; tools pinned; gate green; license set; `README.md`, `AGENTS.md`, `docs/stack.md`, `docs/engineering.md` written and linked from `AGENTS.md`; formatter config committed; `.gitignore` covers build output and `.env`; no secrets committed; one commit.
