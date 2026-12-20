@@ -3,7 +3,7 @@
   "release-type": "node",
   "include-component-in-tag": true,
   "include-v-in-tag": true,
-  "tag-separator": "--",
+  "tag-separator": "-",
   "separate-pull-requests": false,
   "changelog-sections": [
     {
@@ -62,7 +62,7 @@
   ],
   "packages": {
     "plugins/agent-coder": {
-      "component": "agent-coder",
+      "component": "agent-coder-",
       "extra-files": [
         {
           "type": "json",
@@ -72,7 +72,7 @@
       ]
     },
     "plugins/agent-mechanic": {
-      "component": "agent-mechanic",
+      "component": "agent-mechanic-",
       "extra-files": [
         {
           "type": "json",
@@ -82,7 +82,7 @@
       ]
     },
     "plugins/agent-researcher": {
-      "component": "agent-researcher",
+      "component": "agent-researcher-",
       "extra-files": [
         {
           "type": "json",
@@ -92,7 +92,7 @@
       ]
     },
     "plugins/agent-reviewer": {
-      "component": "agent-reviewer",
+      "component": "agent-reviewer-",
       "extra-files": [
         {
           "type": "json",
@@ -102,7 +102,7 @@
       ]
     },
     "plugins/agent-seance": {
-      "component": "agent-seance",
+      "component": "agent-seance-",
       "extra-files": [
         {
           "type": "json",
@@ -112,7 +112,7 @@
       ]
     },
     "plugins/architecture": {
-      "component": "architecture",
+      "component": "architecture-",
       "extra-files": [
         {
           "type": "json",
@@ -122,7 +122,7 @@
       ]
     },
     "plugins/authoring": {
-      "component": "authoring",
+      "component": "authoring-",
       "extra-files": [
         {
           "type": "json",
@@ -132,7 +132,7 @@
       ]
     },
     "plugins/autopilot": {
-      "component": "autopilot",
+      "component": "autopilot-",
       "extra-files": [
         {
           "type": "json",
@@ -142,7 +142,7 @@
       ]
     },
     "plugins/aws": {
-      "component": "aws",
+      "component": "aws-",
       "extra-files": [
         {
           "type": "json",
@@ -152,7 +152,7 @@
       ]
     },
     "plugins/beads": {
-      "component": "beads",
+      "component": "beads-",
       "extra-files": [
         {
           "type": "json",
@@ -162,7 +162,7 @@
       ]
     },
     "plugins/build": {
-      "component": "build",
+      "component": "build-",
       "extra-files": [
         {
           "type": "json",
@@ -172,7 +172,7 @@
       ]
     },
     "plugins/business-rules": {
-      "component": "business-rules",
+      "component": "business-rules-",
       "extra-files": [
         {
           "type": "json",
@@ -182,7 +182,7 @@
       ]
     },
     "plugins/chezmoi": {
-      "component": "chezmoi",
+      "component": "chezmoi-",
       "extra-files": [
         {
           "type": "json",
@@ -192,7 +192,7 @@
       ]
     },
     "plugins/code-challenge": {
-      "component": "code-challenge",
+      "component": "code-challenge-",
       "extra-files": [
         {
           "type": "json",
@@ -202,7 +202,7 @@
       ]
     },
     "plugins/debate": {
-      "component": "debate",
+      "component": "debate-",
       "extra-files": [
         {
           "type": "json",
@@ -212,7 +212,7 @@
       ]
     },
     "plugins/delivery": {
-      "component": "delivery",
+      "component": "delivery-",
       "extra-files": [
         {
           "type": "json",
@@ -222,7 +222,7 @@
       ]
     },
     "plugins/dep-update": {
-      "component": "dep-update",
+      "component": "dep-update-",
       "extra-files": [
         {
           "type": "json",
@@ -232,7 +232,7 @@
       ]
     },
     "plugins/design": {
-      "component": "design",
+      "component": "design-",
       "extra-files": [
         {
           "type": "json",
@@ -242,7 +242,7 @@
       ]
     },
     "plugins/docs": {
-      "component": "docs",
+      "component": "docs-",
       "extra-files": [
         {
           "type": "json",
@@ -252,7 +252,7 @@
       ]
     },
     "plugins/eli5": {
-      "component": "eli5",
+      "component": "eli5-",
       "extra-files": [
         {
           "type": "json",
@@ -262,7 +262,7 @@
       ]
     },
     "plugins/find-tools": {
-      "component": "find-tools",
+      "component": "find-tools-",
       "extra-files": [
         {
           "type": "json",
@@ -272,7 +272,7 @@
       ]
     },
     "plugins/herdr-core": {
-      "component": "herdr-core",
+      "component": "herdr-core-",
       "extra-files": [
         {
           "type": "json",
@@ -282,7 +282,7 @@
       ]
     },
     "plugins/journeys": {
-      "component": "journeys",
+      "component": "journeys-",
       "extra-files": [
         {
           "type": "json",
@@ -292,7 +292,7 @@
       ]
     },
     "plugins/lang-go": {
-      "component": "lang-go",
+      "component": "lang-go-",
       "extra-files": [
         {
           "type": "json",
@@ -302,7 +302,7 @@
       ]
     },
     "plugins/lang-python": {
-      "component": "lang-python",
+      "component": "lang-python-",
       "extra-files": [
         {
           "type": "json",
@@ -312,7 +312,7 @@
       ]
     },
     "plugins/lang-rust": {
-      "component": "lang-rust",
+      "component": "lang-rust-",
       "extra-files": [
         {
           "type": "json",
@@ -322,7 +322,7 @@
       ]
     },
     "plugins/lang-typescript": {
-      "component": "lang-typescript",
+      "component": "lang-typescript-",
       "extra-files": [
         {
           "type": "json",
@@ -332,7 +332,7 @@
       ]
     },
     "plugins/modes": {
-      "component": "modes",
+      "component": "modes-",
       "extra-files": [
         {
           "type": "json",
@@ -342,7 +342,7 @@
       ]
     },
     "plugins/parley": {
-      "component": "parley",
+      "component": "parley-",
       "extra-files": [
         {
           "type": "json",
@@ -352,7 +352,7 @@
       ]
     },
     "plugins/project": {
-      "component": "project",
+      "component": "project-",
       "extra-files": [
         {
           "type": "json",
@@ -362,7 +362,7 @@
       ]
     },
     "plugins/project-secrets": {
-      "component": "project-secrets",
+      "component": "project-secrets-",
       "extra-files": [
         {
           "type": "json",
@@ -372,7 +372,7 @@
       ]
     },
     "plugins/quality": {
-      "component": "quality",
+      "component": "quality-",
       "extra-files": [
         {
           "type": "json",
@@ -382,7 +382,7 @@
       ]
     },
     "plugins/ratchet": {
-      "component": "ratchet",
+      "component": "ratchet-",
       "extra-files": [
         {
           "type": "json",
@@ -392,7 +392,7 @@
       ]
     },
     "plugins/repomix": {
-      "component": "repomix",
+      "component": "repomix-",
       "extra-files": [
         {
           "type": "json",
@@ -402,7 +402,7 @@
       ]
     },
     "plugins/secret-store": {
-      "component": "secret-store",
+      "component": "secret-store-",
       "extra-files": [
         {
           "type": "json",
@@ -412,7 +412,7 @@
       ]
     },
     "plugins/speckit-beads": {
-      "component": "speckit-beads",
+      "component": "speckit-beads-",
       "extra-files": [
         {
           "type": "json",
@@ -422,7 +422,7 @@
       ]
     },
     "plugins/toolchain": {
-      "component": "toolchain",
+      "component": "toolchain-",
       "extra-files": [
         {
           "type": "json",
@@ -432,7 +432,7 @@
       ]
     },
     "plugins/trunk-dev": {
-      "component": "trunk-dev",
+      "component": "trunk-dev-",
       "extra-files": [
         {
           "type": "json",
@@ -442,7 +442,7 @@
       ]
     },
     "plugins/whats-new": {
-      "component": "whats-new",
+      "component": "whats-new-",
       "extra-files": [
         {
           "type": "json",
@@ -452,7 +452,7 @@
       ]
     },
     "plugins/worktrunk": {
-      "component": "worktrunk",
+      "component": "worktrunk-",
       "extra-files": [
         {
           "type": "json",
