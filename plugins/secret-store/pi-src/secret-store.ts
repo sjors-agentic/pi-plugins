@@ -1,6 +1,6 @@
 /**
- * The secret-store plugin on pi: `safety_secret_store`, registered as a tool, from the module the
- * OpenCode adapter runs. Each step that needs the user (a config outside the session, the store, each
+ * The secret-store plugin on pi: `safety_secret_store`, registered as a tool, over the shared
+ * store in `shared/secret-store.ts`. Each step that needs the user (a config outside the session, the store, each
  * command run) opens `ctx.ui.confirm`; a session without dialogs (print, JSON, a subagent child) stops
  * the call before anything is stored.
  */

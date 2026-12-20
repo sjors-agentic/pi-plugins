@@ -17,7 +17,7 @@ import { type ConfigSnapshot, readConfigSnapshot, VALUE_STORE_TYPES } from "@sro
 import { EXIT_GRACE_MS, killChild, supervise } from "@srobroek/pi-lib/subprocess"
 
 export const STORE_ACTION = "safety_secret_store"
-/** The permission each command run asks for; the plugin turns an `allow` into an `ask`. */
+/** The name each command run is asked under. */
 export const COMMAND_ACTION = "safety_secret_command"
 /** The most stdout a command may print; more stops it. */
 export const STDOUT_CAP = 64 * 1024
@@ -491,7 +491,7 @@ export type Destination = { file: string; provider: string }
 export type StoreDeps = {
   /** The session's directory: fnox runs here and a relative path resolves against it. */
   directory: string
-  /** Canonical directories inside which a config file needs no `external_directory` approval. */
+  /** Canonical directories inside which a config file needs no approval. */
   roots: readonly string[]
   env: Record<string, string>
   which: (bin: string, cwd: string) => string | null
@@ -501,7 +501,7 @@ export type StoreDeps = {
   snapshot: (path: string) => ConfigSnapshot | undefined
   /** The home directory whose `~/.config/fnox` the snapshot reads. */
   home?: string
-  /** Asks `external_directory` for a config outside `roots`; throws when refused. */
+  /** Asks the user to approve a config outside `roots`; throws when refused. */
   askExternal: (external: ExternalDirectory[]) => Promise<void>
   /** Asks to store `request` into `destination` (no value exists yet); throws when refused. */
   askStore: (request: StoreRequest, destination: Destination) => Promise<void>
@@ -562,7 +562,7 @@ export const SECRET_STORE_INPUT = {
   additionalProperties: false,
 } as const
 
-/** The question every command run asks, whatever the host's permission rules say. */
+/** The question every command run asks, every time. */
 export const COMMAND_QUESTION = `Run this command for ${STORE_ACTION}? Its stdout becomes the secret and is never shown.`
 
 /** The store prompt's resource: the secret name, where its value goes and the config fnox writes. */
@@ -722,7 +722,7 @@ export function configEnvironmentRefusal(env: Readonly<Record<string, string>>, 
 
 /**
  * Store a secret. The config is pinned: fnox gets `--config=<canonical path>`, a path outside the session
- * asks `external_directory`, and the provider is checked against one snapshot of the files fnox loads.
+ * asks the user, and the provider is checked against one snapshot of the files fnox loads.
  * After the value is obtained (a command may have run), a fresh snapshot must have the same digest and
  * pass the same check before anything is written. Throws a SecretStoreError naming the stage, never the value.
  */
