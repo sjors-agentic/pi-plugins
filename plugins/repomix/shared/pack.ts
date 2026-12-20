@@ -23,11 +23,8 @@ export type Style = keyof typeof STYLES
 export const ANCHORS: Record<Style, string> = { xml: '<file path="', markdown: "## File: ", plain: "File: " }
 
 export const PACK_DESCRIPTION =
-  "Pack a local directory or a remote repo at a ref into one file; returns its path, token counts and top files.\n" +
-  "Runs repomix (PATH, else npx --yes repomix@" +
-  REPOMIX_VERSION +
-  "; the harness permission policy controls the run, and the confirmPack option can ask first). The pack is written under a temporary directory and never returned: grep it for the " +
-  "file anchors and read slices. The target's repomix.config.* is never loaded and the secret scan always runs. " +
+  "Pack a local directory or a remote repo into one file; returns its path, token counts and top files.\n" +
+  "The pack is never returned: grep it for the file anchors and read slices. The secret scan always runs. " +
   "Use for bulk context over many files; for a single lookup use grep/read."
 
 export const PACK_INPUT = {
@@ -35,23 +32,23 @@ export const PACK_INPUT = {
   properties: {
     directory: {
       type: "string",
-      description: "Local directory to pack; relative paths resolve against the session directory (default: it)",
+      description: "Directory to pack (default: the session directory)",
     },
-    remote: { type: "string", description: "Remote repo instead of a directory: owner/repo or an https URL" },
-    ref: { type: "string", description: "Remote only: branch, tag or commit (default: the default branch)" },
-    include: { type: "array", items: { type: "string" }, description: 'Globs to include, for example "src/**"' },
-    ignore: { type: "array", items: { type: "string" }, description: "Extra globs to exclude" },
+    remote: { type: "string", description: "owner/repo or an https URL, instead of a directory" },
+    ref: { type: "string", description: "Remote only: branch, tag or commit" },
+    include: { type: "array", items: { type: "string" }, description: "Globs to include" },
+    ignore: { type: "array", items: { type: "string" }, description: "Globs to exclude" },
     compress: {
       type: "boolean",
-      description: "Keep only signatures, types and doc comments (Tree-sitter); lossy for tests and no gain on markdown",
+      description: "Keep only signatures, types and doc comments; lossy",
     },
-    style: { type: "string", enum: Object.keys(STYLES), description: "Output format (default xml)" },
-    lineNumbers: { type: "boolean", description: "Prefix each line with its line number, for citing a review" },
+    style: { type: "string", enum: Object.keys(STYLES), description: "xml|markdown|plain, default xml" },
+    lineNumbers: { type: "boolean", description: "Prefix line numbers" },
     timeoutSeconds: {
       type: "integer",
       minimum: 1,
       maximum: MAX_TIMEOUT_SECONDS,
-      description: `Kill repomix after this long (default ${DEFAULT_TIMEOUT_SECONDS})`,
+      description: `Timeout (default ${DEFAULT_TIMEOUT_SECONDS})`,
     },
   },
   additionalProperties: false,

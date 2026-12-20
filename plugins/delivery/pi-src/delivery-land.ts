@@ -23,8 +23,8 @@ import { approveTool } from "./delivery-approve.ts"
 import { callSettings, type NeutralToolResult, schema, toToolResult } from "./host.ts"
 
 export const DESCRIPTION = landDescription(
-  "On pi a merge or setupAutoDelete asks the user first (unless the delivery setting confirm is false) and is refused in a session without a UI; proving an already MERGED request asks nothing. " +
-    "No cleanup runs after the land: call delivery_cleanup once next lists it; for a landing of another repository pass the repo and repoPath it names, and cleanup runs in that clone.",
+  "On pi a merge asks the user first (unless the delivery setting confirm is false) and is refused without a UI. " +
+    "Cleanup is not run: call delivery_cleanup once next lists it, passing the repo and repoPath it names.",
 )
 
 /** Test seams; a host passes none. */

@@ -101,7 +101,7 @@ export default function (pi: ExtensionAPI): void {
     name: "find_tools_scan",
     label: "Find tools",
     description:
-      "Read-only discovery of plugins, skills and MCP servers for a capability. Sources run in parallel, 10 s each: local (installed host plugins and skills; MCP as counts only), catalog (harness-plugins marketplace and configured skill catalogs), mcp_registry, npm, github (gh api), awesome_opencode (unvetted), smithery (needs SMITHERY_API_KEY), skills_cli (reported gap, never run). Each source reports ok, empty, partial, skipped or failed, with gaps and coverage. Install hints are shown, never run.",
+      "Read-only search for plugins, skills and MCP servers that provide a capability.\nSources: local, catalog, mcp_registry, npm, github, awesome_opencode (unvetted), smithery (needs SMITHERY_API_KEY), skills_cli (reported gap, never run). Each reports ok, empty, partial, skipped or failed. Install hints are shown, never run.",
     parameters: Type.Object(
       {
         query: Type.String({ description: "The capability to find, in a few words" }),

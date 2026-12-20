@@ -31,7 +31,7 @@ export const COMMIT_TOOL = "speckit_commit"
 
 export const COMMIT_DESCRIPTION =
   "Commit SpecKit artifacts: stages only specs/ and .specify/, refuses other staged files, never amends.\n" +
-  "Paths are relative to the SpecKit workspace and default to specs/ and .specify/. Refuses when a requested path lies outside them or the index already holds other files. Commits the checked working-tree snapshot of those paths on top of HEAD, storing each file's bytes exactly as they are on disk: no clean or process filter, no autocrlf conversion. Ignored files stay out; a symlink out of specs/ and .specify/, a submodule or a nested repository is refused. No git hook of any kind runs (pre-commit, commit-msg, reference-transaction, post-index-change), so run the project's checks separately."
+  "Paths are relative to the SpecKit workspace. Refuses paths outside them, other staged files, symlinks, submodules and nested repositories. No git hook runs, so run the project's checks separately."
 
 export const COMMIT_INPUT = {
   type: "object",

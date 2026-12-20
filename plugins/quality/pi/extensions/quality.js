@@ -4587,13 +4587,13 @@ function quality_default(pi) {
     name: TEST_SUMMARIZE_TOOL,
     label: "Summarize test runs",
     description: `Read-only: summarize JUnit XML reports from repeated test runs; flaky, always-failing and slow tests.
-` + "Run the test command several times through the shell, writing one JUnit report per run, then pass the paths in run " + "order. Add modes (default, shuffle-files, shuffle-tests) to split order-dependent from flaky tests. Reports timeout vs " + "assertion failures, file size and stderr lines. Reads pytest, Vitest, bun test, gotestsum and cargo-nextest JUnit. " + "Paths must be in the session or Pi's temporary directory.",
+` + "Run the tests several times, one JUnit report per run, then pass the paths in run order. " + "Add modes (default, shuffle-files, shuffle-tests) to split order-dependent from flaky tests. " + "Paths must be in the session or Pi's temporary directory.",
     parameters: Type.Object({
       reports: Type.Array(Type.String(), { minItems: 1, maxItems: MAX_REPORTS, description: "JUnit XML paths, one per run, in run order" }),
-      exitCodes: Type.Optional(Type.Array(Type.Union([Type.Integer(), Type.Null()]), { description: "Exit code of each run, same length as reports; null when unknown" })),
-      noisyStderrLines: Type.Optional(Type.Integer({ minimum: 1, description: "Flag a run above this many stderr lines; default 1000" })),
-      noisyFileBytes: Type.Optional(Type.Integer({ minimum: 1, description: "Flag a run whose report passes this many bytes; default 5000000" })),
-      modes: Type.Optional(Type.Array(Type.String({ maxLength: MAX_MODE_LENGTH }), { description: "Order mode of each run, same length as reports: default, shuffle-files, shuffle-tests or free text" }))
+      exitCodes: Type.Optional(Type.Array(Type.Union([Type.Integer(), Type.Null()]), { description: "Exit code per run; null when unknown" })),
+      noisyStderrLines: Type.Optional(Type.Integer({ minimum: 1, description: "Stderr line limit; default 1000" })),
+      noisyFileBytes: Type.Optional(Type.Integer({ minimum: 1, description: "Report size limit in bytes; default 5000000" })),
+      modes: Type.Optional(Type.Array(Type.String({ maxLength: MAX_MODE_LENGTH }), { description: "Order mode per run" }))
     }, { required: ["reports"], additionalProperties: false }),
     async execute(_id, raw, _signal, _update, ctx) {
       return result(summarizeReports(ctx.cwd, raw, PI_REPORTS_TEMP_DIR));
@@ -4603,10 +4603,10 @@ function quality_default(pi) {
     name: TEST_COMPARE_TOOL,
     label: "Compare test protection",
     description: `Read-only: compare a baseline and a candidate coverage or mutation report to show lost test protection.
-` + "Coverage: LCOV, Cobertura XML, Go cover profile. Mutation: Stryker/mutation-testing-report JSON, cargo-mutants " + "outcomes.json, Gremlins JSON. Both paths must be in the session or Pi's temporary directory.",
+` + "Paths must be in the session or Pi's temporary directory.",
     parameters: Type.Object({
       kind: Type.Union([Type.Literal("coverage"), Type.Literal("mutation")], { description: "Report kind" }),
-      baseline: Type.String({ description: "Report before the change; relative to the session directory or absolute" }),
+      baseline: Type.String({ description: "Report before the change" }),
       candidate: Type.String({ description: "Report after the change; same rules" }),
       format: Type.Optional(Type.Union([
         Type.Literal("lcov"),

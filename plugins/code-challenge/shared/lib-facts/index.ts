@@ -15,10 +15,8 @@ export const MAX_PACKAGES = 6
 
 export const LIB_FACTS_DESCRIPTION =
   "Registry, OSV and GitHub facts for 1-6 packages (npm, pypi, crates, go); facts only, no verdict.\n" +
-  "Per package: latest version and date, releases in 12 and 24 months, licence, downloads, dependents, " +
-  "GitHub activity, dependency counts, size, types, ESM/CJS, OSV advisories (always fresh), and the hard gates " +
-  "unpatchedCve and licenceNotAllowed. A failed source is listed in `missing`; the call still succeeds. " +
-  "Everything but OSV is cached for 7 days."
+  "Per package: version, release cadence, licence, downloads, activity, size, OSV advisories (always fresh) and the gates unpatchedCve and licenceNotAllowed. " +
+  "A failed source is listed in `missing`. Cached 7 days except OSV."
 
 export const LIB_FACTS_INPUT = {
   type: "object",

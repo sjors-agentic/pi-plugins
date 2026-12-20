@@ -14,8 +14,8 @@ export const STATUS_DESCRIPTION =
 /** The status description where the plugin's own timer ticks the run (pi has no automations). */
 export const TIMER_STATUS_DESCRIPTION =
   "Autopilot run state: rebuilds it from beads, git and the journal, evaluates stop conditions.\n" +
-  'action "status" (default) reports; "arm" ends setup with the answered values and starts the 4-minute tick (on a running run it changes only the budget and until); ' +
-  '"tick" is what the tick calls; "fallback" restarts the tick; "stop" ends the run, writes summary.md and the handoff bead.'
+  'action "status" (default) reports; "arm" ends setup with the answered values and starts the 4-minute tick; ' +
+  '"tick" is what the tick calls; "fallback" restarts it; "stop" ends the run and writes summary.md and the handoff bead.'
 
 export const LOG_DESCRIPTION = "Append one validated entry (decision, blocker, issue, ambiguity, stop, progress, action) to the autopilot journal."
 
@@ -37,7 +37,7 @@ export const STATUS_INPUT = {
       additionalProperties: false,
       properties: {
         scope: { type: "string" },
-        ledger: { type: "string", description: "the beads ledger (.beads directory) this run reads and writes; default: derived from the scope or the session directory" },
+        ledger: { type: "string", description: "the beads ledger (.beads directory) this run uses; default: derived" },
         full: { type: "boolean" },
         allow: { type: "array", items: { type: "string", enum: [...GRANTS] } },
         lanes: { type: "integer", minimum: 1 },
@@ -46,10 +46,7 @@ export const STATUS_INPUT = {
         until: { type: "string" },
       },
     },
-    automation_id: { type: "string", description: "arm: the created automation id" },
     reason: { type: "string", description: "stop: why" },
-    token: { type: "string", description: "tick: the automation's binding token" },
-    session: { type: "string", description: "tick: the session the automation was created for" },
   },
 } as const
 

@@ -186,8 +186,9 @@ export default function registerGitRead(pi: Pick<ExtensionAPI, "registerTool">):
     name: GIT_READ,
     label: "Git Read",
     description:
-      "Read-only git: log, show, diff, branch --list, rev-parse, merge-base, ls-files, cat-file -p/-t, ls-tree, for-each-ref. " +
-      "Takes the subcommand and an argument array, no shell. Refuses every other subcommand and any option that writes a file or runs a program " +
+      "Read-only git history and branch inspection: a subcommand and an argument array, no shell.\n" +
+      "Subcommands: log, show, diff, branch --list, rev-parse, merge-base, ls-files, cat-file -p/-t, ls-tree, for-each-ref. " +
+      "Refuses every other subcommand and any option that writes a file or runs a program " +
       `(--output, --ext-diff, --textconv, --show-signature, --no-index, -o); spell options in full. Output is capped at ${GIT_READ_MAX_BYTES / 1024} KB.`,
     parameters,
     // Inactive until a child's tools list (`--tools`) or the defaultTools setting names it, so a main session keeps its own tool set.

@@ -4770,7 +4770,7 @@ class Autopilot {
 var STATUS_DESCRIPTION = `Autopilot run state: rebuilds it from beads, git, child sessions and the journal, evaluates stop conditions.
 ` + 'action "status" (default) reports; "arm" ends setup with the answered values and returns the tick automation to create (on a running run it changes only the budget and until); ' + '"tick" is what the automation calls; "fallback" starts the in-process timer when automation_create failed; "stop" ends the run, writes summary.md and the handoff bead.';
 var TIMER_STATUS_DESCRIPTION = `Autopilot run state: rebuilds it from beads, git and the journal, evaluates stop conditions.
-` + 'action "status" (default) reports; "arm" ends setup with the answered values and starts the 4-minute tick (on a running run it changes only the budget and until); ' + '"tick" is what the tick calls; "fallback" restarts the tick; "stop" ends the run, writes summary.md and the handoff bead.';
+` + 'action "status" (default) reports; "arm" ends setup with the answered values and starts the 4-minute tick; ' + '"tick" is what the tick calls; "fallback" restarts it; "stop" ends the run and writes summary.md and the handoff bead.';
 var LOG_DESCRIPTION = "Append one validated entry (decision, blocker, issue, ambiguity, stop, progress, action) to the autopilot journal.";
 var REVIEW_DESCRIPTION = `Start a plugin-run review of one PR head by a code-reviewer session; returns at once.
 ` + "Under --allow self-review a merge may rest on its APPROVE for that exact head; autopilot_status reports the verdict.";
@@ -4787,7 +4787,7 @@ var STATUS_INPUT = {
       additionalProperties: false,
       properties: {
         scope: { type: "string" },
-        ledger: { type: "string", description: "the beads ledger (.beads directory) this run reads and writes; default: derived from the scope or the session directory" },
+        ledger: { type: "string", description: "the beads ledger (.beads directory) this run uses; default: derived" },
         full: { type: "boolean" },
         allow: { type: "array", items: { type: "string", enum: [...GRANTS] } },
         lanes: { type: "integer", minimum: 1 },
@@ -4796,10 +4796,7 @@ var STATUS_INPUT = {
         until: { type: "string" }
       }
     },
-    automation_id: { type: "string", description: "arm: the created automation id" },
-    reason: { type: "string", description: "stop: why" },
-    token: { type: "string", description: "tick: the automation's binding token" },
-    session: { type: "string", description: "tick: the session the automation was created for" }
+    reason: { type: "string", description: "stop: why" }
   }
 };
 

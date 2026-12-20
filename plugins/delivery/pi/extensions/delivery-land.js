@@ -4024,20 +4024,20 @@ var LAND_INPUT = {
     remote: { type: "string", description: 'Forge remote; default "origin"' },
     expectHeadSha: {
       type: "string",
-      description: "The reviewed head; required to merge, optional when proving an already MERGED PR"
+      description: "The reviewed head; required to merge"
     },
     requireApproval: {
       type: "boolean",
-      description: "Require an APPROVED review or a 'VERDICT: APPROVE' comment (the author's; a writer's on a bot PR) for the exact head"
+      description: "Require an approval for the exact head"
     },
     requireGreenChecks: { type: "boolean", description: "Require every check on the head to pass" },
-    queueWaitSeconds: { type: "integer", description: "Merge queue: seconds to wait for the merge, 0-3600; default 600" },
-    setupAutoDelete: { type: "boolean", description: "Enable deletion-on-merge after the landing is proved" },
-    worktree: { type: "string", description: "Landed worktree for cleanup (HEAD = PR head); inferred if omitted" },
-    repoPath: { type: "string", description: "Checkout of repo on this machine; needed when repo is not the session's" },
+    queueWaitSeconds: { type: "integer", description: "Queue wait, 0-3600; default 600" },
+    setupAutoDelete: { type: "boolean", description: "Enable deletion-on-merge after landing" },
+    worktree: { type: "string", description: "Worktree at the PR head; inferred" },
+    repoPath: { type: "string", description: "Local checkout of repo, when it is not the session's" },
     beadId: {
       type: "string",
-      description: "Bead this closes when the branch is not <omp|opencode>/agent/<bead-id>; required then on a ledger (bd create a task bead first)"
+      description: "Bead this closes, when the branch is not <harness>/agent/<bead-id>"
     }
   },
   required: ["pr"],
@@ -4074,8 +4074,8 @@ var LAND_OUTPUT = {
   required: ["ok"]
 };
 var LAND_CONTRACT = `Merge a reviewed pull request at most once, prove it landed, and write one landing receipt.
-` + "Refuses unless expectHeadSha names the PR head (required whenever the call would merge) " + "and, when worktree is given, it is a worktree of the repository landed whose HEAD is that head. A repo other than the session's needs worktree or repoPath, a local clone whose remote names it. With requireApproval/requireGreenChecks it also requires an approval artifact on the PR for that exact head " + "and green checks before merging. Merges at most once (an already MERGED request is proved, not re-merged) with merge_method (squash by default, PR title as subject), " + "binds the merge to the head, re-reads it, fetches the landed commits and checks the method's commit shape, observes the remote branch, then writes the receipt. " + "Writes no Beads ledger: when beads.ledgerActive, run the returned next steps child-before-parent, then delivery_cleanup. ";
-var LAND_RERUNS = "A base branch with a GitHub merge queue is landed by enqueuing the head (never --auto): queued true means still queued, call again. " + "A refusal with mergeIssued true means the PR is merged: re-run with the same pr and expectHeadSha to write the receipt.";
+` + "Refuses unless expectHeadSha names the PR head (required to merge). With requireApproval/requireGreenChecks it also needs an approval for that head and green checks. " + "A repo other than the session's needs worktree or repoPath. An already MERGED request is proved, not re-merged. " + "Writes no Beads ledger: when beads.ledgerActive, run the returned next steps child-before-parent, then delivery_cleanup. ";
+var LAND_RERUNS = "On a merge queue the head is enqueued (never --auto): queued true means call again. mergeIssued true means merged: re-run with the same pr and expectHeadSha to write the receipt.";
 function landDescription(host) {
   return `${LAND_CONTRACT}${host} ${LAND_RERUNS}`;
 }
@@ -4223,7 +4223,7 @@ var APPROVE_INPUT = {
 };
 var FULL_SHA = /^[0-9a-f]{40}$/;
 var DESCRIPTION = `Approve one later delivery_land merge ahead of time, for a run without a person at the terminal.
-` + "Asks the user in pi's terminal UI; refused in RPC, print or JSON mode. The approval binds the forge host, the PR, the exact head and the merge method, is used by one delivery_land in this pi process, lives only in this process's memory and expires after ttlMinutes (default 60, at most 1440).";
+` + "Asks the user in pi's terminal UI. Binds the host, PR, exact head and merge method; one delivery_land uses it; expires after ttlMinutes (default 60, max 1440).";
 var refused = (reason) => ({
   output: { ok: false, reason },
   content: `delivery_approve refused: ${reason}`,
@@ -4270,7 +4270,7 @@ function approveTool(deps = {}) {
 }
 
 // plugins/delivery/pi-src/delivery-land.ts
-var DESCRIPTION2 = landDescription("On pi a merge or setupAutoDelete asks the user first (unless the delivery setting confirm is false) and is refused in a session without a UI; proving an already MERGED request asks nothing. " + "No cleanup runs after the land: call delivery_cleanup once next lists it; for a landing of another repository pass the repo and repoPath it names, and cleanup runs in that clone.");
+var DESCRIPTION2 = landDescription("On pi a merge asks the user first (unless the delivery setting confirm is false) and is refused without a UI. " + "Cleanup is not run: call delivery_cleanup once next lists it, passing the repo and repoPath it names.");
 
 class LandUnconfirmed extends Error {
   reason;

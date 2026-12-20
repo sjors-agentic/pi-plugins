@@ -34,16 +34,8 @@ export { AGENT_DESCRIPTION, CONTEXT_BLOCK, SKILL_DESCRIPTION, TOOL_FIRST_LINE, t
 
 /** Findings that are accepted for now, by `<kind>:<name>`, each with the reason. */
 const EXEMPT: Record<string, string> = {
-  "tool:git_read": "pi tool text that predates this check; trim it in the description follow-up",
-  "tool:beads_preflight": "pi tool text that predates this check; trim it in the description follow-up",
-  "tool:challenge_scan": "pi tool text that predates this check; trim it in the description follow-up",
-  "tool:dep_scan": "pi tool text that predates this check; trim it in the description follow-up",
-  "tool:dep_apply": "pi tool text that predates this check; trim it in the description follow-up",
-  "tool:find_tools_scan": "pi tool text that predates this check; trim it in the description follow-up",
-  "tool:journeys_index": "pi tool text that predates this check; trim it in the description follow-up",
-  "tool:journey_install_formulas": "pi tool text that predates this check; trim it in the description follow-up",
-  "tool:parley_ask": "pi tool text that predates this check; trim it in the description follow-up",
-  "tool:safety_secret_store": "pi tool text that predates this check; trim it in the description follow-up",
+  "tool:parley_ask":
+    "the schema descriptions are already terse; its size is the question properties and kinds, and trimming them changes the API",
   "block:speckit-beads/speckit-workflow.md":
     "added only in SpecKit repositories, and its MUST rules redirect the upstream /speckit.* skills on every turn",
 }

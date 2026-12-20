@@ -50,12 +50,8 @@ export const UNRESOLVED_COMMON =
   "worktree.held: observed the git common directory could not be resolved, expected a coordination store; nothing was removed"
 
 export const DESCRIPTION =
-  "Remove a landed PR's worktree and local branch in this repository after proving its landing receipt.\n" +
-  "Explicit calls only: no retry and no background cleanup. Another repository needs repo with repoPath (a clone whose remote names it) or worktree; cleanup then runs in that clone, under its own lane claims, holds and lock. " +
-  "Recomputes the ledger classification at the canonical root, " +
-  "proves the PR merged at the recorded head from the receipt's own remote, checks every receipt bead is closed with metadata.merge_sha equal to the merge (read-only bd show), " +
-  "and refuses the worktree it runs from, a dirty tree or unpushed commits, a worktree a lane claims or background work holds, and a receipt or worktree of another repository named without repo. " +
-  "Under the worktree lock every delivery remover takes, it then removes the worktree (git worktree remove, no force), runs git branch -d, verifies four absences and writes a continuation receipt. It asks nothing."
+  "Remove a landed PR's worktree and local branch after proving its landing receipt.\n" +
+  "Explicit calls only. Another repository needs repo with repoPath or worktree. Proves the merge and closed beads, refuses a dirty tree, unpushed commits or a claimed worktree, then removes the worktree (no force) and branch and writes a continuation receipt. It asks nothing."
 
 /**
  * Why `worktree` may not be removed right now, or undefined: a lane claims it (or its claim cannot
