@@ -2066,12 +2066,15 @@ class Meter {
 }
 var PF_EXITING = 4;
 function statShowsExit(stat) {
-  const fields = stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/);
-  const state = fields[0];
-  const flags = Number(fields[6]);
-  if (state === undefined || state === "" || !Number.isInteger(flags))
+  const close = stat.lastIndexOf(")");
+  if (close < 0)
     return true;
-  return state === "Z" || state === "X" || (flags & PF_EXITING) !== 0;
+  const fields = stat.slice(close + 1).trim().split(/\s+/);
+  const state = fields[0];
+  const flagsText = fields[6];
+  if (state === undefined || state === "" || flagsText === undefined || !/^\d+$/.test(flagsText))
+    return true;
+  return state === "Z" || state === "X" || (Number(flagsText) & PF_EXITING) !== 0;
 }
 async function lookAt(base, pid, roots, myUid, fs, meter, confirmAlive = false) {
   const unreadable = (what, error) => {
@@ -2138,7 +2141,13 @@ async function lookAt(base, pid, roots, myUid, fs, meter, confirmAlive = false) 
     try {
       stat = fs.readFile(`${base}/stat`);
     } catch (error) {
-      return unreadable(`${base}/stat`, error);
+      if (!vanished(error)) {
+        meter.count(1);
+        const owner = ownerOf(base, pid, myUid, fs);
+        if (owner === "other" || owner === "gone")
+          return { kind: "skip" };
+      }
+      return { kind: "gone" };
     }
     meter.check();
     if (statShowsExit(stat))

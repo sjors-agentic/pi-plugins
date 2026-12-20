@@ -283,6 +283,12 @@ describe("worktree process probe", () => {
     expect((await scanProc(["/w/a"], 99, 1000, leaderExiting(statLine("app", "Z", 0), {}, eacces()).fs)).state).toBe("unknown")
   })
 
+  test("a denied leader stat is not the uninspected exception: the tasks are scanned, and unknown when they cannot be read", async () => {
+    expect(await scanProc(["/w/a"], 99, 1000, leaderExiting(eacces(), { "4": "/w/a/f" }).fs)).toEqual(busyAt)
+    expect(await scanProc(["/w/a"], 99, 1000, leaderExiting(eacces(), { "4": "/x" }).fs)).toEqual({ state: "clear" })
+    expect((await scanProc(["/w/a"], 99, 1000, leaderExiting(eacces(), {}, eacces()).fs)).state).toBe("unknown")
+  })
+
   test("statShowsExit reads the fields after the last ')' of a command name that holds spaces and parentheses", () => {
     expect(statShowsExit(statLine("a) (b c", "S", 4194304))).toBe(false)
     expect(statShowsExit(statLine("a) (b c", "S", 4194304 | 0x4))).toBe(true)
@@ -290,6 +296,11 @@ describe("worktree process probe", () => {
     // A name that mimics a stat line must not move the fields.
     expect(statShowsExit(statLine("x) Z 1 1 1 0 -1 4 (y", "S", 4194304))).toBe(false)
     expect(statShowsExit("garbage")).toBe(true)
+    // No closing ')' , or flags that are not an unsigned decimal, is not a live leader.
+    expect(statShowsExit("S 1 1 1 0 -1 0")).toBe(true)
+    expect(statShowsExit("1 (x) S 1 1 1 0 -1 -4")).toBe(true)
+    expect(statShowsExit("1 (x) S 1 1 1 0 -1 0x0")).toBe(true)
+    expect(statShowsExit("1 (x) S 1 1 1 0 -1")).toBe(true)
   })
 
   test("scanProc leaves the tasks alone for a normal leader: no PF_EXITING, nothing open there", async () => {

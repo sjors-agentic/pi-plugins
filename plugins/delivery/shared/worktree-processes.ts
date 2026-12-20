@@ -10,7 +10,7 @@
  * Limits (also in the plugin's docs):
  * - Linux reads `/proc/<pid>/cwd` and `/proc/<pid>/fd/*` once per process, the thread-group leader's view, which the
  *   threads of a process share in practice. It falls back to every task `/proc/<pid>/task/<tid>` only when the
- *   leader's view is gone (ENOENT/ESRCH: a zombie leader whose threads still run), at the start or when the leader's `/proc/<pid>/stat` (read after its descriptors) shows state Z or X or PF_EXITING, because a leader that has begun exiting can end its fd listing early while its cwd is still readable and a surviving thread holds the shared table. A worker thread that unshared its
+ *   leader's view is gone (ENOENT/ESRCH: a zombie leader whose threads still run), at the start or when the leader's `/proc/<pid>/stat` (read after its descriptors) shows state Z or X or PF_EXITING, (a denied or unparseable stat counts the same, and is never the uninspected exception, which is for cwd and fd reads only) because a leader that has begun exiting can end its fd listing early while its cwd is still readable and a surviving thread holds the shared table. A worker thread that unshared its
  *   cwd or fd table (`unshare(CLONE_FS)` or `unshare(CLONE_FILES)`) is therefore not seen: an accepted gap, like a
  *   non-dumpable process. The scan is asynchronous, within 200k entries and 20 s (past that: "unknown"). An unreadable process is identified by the
  *   `Uid:` line of its `status` (never by the owner of `/proc/<pid>`, which is root for a non-dumpable process of
@@ -163,11 +163,13 @@ const PF_EXITING = 0x4
  * does not parse counts as exiting, so the caller scans the tasks.
  */
 export function statShowsExit(stat: string): boolean {
-  const fields = stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/)
+  const close = stat.lastIndexOf(")")
+  if (close < 0) return true
+  const fields = stat.slice(close + 1).trim().split(/\s+/)
   const state = fields[0]
-  const flags = Number(fields[6])
-  if (state === undefined || state === "" || !Number.isInteger(flags)) return true
-  return state === "Z" || state === "X" || (flags & PF_EXITING) !== 0
+  const flagsText = fields[6]
+  if (state === undefined || state === "" || flagsText === undefined || !/^\d+$/.test(flagsText)) return true
+  return state === "Z" || state === "X" || (Number(flagsText) & PF_EXITING) !== 0
 }
 
 /**
@@ -239,7 +241,14 @@ async function lookAt(base: string, pid: number, roots: readonly string[], myUid
     try {
       stat = fs.readFile(`${base}/stat`)
     } catch (error) {
-      return unreadable(`${base}/stat`, error)
+      // The EACCES exception is for cwd and fd reads only: a leader whose liveness cannot be told is not known to be
+      // clear, so its tasks are scanned (unknown when they cannot be read). Only another user's process is skipped.
+      if (!vanished(error)) {
+        meter.count(1)
+        const owner = ownerOf(base, pid, myUid, fs)
+        if (owner === "other" || owner === "gone") return { kind: "skip" }
+      }
+      return { kind: "gone" }
     }
     meter.check()
     if (statShowsExit(stat)) return { kind: "gone" }
