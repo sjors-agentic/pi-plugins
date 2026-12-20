@@ -159,3 +159,4 @@ A program that runs git itself (a script file, `make`, an npm script, a hook) is
 ## Permission notes
 
 Subagents use their own permissions, so a primary agent's edit limits do not bind the writers it delegates to. Each prompt states the limit in the helper's brief. Each prompt then checks the result.
+<!-- fixture -->
