@@ -27,8 +27,8 @@ downloads code. Your permission rules decide whether that runs; set `confirmPack
 
 `repomix_pack` takes `directory` (default: the session directory) or `remote`
 (`owner/repo` or an https URL) with an optional `ref`, plus `include` and `ignore` globs,
-`compress`, `style` (`xml`, `markdown` or `plain`), `lineNumbers` and `timeoutSeconds`
-(default 300). It writes `repomix-<target>-<id>.<ext>` to `$TMPDIR/opencode/repomix/` and
+`compress` and `timeoutSeconds`
+(default 300). It writes `repomix-<target>-<id>.xml` to `$TMPDIR/opencode/repomix/` and
 returns the path, the file, token and character totals, the ten largest files, and the
 files the secret scan left out. Packs older than a day are removed on the next run.
 

@@ -221,32 +221,26 @@ var TOP_FILES = 10;
 var LARGE_PACK_TOKENS = 50000;
 var PACK_TTL_MS = 24 * 60 * 60 * 1000;
 var MAX_ERROR_CHARS = 4000;
-var STYLES = { xml: "xml", markdown: "md", plain: "txt" };
-var ANCHORS = { xml: '<file path="', markdown: "## File: ", plain: "File: " };
-var PACK_DESCRIPTION = `Pack a local directory or a remote repo at a ref into one file; returns its path, token counts and top files.
-` + "Runs repomix (PATH, else npx --yes repomix@" + REPOMIX_VERSION + "; the harness permission policy controls the run, and the confirmPack option can ask first). The pack is written under a temporary directory and never returned: grep it for the " + "file anchors and read slices. The target's repomix.config.* is never loaded and the secret scan always runs. " + "Use for bulk context over many files; for a single lookup use grep/read.";
+var ANCHOR = '<file path="';
+var PACK_DESCRIPTION = `Pack a local directory or a remote repo into one file; returns its path, token counts and top files.
+` + "The pack is never returned: grep it for the file anchors and read slices. The secret scan always runs. " + "Use for bulk context over many files; for a single lookup use grep/read.";
 var PACK_INPUT = {
   type: "object",
   properties: {
     directory: {
       type: "string",
-      description: "Local directory to pack; relative paths resolve against the session directory (default: it)"
+      description: "Directory to pack (default: the session directory)"
     },
-    remote: { type: "string", description: "Remote repo instead of a directory: owner/repo or an https URL" },
-    ref: { type: "string", description: "Remote only: branch, tag or commit (default: the default branch)" },
-    include: { type: "array", items: { type: "string" }, description: 'Globs to include, for example "src/**"' },
-    ignore: { type: "array", items: { type: "string" }, description: "Extra globs to exclude" },
-    compress: {
-      type: "boolean",
-      description: "Keep only signatures, types and doc comments (Tree-sitter); lossy for tests and no gain on markdown"
-    },
-    style: { type: "string", enum: Object.keys(STYLES), description: "Output format (default xml)" },
-    lineNumbers: { type: "boolean", description: "Prefix each line with its line number, for citing a review" },
+    remote: { type: "string", description: "owner/repo or an https URL, instead of a directory" },
+    ref: { type: "string", description: "Remote only: branch, tag or commit" },
+    include: { type: "array", items: { type: "string" }, description: "Globs to include" },
+    ignore: { type: "array", items: { type: "string" }, description: "Globs to exclude" },
+    compress: { type: "boolean", description: "Keep only signatures, types and doc comments; lossy" },
     timeoutSeconds: {
       type: "integer",
       minimum: 1,
       maximum: MAX_TIMEOUT_SECONDS,
-      description: `Kill repomix after this long (default ${DEFAULT_TIMEOUT_SECONDS})`
+      description: `Timeout (default ${DEFAULT_TIMEOUT_SECONDS})`
     }
   },
   additionalProperties: false
@@ -291,12 +285,8 @@ function readPackParams(input) {
   const ignore = readPatterns(value.ignore, "ignore");
   if (typeof ignore === "string")
     return ignore;
-  for (const key of ["compress", "lineNumbers"])
-    if (value[key] !== undefined && typeof value[key] !== "boolean")
-      return `${key} must be a boolean`;
-  const style = value.style ?? "xml";
-  if (typeof style !== "string" || !(style in STYLES))
-    return `style must be one of ${Object.keys(STYLES).join(", ")}`;
+  if (value.compress !== undefined && typeof value.compress !== "boolean")
+    return "compress must be a boolean";
   const timeout = value.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS;
   if (typeof timeout !== "number" || !Number.isInteger(timeout) || timeout < 1 || timeout > MAX_TIMEOUT_SECONDS)
     return `timeoutSeconds must be an integer from 1 to ${MAX_TIMEOUT_SECONDS}`;
@@ -304,8 +294,6 @@ function readPackParams(input) {
     include,
     ignore,
     compress: value.compress === true,
-    style,
-    lineNumbers: value.lineNumbers === true,
     timeoutSeconds: timeout
   };
   if (typeof directory === "string")
@@ -338,12 +326,11 @@ function packArgv(runner, params, target, config, output) {
     ...runner.argv,
     `--config=${config}`,
     `--output=${output}`,
-    `--style=${params.style}`,
+    "--style=xml",
     "--no-file-summary",
     "--no-git-sort-by-changes",
     `--top-files-len=${TOP_FILES}`,
     ...params.compress ? ["--compress"] : [],
-    ...params.lineNumbers ? ["--output-show-line-numbers"] : [],
     ...params.include.length > 0 ? [`--include=${params.include.join(",")}`] : [],
     ...params.ignore.length > 0 ? [`--ignore=${params.ignore.join(",")}`] : [],
     ...target.kind === "remote" ? [`--remote=${target.remote}`, ...target.ref ? [`--remote-branch=${target.ref}`] : []] : [target.directory]
@@ -392,7 +379,7 @@ function tail(text) {
   return clean.length > MAX_ERROR_CHARS ? `\u2026${clean.slice(-MAX_ERROR_CHARS)}` : clean;
 }
 var fmt = (n) => n === null ? "?" : n.toLocaleString("en-US");
-function interpretPack(run, output, style, timeoutSeconds, exists) {
+function interpretPack(run, output, timeoutSeconds, exists) {
   if (run.kind !== "exited") {
     const why = run.kind === "timeout" ? `repomix did not finish within ${timeoutSeconds}s and was killed` : run.kind === "aborted" ? "repomix was cancelled" : run.kind === "incomplete" ? `repomix exited ${run.exitCode}, but a process it started kept its output open; the output is incomplete` : "repomix ended without an exit status";
     return { ok: false, status: run.kind, text: [why, tail(run.stderr)].filter(Boolean).join(`
@@ -406,7 +393,7 @@ function interpretPack(run, output, style, timeoutSeconds, exists) {
   const summary = parseSummary(run.stdout);
   const lines = [
     `Packed ${fmt(summary.files)} files, ${fmt(summary.tokens)} tokens (${fmt(summary.chars)} chars) to ${output}`,
-    `Never read the whole pack: grep it for '${ANCHORS[style]}' to list files, then read slices with offset and limit.`
+    `Never read the whole pack: grep it for '${ANCHOR}' to list files, then read slices with offset and limit.`
   ];
   if (summary.tokens !== null && summary.tokens > LARGE_PACK_TOKENS)
     lines.push(`Over ${fmt(LARGE_PACK_TOKENS)} tokens: hand the path to a researcher subagent rather than reading it here.`);
@@ -462,7 +449,7 @@ async function runPack(params, target, runner, signal, deps = {}) {
   writeFileSync(config, `{}
 `);
   const id = `${now.toString(36)}${basename(run).slice(4)}`;
-  const output = join(root, `repomix-${packLabel(target)}-${id}.${STYLES[params.style]}`);
+  const output = join(root, `repomix-${packLabel(target)}-${id}.xml`);
   const exists = deps.exists ?? ((path) => {
     try {
       return statSync(path).isFile();
@@ -475,7 +462,7 @@ async function runPack(params, target, runner, signal, deps = {}) {
     if (cancelled())
       return { ok: false, status: "aborted", text: "repomix was cancelled" };
     const result = await (deps.exec ?? spawnRepomix)(argv, { cwd: run, timeoutMs: params.timeoutSeconds * 1000, signal });
-    return interpretPack(result, output, params.style, params.timeoutSeconds, exists);
+    return interpretPack(result, output, params.timeoutSeconds, exists);
   } finally {
     rmSync(run, { recursive: true, force: true });
   }
@@ -493,8 +480,6 @@ var parameters = Type.Object({
   include: Type.Optional(Type.Array(Type.String(), { description: properties.include.description })),
   ignore: Type.Optional(Type.Array(Type.String(), { description: properties.ignore.description })),
   compress: Type.Optional(Type.Boolean({ description: properties.compress.description })),
-  style: Type.Optional(Type.Union([Type.Literal("xml"), Type.Literal("markdown"), Type.Literal("plain")], { description: properties.style.description })),
-  lineNumbers: Type.Optional(Type.Boolean({ description: properties.lineNumbers.description })),
   timeoutSeconds: Type.Optional(Type.Integer({ minimum: 1, maximum: properties.timeoutSeconds.maximum, description: properties.timeoutSeconds.description }))
 }, { additionalProperties: false });
 var isDirectory = (path) => {
