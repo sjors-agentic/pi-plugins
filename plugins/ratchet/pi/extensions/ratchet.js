@@ -6812,6 +6812,7 @@ function isAnalyzerLaunch(input) {
   return ["agent", "task", "tasks", "chain", "workflow"].some((k) => !isUnset(i[k]));
 }
 var READ_ONLY_ACTIONS = new Set(["status", "list", "guide", "doctor"]);
+var CHILD_STARTING_TOOLS = new Set(["subagent_workflow", "subagent_resume"]);
 var isUnset = (v) => v === "null" || v === undefined || v === null;
 function isReadOnlySubagentCall(input) {
   if (typeof input !== "object" || input === null)
@@ -7105,7 +7106,7 @@ function createRatchet(pi, overrides = {}) {
     const e = event;
     if (e.isError === true)
       return;
-    if (e.toolName !== "subagent" || !isAnalyzerLaunch(e.input))
+    if (!(e.toolName === "subagent" && isAnalyzerLaunch(e.input)) && !(e.toolName !== undefined && CHILD_STARTING_TOOLS.has(e.toolName)))
       return;
     try {
       if (!active.spending())
@@ -7170,7 +7171,7 @@ function createRatchet(pi, overrides = {}) {
     const input = event.input;
     if (name === "ratchet_init" && hasCapInput(input))
       capInitPending = true;
-    if (name === "subagent") {
+    if (name === "subagent" || CHILD_STARTING_TOOLS.has(name)) {
       try {
         if (!isReadOnlySubagentCall(input) && (capInitPending || active?.spending() && active.hasSpendCap()))
           return { block: true, reason: SUBAGENT_CAP_REASON };

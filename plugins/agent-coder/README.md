@@ -45,7 +45,7 @@ edit, a long command, a debug pass or a review), it asks its supervisor once, as
 decision request with one `DELEGATE <agent>: <task>` line per helper, each naming a
 cheap tier, the inputs and the output it wants. The supervisor runs the helpers and
 answers with one reply. Under pi-subagents the request is a `contact_supervisor` call
-with `reason: "need_decision"`, answered by one `subagent_supervisor` reply. The same
+with `reason: "need_decision"`, answered by one `subagent_reply` call (`replyTo` is the question id from the notice or `subagent_status`). The same
 rule works on a Herdr saved machine, where pi-subagents refuses nested delegation.
 Without a reachable supervisor, the coder does the work itself or names the helpers it
 needs in its report.
