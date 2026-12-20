@@ -1,3 +1,9 @@
+## lang-rust [0.16.2](https://github.com/sjors-agentic/pi-plugins/compare/lang-rust--v0.16.1...lang-rust--v0.16.2) (2026-12-20)
+
+### Bug Fixes
+
+* **lang-rust:** port 0.16.0 CI and agent debug-info guidance ([#22](https://github.com/sjors-agentic/pi-plugins/issues/22)) ([c79a04e](https://github.com/sjors-agentic/pi-plugins/commit/c79a04e41b0ad66bf5f009d6db3ff6c28463638e))
+
 ## lang-rust [0.16.1](https://github.com/sjors-agentic/pi-plugins/compare/lang-rust--v0.16.0...lang-rust--v0.16.1) (2026-12-19)
 
 ### Bug Fixes

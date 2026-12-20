@@ -28,7 +28,7 @@
 | journeys | 0.8.2 | development | project | pi |
 | lang-go | 0.14.0 | development | global | pi |
 | lang-python | 0.14.0 | development | global | pi |
-| lang-rust | 0.16.1 | development | global | pi |
+| lang-rust | 0.16.2 | development | global | pi |
 | lang-typescript | 0.15.0 | development | global | pi |
 | modes | 2.4.2 | development | global | pi |
 | parley | 0.6.0 | development | global | pi |
