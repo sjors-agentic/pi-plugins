@@ -683,6 +683,13 @@ describe("review fixes: analyzer spend", () => {
       expect(blocked(await call(f, ctx, { agent: "reviewer", options: { action: "status" } }))).toBe(true)
       expect(blocked(await call(f, ctx, { options: { action: "list" } }))).toBe(true)
     })
+    test.each(["subagent_workflow", "subagent_resume"])("a capped run blocks %s, which starts a child", async (toolName) => {
+      const id = `cs-${toolName}`
+      const { f, ctx, worktree } = await activate(repo(id), id, { stop: { max_usd: 5 } })
+      approved(worktree, id)
+      const rs = await Promise.all((f.handlers.get("tool_call") ?? []).map((h) => h({ type: "tool_call", toolName, toolCallId: "tc", input: { id: "r", message: "m" } }, ctx)))
+      expect(blocked(rs)).toBe(true)
+    })
     test("an error result marks no unknown spend, and a successful launch without a cost does", async () => {
       const { f, ctx, worktree } = await activate(repo("cn2"), "cn2", { stop: { max_usd: 5 } })
       approved(worktree, "cn2")

@@ -102,6 +102,12 @@ export function isAnalyzerLaunch(input: unknown): boolean {
 /** Management actions that start no work (pi-subagents runs/foreground/subagent-executor.js: guide 6883, doctor 6908, status 6973; agents/agent-management.js:1531 list). */
 const READ_ONLY_ACTIONS = new Set(["status", "list", "guide", "doctor"])
 
+/**
+ * pi-subagents 0.91 tools besides `subagent` that start or continue a child (docs/tool-reference.md: `subagent_workflow` runs a script, `subagent_resume` continues a run as a new child).
+ * shortcut: `subagent_schedule` can also launch later and is not covered; add it when ratchet must cap scheduled runs.
+ */
+const CHILD_STARTING_TOOLS: ReadonlySet<string> = new Set(["subagent_workflow", "subagent_resume"])
+
 const isUnset = (v: unknown) => v === "null" || v === undefined || v === null
 
 /**
@@ -445,7 +451,7 @@ export function createRatchet(pi: ExtensionAPI, overrides: RatchetDeps = {}): vo
     const e = event as { toolName?: string; toolCallId?: string; input?: unknown; isError?: boolean; details?: Record<string, unknown> }
     // A call pi-subagents rejected (or this plugin blocked) launched nothing: it has no spend, known or unknown.
     if (e.isError === true) return
-    if (e.toolName !== "subagent" || !isAnalyzerLaunch(e.input)) return
+    if (!(e.toolName === "subagent" && isAnalyzerLaunch(e.input)) && !(e.toolName !== undefined && CHILD_STARTING_TOOLS.has(e.toolName))) return
     // A finished run takes no new receipts: an unrelated subagent must not change its spend.
     try {
       if (!active.spending()) return
@@ -518,7 +524,7 @@ export function createRatchet(pi: ExtensionAPI, overrides: RatchetDeps = {}): vo
     const input = (event as { input?: { path?: string; command?: string } }).input
     // Under a spend cap a child's cost cannot be measured, so no child starts: the analysis runs in this session.
     if (name === "ratchet_init" && hasCapInput(input)) capInitPending = true
-    if (name === "subagent") {
+    if (name === "subagent" || CHILD_STARTING_TOOLS.has(name)) {
       try {
         if (!isReadOnlySubagentCall(input) && (capInitPending || (active?.spending() && active.hasSpendCap()))) return { block: true, reason: SUBAGENT_CAP_REASON }
       } catch {
