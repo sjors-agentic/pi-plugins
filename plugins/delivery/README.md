@@ -207,7 +207,7 @@ runs past its budget, also defers the removal. Limits on Linux:
 
 - The scan reads each process's `cwd` and `fd` once, the thread-group leader's view, which the threads
   of a process share in practice. It reads the tasks one by one only when that view is gone (`ENOENT` or
-  `ESRCH`: a zombie leader whose threads still run). A worker thread that unshared its working directory
+  `ESRCH`: a zombie leader whose threads still run), at the start or when a re-read of the leader's `cwd` after its descriptors fails (the leader exited mid-scan). A worker thread that unshared its working directory
   or descriptor table (`unshare(CLONE_FS)` or `unshare(CLONE_FILES)`) is therefore not seen. That is an
   accepted gap, like a non-dumpable process.
 - It reads `cwd` and `fd` first and checks the owner only when a read fails unexpectedly, so a process of

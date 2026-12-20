@@ -2567,7 +2567,8 @@ describe("delivery_cleanup command bounds and interrupts", () => {
     expect(bounds((argv) => argv[0] === "bd")).toEqual([120_000])
     expect(bounds((argv) => argv[1] === "worktree" && argv[2] === "remove")).toEqual([600_000])
     expect(bounds((argv) => argv[1] === "branch" && argv[2] === "-d")).toEqual([600_000])
-    expect(bounds((argv) => argv[1] === "status")).toEqual([60_000, 60_000])
+    // The proofs, the removal section's own look, and the look after the process probe.
+    expect(bounds((argv) => argv[1] === "status")).toEqual([60_000, 60_000, 60_000])
     const refReads = bounds(
       (argv) =>
         argv[0] === "git" &&
@@ -2615,10 +2616,11 @@ describe("delivery_cleanup command bounds and interrupts", () => {
       git,
     })
     expect(result.ok).toBe(true)
-    // The repository key, the target's common directory (twice: before the reads and at
-    // the boundary) and the canonical ledger root.
+    // The repository key, the target's common directory (three times: before the reads, at
+    // the boundary and again after the process probe) and the canonical ledger root.
     expect(reads.map((read) => read.argv[0] === "rev-parse" && read.argv.at(-1))).toEqual([
       "--git-common-dir",
+      "--show-toplevel",
       "--show-toplevel",
       "--show-toplevel",
       "--show-toplevel",
@@ -3909,6 +3911,31 @@ describe("delivery_cleanup beside a process that outlived its job", () => {
     }
     const { result, calls } = await invoke(f, undefined, {}, { processProbe })
     expect(refusal(result)).toContain("worktree.HEAD")
+    expect(existsSync(f.linked)).toBe(true)
+    expect(mutationCalls(calls)).toEqual([])
+  })
+
+  test("a stash created while the probe runs refuses the removal", async () => {
+    const f = await fixture("stash-during-probe")
+    const processProbe = async () => {
+      writeFileSync(join(f.linked, "stashed.txt"), "x\n")
+      git(f.linked, ["stash", "push", "-u", "-q", "-m", "made during the probe"])
+      return { state: "clear" as const }
+    }
+    const { result, calls } = await invoke(f, undefined, {}, { processProbe })
+    expect(refusal(result)).toContain("worktree.stash: observed")
+    expect(existsSync(f.linked)).toBe(true)
+    expect(mutationCalls(calls)).toEqual([])
+  })
+
+  test("an operation started while the probe runs refuses the removal", async () => {
+    const f = await fixture("operation-during-probe")
+    const processProbe = async () => {
+      writeFileSync(join(git(f.linked, ["rev-parse", "--absolute-git-dir"]), "MERGE_HEAD"), `${f.head}\n`)
+      return { state: "clear" as const }
+    }
+    const { result, calls } = await invoke(f, undefined, {}, { processProbe })
+    expect(refusal(result)).toContain("worktree.operation: observed")
     expect(existsSync(f.linked)).toBe(true)
     expect(mutationCalls(calls)).toEqual([])
   })

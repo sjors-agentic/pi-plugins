@@ -2064,7 +2064,7 @@ class Meter {
     this.check();
   }
 }
-async function lookAt(base, pid, roots, myUid, fs, meter) {
+async function lookAt(base, pid, roots, myUid, fs, meter, confirmAlive = false) {
   const unreadable = (what, error) => {
     if (vanished(error))
       return { kind: "gone" };
@@ -2123,6 +2123,15 @@ async function lookAt(base, pid, roots, myUid, fs, meter) {
   } finally {
     fds.return?.();
   }
+  if (confirmAlive) {
+    meter.count(1);
+    try {
+      fs.readlink(`${base}/cwd`);
+    } catch (error) {
+      return unreadable(`${base}/cwd`, error);
+    }
+    meter.check();
+  }
   return { kind: "clear" };
 }
 var SCAN_MAX_ENTRIES = 200000;
@@ -2178,7 +2187,7 @@ async function scanProc(roots, self, myUid, fs = realFs, procRoot = "/proc", bud
         continue;
       const base = `${procRoot}/${name}`;
       await meter.pace();
-      let looked = await lookAt(base, pid, roots, myUid, fs, meter);
+      let looked = await lookAt(base, pid, roots, myUid, fs, meter, true);
       if (looked.kind === "gone")
         looked = await lookAtTasks(base, pid, roots, myUid, fs, meter);
       if (looked.kind === "unknown")
@@ -3271,9 +3280,15 @@ async function cleanupInRepository(params, cwd, deps, invocationCwd = cwd) {
         return refuse2("worktree.busy", blocked.observed, blocked.expected);
       uninspectedNote = uninspectedNoteOf(probed);
     }
-    const unchanged = await verifyHeadAndBranch(boundary, run, bounds.refReadMs);
-    if (unchanged !== null)
-      return unchanged;
+    const again = await revalidateBoundary(receipt, cwd, run, bounds, git);
+    if (isFailure(again))
+      return again;
+    if (again.cwd !== boundary.cwd || again.target.path !== boundary.target.path || again.common !== boundary.common || again.pin.GIT_DIR !== boundary.pin.GIT_DIR || again.pin.GIT_COMMON_DIR !== boundary.pin.GIT_COMMON_DIR) {
+      return refuse2("worktree.path", `${receipt.worktree.path} (now ${again.cwd}, was ${boundary.cwd})`, "the physical worktree and Git pin proved before the process probe; nothing was removed");
+    }
+    const final = await verifyHeadAndBranch(boundary, run, bounds.refReadMs);
+    if (final !== null)
+      return final;
     if (signal?.aborted === true)
       return refuse2("signal", "an abort", "no interrupt before the worktree removal; nothing was removed");
     if (physicalPath(receipt.worktree.path) !== boundary.cwd || worktreePathState(boundary.cwd) !== "directory") {

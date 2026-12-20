@@ -202,7 +202,7 @@ describe("worktree process probe", () => {
     expect(await scanProc(["/w/a"], 99, 1000, leaderBusy)).toEqual({ state: "busy", users: [{ pid: 1, how: "cwd", path: "/w/a/y" }] })
   })
 
-  test("scanProc charges a process with many tasks sharing one fd table fds + 1, not fds x tasks", async () => {
+  test("scanProc charges a process with many tasks sharing one fd table about fds, not fds x tasks", async () => {
     const fds = 400
     const tasks = Array.from({ length: 50 }, (_, index) => String(index + 1))
     const table = Object.fromEntries(Array.from({ length: fds }, (_, index) => [String(index), "/dev/null"]))
@@ -226,7 +226,56 @@ describe("worktree process probe", () => {
       return shared.readlink(path)
     }
     await scanProc(["/w/a"], 99, 1000, { ...shared, readlink: counting })
-    expect(counted).toBe(fds + 1)
+    expect(counted).toBe(fds + 2) // the cwd, the descriptors, and the cwd again to confirm the leader is alive
+  })
+
+  test("scanProc scans the tasks when the leader exits after its cwd was read and its fd listing ended early", async () => {
+    const leaderGoneAfterCwd = (taskFds: Record<string, string>) => {
+      let cwdReads = 0
+      const base = fakeFs({ "1": { cwd: "/elsewhere", uid: 1000 } })
+      return {
+        ...base,
+        readdir: (path: string) => {
+          if (path === "/proc/1/task") return ["1", "2"]
+          if (path === "/proc/1/fd") return [] // the leader exited mid-listing: EOF, no error
+          if (path === "/proc/1/task/2/fd") return Object.keys(taskFds)
+          if (path === "/proc/1/task/1/fd") throw enoent()
+          return base.readdir(path)
+        },
+        readlink: (path: string) => {
+          if (path === "/proc/1/cwd") {
+            if (++cwdReads > 1) throw enoent() // a zombie or exited leader has no cwd
+            return "/elsewhere"
+          }
+          if (path === "/proc/1/task/1/cwd") throw enoent()
+          if (path === "/proc/1/task/2/cwd") return "/elsewhere"
+          const fd = /^\/proc\/1\/task\/2\/fd\/(\d+)$/.exec(path)?.[1]
+          if (fd !== undefined) return taskFds[fd] as string
+          return base.readlink(path)
+        },
+      }
+    }
+    // A surviving thread holds a worktree file open in the shared table.
+    expect(await scanProc(["/w/a"], 99, 1000, leaderGoneAfterCwd({ "4": "/w/a/f" }))).toEqual({ state: "busy", users: [{ pid: 1, how: "fd 4", path: "/w/a/f" }] })
+    // The same shape with nothing open there stays clear.
+    expect(await scanProc(["/w/a"], 99, 1000, leaderGoneAfterCwd({ "4": "/x" }))).toEqual({ state: "clear" })
+  })
+
+  test("scanProc is unknown when the leader vanished after its cwd was read and its tasks cannot be read", async () => {
+    let cwdReads = 0
+    const base = fakeFs({ "1": { cwd: "/elsewhere", uid: 1000 } })
+    const fs = {
+      ...base,
+      readdir: (path: string) => {
+        if (path === "/proc/1/task") throw eacces()
+        return base.readdir(path)
+      },
+      readlink: (path: string) => {
+        if (path === "/proc/1/cwd" && ++cwdReads > 1) throw enoent()
+        return base.readlink(path)
+      },
+    }
+    expect((await scanProc(["/w/a"], 99, 1000, fs)).state).toBe("unknown")
   })
 
   test("scanProc yields to the event loop while scanning", async () => {

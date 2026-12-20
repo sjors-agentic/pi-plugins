@@ -10,7 +10,7 @@
  * Limits (also in the plugin's docs):
  * - Linux reads `/proc/<pid>/cwd` and `/proc/<pid>/fd/*` once per process, the thread-group leader's view, which the
  *   threads of a process share in practice. It falls back to every task `/proc/<pid>/task/<tid>` only when the
- *   leader's view is gone (ENOENT/ESRCH: a zombie leader whose threads still run). A worker thread that unshared its
+ *   leader's view is gone (ENOENT/ESRCH: a zombie leader whose threads still run), at the start or when a re-read of the leader's cwd after its descriptors fails. A worker thread that unshared its
  *   cwd or fd table (`unshare(CLONE_FS)` or `unshare(CLONE_FILES)`) is therefore not seen: an accepted gap, like a
  *   non-dumpable process. The scan is asynchronous, within 200k entries and 20 s (past that: "unknown"). An unreadable process is identified by the
  *   `Uid:` line of its `status` (never by the owner of `/proc/<pid>`, which is root for a non-dumpable process of
@@ -154,8 +154,13 @@ class Meter {
   }
 }
 
-/** One view at `base` (`/proc/<pid>` or `/proc/<pid>/task/<tid>`): its cwd, then its descriptors. */
-async function lookAt(base: string, pid: number, roots: readonly string[], myUid: number | undefined, fs: Fs, meter: Meter): Promise<Looked> {
+/**
+ * One view at `base` (`/proc/<pid>` or `/proc/<pid>/task/<tid>`): its cwd, then its descriptors. With `confirmAlive`
+ * (the leader's view), a clear answer is confirmed by reading the cwd again: a leader that exits or turns zombie after
+ * its cwd was read ends its `fd` listing early without an error and its links vanish as if closed, while a surviving
+ * thread still holds the shared table. A cwd that is gone then answers "gone", which sends the caller to the tasks.
+ */
+async function lookAt(base: string, pid: number, roots: readonly string[], myUid: number | undefined, fs: Fs, meter: Meter, confirmAlive = false): Promise<Looked> {
   // After an unexpected error: skip only when the process is confirmed gone or positively another user's.
   const unreadable = (what: string, error: unknown): Looked => {
     if (vanished(error)) return { kind: "gone" }
@@ -211,6 +216,15 @@ async function lookAt(base: string, pid: number, roots: readonly string[], myUid
   } finally {
     fds.return?.()
   }
+  if (confirmAlive) {
+    meter.count(1)
+    try {
+      fs.readlink(`${base}/cwd`)
+    } catch (error) {
+      return unreadable(`${base}/cwd`, error)
+    }
+    meter.check()
+  }
   return { kind: "clear" }
 }
 
@@ -258,7 +272,8 @@ async function lookAtTasks(base: string, pid: number, roots: readonly string[], 
 
 /**
  * Scans a procfs for users of `roots`. Each process is probed once (cwd and fd of `/proc/<pid>`, the thread-group
- * leader's view, which its threads share in practice); its tasks are probed only when that view is gone. The scan
+ * leader's view, which its threads share in practice); its tasks are probed only when that view is gone, at the start or
+ * by the time the leader's view answered clear (the leader may have exited mid-read). The scan
  * yields to the event loop regularly and answers "unknown" past its entry or wall-time budget. Exported with an
  * injectable fs for tests.
  */
@@ -285,7 +300,7 @@ export async function scanProc(roots: readonly string[], self: number, myUid: nu
       if (pid === self) continue
       const base = `${procRoot}/${name}`
       await meter.pace()
-      let looked = await lookAt(base, pid, roots, myUid, fs, meter)
+      let looked = await lookAt(base, pid, roots, myUid, fs, meter, true)
       if (looked.kind === "gone") looked = await lookAtTasks(base, pid, roots, myUid, fs, meter)
       if (looked.kind === "unknown") return { state: "unknown", reason: looked.reason }
       if (looked.kind === "uninspectable") uninspected.push(pid)
