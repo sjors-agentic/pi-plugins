@@ -3829,14 +3829,14 @@ var CLEANUP_INPUT = {
     receipt: {
       type: "string",
       minLength: 1,
-      description: "Path to a canonical landing receipt; omit to select the newest for this repository"
+      description: "Landing receipt path; default the newest"
     },
-    pr: { type: "integer", minimum: 1, description: "PR number, which must equal the selected receipt" },
-    branch: { type: "string", minLength: 1, description: "Branch, which must equal the selected receipt" },
-    worktree: { type: "string", minLength: 1, description: "Worktree path, which must equal the selected receipt" },
-    remote: { type: "string", minLength: 1, description: "Remote name, which must equal the selected receipt" },
-    repo: { type: "string", minLength: 1, description: `"<owner>/<name>", which must equal the selected receipt's repo; another repository needs repoPath or worktree` },
-    repoPath: { type: "string", minLength: 1, description: "Checkout of repo on this machine; cleanup then runs in that clone" }
+    pr: { type: "integer", minimum: 1, description: "PR number; must match the receipt" },
+    branch: { type: "string", minLength: 1, description: "Branch; must match the receipt" },
+    worktree: { type: "string", minLength: 1, description: "Worktree; must match the receipt" },
+    remote: { type: "string", minLength: 1, description: "Remote; must match the receipt" },
+    repo: { type: "string", minLength: 1, description: "<owner>/<name>; must match the receipt" },
+    repoPath: { type: "string", minLength: 1, description: "Local checkout of repo; cleanup runs there" }
   },
   additionalProperties: false
 };
@@ -3979,8 +3979,8 @@ function commonDriftReason(root, verified, observed) {
   return `worktree.held: observed the git common directory of ${JSON.stringify(root)} as ${JSON.stringify(observed)}, expected ${JSON.stringify(verified)}, the one verified when the cleanup was retargeted there; nothing was removed`;
 }
 var UNRESOLVED_COMMON = "worktree.held: observed the git common directory could not be resolved, expected a coordination store; nothing was removed";
-var DESCRIPTION = `Remove a landed PR's worktree and local branch in this repository after proving its landing receipt.
-` + "Explicit calls only: no retry and no background cleanup. Another repository needs repo with repoPath (a clone whose remote names it) or worktree; cleanup then runs in that clone, under its own lane claims, holds and lock. " + "Recomputes the ledger classification at the canonical root, " + "proves the PR merged at the recorded head from the receipt's own remote, checks every receipt bead is closed with metadata.merge_sha equal to the merge (read-only bd show), " + "and refuses the worktree it runs from, a dirty tree or unpushed commits, a worktree a lane claims or background work holds, and a receipt or worktree of another repository named without repo. " + "Under the worktree lock every delivery remover takes, it then removes the worktree (git worktree remove, no force), runs git branch -d, verifies four absences and writes a continuation receipt. It asks nothing.";
+var DESCRIPTION = `Remove a landed PR's worktree and local branch after proving its landing receipt.
+` + "Explicit calls only. Another repository needs repo with repoPath or worktree. Proves the merge and closed beads, refuses a dirty tree, unpushed commits or a claimed worktree, then removes the worktree (no force) and branch and writes a continuation receipt. It asks nothing.";
 function removalBlock(common, worktree, now) {
   return ownershipDeferral(ownershipOf(readClaim(common, worktree))) ?? holdsState(common, worktree, now);
 }

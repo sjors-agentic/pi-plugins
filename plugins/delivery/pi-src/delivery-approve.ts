@@ -41,7 +41,7 @@ const FULL_SHA = /^[0-9a-f]{40}$/
 
 export const DESCRIPTION =
   "Approve one later delivery_land merge ahead of time, for a run without a person at the terminal.\n" +
-  "Asks the user in pi's terminal UI; refused in RPC, print or JSON mode. The approval binds the forge host, the PR, the exact head and the merge method, is used by one delivery_land in this pi process, lives only in this process's memory and expires after ttlMinutes (default 60, at most 1440)."
+  "Asks the user in pi's terminal UI. Binds the host, PR, exact head and merge method; one delivery_land uses it; expires after ttlMinutes (default 60, max 1440)."
 
 /** Test seams; a host passes none. */
 export type ApproveDeps = {
