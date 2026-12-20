@@ -33,7 +33,7 @@ TRIGGER
 + "show me how this feature would look", "diagram the toolbar"
 + any UI-shape question about a surface that is not already running
 - a flowchart, sequence, class, ER, or state diagram -> a `mermaid` fenced block
-- an interactive prototype -> write the real component, or `design-prototype`
+- an interactive prototype -> write the real component, or read `../design-prototype/SKILL.md` (relative to this skill's directory)
 - a graph of data -> a real chart library
 
 ## Workflow

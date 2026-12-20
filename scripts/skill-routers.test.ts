@@ -115,17 +115,42 @@ test("every hidden skill is reachable: from a router by a relative path that exi
   }
 })
 
-/** A hidden skill's name that another plugin's skill uses for something else, with the reason. */
+/** A hidden skill's name that a skill uses for something else, with the reason. */
 const NOT_THE_SKILL: Record<string, string> = {
   ratchet: "the `ratchet` tool that pins GitHub Actions, not this plugin's skill",
 }
 
-test("no skill outside a hidden skill's own plugin names it, except through its router", () => {
-  const files = skillFiles()
-  for (const hidden of files.filter((skill) => parseSkillFile(skill.text).disableModelInvocation)) {
-    if (NOT_THE_SKILL[hidden.name]) continue
-    const mention = new RegExp(`\`${hidden.name}\``)
-    for (const other of files.filter((skill) => skill.plugin !== hidden.plugin))
-      expect(mention.test(other.text), `${other.plugin}/${other.name} names hidden skill ${hidden.plugin}/${hidden.name}; route it through the plugin's guide`).toBe(false)
+/** Every `SKILL.md` and `references/**.md` file of every skill, with the skill directory it is read from. */
+function skillMarkdown() {
+  const out: { plugin: string; skill: string; file: string; text: string }[] = []
+  const walk = (plugin: string, skill: string, dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name)
+      if (entry.isDirectory()) walk(plugin, skill, file)
+      else if (entry.name.endsWith(".md") && (dir.endsWith(skill) ? entry.name === "SKILL.md" : file.includes(`${path.sep}references${path.sep}`)))
+        out.push({ plugin, skill, file, text: readFileSync(file, "utf8") })
+    }
   }
+  for (const { plugin, name } of skillFiles()) walk(plugin, name, path.join(PLUGINS, plugin, "common", "skills", name))
+  return out
+}
+
+test("a hidden skill is named in backticks by no other skill, but by a ../<id>/SKILL.md path that exists in the built pi tree", () => {
+  const files = skillMarkdown()
+  const hidden = skillFiles().filter((skill) => parseSkillFile(skill.text).disableModelInvocation && !NOT_THE_SKILL[skill.name])
+  expect(hidden.length).toBeGreaterThan(0)
+  for (const target of hidden) {
+    const byName = new RegExp(`\`${target.name}\``)
+    for (const other of files.filter((file) => file.skill !== target.name || file.plugin !== target.plugin))
+      expect(byName.test(other.text), `${other.plugin}/${other.skill} (${path.relative(PLUGINS, other.file)}) names hidden skill ${target.plugin}/${target.name}; use ../${target.name}/SKILL.md relative to the skill directory, or the plugin's guide`).toBe(false)
+  }
+  let paths = 0
+  for (const file of files) {
+    for (const [, id] of file.text.matchAll(/`\.\.\/([\w-]+)\/SKILL\.md`/g)) {
+      paths++
+      const built = path.join(PLUGINS, file.plugin, "pi", "skills", file.skill, "..", id as string, "SKILL.md")
+      expect(existsSync(built), `${file.plugin}/${file.skill} points at ../${id}/SKILL.md, missing from the built pi tree`).toBe(true)
+    }
+  }
+  expect(paths).toBeGreaterThan(0)
 })

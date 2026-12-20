@@ -18,7 +18,8 @@ The other three install one skill each, which is unusually clean.
 
 ## Routes that need no install
 
-- the `wireloom` skill is vendored into this package, so it is always available. Its renderer
+- the skill at `../wireloom/SKILL.md` (relative to the skill directory, not to references/) is
+  vendored into this package, so it is always available. Its renderer
   is the unversioned `npm install wireloom`, and its grammar is read from the upstream
   `main` URL rather than vendored, so both follow the current release.
 - the `impeccable` skill is vendored into this package at a pinned release, so it is always

@@ -11,7 +11,7 @@ TRIGGER
 + before implementing, restyling, or reviewing UI in an unfamiliar repo
 + "what tokens does this project use", "is there a design system here"
 + a literal color, radius, or spacing value is about to be written into a component
-- recording the system as a durable artifact -> `design-md`
+- recording the system as a durable artifact -> `../design-md/SKILL.md` (relative to this skill's directory)
 - judging an implemented surface against the system -> `ui-review`
 
 GATES

@@ -19,7 +19,7 @@ read `../impeccable/SKILL.md` first: its steering applies before any other row. 
 | Write or lint a DESIGN.md, document the design | `../design-md/SKILL.md` |
 | What tokens, scales and primitives does this project use; before UI work | `../design-system-audit/SKILL.md` |
 | Wireframe, mockup, prototype or deck request: route to the right producer | `../design-prototype/SKILL.md` |
-| Mock up a dialog or draw a wireframe as inline SVG (fenced `wireloom` block) | `../wireloom/SKILL.md` |
+| Mock up a dialog or draw a wireframe as inline SVG (a fenced wireloom block) | `../wireloom/SKILL.md` |
 | Adding or changing animation: durations, easings, reduced motion | `../motion-design/SKILL.md` |
 | Writing or reviewing UX copy: errors, empty states, CTAs, confirmations, onboarding | `../ui-microcopy/SKILL.md` |
 | Review this UI: ARIA snapshot, computed styles, keyboard walk | `../ui-review/SKILL.md` |
