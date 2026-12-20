@@ -10,7 +10,7 @@
  * Limits (also in the plugin's docs):
  * - Linux reads `/proc/<pid>/cwd` and `/proc/<pid>/fd/*` once per process, the thread-group leader's view, which the
  *   threads of a process share in practice. It falls back to every task `/proc/<pid>/task/<tid>` only when the
- *   leader's view is gone (ENOENT/ESRCH: a zombie leader whose threads still run), at the start or when a re-read of the leader's cwd after its descriptors fails. A worker thread that unshared its
+ *   leader's view is gone (ENOENT/ESRCH: a zombie leader whose threads still run), at the start or when the leader's `/proc/<pid>/stat` (read after its descriptors) shows state Z or X or PF_EXITING, because a leader that has begun exiting can end its fd listing early while its cwd is still readable and a surviving thread holds the shared table. A worker thread that unshared its
  *   cwd or fd table (`unshare(CLONE_FS)` or `unshare(CLONE_FILES)`) is therefore not seen: an accepted gap, like a
  *   non-dumpable process. The scan is asynchronous, within 200k entries and 20 s (past that: "unknown"). An unreadable process is identified by the
  *   `Uid:` line of its `status` (never by the owner of `/proc/<pid>`, which is root for a non-dumpable process of
@@ -154,11 +154,28 @@ class Meter {
   }
 }
 
+/** PF_EXITING in `task_struct.flags` (field 9 of `/proc/<pid>/stat`): set by `do_exit` before it closes the files. */
+const PF_EXITING = 0x4
+
+/**
+ * Whether a `/proc/<pid>/stat` text says the task is dead or has begun exiting: state Z or X, or PF_EXITING set. The
+ * fields after the command name start after the LAST `)`, because the name can hold spaces and parentheses. Text that
+ * does not parse counts as exiting, so the caller scans the tasks.
+ */
+export function statShowsExit(stat: string): boolean {
+  const fields = stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/)
+  const state = fields[0]
+  const flags = Number(fields[6])
+  if (state === undefined || state === "" || !Number.isInteger(flags)) return true
+  return state === "Z" || state === "X" || (flags & PF_EXITING) !== 0
+}
+
 /**
  * One view at `base` (`/proc/<pid>` or `/proc/<pid>/task/<tid>`): its cwd, then its descriptors. With `confirmAlive`
- * (the leader's view), a clear answer is confirmed by reading the cwd again: a leader that exits or turns zombie after
- * its cwd was read ends its `fd` listing early without an error and its links vanish as if closed, while a surviving
- * thread still holds the shared table. A cwd that is gone then answers "gone", which sends the caller to the tasks.
+ * (the leader's view), a clear answer is confirmed by reading the leader's `stat`: a leader that has begun exiting
+ * (PF_EXITING, set before its files are closed) or is a zombie may have ended its `fd` listing early without an error,
+ * with its links vanished as if closed and its cwd still readable (`exit_files` runs before `exit_fs`), while a
+ * surviving thread still holds the shared table. That answers "gone", which sends the caller to the tasks.
  */
 async function lookAt(base: string, pid: number, roots: readonly string[], myUid: number | undefined, fs: Fs, meter: Meter, confirmAlive = false): Promise<Looked> {
   // After an unexpected error: skip only when the process is confirmed gone or positively another user's.
@@ -218,12 +235,14 @@ async function lookAt(base: string, pid: number, roots: readonly string[], myUid
   }
   if (confirmAlive) {
     meter.count(1)
+    let stat: string
     try {
-      fs.readlink(`${base}/cwd`)
+      stat = fs.readFile(`${base}/stat`)
     } catch (error) {
-      return unreadable(`${base}/cwd`, error)
+      return unreadable(`${base}/stat`, error)
     }
     meter.check()
+    if (statShowsExit(stat)) return { kind: "gone" }
   }
   return { kind: "clear" }
 }
@@ -273,7 +292,7 @@ async function lookAtTasks(base: string, pid: number, roots: readonly string[], 
 /**
  * Scans a procfs for users of `roots`. Each process is probed once (cwd and fd of `/proc/<pid>`, the thread-group
  * leader's view, which its threads share in practice); its tasks are probed only when that view is gone, at the start or
- * by the time the leader's view answered clear (the leader may have exited mid-read). The scan
+ * when the leader's `stat` shows it dead or exiting once its view answered clear (it may have exited mid-read). The scan
  * yields to the event loop regularly and answers "unknown" past its entry or wall-time budget. Exported with an
  * injectable fs for tests.
  */

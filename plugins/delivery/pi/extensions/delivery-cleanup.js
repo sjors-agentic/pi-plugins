@@ -2064,6 +2064,15 @@ class Meter {
     this.check();
   }
 }
+var PF_EXITING = 4;
+function statShowsExit(stat) {
+  const fields = stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/);
+  const state = fields[0];
+  const flags = Number(fields[6]);
+  if (state === undefined || state === "" || !Number.isInteger(flags))
+    return true;
+  return state === "Z" || state === "X" || (flags & PF_EXITING) !== 0;
+}
 async function lookAt(base, pid, roots, myUid, fs, meter, confirmAlive = false) {
   const unreadable = (what, error) => {
     if (vanished(error))
@@ -2125,12 +2134,15 @@ async function lookAt(base, pid, roots, myUid, fs, meter, confirmAlive = false) 
   }
   if (confirmAlive) {
     meter.count(1);
+    let stat;
     try {
-      fs.readlink(`${base}/cwd`);
+      stat = fs.readFile(`${base}/stat`);
     } catch (error) {
-      return unreadable(`${base}/cwd`, error);
+      return unreadable(`${base}/stat`, error);
     }
     meter.check();
+    if (statShowsExit(stat))
+      return { kind: "gone" };
   }
   return { kind: "clear" };
 }

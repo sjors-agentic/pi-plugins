@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test"
 import { realpathSync } from "node:fs"
-import { insideAny, parseLsof, probeRefusal, runLsof, scanLsof, scanProc, statusUids, uninspectedNoteOf } from "./worktree-processes.ts"
+import { insideAny, parseLsof, probeRefusal, runLsof, scanLsof, scanProc, statShowsExit, statusUids, uninspectedNoteOf } from "./worktree-processes.ts"
 
 const enoent = () => Object.assign(new Error("gone"), { code: "ENOENT" })
+/** A `/proc/<pid>/stat` line: fields 1-2 and 3, then ppid, pgrp, session, tty, tpgid and the flags (field 9). */
+const statLine = (comm: string, state: string, flags: number) => `1 (${comm}) ${state} 1 1 1 0 -1 ${flags} 0 0 0 0 0 0 0 0 20 0 1 0 1 1 1\n`
+
 const eacces = () => Object.assign(new Error("denied"), { code: "EACCES" })
 
-type Procs = Record<string, { cwd?: string | Error; fds?: Record<string, string>; uid?: number }>
+type Procs = Record<string, { cwd?: string | Error; fds?: Record<string, string>; uid?: number; stat?: string | Error }>
 
 function fakeFs(procs: Procs) {
   const base = fakeFsBase(procs)
@@ -44,6 +47,10 @@ function fakeFsBase(procs: Procs) {
     },
     readFile: (path: string) => {
       const proc = procs[path.split("/")[2] as string]
+      if (path.endsWith("/stat") && proc !== undefined) {
+        if (proc.stat instanceof Error) throw proc.stat
+        return proc.stat ?? statLine("x", "S", 4194304)
+      }
       if (!path.endsWith("/status") || proc === undefined) throw enoent()
       return `Name:\tx\nUid:\t${proc.uid ?? 0}\t${proc.uid ?? 0}\t${proc.uid ?? 0}\t${proc.uid ?? 0}\n`
     },
@@ -226,56 +233,70 @@ describe("worktree process probe", () => {
       return shared.readlink(path)
     }
     await scanProc(["/w/a"], 99, 1000, { ...shared, readlink: counting })
-    expect(counted).toBe(fds + 2) // the cwd, the descriptors, and the cwd again to confirm the leader is alive
+    expect(counted).toBe(fds + 1) // the cwd and the descriptors; the stat that confirms the leader is alive is a file read
   })
 
-  test("scanProc scans the tasks when the leader exits after its cwd was read and its fd listing ended early", async () => {
-    const leaderGoneAfterCwd = (taskFds: Record<string, string>) => {
-      let cwdReads = 0
-      const base = fakeFs({ "1": { cwd: "/elsewhere", uid: 1000 } })
-      return {
+  /** A leader that began exiting: its fd listing ended early with no error, its cwd still reads, and `stat` says so; a surviving task holds `taskFds`. */
+  const leaderExiting = (stat: string | Error, taskFds: Record<string, string>, taskListing?: Error) => {
+    const base = fakeFs({ "1": { cwd: "/elsewhere", uid: 1000, stat } })
+    const taskReads: string[] = []
+    return {
+      taskReads,
+      fs: {
         ...base,
         readdir: (path: string) => {
-          if (path === "/proc/1/task") return ["1", "2"]
-          if (path === "/proc/1/fd") return [] // the leader exited mid-listing: EOF, no error
+          if (path === "/proc/1/task") {
+            if (taskListing !== undefined) throw taskListing
+            return ["1", "2"]
+          }
+          if (path === "/proc/1/fd") return [] // exit_files closed the table under the walk: EOF, no error
           if (path === "/proc/1/task/2/fd") return Object.keys(taskFds)
           if (path === "/proc/1/task/1/fd") throw enoent()
           return base.readdir(path)
         },
         readlink: (path: string) => {
-          if (path === "/proc/1/cwd") {
-            if (++cwdReads > 1) throw enoent() // a zombie or exited leader has no cwd
-            return "/elsewhere"
-          }
+          if (path.startsWith("/proc/1/task/")) taskReads.push(path)
           if (path === "/proc/1/task/1/cwd") throw enoent()
           if (path === "/proc/1/task/2/cwd") return "/elsewhere"
           const fd = /^\/proc\/1\/task\/2\/fd\/(\d+)$/.exec(path)?.[1]
           if (fd !== undefined) return taskFds[fd] as string
-          return base.readlink(path)
+          return base.readlink(path) // the leader's cwd keeps reading: exit_fs has not run
         },
-      }
+      },
     }
-    // A surviving thread holds a worktree file open in the shared table.
-    expect(await scanProc(["/w/a"], 99, 1000, leaderGoneAfterCwd({ "4": "/w/a/f" }))).toEqual({ state: "busy", users: [{ pid: 1, how: "fd 4", path: "/w/a/f" }] })
-    // The same shape with nothing open there stays clear.
-    expect(await scanProc(["/w/a"], 99, 1000, leaderGoneAfterCwd({ "4": "/x" }))).toEqual({ state: "clear" })
+  }
+  const busyAt = { state: "busy" as const, users: [{ pid: 1, how: "fd 4", path: "/w/a/f" }] }
+
+  test("scanProc scans the tasks when the leader's stat shows PF_EXITING, though both cwd reads succeed", async () => {
+    const { fs } = leaderExiting(statLine("app", "S", 4194304 | 0x4), { "4": "/w/a/f" })
+    expect(await scanProc(["/w/a"], 99, 1000, fs)).toEqual(busyAt)
+    expect(await scanProc(["/w/a"], 99, 1000, leaderExiting(statLine("app", "S", 0x4), { "4": "/x" }).fs)).toEqual({ state: "clear" })
   })
 
-  test("scanProc is unknown when the leader vanished after its cwd was read and its tasks cannot be read", async () => {
-    let cwdReads = 0
-    const base = fakeFs({ "1": { cwd: "/elsewhere", uid: 1000 } })
-    const fs = {
-      ...base,
-      readdir: (path: string) => {
-        if (path === "/proc/1/task") throw eacces()
-        return base.readdir(path)
-      },
-      readlink: (path: string) => {
-        if (path === "/proc/1/cwd" && ++cwdReads > 1) throw enoent()
-        return base.readlink(path)
-      },
-    }
-    expect((await scanProc(["/w/a"], 99, 1000, fs)).state).toBe("unknown")
+  test("scanProc scans the tasks when the leader's stat shows a zombie", async () => {
+    expect(await scanProc(["/w/a"], 99, 1000, leaderExiting(statLine("app", "Z", 0), { "4": "/w/a/f" }).fs)).toEqual(busyAt)
+    expect(await scanProc(["/w/a"], 99, 1000, leaderExiting(statLine("app", "X", 0), { "4": "/w/a/f" }).fs)).toEqual(busyAt)
+  })
+
+  test("scanProc scans the tasks when the leader's stat is gone, and is unknown when the tasks cannot be read", async () => {
+    expect(await scanProc(["/w/a"], 99, 1000, leaderExiting(enoent(), { "4": "/w/a/f" }).fs)).toEqual(busyAt)
+    expect((await scanProc(["/w/a"], 99, 1000, leaderExiting(statLine("app", "Z", 0), {}, eacces()).fs)).state).toBe("unknown")
+  })
+
+  test("statShowsExit reads the fields after the last ')' of a command name that holds spaces and parentheses", () => {
+    expect(statShowsExit(statLine("a) (b c", "S", 4194304))).toBe(false)
+    expect(statShowsExit(statLine("a) (b c", "S", 4194304 | 0x4))).toBe(true)
+    expect(statShowsExit(statLine("a) (b c", "Z", 0))).toBe(true)
+    // A name that mimics a stat line must not move the fields.
+    expect(statShowsExit(statLine("x) Z 1 1 1 0 -1 4 (y", "S", 4194304))).toBe(false)
+    expect(statShowsExit("garbage")).toBe(true)
+  })
+
+  test("scanProc leaves the tasks alone for a normal leader: no PF_EXITING, nothing open there", async () => {
+    const { fs, taskReads } = leaderExiting(statLine("app", "S", 4194304), { "4": "/w/a/f" })
+    // The fake leader's fd listing is empty, so only the stat decides; a normal leader is clear without a task scan.
+    expect(await scanProc(["/w/a"], 99, 1000, fs)).toEqual({ state: "clear" })
+    expect(taskReads).toEqual([])
   })
 
   test("scanProc yields to the event loop while scanning", async () => {
