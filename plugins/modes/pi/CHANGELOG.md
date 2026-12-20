@@ -167,6 +167,13 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [2.5.0](https://github.com/sjors-agentic/pi-plugins/compare/modes--v2.4.2...modes--v2.5.0) (2026-12-20)
+
+
+### Features
+
+* **agents:** slim agent prompts, fold shepherd and external-repo-worker, drop build plugin ([#21](https://github.com/sjors-agentic/pi-plugins/issues/21)) ([058f0e2](https://github.com/sjors-agentic/pi-plugins/commit/058f0e27b44c1cb6d7b754e818148633b70df68d))
+
 ## [1.1.0](https://github.com/srobroek/opencode-plugins/compare/modes--v1.0.0...modes--v1.1.0) (2026-11-20)
 
 

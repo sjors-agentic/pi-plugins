@@ -213,6 +213,13 @@
 
 # Changelog
 
+## [0.20.0](https://github.com/sjors-agentic/pi-plugins/compare/design--v0.19.2...design--v0.20.0) (2026-12-20)
+
+
+### Features
+
+* **agents:** slim agent prompts, fold shepherd and external-repo-worker, drop build plugin ([#21](https://github.com/sjors-agentic/pi-plugins/issues/21)) ([058f0e2](https://github.com/sjors-agentic/pi-plugins/commit/058f0e27b44c1cb6d7b754e818148633b70df68d))
+
 ## [0.8.0](https://github.com/srobroek/opencode-plugins/compare/design--v0.7.0...design--v0.8.0) (2026-11-20)
 
 

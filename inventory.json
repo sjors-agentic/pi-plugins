@@ -2,7 +2,7 @@
   "plugins": [
     {
       "name": "agent-coder",
-      "version": "0.21.2",
+      "version": "0.22.0",
       "description": "coder subagent for any code development task (implement, fix, debug, test, build, profile, upgrade deps) with only coding tools and skills.",
       "category": "development",
       "harnesses": {
@@ -61,7 +61,7 @@
     },
     {
       "name": "agent-mechanic",
-      "version": "0.13.2",
+      "version": "0.14.0",
       "description": "mechanic subagent: cheap, exact mechanical edits (renames, bulk edits, formatting, moving code) that run the given check.",
       "category": "development",
       "harnesses": {
@@ -95,7 +95,7 @@
     },
     {
       "name": "agent-researcher",
-      "version": "0.17.2",
+      "version": "0.18.0",
       "description": "The researcher subagent: answers one scoped question from code, docs and the web with cited observations and inferences, and records it on a bead when given one.",
       "category": "development",
       "harnesses": {
@@ -139,7 +139,7 @@
     },
     {
       "name": "agent-reviewer",
-      "version": "0.22.2",
+      "version": "0.23.0",
       "description": "A security review skill: trace untrusted input to sinks, tag CWE ids and check cross-boundary dispatch.",
       "category": "development",
       "harnesses": {
@@ -199,7 +199,7 @@
     },
     {
       "name": "agent-seance",
-      "version": "1.0.5",
+      "version": "1.1.0",
       "description": "seance subagent and read-only seance_read tool: answer a question from a past pi session transcript.",
       "category": "development",
       "harnesses": {
@@ -304,7 +304,7 @@
     },
     {
       "name": "autopilot",
-      "version": "2.2.3",
+      "version": "2.2.4",
       "description": "Unattended runs: /autopilot arms a no-questions session with a journal, a 4-minute tick and stop conditions.",
       "category": "development",
       "harnesses": {
@@ -370,7 +370,7 @@
     },
     {
       "name": "beads",
-      "version": "2.10.1",
+      "version": "2.11.0",
       "description": "Beads issue tracking: a per-session actor on every bash call, the Beads tools and the Beads skills.",
       "category": "development",
       "harnesses": {
@@ -444,7 +444,7 @@
     },
     {
       "name": "code-challenge",
-      "version": "2.9.2",
+      "version": "2.10.0",
       "description": "Challenge code for simplification, performance, stability, hand-rolled code and structure, with evidence for every finding.",
       "category": "development",
       "harnesses": {
@@ -502,7 +502,7 @@
     },
     {
       "name": "debate",
-      "version": "1.4.2",
+      "version": "1.5.0",
       "description": "Stress-test a decision from both sides or grill a plan in frontier rounds.",
       "category": "productivity",
       "harnesses": {
@@ -541,7 +541,7 @@
     },
     {
       "name": "delivery",
-      "version": "1.5.1",
+      "version": "1.6.0",
       "description": "Pull-request landing with merge proof and receipts, receipt-driven worktree cleanup, delivery agents and fan-out instructions for OpenCode V2.",
       "category": "development",
       "harnesses": {
@@ -617,7 +617,7 @@
     },
     {
       "name": "dep-update",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "description": "Classify dependency updates by semver safety and apply confirmed patch and minor bumps.",
       "category": "development",
       "harnesses": {
@@ -640,7 +640,7 @@
     },
     {
       "name": "design",
-      "version": "0.19.2",
+      "version": "0.20.0",
       "description": "UI and UX design skills: design-system audit, DESIGN.md, rendered-surface review, accessibility audit, motion, microcopy, prototypes, and wireframes.",
       "category": "development",
       "harnesses": {
@@ -772,7 +772,7 @@
     },
     {
       "name": "find-tools",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "description": "Discover and vet plugins, skills and MCP servers across local inventory, catalogs and public registries, without installing anything.",
       "category": "development",
       "harnesses": {
@@ -816,7 +816,7 @@
     },
     {
       "name": "journeys",
-      "version": "0.8.2",
+      "version": "0.8.3",
       "description": "Author, validate and maintain user journeys: seven skills, the journeys.py helper, and the journey-scribe and journey-validator subagents.",
       "category": "development",
       "harnesses": {
@@ -952,7 +952,7 @@
     },
     {
       "name": "modes",
-      "version": "2.4.2",
+      "version": "2.5.0",
       "description": "Debug, refactor and concept agents: root-cause diagnosis in a scratch worktree, behaviour-preserving refactoring, and design iteration.",
       "category": "development",
       "harnesses": {
@@ -1080,7 +1080,7 @@
     },
     {
       "name": "quality",
-      "version": "0.25.2",
+      "version": "0.25.3",
       "description": "Code design and review guidance, a code-quality policy, testing standards and a test audit, performance profiling, and throwaway logic prototypes.",
       "category": "development",
       "harnesses": {
@@ -1174,7 +1174,7 @@
     },
     {
       "name": "repomix",
-      "version": "0.8.2",
+      "version": "0.9.0",
       "description": "Pack a local or remote repo into one file with repomix for bulk context: external repos, module packs and version diffs.",
       "category": "development",
       "harnesses": {
@@ -1197,7 +1197,7 @@
     },
     {
       "name": "secret-store",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "description": "A tool that stores a new secret in 1Password or a fnox store without a shell, so the value stays out of commands, logs and the transcript.",
       "category": "development",
       "harnesses": {
@@ -1218,7 +1218,7 @@
     },
     {
       "name": "speckit-beads",
-      "version": "3.5.1",
+      "version": "3.6.0",
       "description": "SpecKit on Beads: a tasks.md guard, setup, ledger and bugfix skills, formulas, and the speckit-sync and speckit-verify subagents.",
       "category": "development",
       "harnesses": {
@@ -1327,7 +1327,7 @@
     },
     {
       "name": "whats-new",
-      "version": "1.1.2",
+      "version": "1.2.0",
       "description": "Research breaking changes, deprecations and new features between two versions, report-only.",
       "category": "development",
       "harnesses": {
