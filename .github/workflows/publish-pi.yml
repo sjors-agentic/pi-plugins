@@ -16,6 +16,10 @@ on:
         description: "The plugin the tag must belong to; empty takes it from the tag"
         type: string
         default: ""
+      expect-sha:
+        description: "The commit the tag must point at (the one the heavy tier verified); empty skips the check"
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -29,6 +33,7 @@ jobs:
     env:
       PLUGIN: ${{ inputs.plugin }}
       TAG: ${{ inputs.tag }}
+      EXPECT_SHA: ${{ inputs.expect-sha }}
     steps:
       - name: Validate inputs
         run: |
@@ -44,6 +49,10 @@ jobs:
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
+      - name: The tag points at the verified commit
+        if: ${{ inputs.expect-sha != '' }}
+        run: |
+          [ "$(git rev-parse HEAD)" = "$EXPECT_SHA" ] || { echo "::error::$TAG is at $(git rev-parse HEAD), not at $EXPECT_SHA that the heavy tier verified; run the republish dispatch for it"; exit 1; }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"

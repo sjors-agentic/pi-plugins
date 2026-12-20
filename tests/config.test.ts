@@ -24,6 +24,7 @@ type ReleaseConfig = {
   "include-v-in-tag": boolean
   "tag-separator": string
   "separate-pull-requests": boolean
+  "always-update": boolean
   "changelog-sections": { type: string; hidden?: boolean }[]
   packages: Record<string, { component: string }>
 }
@@ -56,13 +57,15 @@ test("release-please cuts tags in the existing <name>--vX.Y.Z format", () => {
 // release-please opens a release only for a commit type whose changelog section is visible. The old flow cut a patch for
 // refactor: and docs: too, and a minor for feat:.
 test("feat, fix, refactor and docs commits release; chores do not", () => {
-  const visible = (type: string) => config["changelog-sections"].find((section) => section.type === type)?.hidden !== true
+  const visible = (type: string) => config["changelog-sections"].some((section) => section.type === type && section.hidden !== true)
   for (const type of ["feat", "fix", "refactor", "docs"]) expect(visible(type)).toBe(true)
   for (const type of ["chore", "ci", "test", "build", "style"]) expect(visible(type)).toBe(false)
 })
 
-test("one release PR covers every changed plugin", () => {
+test("one release PR covers every changed plugin and follows main", () => {
   expect(config["separate-pull-requests"]).toBe(false)
+  // Without it release-please leaves the PR branch alone when its notes are unchanged, and the regenerate jobs never run.
+  expect(config["always-update"]).toBe(true)
   expect(config["release-type"]).toBe("node")
 })
 
@@ -98,6 +101,22 @@ test("a publish waits for the heavy tier and for the release", () => {
   expect(publish.uses).toBe("./.github/workflows/publish-pi.yml")
   expect(publish.permissions?.["id-token"]).toBe("write")
   expect(release.jobs.republish?.uses).toBe("./.github/workflows/publish-pi.yml")
+})
+
+// A republish must not override the gate: the heavy tier runs on the tag first.
+test("a republish waits for the heavy tier run on the tag", () => {
+  expect(release.jobs["republish-heavy"]?.uses).toBe("./.github/workflows/heavy.yml")
+  expect(needs(release.jobs.republish as Job)).toEqual(["republish-heavy"])
+})
+
+// The regenerate build runs repository code, so only the push job may hold the App token.
+test("the job that builds mints no App token and the job that pushes runs no build", () => {
+  const jobs = parse(readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8")).jobs as Record<string, { steps?: { uses?: string; run?: string }[] }>
+  const text = (name: string) => JSON.stringify(jobs[name]?.steps ?? [])
+  expect(text("build")).toContain("just build")
+  expect(text("build")).not.toContain("create-github-app-token")
+  expect(text("push")).toContain("create-github-app-token")
+  expect(text("push")).not.toContain("just build")
 })
 
 test("release.yml pushes nothing to main: the release goes through a release PR", () => {
