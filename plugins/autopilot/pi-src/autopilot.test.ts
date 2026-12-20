@@ -13,7 +13,7 @@ import { DENY_QUESTION, REPROMPT } from "../shared/policy.ts"
 import type { Run } from "../shared/rundir.ts"
 import { type Clock, Ticks } from "../shared/timer.ts"
 import { STATUS_INPUT } from "../shared/tools.ts"
-import { ASK_FALLBACK, MESSAGE_TYPE, setupAutopilotPi } from "./autopilot.ts"
+import { MESSAGE_TYPE, setupAutopilotPi } from "./autopilot.ts"
 import { fileStorage } from "./storage.ts"
 
 type Handler = (event: unknown, ctx: unknown) => unknown
@@ -198,7 +198,7 @@ describe("registration", () => {
     expect([...setup.tools.keys()].sort()).toEqual(["autopilot_log", "autopilot_status"])
     expect(setup.tools.get("autopilot_status")?.parameters).toBe(STATUS_INPUT)
     expect(setup.tools.get("autopilot_log")?.parameters).toBe(LOG_INPUT_SCHEMA)
-    expect(setup.tools.get("autopilot_status")?.description).not.toContain("automation_create")
+    expect(setup.tools.get("autopilot_status")?.description).not.toContain("automation")
     expect(setup.commands.has("autopilot")).toBe(true)
   })
 })
@@ -208,12 +208,12 @@ describe("setup and ticks", () => {
     const setup = await start()
     const prompt = await command(setup, "--for 2h")
     expect(prompt).toContain("is in setup")
-    expect(prompt).toContain(ASK_FALLBACK)
-    expect(prompt).toContain("parley_ask when mounted, else the question tool this harness gives you, else " + ASK_FALLBACK)
+    expect(prompt).toContain("parley_ask when mounted, else plain text as one numbered batch")
+    expect(prompt).not.toContain("harness")
     expect(state().phase).toBe("setup")
   })
 
-  test("arming starts the plugin's own 4-minute tick instead of returning an automation", async () => {
+  test("arming starts the plugin's own 4-minute tick", async () => {
     const setup = await start()
     const result = await armed(setup)
     expect(result).toMatchObject({ ok: true, phase: "running", tick: "timer", every: 240_000 })

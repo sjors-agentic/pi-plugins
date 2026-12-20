@@ -1678,7 +1678,6 @@ function recordableLane(input) {
 }
 
 // plugins/autopilot/shared/state.ts
-var TICK_EVERY = "4 minutes";
 var TICK_MS = 4 * 60000;
 var STALL_MS = 12 * 60000;
 var MAX_IDLE_TICKS = 6;
@@ -1907,29 +1906,6 @@ function recordWorktrees(state, children) {
     if (child.worktree !== undefined && !roots.has(child.worktree.real))
       roots.set(child.worktree.real, child.worktree);
   return [...roots.values()].sort((a, b) => a.real.localeCompare(b.real));
-}
-
-// plugins/autopilot/shared/automation.ts
-var TICK_CODE = [
-  "const previous = (input && input.state) || {};",
-  "const raw = await tools.autopilot_status({ action: 'tick', run: input.args.run, token: input.args.token, session: input.args.session });",
-  "let out = raw && typeof raw === 'object' && raw.output !== undefined ? raw.output : raw;",
-  "if (typeof out === 'string') { try { out = JSON.parse(out); } catch { out = { error: out }; } }",
-  "out = out || {};",
-  "const ticks = (previous.ticks || 0) + 1;",
-  "const skipped = previous.skipped || 0;",
-  "if (out.done) return out.prompt ? { done: true, send: { prompt: out.prompt } } : { done: true };",
-  "if (out.skip) return { state: { ticks, skipped: skipped + 1, last: out.skip } };",
-  "if (typeof out.prompt !== 'string') return { state: { ticks, skipped, last: String(out.error || 'no prompt') } };",
-  "return { state: { ticks, skipped }, send: { prompt: out.prompt } };"
-].join(`
-`);
-function automationRequest(runId, binding) {
-  return {
-    name: `autopilot ${runId}`,
-    trigger: { type: "every", every: TICK_EVERY },
-    action: { type: "code", code: TICK_CODE, args: { run: runId, token: binding.token, session: binding.session } }
-  };
 }
 
 // plugins/autopilot/shared/gather.ts
@@ -3297,14 +3273,11 @@ class Ticks {
 var UNKNOWN_LINEAGE = Symbol("unknown lineage");
 var ID = "srobroek.autopilot";
 var SKILL = "autopilot";
-function bindingOf(state) {
-  return { token: state.tick.token ?? "", session: state.sessionID };
-}
 function staleTick(state, input) {
   if (state.tick.token === undefined || input.token !== state.tick.token)
-    return "this tick's automation is not the run's current one; it ends here";
+    return "this tick's timer is not the run's current one; it ends here";
   if (input.session !== state.sessionID)
-    return `the run is bound to ${state.sessionID}, not ${input.session ?? "no session"}; this automation ends here`;
+    return `the run is bound to ${state.sessionID}, not ${input.session ?? "no session"}; this timer ends here`;
   return;
 }
 var handoffTitle = (runId) => `Autopilot handoff: run ${runId}`;
@@ -3441,14 +3414,14 @@ function fixedSetupChanges(options, setup) {
   ];
   return changed.filter(([, differs]) => differs).map(([field]) => field);
 }
-var ASK_ROUND = "parley_ask when mounted, else the question tool this harness gives you";
-function setupPrompt(runId, invocation, askFallback) {
+var ASK_ROUND = "parley_ask when mounted, else plain text as one numbered batch";
+function setupPrompt(runId, invocation) {
   const given = JSON.stringify(invocation.options);
   const missing = invocation.missing.length ? invocation.missing.join(", ") : "none";
   return [
     `Autopilot run ${runId} is in setup. Load the ${SKILL} skill and follow it.`,
     `Given on the command line: ${given}. Still to ask: ${missing}.`,
-    invocation.missing.length ? `Ask every missing value in ONE question round (${ASK_ROUND}, else ${askFallback}), with a recommendation for each; lanes take any whole number, recommend 3. Then call autopilot_status with action "arm" and the answers in setup.` : 'Nothing to ask: call autopilot_status with action "arm" now.',
+    invocation.missing.length ? `Ask every missing value in ONE question round (${ASK_ROUND}; with plain text, end the turn until the user answers), with a recommendation for each; lanes take any whole number, recommend 3. Then call autopilot_status with action "arm" and the answers in setup.` : 'Nothing to ask: call autopilot_status with action "arm" now.',
     "After arming, never ask the user anything until the run stops."
   ].join(`
 `);
@@ -3735,7 +3708,7 @@ class Autopilot {
           this.#landGrants.set(sessionID, { runId, root, armed: false });
         else
           this.#landGrants.delete(sessionID);
-        return setupPrompt(runId, invocation, this.host.profile.askFallback);
+        return setupPrompt(runId, invocation);
       }
       case "stop": {
         const dir = this.#dirFor(sessionID, undefined);
@@ -3752,13 +3725,12 @@ class Autopilot {
         });
         if (runId === undefined)
           return "autopilot: no run in this session.";
-        return this.host.profile.ticks === "timer" ? `Autopilot stop requested for run ${runId}. Call autopilot_status with action "stop", then print the summary and end.` : `Autopilot stop requested for run ${runId}. Call autopilot_status with action "stop", delete the tick automation with tools.opencode.automation_delete if one exists, then print the summary and end.`;
+        return `Autopilot stop requested for run ${runId}. Call autopilot_status with action "stop", then print the summary and end.`;
       }
       case "resume": {
         const dir = findRun(root, invocation.runId);
         if (!dir)
           return `autopilot: no run ${invocation.runId ?? "latest"} under ${root}.`;
-        const timer = this.host.profile.ticks === "timer";
         const bound = await this.#exclusive(dir, async () => {
           const state = dir.readState();
           if (!state)
@@ -3773,25 +3745,21 @@ class Autopilot {
           for (const [other, armed] of this.armed)
             if (armed.runId === state.runId && other !== sessionID)
               await this.#disarm(other);
-          const resumed = await dir.writeState(state, { ...state, sessionID, phase: "running", tick: { kind: timer ? "fallback" : "none", token: randomUUID5() } });
+          const resumed = await dir.writeState(state, { ...state, sessionID, phase: "running", tick: { kind: "fallback", token: randomUUID5() } });
           this.#landGrants.delete(sessionID);
           await this.#arm(sessionID, { runId: state.runId, root });
           if (state.sessionID !== sessionID)
             await this.#interruptReviews(dir, state.sessionID);
-          return { ok: true, state: resumed, ...state.tick.automationId ? { previous: state.tick.automationId } : {} };
+          return { ok: true, state: resumed };
         });
         if (!bound.ok)
           return bound.message;
         const state = bound.state;
-        if (timer)
-          this.#startFallback(sessionID, state.tick.token);
+        this.#startFallback(sessionID, state.tick.token);
         const status = await this.status(sessionID, { action: "status", run: state.runId });
         return [
           `Autopilot run ${state.runId} resumed in this session. Load the ${SKILL} skill and follow it; no questions.`,
-          ...timer ? [TIMER_TICKS] : [
-            ...bound.previous ? [`Delete the previous tick automation first: tools.opencode.automation_delete({ id: "${bound.previous}" }). Its ticks no longer count either way.`] : [],
-            `Create the tick automation with tools.opencode.automation_create(${JSON.stringify(automationRequest(state.runId, bindingOf(state)))}), then call autopilot_status with action "arm" and its automation_id; on failure call autopilot_status with action "fallback".`
-          ],
+          TIMER_TICKS,
           `Status: ${JSON.stringify(status)}`
         ].join(`
 `);
@@ -3852,9 +3820,9 @@ class Autopilot {
   async status(sessionID, input) {
     const dir = this.#dirFor(sessionID, input.run);
     if (!dir && input.action === "tick")
-      return { done: true, stale: `run ${input.run ?? "?"} is not armed; this automation ends here` };
+      return { done: true, stale: `run ${input.run ?? "?"} is not armed; this timer ends here` };
     if (dir && input.action === "tick" && input.run !== undefined && dir.runId !== input.run)
-      return { done: true, stale: `run ${input.run} is not armed; this automation ends here` };
+      return { done: true, stale: `run ${input.run} is not armed; this timer ends here` };
     if (!dir)
       return { error: "no autopilot run for this session; start one with /autopilot" };
     const owned = input.action === "arm" && input.setup !== undefined ? await this.#owns(sessionID, dir) : true;
@@ -3879,7 +3847,7 @@ class Autopilot {
   async#runFileFailure(dir, error, tick, lead) {
     const message = this.#report(dir, error);
     if (tick && this.armed.get(lead)?.runId !== dir.runId)
-      return { error: message, done: true, stale: `run ${dir.runId} is not armed for this session; this automation ends here` };
+      return { error: message, done: true, stale: `run ${dir.runId} is not armed for this session; this timer ends here` };
     const failure = tick ? this.#countStopFailure(dir, message, true) : undefined;
     if (failure?.gaveUp === true) {
       await this.#interruptReviews(dir, lead);
@@ -3967,7 +3935,6 @@ class Autopilot {
     return finished.stopFailed === true ? { ...finished, done: true } : finished;
   }
   async#armRun(dir, state, input, owned) {
-    const timer = this.host.profile.ticks === "timer";
     if (state.phase === "running")
       return this.#rearmRunning(dir, state, input, owned);
     if (state.phase !== "setup")
@@ -3990,24 +3957,15 @@ class Autopilot {
       options: { ...options, allow: options.allow ?? [], lanes: options.lanes ?? 3, full: options.full ?? false },
       scope,
       ledger: ledger.ledger,
-      tick: { kind: timer ? "fallback" : "none", token: randomUUID5() },
+      tick: { kind: "fallback", token: randomUUID5() },
       ...deadline !== undefined ? { deadline } : {}
     };
     const first = tick(next, await this.snapshot(next, dir));
     const armed = await dir.writeState(state, { ...first.state, ticks: 0, idleTicks: 0 });
     this.#armLandGrant(armed);
     dir.append({ ts: new Date(now).toISOString(), type: "action", summary: `armed: ${JSON.stringify(next.options)}` });
-    if (timer) {
-      this.#startFallback(armed.sessionID, armed.tick.token);
-      return { ok: true, phase: "running", ping: first.ping, tick: "timer", every: TICK_MS, next: `${TIMER_TICKS} No questions from now on.` };
-    }
-    return {
-      ok: true,
-      phase: "running",
-      ping: first.ping,
-      automation: automationRequest(armed.runId, bindingOf(armed)),
-      next: 'Create the automation with tools.opencode.automation_create(automation), then call autopilot_status with action "arm" and automation_id. If creation fails, call action "fallback". No questions from now on.'
-    };
+    this.#startFallback(armed.sessionID, armed.tick.token);
+    return { ok: true, phase: "running", ping: first.ping, tick: "timer", every: TICK_MS, next: `${TIMER_TICKS} No questions from now on.` };
   }
   async#rearmRunning(dir, state, input, owned) {
     if (input.setup !== undefined && !owned)
@@ -4022,24 +3980,10 @@ class Autopilot {
       until: current.options.until ?? null,
       ...dropped ? { merge: "the delivery_land merge grant was dropped; only /autopilot in this session's terminal can extend it" } : {}
     } : {};
-    if (this.host.profile.ticks === "timer") {
-      if (current.tick.kind !== "fallback" || current.tick.token === undefined)
-        current = await dir.writeState(current, { ...current, tick: { kind: "fallback", token: current.tick.token ?? randomUUID5() } });
-      this.#startFallback(current.sessionID, current.tick.token);
-      return { ok: true, phase: "running", tick: "timer", every: TICK_MS, ...budget };
-    }
-    if (input.automation_id || current.tick.token === undefined)
-      current = await dir.writeState(current, {
-        ...current,
-        tick: { ...current.tick, token: current.tick.token ?? randomUUID5(), ...input.automation_id ? { kind: "automation", automationId: input.automation_id } : {} }
-      });
-    return {
-      ok: true,
-      phase: "running",
-      ...budget,
-      automation: automationRequest(current.runId, bindingOf(current)),
-      ...extended.changed && current.tick.automationId ? { next: `The budget changed: delete the tick automation ${current.tick.automationId}, create this one, then call autopilot_status with action "arm" and its automation_id.` } : {}
-    };
+    if (current.tick.kind !== "fallback" || current.tick.token === undefined)
+      current = await dir.writeState(current, { ...current, tick: { kind: "fallback", token: current.tick.token ?? randomUUID5() } });
+    this.#startFallback(current.sessionID, current.tick.token);
+    return { ok: true, phase: "running", tick: "timer", every: TICK_MS, ...budget };
   }
   async#extendRun(dir, state, setup) {
     if (!setup)
@@ -4117,8 +4061,7 @@ class Autopilot {
       return `autopilot: run ${state.runId} already has that budget; nothing changed.`;
     const deadline = state.deadline === undefined ? "none" : new Date(state.deadline).toISOString();
     const merge = this.#landGrants.get(sessionID)?.runId === state.runId ? " The delivery_land merge grant now runs to the new deadline." : "";
-    const next = this.host.profile.ticks === "timer" ? "The timer ticks go on." : `Delete the tick automation${state.tick.automationId ? ` ${state.tick.automationId}` : ""}, create tools.opencode.automation_create(${JSON.stringify(automationRequest(state.runId, bindingOf(state)))}), then call autopilot_status with action "arm" and its automation_id.`;
-    return `Autopilot run ${state.runId} budget changed: deadline ${deadline}, until ${JSON.stringify(state.options.until ?? "")}.${merge} ${next}`;
+    return `Autopilot run ${state.runId} budget changed: deadline ${deadline}, until ${JSON.stringify(state.options.until ?? "")}.${merge} The timer ticks go on.`;
   }
   #dropLandGrant(dir, state, why) {
     const grant = this.#landGrants.get(state.sessionID);
@@ -4271,8 +4214,7 @@ class Autopilot {
       stopped: stopped.stopReason,
       summaryPath: dir.summaryPath,
       handoff,
-      automationId: stopped.tick.automationId,
-      next: stopped.tick.automationId ? `Delete the automation: tools.opencode.automation_delete({ id: "${stopped.tick.automationId}" }). Then print the summary and end.` : "Print the summary and end.",
+      next: "Print the summary and end.",
       summary
     };
   }
@@ -4768,9 +4710,7 @@ class Autopilot {
 }
 
 // plugins/autopilot/shared/tools.ts
-var STATUS_DESCRIPTION = `Autopilot run state: rebuilds it from beads, git, child sessions and the journal, evaluates stop conditions.
-` + 'action "status" (default) reports; "arm" ends setup with the answered values and returns the tick automation to create (on a running run it changes only the budget and until); ' + '"tick" is what the automation calls; "fallback" starts the in-process timer when automation_create failed; "stop" ends the run, writes summary.md and the handoff bead.';
-var TIMER_STATUS_DESCRIPTION = `Autopilot run state: rebuilds it from beads, git and the journal, evaluates stop conditions.
+var STATUS_DESCRIPTION = `Autopilot run state: rebuilds it from beads, git and the journal, evaluates stop conditions.
 ` + 'action "status" (default) reports; "arm" ends setup with the answered values and starts the 4-minute tick; ' + '"tick" is what the tick calls; "fallback" restarts it; "stop" ends the run and writes summary.md and the handoff bead.';
 var LOG_DESCRIPTION = "Append one validated entry (decision, blocker, issue, ambiguity, stop, progress, action) to the autopilot journal.";
 var REVIEW_DESCRIPTION = `Start a plugin-run review of one PR head by a code-reviewer session; returns at once.
@@ -4886,7 +4826,6 @@ function fileStorage(dir) {
 
 // plugins/autopilot/pi-src/autopilot.ts
 var MESSAGE_TYPE = "autopilot";
-var ASK_FALLBACK = "ask them all in one message and end the turn until the user answers";
 var errorText2 = (error) => error instanceof Error ? error.message : String(error);
 var sessionOf = (ctx) => ctx.sessionManager.getSessionId();
 var sendPrompt = (pi, text) => pi.sendUserMessage(text, { deliverAs: "followUp" });
@@ -4899,7 +4838,6 @@ function piHost(input) {
   };
   const elsewhere = (sessionID) => new Error(`session ${sessionID} is not the one this pi process runs`);
   return {
-    profile: { ticks: "timer", askFallback: ASK_FALLBACK },
     storage: input.storage,
     get directory() {
       return current()?.cwd ?? process.cwd();
@@ -5054,7 +4992,7 @@ function setupAutopilotPi(pi, deps = {}) {
   pi.registerTool({
     name: "autopilot_status",
     label: "Autopilot status",
-    description: TIMER_STATUS_DESCRIPTION,
+    description: STATUS_DESCRIPTION,
     parameters: STATUS_INPUT,
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       track(ctx);
@@ -5078,7 +5016,6 @@ function autopilot_default(pi) {
   setupAutopilotPi(pi);
 }
 export {
-  ASK_FALLBACK,
   MESSAGE_TYPE,
   autopilot_default as default,
   piHost,

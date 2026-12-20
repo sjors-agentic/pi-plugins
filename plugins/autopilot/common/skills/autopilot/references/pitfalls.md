@@ -3,7 +3,7 @@
 ## A tick prompt arrives in the middle of a turn
 
 **Symptom:** `Autopilot tick. Post this ping verbatim` shows up between tool calls of a running turn.
-**Cause:** an automation `send` goes into the session even while it executes. The tick skips while the host's session record shows a running execution. A turn that starts between that check and the send still gets the prompt.
+**Cause:** a tick's prompt goes into the session even while it executes. The tick skips while the host's session record shows a running execution. A turn that starts between that check and the send still gets the prompt.
 **Fix:** post the ping, finish the current step, and keep working.
 
 ## autopilot_status says the run is in setup

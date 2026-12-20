@@ -1,6 +1,6 @@
 /**
  * The autopilot plugin on pi: the run machine of `shared/autopilot.ts` over a pi host. It
- * registers the OpenCode tool names and schemas (except `autopilot_review`), the `/autopilot`
+ * registers the `autopilot_status` and `autopilot_log` tools, the `/autopilot`
  * command and the gates pi has hooks for. What pi lacks is in the README's pi section.
  *
  * pi runs one session per extension runtime, so the host speaks for the current session only:
@@ -19,17 +19,14 @@ import { isAskTool } from "../shared/policy.ts"
 import {
   COMMAND_DESCRIPTION,
   LOG_DESCRIPTION,
+  STATUS_DESCRIPTION,
   STATUS_INPUT,
   type StatusInput,
-  TIMER_STATUS_DESCRIPTION,
 } from "../shared/tools.ts"
 import { fileStorage, storageDir } from "./storage.ts"
 
 /** The custom message type of the plugin's notices (re-prompt, compaction). */
 export const MESSAGE_TYPE = "autopilot"
-
-/** What the setup prompt says to do without parley or another question tool: pi has none of its own. */
-export const ASK_FALLBACK = "ask them all in one message and end the turn until the user answers"
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
@@ -70,7 +67,6 @@ export function piHost(input: {
   }
   const elsewhere = (sessionID: string) => new Error(`session ${sessionID} is not the one this pi process runs`)
   return {
-    profile: { ticks: "timer", askFallback: ASK_FALLBACK },
     storage: input.storage,
     get directory() {
       return current()?.cwd ?? process.cwd()
@@ -139,7 +135,7 @@ export function setupAutopilotPi(pi: ExtensionAPI, deps: AutopilotPiDeps = {}): 
   }
 
   /**
-   * pi has no permission rules, so the run decides as OpenCode's hook decides an `ask`: a running
+   * pi has no permission rules, so the run decides each `ask` itself: a running
    * run allows what its grants cover and denies (and journals) the rest. Outside a run the user
    * is asked, and a session that cannot show a dialog is refused.
    */
@@ -241,7 +237,7 @@ export function setupAutopilotPi(pi: ExtensionAPI, deps: AutopilotPiDeps = {}): 
   pi.registerTool({
     name: "autopilot_status",
     label: "Autopilot status",
-    description: TIMER_STATUS_DESCRIPTION,
+    description: STATUS_DESCRIPTION,
     parameters: STATUS_INPUT,
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       track(ctx)
