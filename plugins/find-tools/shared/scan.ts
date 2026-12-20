@@ -829,7 +829,7 @@ export async function scanSources(params: ScanParams, deps: ScanDeps = {}): Prom
       `Unknown source${invalid.length === 1 ? "" : "s"}: ${invalid.join(", ")}. Valid sources: ${SOURCES.join(", ")}`,
     )
   }
-  // Omitting `sources` selects all; an explicit empty list selects none.
+  // Omitting `sources` selects all default sources (not the opt-in ones, `awesome_opencode`); an explicit empty list selects none.
   const selected = params.sources === undefined ? null : new Set(requested)
   const scanned = SOURCES.filter((source) => selected !== null || !OPT_IN_SOURCES.includes(source))
   const jobs: Record<SourceName, (signal: AbortSignal) => Promise<SourceResult>> = {

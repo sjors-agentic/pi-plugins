@@ -37,7 +37,7 @@ The OpenCode plugin and the Pi bundle (which OMP loads) all register `find_tools
 ## Tool
 
 `find_tools_scan` takes a `query` (a few specific words) and an optional
-`sources` subset. It is read-only. All sources run in parallel, each with a
+`sources` subset. It is read-only. All default sources (`awesome_opencode` only when named) run in parallel, each with a
 10-second deadline, and each reports `ok`, `empty`, `partial`, `skipped` or
 `failed`. The result lists the gaps (every source that was not fully searched)
 and a coverage count.
