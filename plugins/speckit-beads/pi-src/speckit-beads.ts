@@ -2,11 +2,11 @@
  * The speckit-beads plugin on pi: the `speckit_setup`, `speckit_start` and `speckit_commit`
  * tools, the tasks.md guard on `bash`, `edit` and `write`, the implement, analyze and
  * taskstoissues routes, and the workflow instructions as a system prompt section. The decisions
- * live in the OpenCode modules and `routes.ts`; this file only wires them to pi's events.
+ * live in `shared/` and `routes.ts`; this file only wires them to pi's events.
  *
  * Options come from the `speckit-beads` key of pi's user settings, `<agentDir>/settings.json`, in
- * the shape of the OpenCode `options` block; `agents` does not apply, because
- * pi-subagents lists the package's agents. A project's `.pi/settings.json` is not read: it could
+ * the shape of the plugin options (`integration`, `tasksGuard`, `blockTasksToIssues`, ...);
+ * `agents` does not apply, because pi-subagents lists the package's agents. A project's `.pi/settings.json` is not read: it could
  * switch the guards off.
  */
 
@@ -68,7 +68,7 @@ export type SpeckitPiDeps = {
   readyWatch?: Pick<ReadyWatchOptions, "scan" | "defer">
 }
 
-/** The tools share their JSON schemas with OpenCode; pi takes them as they are. */
+/** The tools' JSON schemas come from `shared/`; pi takes them as they are. */
 const schema = (value: object) => value as unknown as TSchema
 
 const firstLine = (text: string) => text.split("\n", 1)[0] ?? text
@@ -92,7 +92,7 @@ export function setupSpeckitPi(pi: ExtensionAPI, deps: SpeckitPiDeps = {}): void
   const workflow = WORKFLOW.trim()
   const refusal = tasksToIssuesReason(settingsPath)
   const workspaceOf = (directory: string) => speckitWorkspace(directory, repositoryRoot(directory))
-  // Beads activity in the session directory decides every route, as the location does on OpenCode.
+  // Beads activity in the session directory decides every route.
   const routing = async (cwd: string): Promise<SkillRouting> => {
     const active = await probe(cwd)
     return {
@@ -290,7 +290,7 @@ export function setupSpeckitPi(pi: ExtensionAPI, deps: SpeckitPiDeps = {}): void
       try {
         reason = await decideToolCall(event.toolName, guardInput(event.input, ctx.cwd), ctx.cwd, probe, guardReason(settingsPath))
       } catch {
-        // Fails open, as on OpenCode: a guard that cannot decide does not stop the call.
+        // Fails open: a guard that cannot decide does not stop the call.
         return undefined
       }
       return reason === undefined ? undefined : { block: true, reason }

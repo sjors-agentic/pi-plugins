@@ -238,7 +238,7 @@ export function communityCatalogState(repo: string): "trusted" | "absent" | "con
   return conflict ? "conflict" : "absent"
 }
 
-/** The spec-kit integration `specify init` uses in OpenCode unless the call or the plugin options name another. */
+/** The spec-kit integration `specify init` uses unless the call or the plugin options name another. */
 export const DEFAULT_INTEGRATION = "codex"
 
 /** pi's default: spec-kit's first-party pi integration writes the `/speckit.*` prompts to `.pi/prompts/`. */
