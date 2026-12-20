@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { buildReviewPrompt, countNameStatus, hashText, REVIEW_AGENT, type ReviewPointer, readPointer, resolveReview, reviewerToInterrupt, reviewMetadata, reviewPointerKey } from "./review-session.ts"
+import { buildReviewPrompt, countNameStatus, hashText, REVIEW_AGENT, REVIEWER_DENIED_ACTIONS, type ReviewPointer, readPointer, resolveReview, reviewerToInterrupt, reviewMetadata, reviewPointerKey } from "./review-session.ts"
 
 const SHA = "a".repeat(40)
 const OTHER = "b".repeat(40)
@@ -192,5 +192,15 @@ describe("countNameStatus", () => {
     ["a copy is one file", "C75\0src\0dst\0", 1],
   ])("%s", (_name, output, expected) => {
     expect(countNameStatus(output)).toBe(expected)
+  })
+})
+
+describe("REVIEWER_DENIED_ACTIONS", () => {
+  test("denies pi's bash, edit and write, keeps the OpenCode shell name, and blocks agents and the plugin's own tools", () => {
+    for (const action of ["bash", "edit", "write", "shell", "subagent", "autopilot_*"]) expect(REVIEWER_DENIED_ACTIONS).toContain(action)
+  })
+
+  test("leaves pi's read-only tools allowed", () => {
+    for (const action of ["read", "grep", "find", "ls"]) expect(REVIEWER_DENIED_ACTIONS).not.toContain(action)
   })
 })

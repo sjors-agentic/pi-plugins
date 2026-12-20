@@ -43,6 +43,7 @@ import {
   MAX_REVIEW_DIFF_BYTES,
   REVIEW_AGENT,
   REVIEW_POINTER_ROOT,
+  REVIEWER_DENIED_ACTIONS,
   type ReviewPointer,
   type ReviewResolution,
   readPointer,
@@ -1656,7 +1657,7 @@ export class Autopilot {
         directory: cwd,
         metadata: reviewMetadata({ pr, sha, nonce }),
         // The agent already denies all but reads; these hold if its rules are looser.
-        permissions: ["edit", "shell", "subagent", "autopilot_*"].map((action) => ({ action, resource: "*", effect: "deny" as const })),
+        permissions: REVIEWER_DENIED_ACTIONS.map((action) => ({ action, resource: "*", effect: "deny" as const })),
       })
       .catch((error: unknown) => errorText(error))
     if (typeof child === "string") return `refused: could not create the reviewer session (${child})`
