@@ -15,7 +15,7 @@ For changes that land in a repository with CI or automated releases. PR mechanic
 6. **Release every qualifying merge** from the default branch, with no periodic batch on `next` or `rc`. A repository whose ledger sets `release.model rc` cuts release candidates per slice instead (`references/release-candidates.md`).
 7. **Test unreleased work from its exact change:** a branch install, a pinned SHA or a CI artifact tied to the SHA. A published prerelease channel is an opt-in exception for real external testers, never a second trunk.
 
-On GitHub, land through a merge queue with two CI lanes and enqueue with `delivery_land`; never merge main into a PR branch, except a stacked PR whose merge with the base conflicts (`stacked-prs.md`; `delivery-git-workflow`, `repo-setup-parallel-agents.md`).
+On GitHub, land through a merge queue with two CI lanes and enqueue with `delivery_land`; never merge main into a PR branch, except a PR in a stack (`stacked-prs.md`; `delivery-git-workflow`, `repo-setup-parallel-agents.md`).
 
 Load a skill by id for these situations: a `feat` change, a PR `Flag:` line or a default-off flag rollout, `trunk-dev-feature-flags`; semantic-release on GitHub or GitLab, `trunk-dev-release-setup`.
 

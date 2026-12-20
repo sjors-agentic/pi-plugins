@@ -14,6 +14,8 @@ records the same rule in the ledger.
   (`gh pr view <parent> --json headRefOid`) differs from the approved head, wait until the new head
   is pr-ready.
 - The child's PR body names its parent on its own line: `Stacked on #<parent PR>`.
+- Re-read the parent when you open the child PR. When it already merged, base the child PR on the
+  parent's base, and do step 2 of "Land a child" first. Never recreate the parent's branch.
 - When the child needs one of these from the parent, it waits for the parent to merge:
   - a release or tag built from the parent
   - a migration or deploy that the parent applies first
@@ -48,21 +50,31 @@ records the same rule in the ledger.
 ## Land a child
 
 1. Read the child's `gh pr view <child> --json body,baseRefName` and the parent named in its
-   `Stacked on` line, `gh pr view <parent> --json state,baseRefName`. The parent's `state` must be
-   `MERGED`, and both PRs must name the same base. An approved or queued parent is not merged.
-2. Check the child against the landed base. The parent landed as a squash commit, so a child that
-   edits the parent's lines conflicts with it (add/add). Run
-   `git merge-tree --write-tree origin/<base> HEAD`.
-   - Exit 0: `git diff origin/<base> <tree>` with the printed tree lists only the child's change.
-     Go to step 3.
-   - A conflict: merge the base into the child with `git merge origin/<base>`. Resolve each
-     conflict in the parent's lines to the child's side, because the child already holds the
-     parent's change. Check that `git diff origin/<base>...HEAD` lists only the child's change. Push,
-     wait for green CI, and get an independent approval of the new head.
-3. Enqueue the approved head.
+   `Stacked on` line, `gh pr view <parent> --json state,baseRefName,headRefOid`. The parent's
+   `state` must be `MERGED`, and both PRs must name the same base. An approved or queued parent is
+   not merged. The parent's `headRefOid` is P, the head it landed with. When
+   `git merge-base --is-ancestor <P> HEAD` fails, merge P into the child first.
+2. Bring the landed parent into the child, every time. The parent landed as a squash commit, so
+   the base no longer holds the parent's commits. A plain merge, and the queue's own merge, would
+   use the old merge base. A child's edit to the parent's lines then conflicts (add/add), and a
+   file the child deleted can come back with no conflict at all. Merge through a commit that
+   records the base as holding P:
 
-Merging the base into a PR branch is allowed only here: for a stacked PR whose merge with the
-base conflicts. Every other PR takes main by rebase, or not at all where a queue tests it.
+   ```sh
+   git fetch origin
+   x=$(git commit-tree "origin/<base>^{tree}" -p origin/<base> -p <P> -m "<base> after #<parent> landed")
+   git merge "$x" -m "Merge <base> after #<parent> landed"
+   ```
+
+   Resolve a conflict as in any merge. Then compare `git diff origin/<base> HEAD` with
+   `git diff <P> <child head before the merge>`. They show the same change, apart from your
+   conflict resolutions. Push, wait for green CI, and get an independent approval of the new head.
+3. Enqueue the approved head, or land it where the repository has no queue.
+
+A PR in a stack takes the base by merge, never by rebase. This covers a child in step 2, and any
+stack PR whose merge with the base conflicts or whose branch protection requires an up-to-date
+branch. The bottom PR of a stack merges `origin/<base>` directly, because its history already
+holds the base. Every other PR follows the repository's own rule.
 
 ## Fan-out: contract first
 

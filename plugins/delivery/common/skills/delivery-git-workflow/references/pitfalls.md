@@ -130,4 +130,4 @@
 
 - **Symptom:** After the parent PR squash-merged, the child PR shows a merge conflict, often `CONFLICT (add/add)` in a file the parent added. The queue ejects the child, or the readiness check reads `mergeStateStatus` `DIRTY`.
 - **Cause:** The squash commit on main has none of the parent's own commits. A child that edits lines the parent added or changed now differs from main in those lines on both sides.
-- **Fix:** Merge the base into the child (`git merge origin/<base>`) and resolve each conflict in the parent's lines to the child's side. Check that `git diff origin/<base>...HEAD` lists only the child's change, then push and get a new approval ([stacked-prs.md](stacked-prs.md), "Land a child"). Never rebase or force-push the child.
+- **Fix:** Merge the base into the child through a commit that records the base as holding the parent's head, as step 2 of "Land a child" in [stacked-prs.md](stacked-prs.md) shows. A plain `git merge origin/<base>` uses the old merge base and can bring back a file the child deleted. Compare the result with the child's own change, then push and get a new approval. Never rebase or force-push the child.
