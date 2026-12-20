@@ -14,8 +14,14 @@ records the same rule in the ledger.
   (`gh pr view <parent> --json headRefOid`) differs from the approved head, wait until the new head
   is pr-ready.
 - The child's PR body names its parent on its own line: `Stacked on #<parent PR>`.
-- Re-read the parent when you open the child PR. When it already merged, base the child PR on the
-  parent's base, and do step 2 of "Land a child" first. Never recreate the parent's branch.
+- Re-read the parent when you open the child PR. When it already merged, never recreate the
+  parent's branch. Instead:
+  1. Get P, the head the parent landed with: `gh pr view <parent> --json headRefOid`. When its
+     branch is gone, fetch `refs/pull/<parent>/head`.
+  2. Make sure the child holds P. Run the merge of step 2 of "Land a child", and check the
+     child's change as that step says.
+  3. Push, and open the child PR against the parent's base. Its CI and approval then follow as for
+     any PR, with no second merge.
 - When the child needs one of these from the parent, it waits for the parent to merge:
   - a release or tag built from the parent
   - a migration or deploy that the parent applies first
@@ -73,8 +79,10 @@ records the same rule in the ledger.
 
 A PR in a stack takes the base by merge, never by rebase. This covers a child in step 2, and any
 stack PR whose merge with the base conflicts or whose branch protection requires an up-to-date
-branch. The bottom PR of a stack merges `origin/<base>` directly, because its history already
-holds the base. Every other PR follows the repository's own rule.
+branch. A PR whose `Stacked on` parent landed takes its first update after that landing through
+step 2, even when it is now the bottom PR. The original bottom PR, and any PR after its step 2,
+merges `origin/<base>` directly, because its history then holds the base. Every other PR follows
+the repository's own rule.
 
 ## Fan-out: contract first
 

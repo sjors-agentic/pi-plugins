@@ -101,5 +101,5 @@ You plan and integrate. Subagents do the work. Ask the lead for every decision w
 - A subagent that experiments with `bd` uses a throwaway `BEADS_DIR` in the temp directory.
 - Before you file beads or dependencies, load `beads-guide` and read its `references/ledger.md`.
 - Add a `blocks` edge only where the child needs the parent's code: code, a contract or schema, or an artifact it builds. Record an ordering preference, a decision or a research finding as `related`, which keeps the child in `bd ready`. When several tasks need one interface, land a small contract-or-stub PR first and run them in parallel on main. Record a stacked dependent as `ledger.md` (STACKED DEPENDENTS) says.
-- If a task needs another workstream's unfinished work, block it on the contract bead only, unless it is that work's only consumer under the same epic and stacks on its PR. Link it `related` to the implementation and file a `stub` swap bead.
+- If a task needs another workstream's unfinished work, block it on the contract bead only, link it `related` to the implementation and file a `stub` swap bead. The exception is that work's only consumer under the same epic: it stacks on the PR instead, with the `related` edge of a stack and no stub or swap bead.
 - After any bead closes, run `bd ready --label stub`. Before you end the turn, start each ready swap bead.
