@@ -534,7 +534,8 @@ function registerGitRead(pi) {
   pi.registerTool({
     name: GIT_READ,
     label: "Git Read",
-    description: "Read-only git: log, show, diff, branch --list, rev-parse, merge-base, ls-files, cat-file -p/-t, ls-tree, for-each-ref. " + "Takes the subcommand and an argument array, no shell. Refuses every other subcommand and any option that writes a file or runs a program " + `(--output, --ext-diff, --textconv, --show-signature, --no-index, -o); spell options in full. Output is capped at ${GIT_READ_MAX_BYTES / 1024} KB.`,
+    description: `Read-only git history and branch inspection: a subcommand and an argument array, no shell.
+` + "Subcommands: log, show, diff, branch --list, rev-parse, merge-base, ls-files, cat-file -p/-t, ls-tree, for-each-ref. " + "Refuses every other subcommand and any option that writes a file or runs a program " + `(--output, --ext-diff, --textconv, --show-signature, --no-index, -o); spell options in full. Output is capped at ${GIT_READ_MAX_BYTES / 1024} KB.`,
     parameters,
     defaultActive: false,
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
