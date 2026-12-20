@@ -1,3 +1,17 @@
+# Changelog
+
+## [2.10.0](https://github.com/sjors-agentic/pi-plugins/compare/code-challenge--v2.9.2...code-challenge--v2.10.0) (2026-12-20)
+
+
+### Features
+
+* **agents:** slim agent prompts, fold shepherd and external-repo-worker, drop build plugin ([#21](https://github.com/sjors-agentic/pi-plugins/issues/21)) ([058f0e2](https://github.com/sjors-agentic/pi-plugins/commit/058f0e27b44c1cb6d7b754e818148633b70df68d))
+
+
+### Bug Fixes
+
+* shorten per-request tool descriptions and schemas (plan PR 4) ([#25](https://github.com/sjors-agentic/pi-plugins/issues/25)) ([a9a2fc0](https://github.com/sjors-agentic/pi-plugins/commit/a9a2fc0d10b5d48674a84534233adf61fbfd3299))
+
 ## code-challenge [2.9.2](https://github.com/sjors-agentic/pi-plugins/compare/code-challenge--v2.9.1...code-challenge--v2.9.2) (2026-12-19)
 
 ### Bug Fixes
