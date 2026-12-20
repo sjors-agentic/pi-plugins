@@ -190,7 +190,7 @@ jobs:
           [[ "$TAG" =~ ^([a-z0-9][a-z0-9-]*)--v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::tag must be <plugin>--vX.Y.Z, got: $TAG"; exit 1; }
           [ "${BASH_REMATCH[1]}" = "$PLUGIN" ] || { echo "::error::tag $TAG does not belong to $PLUGIN"; exit 1; }
           # An annotated tag lists the commit it points at on the peeled (^{}) line; a lightweight tag has only its own line.
-          sha=$(git ls-remote "https://github.com/${REPO}.git" "refs/tags/${TAG}" | awk -F'\t' '$2 ~ /\^\{\}$/ {peeled=$1} $2 !~ /\^\{\}$/ {plain=$1} END {print (peeled != "" ? peeled : plain)}')
+          sha=$(git ls-remote "https://github.com/${REPO}.git" "refs/tags/${TAG}" "refs/tags/${TAG}^{}" | awk -F'\t' '$2 ~ /\^\{\}$/ {peeled=$1} $2 !~ /\^\{\}$/ {plain=$1} END {print (peeled != "" ? peeled : plain)}')
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::tag $TAG not found in $REPO"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 

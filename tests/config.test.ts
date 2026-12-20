@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test"
-import { readdirSync, readFileSync } from "node:fs"
+import { spawnSync } from "node:child_process"
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
 import path from "node:path"
 import { loadConfig } from "@srobroek/harness-kit"
 import { parse } from "yaml"
@@ -130,4 +132,46 @@ test("release.yml pushes nothing to main: the release goes through a release PR"
   expect(text).toContain("release-please.yml@")
   expect(text).not.toMatch(/semantic-release|harness-kit\/\.github\/workflows\/release/)
   expect(text).not.toMatch(/git push[^\n]*\bmain\b/)
+})
+
+// The republish resolves its tag once and pins heavy and the publish to that commit, so the resolver must return the
+// commit of an annotated tag (its peeled line), not the tag object, and the commit of a lightweight tag.
+test("the republish resolver returns the commit of an annotated and of a lightweight tag", () => {
+  const jobs = parse(readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8")).jobs as Record<string, { outputs?: Record<string, string>; steps?: { id?: string; run?: string }[] }>
+  expect(jobs.resolve?.outputs?.sha).toBe("${{ steps.tag.outputs.sha }}")
+  const script = jobs.resolve?.steps?.find((step) => step.id === "tag")?.run ?? ""
+  expect(script).not.toBe("")
+
+  const dir = mkdtempSync(path.join(tmpdir(), "resolve-"))
+  try {
+    const git = (...args: string[]) => spawnSync("git", ["-C", path.join(dir, "remote"), "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { encoding: "utf8" })
+    spawnSync("git", ["init", "-q", path.join(dir, "remote")])
+    git("commit", "-q", "--allow-empty", "-m", "c")
+    git("tag", "-a", "plug--v1.2.3", "-m", "annotated")
+    git("tag", "plug--v1.2.4")
+    const commit = git("rev-parse", "HEAD").stdout.trim()
+    const resolve = (tag: string) => {
+      const output = path.join(dir, "out")
+      rmSync(output, { force: true })
+      // The script reads https://github.com/<repo>.git; point that URL at the temporary repository.
+      const env = {
+        ...process.env,
+        PLUGIN: "plug",
+        TAG: tag,
+        REPO: "o/r",
+        GITHUB_OUTPUT: output,
+        GIT_CONFIG_COUNT: "1",
+        GIT_CONFIG_KEY_0: `url.${path.join(dir, "remote")}.insteadOf`,
+        GIT_CONFIG_VALUE_0: "https://github.com/o/r.git",
+      }
+      const result = spawnSync("bash", ["-c", script], { env, encoding: "utf8" })
+      return { status: result.status, sha: result.status === 0 ? readFileSync(output, "utf8").trim() : "" }
+    }
+    expect(resolve("plug--v1.2.3")).toEqual({ status: 0, sha: `sha=${commit}` })
+    expect(resolve("plug--v1.2.4")).toEqual({ status: 0, sha: `sha=${commit}` })
+    expect(resolve("plug--v9.9.9").status).not.toBe(0)
+    expect(resolve("other--v1.2.3").status).not.toBe(0)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
