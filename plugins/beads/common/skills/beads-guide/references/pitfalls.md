@@ -24,6 +24,12 @@
 - **Cause:** A claim holds a five-minute lease. Nothing renews it for you; an idle session's lease lapses, and `bd reclaim` returns the bead to ready.
 - **Fix:** Run `bd show <id>`. If no other actor holds it, claim it again with `bd update <id> --claim`.
 
+## A dependent waits for its parent's merge
+
+- **Symptom:** The parent PR is approved at its head with green CI, or sits in the merge queue. Its dependent stays out of `bd ready`, and lanes sit idle.
+- **Cause:** The dependent still has a `blocks` edge on the parent, and the parent closes only at its merge.
+- **Fix:** When the stack limits allow, stack the dependent: record `stacked_on` and the `stacked` label, then swap the edge to `related` in one `bd batch` (STACKED DEPENDENTS in [ledger.md](ledger.md)). Keep the edge when the dependent needs a release, a deploy or an artifact from main.
+
 ## A stub count reads zero for a list of statuses
 
 - **Symptom:** `bd count --label stub --status open,in_progress` prints `0`, but `bd list` with the same filters lists stub beads.

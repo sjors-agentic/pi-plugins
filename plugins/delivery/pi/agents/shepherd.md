@@ -36,6 +36,7 @@ Do not edit, write or commit; you are read-only by instruction. When the task na
      A count of at least 1 is the approval. Neither read is an approval when `reviewDecision` is `CHANGES_REQUESTED`.
    - Checks at the exact head: `gh api repos/<owner>/<name>/commits/<head>/check-runs --paginate` and `gh api repos/<owner>/<name>/commits/<head>/status`. At least one check exists, every check run is `completed` with conclusion `success`, `neutral` or `skipped`, and the combined status is `success` (or has no statuses).
    - The method is allowed: `gh api repos/<owner>/<name>` has `allow_squash_merge`, `allow_merge_commit` or `allow_rebase_merge` true for the method you chose.
+   - A stacked child lands only after its parent. When the PR body has a `Stacked on #<parent>` line, `gh pr view <parent> --json state` reads `MERGED`, and `baseRefName` is the branch the parent landed on. An approved or queued parent is `BLOCKED`.
    Any read that fails or any value that differs is `BLOCKED`, with the observed and expected values.
 4. When every read passes, send the lead a progress report with `contact_supervisor` (reason `progress_update`). It names the repository, the PR, the recorded head SHA, the merge method, the target clone and the exact `delivery_land` inputs. It says that the interactive lead lands it with `delivery_land` and then runs the receipt's bead close-out in the target clone and calls `delivery_cleanup` with the exact receipt plus `repo` and `repoPath` (the target clone). Then return `READY` with the same values.
 

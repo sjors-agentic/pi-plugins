@@ -19,9 +19,21 @@ Create more than one bead with a single `bd create --graph plan.json`. Never loo
 - Release only your own claim: `bd unclaim ID --if-assignee "<your actor>"`. Never run `bd reclaim --any-replica` without `--id`.
 
 # DEPENDENCY SEMANTICS
-Add a `blocks` edge only when the consumer needs an artifact, contract, schema or decision that the producer creates, or when both beads write the same region and cannot be sequenced otherwise. Titles, epic order, review order and a shared topic are not blockers: use `related` or `tracks`. When in doubt, do not block. Use `discovered-from` for a mid-work follow-up.
+Add a `blocks` edge only when the consumer needs the producer's code or output: an artifact, contract, schema or decision that the producer creates, or a region both beads write that cannot be sequenced otherwise. Titles, epic order, review order and a shared topic are not blockers: use `related` or `tracks`, which keep the consumer in `bd ready`. When in doubt, do not block. Use `discovered-from` for a mid-work follow-up. On bd 1.4.0 only `blocks` hides a dependent from `bd ready`.
 
-A dependency on another workstream's implementation is not a blocker when a contract covers it: block the consumer on the contract bead, link it `related` to the implementation, and file a `stub` swap bead. Read [contracts-and-stubs.md](contracts-and-stubs.md) before planning that.
+A dependency on another workstream's implementation is not a blocker when a contract covers it: block the consumer on the contract bead, link it `related` to the implementation, and file a `stub` swap bead. When two or more beads need one interface, this is the default: the contract lands first as a small PR and the dependents run in parallel on main. Read [contracts-and-stubs.md](contracts-and-stubs.md) before planning that.
+
+# STACKED DEPENDENTS
+A dependent PR may start from its parent's reviewed head before the parent merges. The PR rules and limits are in `references/stacked-prs.md` of `delivery-git-workflow`: one linear chain of at most 3 unmerged PRs, one child per parent, all under one epic or feature bead. A `blocks` edge would keep the child out of `bd ready` until the parent closes at its merge, so record a stack this way:
+
+1. Plan the child C with a `blocks` edge on its parent P (`bd dep add C P`), because C needs P's code.
+2. When P's PR is pr-ready (approved at the exact head, PR CI green), check the limits. P has no other dependent labelled `stacked` (`bd dep list P --direction up`). When P carries `stacked` and the bead of P's own parent also carries `stacked`, C waits until the bottom PR merges.
+3. While C is still blocked, record the stack: `bd update C --set-metadata stacked_on=<P's PR URL>` and `bd label add C stacked`.
+4. Swap the edge in one transaction. A pair holds one edge, and a failed batch rolls back: `printf 'dep remove C P\ndep add C P related\n' | bd batch`. The `related` edge is the stack record and keeps C in `bd ready`.
+5. When P is ejected from the queue or gets `REVISE` and C is not claimed yet, swap back: `printf 'dep remove C P\ndep add C P blocks\n' | bd batch`. A claimed C pauses instead: its writer stops at the next clean push and comments the pause on C.
+6. When P merges and closes, run `bd label remove C stacked`. Keep the `related` edge as history.
+
+Keep the `blocks` edge through the merge, with no swap, when C needs a release or tag built from P, a migration or deploy that P applies first, or an artifact published from main.
 
 # HIERARCHY
 Split an epic that ships as more than one change into features: one `beads-feature` molecule per feature, tasks under its `implement` step (steps and commands are in the formula header). Install the formula with `beads_formulas`. Bond each feature under its epic, never pour and reparent, with `bd mol bond beads-feature <epic> --type parallel --pour --ref <slug> --var title="<feature>"`. Give each feature its own `--ref`: a reused ref merges the second bond into the first without an error. Never link an epic to its own features or steps with `blocks`, nor two features with each other; bd marks every child of a blocked parent blocked. Put cross-feature order on task edges. Route by metadata, never by `assignee`: a preset assignee blocks `bd update --claim` for everyone else. `bd ready --label feature:<step>` lists one step type across features.
