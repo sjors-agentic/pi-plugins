@@ -1,0 +1,465 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "--",
+  "separate-pull-requests": false,
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "Features"
+    },
+    {
+      "type": "fix",
+      "section": "Bug Fixes"
+    },
+    {
+      "type": "perf",
+      "section": "Performance Improvements"
+    },
+    {
+      "type": "refactor",
+      "section": "Code Refactoring"
+    },
+    {
+      "type": "docs",
+      "section": "Documentation"
+    },
+    {
+      "type": "deps",
+      "section": "Dependencies"
+    },
+    {
+      "type": "revert",
+      "section": "Reverts"
+    },
+    {
+      "type": "chore",
+      "section": "Miscellaneous Chores",
+      "hidden": true
+    },
+    {
+      "type": "style",
+      "section": "Styles",
+      "hidden": true
+    },
+    {
+      "type": "test",
+      "section": "Tests",
+      "hidden": true
+    },
+    {
+      "type": "build",
+      "section": "Build System",
+      "hidden": true
+    },
+    {
+      "type": "ci",
+      "section": "Continuous Integration",
+      "hidden": true
+    }
+  ],
+  "packages": {
+    "plugins/agent-coder": {
+      "component": "agent-coder",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/agent-mechanic": {
+      "component": "agent-mechanic",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/agent-researcher": {
+      "component": "agent-researcher",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/agent-reviewer": {
+      "component": "agent-reviewer",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/agent-seance": {
+      "component": "agent-seance",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/architecture": {
+      "component": "architecture",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/authoring": {
+      "component": "authoring",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/autopilot": {
+      "component": "autopilot",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/aws": {
+      "component": "aws",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/beads": {
+      "component": "beads",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/build": {
+      "component": "build",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/business-rules": {
+      "component": "business-rules",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/chezmoi": {
+      "component": "chezmoi",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/code-challenge": {
+      "component": "code-challenge",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/debate": {
+      "component": "debate",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/delivery": {
+      "component": "delivery",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/dep-update": {
+      "component": "dep-update",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/design": {
+      "component": "design",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/docs": {
+      "component": "docs",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/eli5": {
+      "component": "eli5",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/find-tools": {
+      "component": "find-tools",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/herdr-core": {
+      "component": "herdr-core",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/journeys": {
+      "component": "journeys",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/lang-go": {
+      "component": "lang-go",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/lang-python": {
+      "component": "lang-python",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/lang-rust": {
+      "component": "lang-rust",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/lang-typescript": {
+      "component": "lang-typescript",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/modes": {
+      "component": "modes",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/parley": {
+      "component": "parley",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/project": {
+      "component": "project",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/project-secrets": {
+      "component": "project-secrets",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/quality": {
+      "component": "quality",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/ratchet": {
+      "component": "ratchet",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/repomix": {
+      "component": "repomix",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/secret-store": {
+      "component": "secret-store",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/speckit-beads": {
+      "component": "speckit-beads",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/toolchain": {
+      "component": "toolchain",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/trunk-dev": {
+      "component": "trunk-dev",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/whats-new": {
+      "component": "whats-new",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
+    "plugins/worktrunk": {
+      "component": "worktrunk",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "pi/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    }
+  }
+}
