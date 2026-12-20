@@ -1,0 +1,40 @@
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+#
+# release/rc-gate: the commit status that lets a release PR merge only after the heavy tier passed on its head
+# (docs/rc-gate.md and docs/test-tiers.md in srobroek/ci-workflows). No plugin cuts release candidates
+# (require-rc: false in .github/release-families.yml), so ci.yml runs the heavy tier on the release PR and this
+# workflow reads the result. The status is best-effort until a ruleset requires it.
+name: rc-gate
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] (the shared workflow checks out no caller code and reads only through the API)
+    types: [opened, synchronize, reopened, ready_for_review]
+  merge_group:
+    types: [checks_requested]
+  workflow_run: # zizmor: ignore[dangerous-triggers] (same: no checkout, API reads only)
+    # release: a release run. ci: the PR workflow that runs the heavy tier on a release PR.
+    workflows: [release, ci]
+    types: [in_progress, completed]
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: "release run to certify"
+        required: false
+
+permissions: {}
+
+jobs:
+  rc-gate:
+    uses: srobroek/ci-workflows/.github/workflows/rc-gate.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+      checks: read
+      statuses: read
+    with:
+      app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+      bot-login: ${{ vars.RELEASE_APP_BOT_LOGIN }}
+      run-id: ${{ inputs.run-id || '' }}
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
