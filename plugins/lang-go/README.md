@@ -45,3 +45,4 @@ already exists:
   directives, build tags for debug code, depguard import rules.
 - `lang-go-profiling`: pprof, `go test -bench`, `go tool trace`, benchstat. The method is
   the `quality` plugin's `quality-profiling` skill.
+<!-- fixture -->
