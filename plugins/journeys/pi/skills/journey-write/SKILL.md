@@ -1,7 +1,6 @@
 ---
 name: journey-write
 description: Use when authoring or amending user journeys from feature evidence, grilling on unknowns and checking readiness.
-disable-model-invocation: true
 ---
 
 # journey-write

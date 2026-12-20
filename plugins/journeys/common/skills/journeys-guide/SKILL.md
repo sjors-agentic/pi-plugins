@@ -5,7 +5,7 @@ description: "Use for user journeys: set up a journeys dir, write, verify, run c
 
 # Journeys guide
 
-The skills below are hidden from the skill list, so read each one as a file, at the path in
+Read each skill below as a file, at the path in
 the table (relative to this skill's directory). Before you answer or act, read the matching
 file in this same turn, and every other row the task spans. Consolidation is the only task below that this guide
 covers itself.

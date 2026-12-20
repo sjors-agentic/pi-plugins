@@ -1,7 +1,6 @@
 ---
 name: journey-init
 description: "Use when setting up a user-journeys directory in a repo that has none: investigate, interview and scaffold the format."
-disable-model-invocation: true
 ---
 
 # journey-init

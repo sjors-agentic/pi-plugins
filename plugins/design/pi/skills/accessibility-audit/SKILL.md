@@ -1,7 +1,6 @@
 ---
 name: accessibility-audit
 description: Audits a surface against WCAG 2.2 AA with measured values; triggers on is this accessible, check accessibility or WCAG.
-disable-model-invocation: true
 ---
 
 # Accessibility Audit

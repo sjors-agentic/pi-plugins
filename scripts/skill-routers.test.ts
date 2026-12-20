@@ -29,7 +29,21 @@ test("router skills exist", () => {
   expect(routers().length).toBeGreaterThan(0)
 })
 
-/** Router members that stay listed: skills in other plugins name them, and a hidden skill cannot be read across packages. */
+/** Every skill an agent names in its `skills:` frontmatter. pi-subagents leaves a hidden skill out of a child's prompt. */
+function agentSkills(): Map<string, string[]> {
+  const out = new Map<string, string[]>()
+  for (const plugin of readdirSync(PLUGINS)) {
+    const dir = path.join(PLUGINS, plugin, "common", "agents")
+    if (!existsSync(dir)) continue
+    for (const file of readdirSync(dir)) {
+      const line = /^skills:\s*(.+)$/m.exec(readFileSync(path.join(dir, file), "utf8"))?.[1]
+      for (const name of line?.split(",").map((word) => word.trim()).filter(Boolean) ?? []) out.set(name, [...(out.get(name) ?? []), `${plugin}/${file}`])
+    }
+  }
+  return out
+}
+
+/** Router members that stay listed although no agent names them: skills in other plugins name them, and a hidden skill cannot be read across packages. */
 const LISTED_MEMBERS = new Set([
   "ci-github-actions",
   "ops-no-global-cargo-target",
@@ -39,7 +53,21 @@ const LISTED_MEMBERS = new Set([
   "toolchain-quality-observability",
 ])
 
-test("each router is listed and routes to hidden skills of its own plugin, or to a listed member named elsewhere", () => {
+function skillFiles() {
+  const out: { plugin: string; name: string; file: string; text: string }[] = []
+  for (const plugin of readdirSync(PLUGINS)) {
+    const dir = path.join(PLUGINS, plugin, "common", "skills")
+    if (!existsSync(dir)) continue
+    for (const name of readdirSync(dir)) {
+      const file = path.join(dir, name, "SKILL.md")
+      if (existsSync(file)) out.push({ plugin, name, file, text: readFileSync(file, "utf8") })
+    }
+  }
+  return out
+}
+
+test("each router is listed and routes to hidden skills of its own plugin, or to a listed member that an agent or another plugin names", () => {
+  const named = agentSkills()
   for (const router of routers()) {
     const info = parseSkillFile(router.text)
     expect(info.disableModelInvocation).toBeUndefined()
@@ -50,21 +78,24 @@ test("each router is listed and routes to hidden skills of its own plugin, or to
       const id = path.basename(path.dirname(file))
       expect(existsSync(file), `${router.name} routes to missing ${router.plugin}/${id}`).toBe(true)
       const hidden = parseSkillFile(readFileSync(file, "utf8")).disableModelInvocation
-      if (LISTED_MEMBERS.has(id)) expect(hidden, `${router.name} member ${id} must stay listed`).toBeUndefined()
+      if (LISTED_MEMBERS.has(id) || named.has(id)) expect(hidden, `${router.name} member ${id} must stay listed`).toBeUndefined()
       else expect(hidden, `${router.name} member ${id} is still listed`).toBe(true)
     }
   }
 })
 
+test("no skill an agent names in skills: is hidden, because pi-subagents drops hidden skills from a child's prompt", () => {
+  const hidden = new Set(skillFiles().filter((skill) => parseSkillFile(skill.text).disableModelInvocation).map((skill) => skill.name))
+  for (const [name, agents] of agentSkills()) expect(hidden.has(name), `${name} is hidden but ${agents.join(", ")} names it`).toBe(false)
+})
+
 /** Hidden skills no router names, and the other way each one is reached. */
 const OTHER_ROUTES: Record<string, (plugin: string) => boolean> = {
-  // An agent lists it in its `skills:` frontmatter, so pi-subagents injects it by name.
-  "review-security": (plugin) =>
-    readdirSync(path.join(PLUGINS, plugin, "common", "agents")).some((file) =>
-      /^skills:.*\breview-security\b/m.test(readFileSync(path.join(PLUGINS, plugin, "common", "agents", file), "utf8")),
-    ),
-  // The /ratchet command starts it as `/skill:ratchet`.
-  ratchet: (plugin) => readFileSync(path.join(PLUGINS, plugin, "pi-src", "ratchet.ts"), "utf8").includes("/skill:ratchet"),
+  // The /ratchet command starts it as `/skill:ratchet`, and `ratchet_command` returns the file's path.
+  ratchet: (plugin) => {
+    const source = readFileSync(path.join(PLUGINS, plugin, "pi-src", "ratchet.ts"), "utf8")
+    return source.includes("/skill:ratchet") && source.includes("ratchetSkillPath()")
+  },
 }
 
 test("every hidden skill is reachable: from a router by a relative path that exists in the built pi tree, or by its listed route", () => {
@@ -76,18 +107,25 @@ test("every hidden skill is reachable: from a router by a relative path that exi
       routed.add(`${router.plugin}/${path.basename(path.dirname(row))}`)
     }
   }
-  const hidden: { plugin: string; name: string }[] = []
-  for (const plugin of readdirSync(PLUGINS)) {
-    const dir = path.join(PLUGINS, plugin, "common", "skills")
-    if (!existsSync(dir)) continue
-    for (const name of readdirSync(dir)) {
-      const file = path.join(dir, name, "SKILL.md")
-      if (existsSync(file) && parseSkillFile(readFileSync(file, "utf8")).disableModelInvocation) hidden.push({ plugin, name })
-    }
-  }
+  const hidden = skillFiles().filter((skill) => parseSkillFile(skill.text).disableModelInvocation)
   expect(hidden.length).toBeGreaterThan(0)
   for (const { plugin, name } of hidden) {
     if (routed.has(`${plugin}/${name}`)) continue
     expect(OTHER_ROUTES[name]?.(plugin), `hidden skill ${plugin}/${name} has no router row and no listed route`).toBe(true)
+  }
+})
+
+/** A hidden skill's name that another plugin's skill uses for something else, with the reason. */
+const NOT_THE_SKILL: Record<string, string> = {
+  ratchet: "the `ratchet` tool that pins GitHub Actions, not this plugin's skill",
+}
+
+test("no skill outside a hidden skill's own plugin names it, except through its router", () => {
+  const files = skillFiles()
+  for (const hidden of files.filter((skill) => parseSkillFile(skill.text).disableModelInvocation)) {
+    if (NOT_THE_SKILL[hidden.name]) continue
+    const mention = new RegExp(`\`${hidden.name}\``)
+    for (const other of files.filter((skill) => skill.plugin !== hidden.plugin))
+      expect(mention.test(other.text), `${other.plugin}/${other.name} names hidden skill ${hidden.plugin}/${hidden.name}; route it through the plugin's guide`).toBe(false)
   }
 })

@@ -1,7 +1,6 @@
 ---
 name: design-token-discipline
 description: Use when styling a component or editing tokens, to use named color and spacing tokens and get new scales approved.
-disable-model-invocation: true
 ---
 
 MUST Use a named color token for every color. A literal hex, rgb, hsl, or named CSS color in a component is a miss.

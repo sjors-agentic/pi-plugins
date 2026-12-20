@@ -5,7 +5,7 @@ description: "Use for UI: build or redesign, DESIGN.md, wireframes, prototypes, 
 
 # Design guide
 
-This guide only routes. The skills below are hidden from the skill list, so read each one
+This guide only routes. Some skills below are hidden from the skill list, so read each one
 as a file, at the path in the table (relative to this skill's directory). Before you answer
 or act, read the matching file in this same turn, and every other row the task spans. Answer
 from the file you read, not from this table. When the work starts, builds or redesigns a UI,

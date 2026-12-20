@@ -1,7 +1,6 @@
 ---
 name: ui-review
 description: Verifies a rendered surface with ARIA snapshots, computed styles and keyboard walks; triggers on review this UI.
-disable-model-invocation: true
 ---
 
 # UI Review

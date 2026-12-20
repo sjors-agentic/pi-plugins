@@ -42,7 +42,7 @@ When the `new-project` skill is installed, follow it for Pi project packages, sk
 ## 4. Tracking and workflow (if chosen)
 
 - Beads: load `beads-guide` and follow its setup reference after confirming the repository uses no other tracker. If another tool manages its git hooks, use `bd init --skip-hooks`.
-- SpecKit: `speckit-setup` (needs `bd`). Journeys: `journey-init`.
+- SpecKit: `speckit-setup` (needs `bd`). Journeys: the `journeys-guide` skill.
 - GitHub branch protection, merge queues and CI lanes: `delivery-git-workflow`, `repo-setup-parallel-agents.md`.
 - Worktrees: `references/worktrees.md`. Rust never sets a global `CARGO_TARGET_DIR` (`ops-no-global-cargo-target`); caches follow `ops-toolchain-cache-policy`.
 - Hooks, CI jobs, release-please and Renovate defaults: `references/ci-hooks.md`. Wire hooks into `just check` so CI and local agree.

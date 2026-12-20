@@ -11,9 +11,11 @@ See [pi](#pi).
 
 ## Skills
 
-Only `design-guide` is listed to the model: it is a router whose body maps each
-situation to every skill below, which set `disable-model-invocation: true` and load by id. One listing
-entry instead of one per skill keeps the per-request skills listing short. Claude Code ignores that key, so there every skill is listed and triggers directly.
+`design-guide` is a router whose body maps each situation to a skill file below, by a path
+relative to its own directory. `design-md`, `design-prototype`, `motion-design` and `wireloom`
+set `disable-model-invocation: true`, so only the router reaches them. Every skill an agent
+names in `skills:` stays listed, because pi-subagents leaves a hidden skill out of a child's
+prompt.
 
 | Skill | Phase | When |
 | --- | --- | --- |
