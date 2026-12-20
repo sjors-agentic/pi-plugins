@@ -1,4 +1,4 @@
-# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 #
 # Pool routing is best-effort: when the pool is busy or unreachable, a routed job runs on
 # ubuntu-latest instead. ci-gate is the one check a ruleset should require.
@@ -24,7 +24,7 @@ concurrency:
 jobs:
   # Decides which lanes run (.github/ci-lanes.yml) and where: the pool selectors run here.
   plan:
-    uses: srobroek/ci-workflows/.github/workflows/plan.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/plan.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
     permissions:
       contents: read
     with:
@@ -39,7 +39,7 @@ jobs:
   lint:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).lint }}
-    uses: srobroek/ci-workflows/.github/workflows/lint.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/lint.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
     permissions:
       contents: read
     with:
@@ -50,7 +50,7 @@ jobs:
   test:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).test }}
-    uses: srobroek/ci-workflows/.github/workflows/test.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/test.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
     permissions:
       contents: read
     with:
@@ -74,7 +74,7 @@ jobs:
         with:
           node-version: "26"
           package-manager-cache: false
-      - uses: srobroek/ci-workflows/actions/setup-ci@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+      - uses: sjors-agentic/ci-workflows/actions/setup-ci@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
       # Generated files and manifests are current (the old harness-kit `check` workflow step).
       - run: just check
       - name: Plugin bundles and composed agents are current
@@ -92,7 +92,7 @@ jobs:
   supply-chain:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['supply-chain'] }}
-    uses: srobroek/ci-workflows/.github/workflows/supply-chain.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
     permissions:
       contents: read
     with:
@@ -102,7 +102,7 @@ jobs:
   security:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).security }}
-    uses: srobroek/ci-workflows/.github/workflows/security.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/security.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
     permissions:
       contents: read
       actions: read
@@ -110,14 +110,14 @@ jobs:
   secrets-scan:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['secrets-scan'] }}
-    uses: srobroek/ci-workflows/.github/workflows/secrets-scan.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/secrets-scan.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
     permissions:
       contents: read
 
   pr-title:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['pr-title'] }}
-    uses: srobroek/ci-workflows/.github/workflows/pr-title.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/pr-title.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
     permissions: {}
 
   # T3: the full verify (heavy.yml). Runs on dispatch, the ci:heavy label and release-please PRs
@@ -133,7 +133,7 @@ jobs:
   ci-gate:
     if: ${{ always() }}
     needs: [plan, lint, test, repo-checks, supply-chain, security, secrets-scan, pr-title, heavy]
-    uses: srobroek/ci-workflows/.github/workflows/ci-gate.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
     permissions: {}
     with:
       needs: ${{ toJSON(needs) }}

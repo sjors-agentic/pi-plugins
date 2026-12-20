@@ -1,4 +1,4 @@
-# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 #
 # release-please opens one release PR for the plugins that changed, and cuts a release per plugin when it merges.
 # Tags are <name>--vX.Y.Z. Routing is not involved: every job here stays on hosted runners (it needs write grants).
@@ -36,7 +36,7 @@ jobs:
   # Off until the repository variable RELEASE_ENABLED is "true".
   please:
     if: ${{ inputs.plugin == '' && vars.RELEASE_ENABLED == 'true' }}
-    uses: srobroek/ci-workflows/.github/workflows/release-please.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/release-please.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
     permissions:
       contents: write
       pull-requests: write
@@ -77,7 +77,7 @@ jobs:
           node-version: "26"
           package-manager-cache: false
       # setup-ci installs bun and just from .mise.toml and runs the frozen install.
-      - uses: srobroek/ci-workflows/actions/setup-ci@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+      - uses: sjors-agentic/ci-workflows/actions/setup-ci@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
       - run: just build
       - id: diff
         run: |
