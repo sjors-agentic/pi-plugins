@@ -1,44 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { appendResultText, resultText, shellExit, shellOutput } from "./shell-result.ts"
-
-describe("shellExit", () => {
-  test("reads output.exit, then metadata.exit", () => {
-    expect(shellExit({ output: { exit: 2, output: "" }, metadata: { exit: 2 } })).toBe(2)
-    expect(shellExit({ output: { exit: 0 } })).toBe(0)
-    expect(shellExit({ metadata: { exit: 1 } })).toBe(1)
-  })
-
-  test("returns undefined without a numeric exit", () => {
-    expect(shellExit({ output: { exit: "1" } })).toBeUndefined()
-    expect(shellExit({ content: "x" })).toBeUndefined()
-    expect(shellExit(undefined)).toBeUndefined()
-  })
-})
-
-describe("shellOutput", () => {
-  test("reads the merged output", () => {
-    expect(shellOutput({ output: { exit: 0, output: "out\nerr\n" } })).toBe("out\nerr\n")
-    expect(shellOutput({ output: "plain" })).toBeUndefined()
-    expect(shellOutput(undefined)).toBeUndefined()
-  })
-})
-
-describe("resultText", () => {
-  test("reads string content or joins text parts", () => {
-    expect(resultText({ content: "a" })).toBe("a")
-    expect(
-      resultText({
-        content: [
-          { type: "text", text: "a" },
-          { type: "file", uri: "file:///x", mime: "text/plain" } as { type: string },
-          { type: "text", text: "b" },
-        ],
-      }),
-    ).toBe("a\nb")
-    expect(resultText({})).toBe("")
-  })
-})
+import { appendResultText } from "./shell-result.ts"
 
 describe("appendResultText", () => {
   test("appends to string content on a new line", () => {
@@ -54,16 +16,14 @@ describe("appendResultText", () => {
     ])
   })
 
-  test("starts from the shell output when there is no content", () => {
-    expect(appendResultText({ output: { exit: 1, output: "boom" } }, "hint").content).toBe("boom\nhint")
+  test("starts from the text alone when there is no content", () => {
     expect(appendResultText({}, "hint").content).toBe("hint")
   })
 
   test("leaves the original result and its other fields alone", () => {
-    const result = { content: "a", output: { exit: 0 }, metadata: { exit: 0 } }
+    const result = { content: "a", details: { exit: 0 } }
     const next = appendResultText(result, "b")
     expect(result.content).toBe("a")
-    expect(next.output).toBe(result.output)
-    expect(next.metadata).toBe(result.metadata)
+    expect(next.details).toBe(result.details)
   })
 })
