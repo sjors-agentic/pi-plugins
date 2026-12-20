@@ -1680,7 +1680,6 @@ ${ANALYZE_NOTE}
 ---
 `;
 var TASKSTOISSUES_REASON = "blocked by speckit-beads: taskstoissues turns tasks.md into GitHub issues, a second task tracker in a repository whose task state already lives in beads. Do not invoke it; link an existing GitHub issue instead with bd update <id> --external-ref gh-<number>.";
-var TASKSTOISSUES_REFUSAL = `${TASKSTOISSUES_REASON} Disable: set the srobroek.speckit-beads plugin option blockTasksToIssues=false`;
 function skillRoute(id, routing) {
   if (routing.implement && IMPLEMENT_SKILLS.includes(id))
     return "implement";
@@ -1690,7 +1689,7 @@ function skillRoute(id, routing) {
     return "taskstoissues";
   return;
 }
-function rewriteSkill(skill, routing, refusal = TASKSTOISSUES_REFUSAL) {
+function rewriteSkill(skill, routing, refusal) {
   if (skill.content?.startsWith(MARKER))
     return;
   const route = skillRoute(skill.id, routing);
@@ -1834,7 +1833,6 @@ function writtenPaths(tool, input, cwd) {
 
 // plugins/speckit-beads/shared/tasks-guard.ts
 var GUARD_REASON = "blocked by speckit-beads (task state lives in beads, tasks.md is never authored): this repo has an active beads workspace, so specs/*/tasks.md is read-only legacy and must not be written or created. Create implementation tasks as beads under the feature molecule's implement step instead, by the TASK STATE route of the SpecKit workflow instructions: load the speckit-ledger skill (and run bd prime for the bd reference), then create one task graph (bd create --graph specs/<NNN-slug>/tasks.graph.json, dry-run first) whose nodes carry parent_id <implement-step-id>, spec_id <NNN-slug>, acceptance_criteria and routing metadata, with blocks edges for true dependencies; read them back with bd list --parent <implement-step-id> --json. Then work the tasks via bd ready -> bd update <id> --claim -> bd close <id> --reason. Find the implement step with bd mol current <molecule-root-id>. IF A SKILL DEMANDED tasks.md: skip check-prerequisites.sh --require-tasks and read bd list --spec <NNN-slug>. Do not create tasks.md to get past the check.";
-var DENY_REASON = `${GUARD_REASON} Disable: set the srobroek.speckit-beads plugin option tasksGuard=false`;
 var TASKS_PATH = /(?:^|\/)specs\/[^/\s'"]+\/tasks\.md(?:$|[/\s'"])/;
 function specsThenTasksMd(text) {
   const at = text.indexOf("specs/");
@@ -1891,7 +1889,7 @@ function tasksTargets(tool, input, directory) {
     return [...new Set(structural.map(repoOf))];
   return writesTasksMd(call.command) ? [cwd] : undefined;
 }
-async function decideToolCall(tool, input, directory, probe, reason = DENY_REASON) {
+async function decideToolCall(tool, input, directory, probe, reason) {
   const repos = tasksTargets(tool, input, directory);
   if (repos === undefined)
     return;

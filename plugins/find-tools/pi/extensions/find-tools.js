@@ -580,7 +580,6 @@ var STOPWORDS = new Set([
   "server",
   "servers",
   "mcp",
-  "opencode",
   "agent",
   "agents",
   "reusable",
@@ -766,12 +765,11 @@ var SOURCES = [
   "smithery",
   "skills_cli"
 ];
+var OPT_IN_SOURCES = ["awesome_opencode"];
 var SOURCE_TIMEOUT_MS = 1e4;
 var REPOSITORY = "sjors-agentic/pi-plugins";
 var INVENTORY_URL = `https://raw.githubusercontent.com/${REPOSITORY}/main/inventory.json`;
 var CATALOG_URLS = {
-  claude: `https://raw.githubusercontent.com/${REPOSITORY}/main/.claude-plugin/marketplace.json`,
-  opencode: INVENTORY_URL,
   omp: INVENTORY_URL,
   pi: INVENTORY_URL
 };
@@ -787,21 +785,17 @@ function piPackage(name, piName) {
 }
 function installHint(harness, name, piName) {
   switch (harness) {
-    case "claude":
-      return `/plugin install ${name}@harness-plugins`;
     case "omp":
       return `${piPackage(name, piName)} (npm package; OMP loads the pi bundle)`;
     case "pi":
       return `pi install npm:${piPackage(name, piName)}`;
-    case "opencode":
-      return `opencode plugin add 'github:${REPOSITORY}::path:plugins/${name}/opencode'`;
   }
 }
 var AWESOME_OPENCODE_URL = "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/README.md";
 var MCP_REGISTRY_URL = "https://registry.modelcontextprotocol.io/v0.1/servers";
 var NPM_SEARCH_URL = "https://registry.npmjs.org/-/v1/search";
 var SMITHERY_URL = "https://registry.smithery.ai/servers";
-var NPM_KEYWORDS = ["opencode-plugin", "mcp-server", "agent-skill", "claude-skill"];
+var NPM_KEYWORDS = ["mcp-server", "agent-skill", "claude-skill"];
 var SEARCH_CAP = 20;
 var DETAIL_CHARS = 300;
 function classify(result) {
@@ -985,7 +979,7 @@ function catalogHits(url, own, json, terms, harness = "pi") {
     return;
   const ranked = parsed.entries.map((entry) => ({ entry, score: terms.length ? relevance(terms, entry.name, entry.description) : 1 })).filter(({ score }) => score > 0).sort((a, b) => b.score - a.score).slice(0, SEARCH_CAP);
   return ranked.map(({ entry }) => {
-    const install = own ? installHint(harness, entry.name, entry.piName) : parsed.kind === "skills" ? `project: add "${url}" to "skills" in opencode.json` : `Claude Code marketplace entry${entry.source ? ` (source ${entry.source})` : ""}; inspect it before adapting`;
+    const install = own ? installHint(harness, entry.name, entry.piName) : parsed.kind === "skills" ? "skill catalog: vet the skill, then copy its directory into .pi/skills/" : `Claude Code marketplace entry${entry.source ? ` (source ${entry.source})` : ""}; inspect it before adapting`;
     return {
       name: own ? entry.name : `${entry.name} (${new URL(url).host})`,
       ...entry.description ? { detail: entry.description } : {},
@@ -1029,13 +1023,13 @@ function registryInstall(server) {
   const name = shortName(server.name ?? "server");
   const remote = server.remotes?.find((r) => r.url && !r.url.includes("{"));
   if (remote?.url)
-    return { install: `opencode mcp add ${name} --url ${remote.url}` };
+    return { install: `.pi/mcp.json: ${name} at ${remote.url}` };
   const pkg = server.packages?.find((p) => p.identifier);
   if (pkg?.identifier) {
     const versioned = pkg.version ? `${pkg.identifier}@${pkg.version}` : pkg.identifier;
     const runner = pkg.registryType === "npm" ? `npx -y ${versioned}` : pkg.registryType === "pypi" ? `uvx ${pkg.version ? `${pkg.identifier}==${pkg.version}` : pkg.identifier}` : pkg.registryType === "oci" ? `docker run -i --rm ${pkg.identifier}${pkg.version ? `:${pkg.version}` : ""}` : undefined;
     if (runner)
-      return { install: `opencode mcp add ${name} -- ${runner}`, runsCode: true };
+      return { install: `.pi/mcp.json: ${name} runs ${runner}`, runsCode: true };
   }
   if (server.remotes?.length)
     return { install: "remote URL needs template variables; see the registry entry" };
@@ -1085,12 +1079,9 @@ async function scanMcpRegistry(fetchFn, signal, query) {
   };
 }
 function npmInstall(name, keywords) {
-  if (keywords.has("opencode-plugin")) {
-    return { install: `project: add "${name}" to "plugins" in opencode.json; user-wide: opencode plugin add ${name}` };
-  }
   if (keywords.has("mcp-server"))
-    return { install: `opencode mcp add ${shortName(name)} -- npx -y ${name}`, runsCode: true };
-  return { install: "skill package: vet its SKILL.md, then copy the skill directory into .opencode/skills/" };
+    return { install: `.pi/mcp.json: ${shortName(name)} runs npx -y ${name}`, runsCode: true };
+  return { install: "skill package: vet its SKILL.md, then copy the skill directory into .pi/skills/" };
 }
 async function scanNpm(fetchFn, signal, query) {
   const terms = queryTerms(query);
@@ -1175,11 +1166,6 @@ function githubSearches(query) {
       label: "code SKILL.md",
       path: `search/code?q=${encodeURIComponent(`${q} filename:SKILL.md`)}&per_page=10`,
       kind: "skill"
-    },
-    {
-      label: "repos topic:opencode-plugin",
-      path: `search/repositories?q=${encodeURIComponent(`${q} topic:opencode-plugin`)}&sort=stars&per_page=10`,
-      kind: "repo"
     }
   ];
 }
@@ -1192,27 +1178,11 @@ function githubHits(kind, json) {
     const item = record(raw);
     if (!item)
       continue;
-    if (kind === "repo") {
-      const name = str(item.full_name);
-      if (!name)
-        continue;
-      const stars = typeof item.stargazers_count === "number" ? ` [${item.stargazers_count} stars]` : "";
-      const license = str(record(item.license)?.spdx_id);
-      const pushed = str(item.pushed_at)?.slice(0, 10);
-      const meta = [license, pushed ? `pushed ${pushed}` : ""].filter(Boolean).join(", ");
-      hits.push({
-        name,
-        detail: `${str(item.description) ?? ""}${stars}${meta ? ` (${meta})` : ""}`.trim(),
-        ...str(item.html_url) ? { url: str(item.html_url) } : {},
-        install: `project: add "github:${name}" to "plugins" in opencode.json, after checking it is a V2 plugin`
-      });
-      continue;
-    }
     const repo = str(record(item.repository)?.full_name);
     const path = str(item.path);
     if (!repo)
       continue;
-    const install = kind === "skill" ? `copy the skill directory${path ? ` ${path.replace(/\/?SKILL\.md$/, "") || "."}` : ""} into .opencode/skills/` : "Claude Code marketplace: read its entries; OpenCode does not install from it";
+    const install = kind === "skill" ? `copy the skill directory${path ? ` ${path.replace(/\/?SKILL\.md$/, "") || "."}` : ""} into .pi/skills/` : "Claude Code marketplace: read its entries; pi does not install from it";
     hits.push({
       name: path ? `${repo}/${path}` : repo,
       ...str(item.html_url) ? { url: str(item.html_url) } : {},
@@ -1327,7 +1297,7 @@ async function scanSmithery(fetchFn, signal, env, query) {
       name,
       ...description || uses || verified ? { detail: `${description ?? ""}${uses}${verified}`.trim() } : {},
       url: `https://smithery.ai/server/${name}`,
-      install: server.remote === true ? `opencode mcp add ${shortName(name)} --url https://server.smithery.ai/${name}/mcp` : "local server: read its Smithery page for the package and run command"
+      install: server.remote === true ? `.pi/mcp.json: ${shortName(name)} at https://server.smithery.ai/${name}/mcp` : "local server: read its Smithery page for the package and run command"
     });
   }
   return { source: "smithery", ok: true, hits };
@@ -1382,6 +1352,7 @@ async function scanSources(params, deps = {}) {
     throw new Error(`Unknown source${invalid.length === 1 ? "" : "s"}: ${invalid.join(", ")}. Valid sources: ${SOURCES.join(", ")}`);
   }
   const selected = params.sources === undefined ? null : new Set(requested);
+  const scanned = SOURCES.filter((source) => selected !== null || !OPT_IN_SOURCES.includes(source));
   const jobs = {
     local: () => scanLocal(deps.local),
     catalog: (signal) => scanCatalog(fetchFn, signal, query, deps.catalogUrl ?? catalogUrlFor(deps.harness ?? "pi"), deps.skillCatalogs ?? [], deps.harness ?? "pi"),
@@ -1393,7 +1364,7 @@ async function scanSources(params, deps = {}) {
     skills_cli: scanSkillsCli
   };
   const completed = new Set;
-  const results = await Promise.all(SOURCES.map(async (source) => {
+  const results = await Promise.all(scanned.map(async (source) => {
     if (selected && !selected.has(source)) {
       return { source, ok: true, skipped: true, reason: "not requested", hits: [] };
     }
@@ -1423,7 +1394,7 @@ async function scanSources(params, deps = {}) {
       gaps.push({ source: r.source, kind: "failed", reason: r.reason ?? "failed" });
     }
   }
-  const started = SOURCES.filter((s) => !selected || selected.has(s));
+  const started = scanned.filter((s) => !selected || selected.has(s));
   const cancellation = deps.signal?.aborted ? { completed: started.filter((s) => completed.has(s)), timedOut: started.filter((s) => !completed.has(s)) } : undefined;
   return { results: classified, gaps, coverage, ...cancellation ? { cancellation } : {} };
 }
@@ -1550,11 +1521,11 @@ function find_tools_default(pi) {
     name: "find_tools_scan",
     label: "Find tools",
     description: `Read-only search for plugins, skills and MCP servers that provide a capability.
-Sources: local, catalog, mcp_registry, npm, github, awesome_opencode (unvetted), smithery (needs SMITHERY_API_KEY), skills_cli (reported gap, never run). Each reports ok, empty, partial, skipped or failed. Install hints are shown, never run.`,
+Sources: local, catalog, mcp_registry, npm, github, smithery (needs SMITHERY_API_KEY), skills_cli (reported gap, never run); awesome_opencode (OpenCode community list, unvetted) runs only when named in sources. Each reports ok, empty, partial, skipped or failed. Install hints are shown, never run.`,
     parameters: Type.Object({
       query: Type.String({ description: "The capability to find, in a few words" }),
       sources: Type.Optional(Type.Array(Type.String({ enum: [...SOURCES] }), {
-        description: "Optional subset of sources; all by default"
+        description: "Optional subset of sources; default: all except awesome_opencode"
       }))
     }, { additionalProperties: false }),
     async execute(_toolCallId, params, signal) {

@@ -1,18 +1,11 @@
 /**
- * The tools' names, descriptions and input schemas, which every host registers unchanged. The
- * schemas are plain JSON Schema: OpenCode takes them as they are, and pi validates any JSON
- * Schema.
+ * The tools' names, descriptions and input schemas, registered by the pi extension. The
+ * schemas are plain JSON Schema, which pi validates.
  */
 
 import { GRANTS, type Grant } from "./args.ts"
 
 export const STATUS_DESCRIPTION =
-  "Autopilot run state: rebuilds it from beads, git, child sessions and the journal, evaluates stop conditions.\n" +
-  'action "status" (default) reports; "arm" ends setup with the answered values and returns the tick automation to create (on a running run it changes only the budget and until); ' +
-  '"tick" is what the automation calls; "fallback" starts the in-process timer when automation_create failed; "stop" ends the run, writes summary.md and the handoff bead.'
-
-/** The status description where the plugin's own timer ticks the run (pi has no automations). */
-export const TIMER_STATUS_DESCRIPTION =
   "Autopilot run state: rebuilds it from beads, git and the journal, evaluates stop conditions.\n" +
   'action "status" (default) reports; "arm" ends setup with the answered values and starts the 4-minute tick; ' +
   '"tick" is what the tick calls; "fallback" restarts it; "stop" ends the run and writes summary.md and the handoff bead.'
@@ -64,7 +57,6 @@ export type StatusInput = {
   action?: "status" | "arm" | "tick" | "fallback" | "stop"
   run?: string
   setup?: { scope?: string; ledger?: string; full?: boolean; allow?: Grant[]; lanes?: number; for?: string; until_time?: string; until?: string }
-  automation_id?: string
   reason?: string
   token?: string
   session?: string

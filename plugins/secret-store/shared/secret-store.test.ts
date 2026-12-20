@@ -332,7 +332,7 @@ describe("a config change while the value is obtained", () => {
 describe("the config path", () => {
   const store = { kind: "fnox-store", provider: "host" } as const
 
-  test("a path outside the session's directories asks external_directory before anything else", async () => {
+  test("a path outside the session's directories asks the user before anything else", async () => {
     const { deps, asks, calls } = fake()
     await storeSecret({ name: "A", target: store, generate: hex, config: "../other/fnox.toml" }, deps)
     expect(asks[0]).toEqual({ kind: "external", resources: ["/other/*"] })
@@ -340,7 +340,7 @@ describe("the config path", () => {
     expect(calls[0]?.argv[1]).toBe("--config=/other/fnox.toml")
   })
 
-  test("a refused external_directory stores nothing and asks nothing more", async () => {
+  test("a refused outside-config approval stores nothing and asks nothing more", async () => {
     const { deps, asks, calls } = fake({ askExternal: async () => Promise.reject(new Error("rejected")) })
     await expect(storeSecret({ name: "A", target: store, generate: hex, config: "/elsewhere/fnox.toml" }, deps)).rejects.toThrow("rejected")
     expect([asks, calls]).toEqual([[], []])
@@ -354,7 +354,7 @@ describe("the config path", () => {
     expect(calls[0]?.argv[1]).toBe("--config=/elsewhere/real.toml")
   })
 
-  test("a path inside the project asks no external_directory", async () => {
+  test("a path inside the project asks no outside-config approval", async () => {
     const { deps, asks } = fake()
     await storeSecret({ name: "A", target: store, generate: hex, config: "sub/fnox.toml" }, deps)
     expect(asks.map((ask) => ask.kind)).toEqual(["store"])

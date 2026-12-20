@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { catalogEntries, DEFAULT_CATALOG_URL, installHint, REPOSITORY, scanSources } from "./scan.ts"
+import { catalogEntries, DEFAULT_CATALOG_URL, githubSearches, installHint, NPM_KEYWORDS, REPOSITORY, registryInstall, scanSources } from "./scan.ts"
 
 const INVENTORY = {
   plugins: [
@@ -46,4 +46,38 @@ test("OMP reads the same pi inventory and gets the npm package of the pi bundle 
   expect(hits[0]?.url).toBe("https://github.com/sjors-agentic/pi-plugins/tree/main/plugins/beads/pi")
   expect(catalogEntries(INVENTORY, "omp")?.entries.map((entry) => entry.name)).toEqual(["beads"])
   expect(installHint("omp", "find-tools")).toContain("@srobroek/pi-find-tools")
+})
+
+const AWESOME_README = "- [Ledger Helper](https://example.com/ledger) - a ledger tool\n"
+
+function awesomeFetch(urls: string[]): typeof fetch {
+  return (async (input: string | URL | Request) => {
+    urls.push(String(input))
+    return new Response(AWESOME_README)
+  }) as typeof fetch
+}
+
+test("a default scan leaves awesome_opencode out and never fetches it", async () => {
+  const urls: string[] = []
+  const report = await scanSources({ query: "ledger", sources: [] }, { fetchFn: awesomeFetch(urls) })
+  expect(urls).toEqual([])
+  const defaults = await scanSources({ query: "ledger" }, { fetchFn: awesomeFetch(urls), which: () => false, env: {} })
+  expect(defaults.results.map((result) => result.source)).not.toContain("awesome_opencode")
+  expect(urls.some((url) => url.includes("awesome-opencode"))).toBe(false)
+  expect(report.results.find((result) => result.source === "awesome_opencode")?.reason).toBe("not requested")
+})
+
+test("naming awesome_opencode in sources runs it and marks its hits unvetted", async () => {
+  const urls: string[] = []
+  const report = await scanSources({ query: "ledger", sources: ["awesome_opencode"] }, { fetchFn: awesomeFetch(urls) })
+  const hits = report.results.find((result) => result.source === "awesome_opencode")?.hits ?? []
+  expect(hits).toEqual([{ name: "Ledger Helper", detail: "a ledger tool", url: "https://example.com/ledger", unvetted: true }])
+})
+
+test("no source searches for or installs through OpenCode", () => {
+  expect(NPM_KEYWORDS).not.toContain("opencode-plugin")
+  expect(githubSearches("ledger").map((search) => search.path).join(" ")).not.toContain("opencode")
+  const hint = registryInstall({ name: "acme/ledger", packages: [{ registryType: "npm", identifier: "@acme/ledger", version: "1.0.0" }] })
+  expect(hint.install).toBe(".pi/mcp.json: ledger runs npx -y @acme/ledger@1.0.0")
+  expect(JSON.stringify(catalogEntries({ skills: [{ name: "x" }] }))).not.toContain("opencode")
 })

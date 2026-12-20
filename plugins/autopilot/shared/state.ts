@@ -38,7 +38,7 @@ export type RunState = {
   createdAt: number
   armedAt?: number
   deadline?: number
-  /** The tick bound to this run: its automation and the token its ticks must carry. A tick with another token is stale. */
+  /** The tick bound to this run: its kind and the token its ticks must carry. A tick with another token is stale. New bindings never set `automationId` or kind `automation`; a value from an older run file may be carried forward when the tick is spread into a new generation. */
   tick: { kind: "none" | "automation" | "fallback"; automationId?: string; token?: string }
   ticks: number
   idleTicks: number

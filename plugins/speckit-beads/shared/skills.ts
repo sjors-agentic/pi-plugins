@@ -3,9 +3,8 @@
  * tasks.md, so its content becomes a redirect to the implement step's beads;
  * `speckit-analyze` aborts without tasks.md, so a beads preamble goes ahead of its
  * unchanged analysis; the taskstoissues commands open a second tracker, so their content
- * becomes a refusal. OpenCode applies the routes to skills, pi to the `/speckit.*` prompts
- * and the prompt or skill files a `read` returns. All apply only where a beads workspace
- * is active.
+ * becomes a refusal. pi applies the routes to the `/speckit.*` prompts and the prompt or
+ * skill files a `read` returns, only where a beads workspace is active.
  */
 
 /** Marks content this plugin wrote, so a rewritten skill is not rewritten again. */
@@ -91,12 +90,9 @@ command with these changes; its spec, plan and constitution analysis stays as wr
 
 export const ANALYZE_REDIRECT = `${MARKER}\n${ANALYZE_NOTE}\n\n---\n`
 
-/** The taskstoissues refusal without a harness's option hint. */
+/** The taskstoissues refusal without the hint on how to disable it; the pi adapter appends its own. */
 export const TASKSTOISSUES_REASON =
   "blocked by speckit-beads: taskstoissues turns tasks.md into GitHub issues, a second task tracker in a repository whose task state already lives in beads. Do not invoke it; link an existing GitHub issue instead with bd update <id> --external-ref gh-<number>."
-
-/** OpenCode's taskstoissues refusal. */
-export const TASKSTOISSUES_REFUSAL = `${TASKSTOISSUES_REASON} Disable: set the srobroek.speckit-beads plugin option blockTasksToIssues=false`
 
 export type SkillLike = { id: string; content?: string; description?: string }
 
@@ -112,11 +108,11 @@ export function skillRoute(id: string, routing: SkillRouting): SkillRoute | unde
   return undefined
 }
 
-/** The content one skill should have, or `undefined` to leave it as it is. `refusal` is the harness's taskstoissues wording. */
+/** The content one skill should have, or `undefined` to leave it as it is. `refusal` is the adapter's taskstoissues wording. */
 export function rewriteSkill(
   skill: SkillLike,
   routing: SkillRouting,
-  refusal: string = TASKSTOISSUES_REFUSAL,
+  refusal: string,
 ): Pick<SkillLike, "content" | "description"> | undefined {
   if (skill.content?.startsWith(MARKER)) return undefined
   const route = skillRoute(skill.id, routing)
@@ -130,16 +126,4 @@ export function rewriteSkill(
   if (route === "taskstoissues")
     return { content: `${MARKER}\n${refusal}\n`, description: "Disabled here: task state lives in beads; do not load" }
   return undefined
-}
-
-/** Whether some skill in `skills` still has upstream content this plugin replaces. */
-export function staleSkills(skills: ReadonlyArray<SkillLike>, routing: SkillRouting): boolean {
-  return skills.some((skill) => rewriteSkill(skill, routing) !== undefined)
-}
-
-/** The refusal for a `skill` tool call that loads a taskstoissues skill. */
-export function skillRefusal(tool: string, input: unknown): string | undefined {
-  if (tool !== "skill" || input === null || typeof input !== "object") return undefined
-  const id = (input as { id?: unknown }).id
-  return typeof id === "string" && TASKSTOISSUES_SKILLS.includes(id) ? TASKSTOISSUES_REFUSAL : undefined
 }

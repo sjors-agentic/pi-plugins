@@ -1,14 +1,9 @@
 import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync } from "node:fs"
-import { tmpdir } from "node:os"
-import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { isAbsolute, relative, resolve, sep } from "node:path"
 
 
 /** The most characters a helper tool puts in its text result. */
 export const TEXT_CAP = 4000
-/** The OpenCode temp directory, where the audit keeps its reports. */
-export function opencodeTempDir(): string {
-  return join(realpathSync(tmpdir()), "opencode")
-}
 
 
 /** Join lines and cut the result at `cap` characters, saying so. */
@@ -55,8 +50,8 @@ function inside(root: string, target: string): boolean {
 export class PathError extends Error {}
 
 
-/** The directories a report may live in: the session and the harness's temp directory. */
-export function reportRoots(sessionDirectory: string, temporaryDirectory = opencodeTempDir()): string[] {
+/** The directories a report may live in: the session and the audit's temp directory. */
+export function reportRoots(sessionDirectory: string, temporaryDirectory: string): string[] {
   const real = (path: string): string => {
     try {
       return realpathSync(path)
@@ -75,7 +70,7 @@ export const MAX_REPORT_BYTES = 200 * 1024 * 1024
  * that points elsewhere is refused. Throws {@link PathError} for a path outside those roots; a
  * missing file or an oversized one throws a plain Error.
  */
-export function readReportFile(sessionDirectory: string, path: string, roots = reportRoots(sessionDirectory)): string {
+export function readReportFile(sessionDirectory: string, path: string, roots: readonly string[]): string {
   const target = isAbsolute(path) ? path : resolve(sessionDirectory, path)
   let real: string
   try {
