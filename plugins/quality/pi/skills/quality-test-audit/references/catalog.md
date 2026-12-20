@@ -2,8 +2,8 @@
 
 Read in step 3 of the audit. Each class names its signal, the evidence that confirms it,
 and the default action. A signal makes a test or a gap a candidate; only the evidence
-makes it a finding. The groups are Prune, Purge, Fix, Speed up, Simplify, Strengthen and
-Keep, then the suite-level practices. Examples of most classes are in the `quality-testing` skill's
+makes it a finding. The groups are Prune, Low value, Purge, Fix, Speed up, Simplify,
+Strengthen and Keep, then the suite-level practices. Examples of most classes are in the `quality-testing` skill's
 `references/bad-tests.md`.
 
 ## Prune: tests that add no protection
@@ -17,6 +17,24 @@ Keep, then the suite-level practices. Examples of most classes are in the `quali
 | Never fails | Runs code but would pass if the code returned a wrong value | The test kills no mutant in the code it covers, or survives a forced red | Make it assert the outcome, or delete it |
 | Assertion-free | No assertion, or only "does not throw" where throwing is not the risk | Read the test | Assert the outcome, or delete it |
 | Trivial | Getters, setters, constants, or what the type checker proves | Read the test; the build fails without the code anyway | Delete |
+
+## Low value: tests that fail the gate
+
+Apply the `quality-testing` skill's "Before you write a test" gate. The threat model is
+honest mistakes, crashes, bugs and ordinary concurrent edits, not adversaries. A test of a
+requirement is a candidate here too: challenge the requirement first (see the audit rules).
+
+| Class | Signal | Evidence that confirms it | Default action |
+| --- | --- | --- | --- |
+| Proves nothing | The claim is vague, or no plausible change to the code makes the test fail | Read the test; no mutant in the covered code is killed, or a forced red passes | Delete, or assert the outcome it claims |
+| Unrealistic scenario | The setup needs a state the code and its callers cannot reach, or a failure with no history and no mechanism | Read the callers and the history; no path produces the state | Delete |
+| Caught earlier | A type, lint rule, schema or boundary assertion already rejects the failure | The checker fails on the same fault, shown by a forced fault | Delete, and keep the cheaper check |
+| OS-level proof of a static property | Runs a process, a shell or a file-system probe to prove something readable from source, such as a file mode, a config key or an import | The property is a constant or a config line; a lint, a schema or a grep in the build proves it | Replace with a static check |
+| Repeated deterministic run | Loops or reruns a deterministic case to "be sure" | The iterations have the same inputs, and the result never varies | Run once |
+| Exhaustive matrix | A cross product of inputs where most cells share a branch | Mutation shows a few cells kill every mutant | Keep the boundary cases, or generate with a property test |
+| Wall-clock assertion | Asserts elapsed real time or a duration threshold | A timing bound in the assertion, which varies with load | Assert the work done, or move the bound to a benchmark lane |
+| Tests third-party behavior | Asserts what a library, runtime or framework already guarantees | The test passes through to the dependency and exercises none of our code | Delete; test our use of it at the adapter |
+| Beyond the threat model | Defends against an adversary or a failure the code does not face, for example fuzzing trusted internal input | The input comes from our own code or an authenticated caller | Delete, or report the requirement that asked for it |
 
 ## Purge: test assets that nothing uses
 
@@ -80,7 +98,8 @@ Skip a branch or mutant in trivial code, in generated code, or in code that the
 
 Keep a test, even when it looks redundant, when it is the only test that kills a mutant,
 when it is a contract test that a fake or a consumer relies on, or when it guards a
-requirement such as an audit log, a security exclusion or a public API. Record why.
+requirement that survived the challenge (an audit log, a security exclusion or a public
+API). Record why.
 
 ## Suite practices
 

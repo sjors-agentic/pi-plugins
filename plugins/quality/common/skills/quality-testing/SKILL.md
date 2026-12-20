@@ -23,7 +23,8 @@ fixes, load the `quality-test-audit` skill.
 2. List the behaviors the change adds, changes or removes: the contract at the public
    boundary, edge cases, error paths, and the bug being fixed.
 3. Search the existing tests for each behavior. Decide per behavior: add a test, update
-   a test, delete a test, or add nothing because a test already protects it.
+   a test, delete a test, or add nothing because a test already protects it or the
+   behavior fails the gate in "Before you write a test".
 4. Pick the lowest level that can catch each failure.
 5. Work test-first where the change allows. Write one failing test, and confirm that
    it fails for the expected reason. Make it pass with the least code. Refactor, then
@@ -32,6 +33,24 @@ fixes, load the `quality-test-audit` skill.
    run as not run.
 7. Before hand-off, read the test diff beside the code diff with
    [review-tests.md](references/review-tests.md).
+
+## Before you write a test
+
+Ask these before each new test. When the answers are weak, write no test.
+
+- What does it prove? Which failure would it catch that nothing else does?
+- How likely is that failure in this code, given the threat model: honest mistakes,
+  crashes, bugs and ordinary concurrent edits, not adversaries?
+- Could a cheaper, earlier stage catch it: a type, a lint rule, a schema, an assertion at
+  the boundary?
+- What does it cost in runtime, flakiness and maintenance?
+
+A contract, spec, acceptance criterion, release-gate item or steering rule that asks for a
+test is not a reason on its own. When the test fails the gate, don't write it. Challenge
+the requirement to the user: name the clause and propose a rewording, such as "Clause 4.2
+asks for a test that every handler rejects a negative id; the schema already rejects it.
+Proposed: 'ids are validated by the schema'". Without a person to ask, put the challenge
+in the hand-off and carry on with the rest of the task.
 
 ## Rules
 

@@ -52,7 +52,10 @@ skill's `references/practice.md`.
      or connection-refused lines are findings (the summary flags noisy runs).
    Record the gaps: a runner without JUnit output, no mutation tool, a scope too slow
    to mutate.
-3. **Classify.** Check each test against [catalog.md](references/catalog.md). For each
+3. **Classify.** Put each test through the `quality-testing` skill's "Before you write a
+   test" gate: what it proves, how realistic its failure is, whether an earlier stage
+   catches it, and what it costs. Then check it against [catalog.md](references/catalog.md);
+   a test that fails the gate is a candidate in the Low value group. For each
    candidate, record the test, the class, the evidence, the behavior it claims to protect,
    and the test that keeps that protection. Then look for weak spots, the catalog's
    Strengthen group: surviving mutants and uncovered branches of public behavior. Read
@@ -106,8 +109,13 @@ Say in the report that the comparison was manual.
   and get explicit approval for each deletion.
 - MUST treat "never fails" as a hypothesis until a mutation run or a forced red shows that
   the test detects nothing.
-- MUST NOT delete a characterization test without a behavior test that replaces it, or a
-  test of a requirement such as an audit, security or compatibility contract.
+- MUST NOT delete a characterization test without a behavior test that replaces it.
+- MUST challenge the requirement before you keep or delete a test of one, such as an
+  audit, security or compatibility contract: why it exists, whether its failure is
+  realistic under the threat model, and whether a cheaper check meets it. Keep the test
+  only when the requirement holds. Report each requirement that does not survive as a
+  finding for the user, with the clause and a proposed rewording, and delete nothing for
+  it until the user agrees.
 - MUST count a test that passes only on a retry as flaky, not as a pass. Quarantine only
   with a tracked issue, an owner and an expiry date.
 - MUST re-measure a stale plan: when HEAD moved since the baseline, recheck every item

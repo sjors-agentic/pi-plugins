@@ -29,6 +29,8 @@ applies nothing.
 - **Simplify:** tests to make readable: hidden data to build in the test, large shared
   fixtures to replace with builders, helpers that hide the action or the expected values.
 - **Fix:** flaky tests and their causes (load-related or order-related); weak assertions to make exact.
+- **Challenge:** requirements whose test fails the gate: the clause, why it does not
+  hold, and a proposed rewording for the user to decide.
 - **Add:** the behaviors that no test protects, and the existing test to extend for each.
 - **Speed up:** the slowest tests and the cost behind each.
 - **Clean up:** unused snapshots, fixtures, builders and test data; expired quarantines.
@@ -57,6 +59,9 @@ Batches
 
 Kept on purpose
   <test>: <reason>
+
+Requirements challenged
+  <clause>: <why it does not hold>, proposed rewording, <tests kept until the user agrees>
 
 Recommendations not applied
   <action>: <tests or files>, <evidence>, <expected gain>
