@@ -34,7 +34,10 @@ Put test changes in the same commit or pull request as the behavior change. A la
 ## Bug fixes
 
 - Reproduce the bug first: one test at the lowest level that reaches the real trigger.
-  It fails before the fix for the reported reason, and passes after it.
+  It fails before the fix for the reported reason, and passes after it. Or name an
+  earlier check (type, lint rule, schema, boundary assertion) that fails on the same
+  fault, shown by running it on the unfixed code; then no separate regression test is
+  needed ([review-tests.md](review-tests.md)).
 - Add a test at a second level only for a separate risk, such as the wiring between
   callers.
 - For hard bugs, follow the `quality-code-design` skill's `debugging.md` reference.

@@ -22,7 +22,8 @@ Classify each code hunk, then look for the matching test change.
 
 1. It maps to a named behavior, requirement or bug. A behavior with no test has a stated
    reason from the gate: a named earlier check fails on the fault (a forced fault or the
-   rule shows it), or the behavior is on the "do not test" list.
+   rule shows it), the failure is unrealistic, a test would prove nothing, or the
+   behavior is on the "do not test" list.
 2. It goes through the public interface. It does not test private helpers, call order or
    internal state.
 3. It tests one behavior with one logical outcome. Its inputs, action and expected
@@ -64,7 +65,7 @@ still runs the test are correct changes ([maintenance.md](maintenance.md)).
 | Finding | Disposition |
 | --- | --- |
 | Tampering that hides a behavior change or loses protection | Blocking |
-| Changed behavior or a bug fix with no test that fails without it and no named earlier check that fails on the fault, in code that has tests | Blocking |
+| Changed behavior with no test that fails without it, no named earlier check that fails on the fault and no stated gate reason (unrealistic failure, proves nothing, "do not test" list), or a bug fix with neither a regression test nor a named earlier check that fails on the same fault, in code that has tests | Blocking |
 | A new test that only checks that removed code, an export or a file is gone | Blocking |
 | Tests or fixtures left behind for removed behavior | Non-blocking |
 | Tests coupled to the implementation: private helpers, call order, internal mocks, an expected value that repeats the code | Non-blocking, unless the test cannot fail for the bug it claims to catch |

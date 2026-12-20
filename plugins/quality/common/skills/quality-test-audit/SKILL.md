@@ -88,12 +88,15 @@ skill's `references/practice.md`.
    - the scoped suite passes in repeated random-order runs;
    - `quality_test_compare` against the baseline shows no lost protection for coverage
      and for mutants. Each entry it lists is either an equivalent or irrelevant mutant
-     that the user approves, or the batch is reverted;
-   - the suite's runtime delta from the runner's durations, compared with the baseline,
-     is measured and explained in the batch's commit message and the report. A removal
-     batch is expected to shrink it. A batch that adds a test, or grows the runtime past
-     a review trigger from step 3 (2% of the suite or a shard), needs a justification
-     against the gate;
+     that the user approves, or a mutant that a named checker (lint rule, type or
+     schema) demonstrably fails on, shown by running that checker on the mutant, or the
+     batch is reverted;
+   - the suite's runtime delta from the runner's durations, compared with the preceding
+     batch (the baseline for the first batch), is measured and explained in the batch's
+     commit message and the report. A removal batch is expected to shrink it. A batch
+     that adds a test, or grows the runtime past a review trigger from step 3 (2% of the
+     suite or a shard), needs a justification against the gate. Record the cumulative
+     delta against the original baseline on a separate line;
    - each added test failed first against a forced fault, and now kills the mutant or
      covers the branch it was written for.
 8. **Report.** Use the report template in [report.md](references/report.md): before and
