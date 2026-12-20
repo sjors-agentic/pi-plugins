@@ -3,9 +3,9 @@
 Toolchain, backend, infrastructure and operations defaults, as skills the model
 loads when the description matches.
 
-In OpenCode the `toolchain-*`, `ops-*` and `ci-*` skills set `opencode/autoinvoke: false` and are
+On pi the `toolchain-*`, `ops-*` and `ci-*` skills set `disable-model-invocation: true` and are
 listed as one router, `toolchain-guide`, whose body maps each situation to the skill to load
-by id; the other skills stay listed. Claude Code ignore that metadata, so there
+by id; the other skills stay listed. Claude Code ignores that key, so there
 every skill is listed and triggers directly.
 
 | Skill | When |

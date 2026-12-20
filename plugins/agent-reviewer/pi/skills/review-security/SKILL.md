@@ -1,8 +1,7 @@
 ---
 name: review-security
 description: Use when reviewing code for vulnerabilities to trace untrusted input to sinks, tag CWEs and check dispatch.
-metadata:
-  opencode/autoinvoke: false
+disable-model-invocation: true
 ---
 # Security review
 

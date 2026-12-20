@@ -74,8 +74,8 @@ export function rewriteProjectPaths(text: string, harness: Harness): string {
 }
 
 /**
- * The `SKILL.md` frontmatter with the short description, and `opencode/autoinvoke: false` so
- * OpenCode lists it only through the `design-guide` router (other harnesses ignore the key).
+ * The `SKILL.md` frontmatter with the short description, and `disable-model-invocation: true` so
+ * pi lists it only through the `design-guide` router.
  */
 export function rewriteSkillFrontmatter(text: string): string {
   const front = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text)
@@ -84,8 +84,9 @@ export function rewriteSkillFrontmatter(text: string): string {
   const at = lines.findIndex((line) => line.startsWith("description:"))
   if (at < 0) throw new Error("impeccable SKILL.md frontmatter has no description line")
   lines[at] = `description: ${JSON.stringify(IMPECCABLE_DESCRIPTION)}`
-  if (lines.some((line) => line.startsWith("metadata:"))) throw new Error("impeccable SKILL.md already has a metadata block; merge opencode/autoinvoke by hand")
-  lines.push("metadata:", "  opencode/autoinvoke: false")
+  const hidden = lines.findIndex((line) => line.startsWith("disable-model-invocation:"))
+  if (hidden >= 0) lines[hidden] = "disable-model-invocation: true"
+  else lines.push("disable-model-invocation: true")
   return `---\n${lines.join("\n")}\n---\n${text.slice(front[0].length)}`
 }
 
@@ -274,7 +275,7 @@ its frontmatter, and each launcher a comment at the change:
   .pi/skills/impeccable/) became <skill-base-dir>/, upstream's own name for the directory
   that holds SKILL.md, because a plugin installs the skill elsewhere.
 - SKILL.md, every form: the description is cut to 160 characters, the listing limit of this
-  repository, and metadata opencode/autoinvoke: false is added so OpenCode lists it through
+  repository, and disable-model-invocation: true is added so pi lists it through
   the design-guide router. A first body line sends the reader to the design plugin's
   overrides page in design-guide before any route.
 - scripts/impeccable and scripts/impeccable.cmd: the last-resort engine download runs only

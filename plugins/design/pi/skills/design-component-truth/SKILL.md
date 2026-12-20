@@ -1,8 +1,7 @@
 ---
 name: design-component-truth
 description: Use when passing component props or writing Storybook stories, to check each prop against the component's docs first.
-metadata:
-  opencode/autoinvoke: false
+disable-model-invocation: true
 ---
 
 Prop hallucination is its own failure mode. A plausible-sounding prop such as

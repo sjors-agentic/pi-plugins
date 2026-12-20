@@ -57,7 +57,7 @@ plugin's `speckit-verify` compose the same core.
 
 ## Skill
 
-`review-security` (hidden: `opencode/autoinvoke: false`, loaded by name) maps entry
+`review-security` (hidden: `disable-model-invocation: true`, loaded by name) maps entry
 points, traces untrusted input to sinks with a CWE table, checks authentication,
 authorisation, validation, secrets and crypto controls, and checks that new values crossing
 a boundary meet the same guards at the consuming dispatch point.

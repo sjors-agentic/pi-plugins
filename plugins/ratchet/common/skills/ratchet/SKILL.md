@@ -1,8 +1,7 @@
 ---
 name: ratchet
 description: "Use for /ratchet: set up and run a measured improvement loop that keeps a change only when the plugin's gate says it beats the best within budgets."
-metadata:
-  opencode/autoinvoke: false
+disable-model-invocation: true
 ---
 
 # ratchet

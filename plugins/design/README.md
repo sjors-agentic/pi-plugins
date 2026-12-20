@@ -11,9 +11,9 @@ See [pi](#pi).
 
 ## Skills
 
-Only `design-guide` is listed to the model in OpenCode: it is a router whose body maps each
-situation to every skill below, which set `opencode/autoinvoke: false` and load by id. One listing
-entry instead of one per skill keeps the per-request skills listing short. Claude Code ignores that metadata, so there every skill is listed and triggers directly.
+Only `design-guide` is listed to the model: it is a router whose body maps each
+situation to every skill below, which set `disable-model-invocation: true` and load by id. One listing
+entry instead of one per skill keeps the per-request skills listing short. Claude Code ignores that key, so there every skill is listed and triggers directly.
 
 | Skill | Phase | When |
 | --- | --- | --- |

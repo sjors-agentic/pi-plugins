@@ -1,8 +1,7 @@
 ---
 name: design-no-slop
 description: Use when critiquing or building a rendered UI, to reject generated-UI visual tells and missing interaction states.
-metadata:
-  opencode/autoinvoke: false
+disable-model-invocation: true
 ---
 
 MUST Cover loading, empty, and error on every data-backed surface. A missing state is a miss.
