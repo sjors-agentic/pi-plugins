@@ -1,12 +1,12 @@
 /**
  * A lease-based, cross-process file lock.
  *
- * The algorithm is the one `plugins/beads/opencode/src/bd-embedded-write-lock.ts` ships and has been
- * reviewed against (the embedded Dolt write lock), reproduced here for plugins that cannot import
- * beads. It was not extracted from that module because there it is interleaved with the Beads
- * store resolution, a process-global registry of nested owners, a ticket queue, the `bd` writer
- * attachment and a shell-command planner; making it generic would have meant reworking a heavily
- * tested 1,800-line file. What is reproduced is the protocol, line for line in intent:
+ * The algorithm is the one `lib/src/bd-embedded-write-lock.ts` ships (the embedded Dolt write
+ * lock), reproduced here for plugins that cannot import beads. It was not extracted from that
+ * module because there it is interleaved with the Beads store resolution, a process-global
+ * registry of nested owners, a ticket queue and the `bd` writer attachment; making it generic
+ * would have meant reworking a heavily tested module. What is reproduced is the protocol, line
+ * for line in intent:
  *
  *  - A hold is a file created with `O_EXCL` (`wx`) holding `{ host, pid, owner, token, taken,
  *    expires }`. The token identifies THIS acquisition, so a late heartbeat or release from an
