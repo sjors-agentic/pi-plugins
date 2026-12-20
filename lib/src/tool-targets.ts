@@ -1,15 +1,16 @@
 /**
- * The files and commands an OpenCode V2 built-in tool call names, read statically
+ * The files and commands a built-in tool call names, read statically
  * from its input. Ported from omp-plugins (`chezmoi/extensions/tool-targets.ts`),
  * with the Oh My Pi hashline and `ast_edit` shapes dropped.
  *
- * Built-in input shapes:
- * - `edit`  `{ path, oldString, newString }`
+ * Built-in input shapes. Pi's tools are `read`, `bash`, `edit`, `write`, `grep`, `find` and `ls`:
+ * - `edit`  `{ path, edits: [{ oldText, newText }] }` (pi); only `path` is read
  * - `write` `{ path, content }`
- * - `patch` `{ patchText }` with `*** Add File:` / `*** Update File:` /
- *   `*** Delete File:` / `*** Move to:` headers
  * - `read`  `{ path }`
- * - `shell` `{ command, workdir?, timeout?, background? }`
+ * - `bash`  `{ command, timeout? }` (pi), read as a shell alias
+ * - `patch` `{ patchText }` with `*** Add File:` / `*** Update File:` /
+ *   `*** Delete File:` / `*** Move to:` headers (OpenCode; pi sends no such tool)
+ * - `shell` `{ command, workdir?, timeout?, background? }` (OpenCode; pi sends no such tool)
  */
 
 import { lexicalAbs, shellWriteTargets } from "./shell-write-targets.ts"
