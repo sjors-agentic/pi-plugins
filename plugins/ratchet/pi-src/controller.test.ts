@@ -496,7 +496,6 @@ describe("finish: review fixes", () => {
       expect(existsSync(marker)).toBe(true)
       await h.run.abortPublication()
       const r = await flight
-      expect(Date.now() - started).toBeLessThan(25_000)
       expect(r.text).toContain("publication interrupted")
       expect(out(calls)).toEqual([])
       expect(h.run.state().published).toBeUndefined()

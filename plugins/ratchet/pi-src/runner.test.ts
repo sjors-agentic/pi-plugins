@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
+import { afterAll, afterEach, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { execFileSync } from "node:child_process"
 import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -35,6 +35,22 @@ function pidScriptCall(shell: string, far: string, then = "sleep 30"): string {
 let counter = 0
 /** Independent of the code under test: a regression of `procAvailable()` on Linux must fail, not skip. */
 const hostHasProc = existsSync("/proc/self/stat") && existsSync("/proc/self/cwd")
+/** The pid a test recorded in `file`; a missing file or a value that is not a pid fails the test before any signal is sent. */
+function recordedPid(file: string): number {
+  const pid = Number(readFileSync(file, "utf8").trim())
+  if (!Number.isInteger(pid) || pid <= 1) throw new Error(`${file} does not hold a pid: ${pid}`)
+  return pid
+}
+/** The process is gone: the signal-0 probe fails with ESRCH, not with another error. */
+function expectGone(pid: number): void {
+  let code: string | undefined
+  try {
+    process.kill(pid, 0)
+  } catch (e) {
+    code = (e as NodeJS.ErrnoException).code
+  }
+  expect(code).toBe("ESRCH")
+}
 /** Signal a group this test started; it may already be gone, which is the only error to ignore. */
 const killGroup = (pgid: number): void => {
   try {
@@ -43,8 +59,23 @@ const killGroup = (pgid: number): void => {
     if ((e as NodeJS.ErrnoException).code !== "ESRCH") throw e
   }
 }
+/** SIGKILL the pid a test recorded in `file`; an empty or invalid file signals nothing (Number("") is 0: kill(0) is this process group). */
+function killRecorded(file: string): void {
+  try {
+    const pid = Number(readFileSync(file, "utf8").trim())
+    if (Number.isInteger(pid) && pid > 1) process.kill(pid, "SIGKILL")
+  } catch {
+    // No helper, or already gone.
+  }
+}
+const freshDirs: string[] = []
+// A test that fails or times out before its own cleanup runs must not leave a 30 s or 60 s helper behind: kill the pids the tests recorded.
+afterEach(() => {
+  for (const dir of freshDirs.splice(0)) for (const name of ["far", "held", "pid"]) killRecorded(join(dir, name))
+})
 function fresh(): { dir: string; runDir: string; cwd: string } {
   const dir = join(root, `t${counter++}`)
+  freshDirs.push(dir)
   const runDir = join(dir, "run")
   const cwd = join(dir, "wt")
   mkdirSync(runDir, { recursive: true })
@@ -400,15 +431,16 @@ describe("process lifetime", () => {
 
   test("a descendant in another session that keeps the pipes open does not hold the measurement", async () => {
     const t = fresh()
-    const command = `setsid sleep 30 & echo $! > "${t.dir}/far"; echo METRIC m=1`
-    const started = Date.now()
+    requireTool("setsid") // fails, not skips: without setsid the helper never starts
+    const command = `setsid sleep 60 & echo $! > "${t.dir}/far"; echo METRIC m=1`
     try {
       const res = await runMeasurement(config({ ...t, command, reps: 1 }))
-      expect(Date.now() - started).toBeLessThan(10_000)
+      // No elapsed-time bound: the helper sleeps 60 s, past this file's 30 s test timeout, so a measurement that
+      // waited for the helper's pipes to close would fail on that timeout.
       expect(res.results.v1?.[0]?.metrics.m).toBe(1)
     } finally {
       try {
-        process.kill(Number(readFileSync(join(t.dir, "far"), "utf8").trim()), "SIGKILL")
+        killRecorded(join(t.dir, "far"))
       } catch {
         // Already gone.
       }
@@ -434,15 +466,15 @@ describe("process lifetime", () => {
 
   test("a timeout with such a descendant also returns", async () => {
     const t = fresh()
-    const command = `setsid sleep 30 & echo $! > "${t.dir}/far"; sleep 30`
-    const started = Date.now()
+    requireTool("setsid") // fails, not skips: without setsid the helper never starts
+    const command = `setsid sleep 60 & echo $! > "${t.dir}/far"; sleep 60`
     try {
       const res = await runMeasurement(config({ ...t, command, timeoutMs: 300, reps: 1 }))
-      expect(Date.now() - started).toBeLessThan(10_000)
+      // No elapsed-time bound: both sleeps last 60 s, past the 30 s test timeout, so waiting for them would time out.
       expect(res.errors.v1?.[0]?.class).toBe("timeout")
     } finally {
       try {
-        process.kill(Number(readFileSync(join(t.dir, "far"), "utf8").trim()), "SIGKILL")
+        killRecorded(join(t.dir, "far"))
       } catch {
         // Already gone.
       }
@@ -451,29 +483,32 @@ describe("process lifetime", () => {
 
   test("a stop request seen while a command runs kills it", async () => {
     const t = fresh()
-    const began = Date.now()
-    const res = await runMeasurement(
-      config({ ...t, command: "sleep 30", reps: 1, shouldStop: () => Date.now() - began > 300 }),
-    )
+    const polls = { n: 0 }
+    // The command is the sleep itself (`exec`), so its pid is the process the stop must kill.
+    const command = `echo $$ > "${t.dir}/pid"; exec sleep 60`
+    const res = await runMeasurement(config({ ...t, command, reps: 1, timeoutMs: 120_000, shouldStop: () => existsSync(join(t.dir, "pid")) && ++polls.n > 2 }))
     expect(res.stopped).toBe(true)
-    expect(Date.now() - began).toBeLessThan(10_000)
     expect(res.results.v1).toEqual([])
+    expectGone(recordedPid(join(t.dir, "pid")))
   })
 
   test("a stop seen by one worker cancels the executions running beside it", async () => {
     const t = fresh()
-    const began = Date.now()
+    const polls = { n: 0 }
     const res = await runMeasurement(
       config({
         ...t,
-        command: `if [ "$RATCHET_REP" = 0 ]; then echo METRIC m=1; else sleep 30; fi`,
+        command: `if [ "$RATCHET_REP" = 0 ]; then echo METRIC m=1; else echo $$ > "${t.dir}/pid"; exec sleep 60; fi`,
         reps: 2,
         concurrency: 2,
-        shouldStop: () => Date.now() - began > 400,
+        // The command timeout (default 10 s) must not be what kills the sleep: only the stop may.
+        timeoutMs: 120_000,
+        shouldStop: () => existsSync(join(t.dir, "pid")) && ++polls.n > 2,
       }),
     )
     expect(res.stopped).toBe(true)
-    expect(Date.now() - began).toBeLessThan(10_000)
+    // The sleeping execution was cancelled, not left to run out.
+    expectGone(recordedPid(join(t.dir, "pid")))
   })
 })
 

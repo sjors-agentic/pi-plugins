@@ -514,11 +514,10 @@ describe("a stop through the tool call's signal", () => {
     setSpawnForTests(null)
     const controller = new AbortController()
     setTimeout(() => controller.abort(), 50)
-    const started = Date.now()
-    const result = await run(["sleep", "30"], undefined, Date.now() + 60_000, controller.signal)
+    // The sleep lasts 120 s, four times this file's 30 s test timeout: a stop that did not kill it would time out the test.
+    const result = await run(["sleep", "120"], undefined, Date.now() + 180_000, controller.signal)
     expect(result.exitCode).toBe(130)
     expect(result.stderr).toContain(STOPPED)
-    expect(Date.now() - started).toBeLessThan(10_000)
   })
 
   test("an aborted signal starts nothing and the setup fails as stopped", async () => {
