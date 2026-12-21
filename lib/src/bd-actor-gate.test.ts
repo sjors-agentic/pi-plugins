@@ -19,6 +19,14 @@ describe("bdInvocations reads the command position", () => {
     expect(verbs("echo command bd close x")).toEqual([])
   })
 
+  test("keeps the command-local assignments that gate-admission reads for BEADS_DIR", () => {
+    const [invocation] = bdInvocations("BEADS_DIR=/tmp/store FOO=1 bd close x")
+    expect(invocation?.verb).toBe("close")
+    expect(invocation?.prefix).toEqual(["BEADS_DIR=/tmp/store", "FOO=1"])
+    expect(bdInvocations("env BEADS_DIR=/tmp/store bd close x")[0]?.prefix).toEqual(["BEADS_DIR=/tmp/store"])
+    expect(bdInvocations("BEADS_DIR=/tmp/store; bd close x")[0]?.prefix).toEqual([])
+  })
+
   test("recognizes shell control prefixes around bd", () => {
     for (const command of [
       "! bd update bead-1 --claim",

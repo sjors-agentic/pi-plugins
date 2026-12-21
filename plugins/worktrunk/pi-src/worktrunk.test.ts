@@ -40,3 +40,16 @@ describe("worktrunk pi switch timeout", () => {
     expect(event.input.timeout).toBe(SWITCH_TIMEOUT_SECONDS)
   })
 })
+
+describe("worktrunk pi tool_call", () => {
+  test.each([
+    ["a worker-to-epic merge", bash("wt merge epic")],
+    ["a merge with history flags", bash("wt merge epic --no-squash --no-ff")],
+    ["a merge to main", bash("wt merge main")],
+    ["a non-bash tool", { type: "tool_call", toolCallId: "c2", toolName: "write", input: { path: "x", content: "wt merge epic" } } as ToolCallEvent],
+    ["pi-subagents' own wt switch form", bash("wt -C /repo switch --create child --base abc --no-cd --no-hooks --format json")],
+  ])("never refuses %s", async (_name, event) => {
+    const { call } = load()
+    expect(await call(event)).toBeUndefined()
+  })
+})

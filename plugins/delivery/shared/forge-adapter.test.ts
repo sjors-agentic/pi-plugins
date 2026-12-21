@@ -490,6 +490,11 @@ describe("autoDeleteSetting", () => {
     expect(calls[0]?.timeoutMs).toBe(FORGE_TIMEOUT_MS)
   })
 
+  test("the command deadline is a positive finite number of milliseconds", () => {
+    expect(FORGE_TIMEOUT_MS).toBeGreaterThan(0)
+    expect(Number.isFinite(FORGE_TIMEOUT_MS)).toBe(true)
+  })
+
   test("gitlab fetches the project object, with no --jq, and reads the field itself", async () => {
     const { run, calls } = spy(completed(0, gitlabProject(true)))
     expect(await autoDeleteSetting("gitlab", "group/sub/project", run)).toBe("on")

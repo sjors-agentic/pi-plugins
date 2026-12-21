@@ -42,6 +42,15 @@ function bashResult(command: string, isError = false, structuredContent?: ToolRe
   }
 }
 
+describe("trunk-dev pi tool_call", () => {
+  test("registers no tool_call handler, so a commit, push or merge is never refused", () => {
+    const handlers = new Map<string, Handler>()
+    const pi = { on: (name: string, handler: Handler) => handlers.set(name, handler) } as unknown as ExtensionAPI
+    createExtension({ settingsPath: join(root, "missing", "settings.json") })(pi)
+    expect(handlers.has("tool_call")).toBe(false)
+  })
+})
+
 describe("trunk-dev pi tool_result advisories", () => {
   const advise = (command: string) => (command.includes("gh pr merge") ? ["trunk-dev: advice"] : [])
 

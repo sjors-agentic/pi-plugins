@@ -148,14 +148,11 @@ const gitlabMr = (overrides: Record<string, unknown> = {}): string =>
     ...overrides,
   })
 
-/** Every fixture directory this file creates, so a test can prove none outlives its test. */
-const created: string[] = []
-/** The ones the running test created, removed once it ends. */
+/** The fixture directories the running test created, removed once it ends. */
 const pending: string[] = []
 
 function temporaryDirectory(prefix: string): string {
   const path = mkdtempSync(join(tmpdir(), prefix))
-  created.push(path)
   pending.push(path)
   return path
 }
