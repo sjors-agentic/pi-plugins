@@ -46,16 +46,49 @@ jobs:
       recipe: lint-ci
       runs-on: ${{ needs.plan.outputs.runs-on-light }}
 
-  # bun test (the old `check` workflow ran it too).
+  # bun test, local like repo-checks: the shared test block (v1.9.0) hashes test files into shards and offers no
+  # bun --shard, --timings or selection. Four shards balanced by .github/test-timings.json. A pull request runs
+  # the tests its changed paths select (scripts/select-tests.ts: a plugin's own tests, or everything when the
+  # change touches lib/, scripts/, common/, config or this workflow). The merge queue, main and dispatch run all.
   test:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).test }}
-    uses: sjors-agentic/ci-workflows/.github/workflows/test.yml@8aeb68ea667aff69bbf8be6d42bab298a31d6041 # v1.9.0
+    name: test ${{ matrix.shard }}/4
+    runs-on: ${{ fromJSON(needs.plan.outputs.runs-on-heavy || '"ubuntu-latest"') }}
+    timeout-minutes: 30
     permissions:
       contents: read
-    with:
-      runner: bun
-      runs-on: ${{ needs.plan.outputs.runs-on-heavy }}
+    strategy:
+      # A failed group is ejected from the merge queue whatever the other legs say.
+      fail-fast: ${{ github.event_name == 'merge_group' }}
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The selection diffs against the pull request's base commit.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - uses: sjors-agentic/ci-workflows/actions/setup-ci@8aeb68ea667aff69bbf8be6d42bab298a31d6041 # v1.9.0
+      - name: Select the test files
+        id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then bun scripts/select-tests.ts --base "$BASE"; else bun scripts/select-tests.ts --all; fi
+      - name: bun test (shard ${{ matrix.shard }} of 4)
+        # An empty selection (a docs-only change) runs nothing and passes.
+        if: ${{ steps.select.outputs.count != '0' }}
+        env:
+          FILES: ${{ steps.select.outputs.files }}
+        run: |
+          read -ra files <<<"$FILES"
+          bun test --shard="${{ matrix.shard }}/4" --timings=.github/test-timings.json "${files[@]}"
 
   # Stays local: the repository's own generated-output and content checks, which no shared block
   # covers. setup-ci installs bun and just from .mise.toml and runs the frozen install.
