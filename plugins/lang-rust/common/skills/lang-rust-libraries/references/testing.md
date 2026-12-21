@@ -35,6 +35,7 @@ Checked 2026-11-16.
 
 ## Rules
 
+- Golden-path defaults: cargo-nextest (`--stress-count` for nightly flake hunts, `slow-timeout` with `terminate-after` as the hang guard), insta, snapbox and trycmd for CLI output, and `[profile.dev] debug = "line-tables-only"`. Assert on structured output (`--json`) or snapshots, not parsed stdout. Details: [practice.md](../../lang-rust-testing/references/practice.md), "Golden-path defaults"; where each runs in CI: the `ci-github-actions` skill's `references/tests-in-ci.md`.
 - Test pure logic directly and adapters against real semantics. Keep contracts for fakes and real implementations aligned.
 - Preserve failing seeds and corpora, isolate ports, databases and files, inject clocks, and await conditions. Review snapshot changes manually.
 - Run benchmarks on pinned configurations. Use telemetry test exporters from `defaults.md`, not network backends for ordinary tests.

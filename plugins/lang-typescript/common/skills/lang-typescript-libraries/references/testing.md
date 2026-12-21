@@ -37,6 +37,7 @@ Checked 2026-11-16.
 
 ## Rules
 
+- Golden-path defaults: Vitest with `environment: "node"` by default and DOM specs opting in to jsdom or happy-dom, Playwright web-first assertions and `--shard`, fast-check and msw. Assert on structured output (`--json`) or snapshots, not parsed stdout. Details: [practice.md](../../lang-typescript-testing/references/practice.md), "Golden-path defaults"; where each runs in CI: the `ci-github-actions` skill's `references/tests-in-ci.md`.
 - Follow `quality-testing`, `lang-typescript-testing` and `lang-typescript-quality` for
   strategy, runner idioms and commands. Test the runtime you deploy, including Bun
   native SQL, fetch and server APIs and Node-native add-ons.

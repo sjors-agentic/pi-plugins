@@ -43,3 +43,21 @@ TypeScript-specific gotchas. Behavior selection, test budget and doubles follow 
 - Vitest isolation defaults: `restoreMocks`, `mockReset`, `unstubGlobals`, `unstubEnvs`. They can break concurrent tests. Projects referenced as config files or directories do not inherit root options; see the probe test in [pitfalls.md](pitfalls.md).
 - Pass `env` to `Bun.spawn` when a child must see a variable the test set (pitfalls.md).
 - Quarantine only with an issue, owner and expiry. No blanket retries or permanent skips.
+
+## Golden-path defaults
+
+- **Environment:** Vitest `environment: "node"` by default. A spec that needs the DOM
+  opts in with `// @vitest-environment jsdom` (or `happy-dom`), or the project splits
+  into `node` and DOM projects. Read Vitest's duration breakdown: when `environment`
+  dominates, too many specs run in a DOM they do not use.
+- **Time and readiness:** `vi.useFakeTimers()`, `vi.waitFor`, `expect.poll`. In
+  Playwright, web-first assertions (`await expect(locator).toHaveText(...)`), never
+  `page.waitForTimeout`.
+- **Sharding:** `vitest --shard=k/n` and Playwright `--shard=k/n` with `merge-reports`.
+- **Flake hunts:** Playwright `--repeat-each=N` nightly on changed and quarantined
+  specs; never a pull-request gate.
+- **Expectations:** inline or file snapshots (`toMatchInlineSnapshot`) for listings,
+  `toMatchAriaSnapshot` for an accessibility tree; never a hand-kept table.
+- **CLI output:** run the command's `--json` mode and assert on `JSON.parse(stdout)`.
+- **Properties and network:** fast-check with `@fast-check/vitest` (`test.prop`), msw
+  for network-level mocks.

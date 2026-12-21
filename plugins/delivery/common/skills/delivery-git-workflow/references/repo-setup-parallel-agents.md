@@ -134,7 +134,7 @@ GitHub offers merge queues only in public repositories that an organization owns
 ## 3a. CodeQL
 
 - Use advanced setup only (a workflow file, not default setup).
-- Trigger it with `schedule:` (weekly) and `workflow_dispatch:`. Never on `push` or `pull_request`.
+- Trigger it nightly with `schedule:`, and on each main release (not release candidates) through `workflow_dispatch:`. Never on `push`, `pull_request` or `merge_group`.
 - Never make it a required check, and keep it out of the gate job.
 
 ## 4. Caches and capacity
@@ -174,7 +174,7 @@ GitHub offers merge queues only in public repositories that an organization owns
 2. `gh api repos/<owner>/<repo> --jq '[.delete_branch_on_merge, .squash_merge_commit_title, .squash_merge_commit_message]'` is `[true, "PR_TITLE", "COMMIT_MESSAGES"]`.
 3. The required checks are the gate jobs. Their names appear in both a `pull_request` run and a `merge_group` run.
 4. A PR run uses the PR lane. A queue run and a push to main run the heavy legs.
-   CodeQL runs weekly and on dispatch only, and no required check names it.
+   CodeQL runs nightly and on main releases only, and no required check names it.
 5. On a PR whose `draft` field is true, every job reports `skipping` and the gate fails with `draft: CI did not run`.
 6. `cancel-in-progress` is true for `pull_request` only.
 7. Caches save from pushes to main only.

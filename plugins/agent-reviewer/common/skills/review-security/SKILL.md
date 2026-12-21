@@ -6,6 +6,10 @@ description: Use when reviewing code for vulnerabilities to trace untrusted inpu
 
 Find vulnerabilities an attacker can reach. A finding needs a path from a source the attacker controls to a sink or a missing control, not a pattern match.
 
+## 0. Read the threat model
+
+Read the repository's `THREAT_MODEL.md` first. If it is missing, use the threat-model ADR or `SECURITY.md`; if those are missing too, use the baseline in the `quality-code-design` skill's `references/threat-model.md` and say so in the output. It names which attackers are in scope. A finding that needs an attacker it puts out of scope (under the baseline: a deliberate attacker with local write access, a malicious maintainer, a hostile local process swapping files, a compromised toolchain) is reported as out of scope, never as a blocker.
+
 ## 1. Map the attack surface
 
 List the entry points in scope before reading deeply: HTTP and RPC handlers, CLI arguments and flags, environment variables, files and uploads, IPC, queues and webhooks, deserialised data, and model or tool output fed back into code. Note who can reach each one: anonymous, any user, an admin, a local process.

@@ -88,7 +88,9 @@ name that gap (`lang-typescript-quality`).
 
 ## CodeQL
 
-`codeql.yml` runs weekly (`schedule`) and on `workflow_dispatch`, and fails on any other event. It is
+`codeql.yml` accepts `schedule` and `workflow_dispatch`, and fails on any other event. Schedule it nightly,
+and dispatch it for each main release (not for release candidates). Never run it per pull request or in
+the merge queue. It is
 never a required check. Public repositories call it, and private ones that have Code Security. Turn
 CodeQL default setup off.
 

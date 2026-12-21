@@ -50,3 +50,22 @@ Rust-specific gotchas and tool choices. Use `quality-testing` for what to test, 
 
 - `trybuild` or compile-fail tests only to prove a removed item is gone.
 - Tests re-checking type-system guarantees, trivial getters, private helper details or export absence.
+
+## Golden-path defaults
+
+- **Runner:** cargo-nextest, with `cargo test --doc` for doctests. Hang guard in the
+  profile, not in tests: `slow-timeout = { period = "30s", terminate-after = 4 }`. A
+  change to a shared crate runs its reverse dependencies too:
+  `cargo nextest run -E 'rdeps(<crate>)'`.
+- **Flake hunts:** `cargo nextest run --stress-count 100 -E 'test(=name)'`, nightly on
+  changed and quarantined tests; never a pull-request gate.
+- **Build size:** `[profile.dev] debug = "line-tables-only"` keeps file and line in
+  backtraces and shrinks test binaries and links.
+- **Expectations:** insta (`assert_json_snapshot!`, redactions, `cargo insta review`)
+  instead of hand-kept tables or field-by-field JSON asserts.
+- **CLI output:** assert_cmd with predicates, snapbox (`stdout_eq(file![..])`, `str![]`,
+  `SNAPSHOTS=overwrite`) and trycmd case files for flag matrices. Prefer the binary's
+  `--format json` output with an insta JSON snapshot to decoding stdout with
+  `String::from_utf8` and string searches.
+- **Time and readiness:** `tokio::time::pause()` or an injected clock; channels or
+  condvars instead of `thread::sleep`.

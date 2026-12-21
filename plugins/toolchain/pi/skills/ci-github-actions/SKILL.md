@@ -70,10 +70,29 @@ Language-neutral workflow structure. Language-specific cache and toolchain setup
   `references/repo-setup-parallel-agents.md`, section 8.
 - Never put `paths:` or `paths-ignore:` on the trigger of a workflow whose jobs are required checks: a skipped required check stays pending and blocks the merge. Skip inside the workflow instead (a `dorny/paths-filter` job feeding each job's `if:`, with `ci-gate` listing those jobs in `allowed-skips`).
 
+## Tests in CI
+
+Before you choose which tests run on which event, or add a retry, a stress run,
+mutation testing, coverage, a benchmark or a scan, read
+[references/tests-in-ci.md](references/tests-in-ci.md). In short:
+
+- Pull requests and the merge queue run affected tests only, selected from the
+  three-dot diff `base...head`. The nightly runs the full suite. An empty selection
+  where tests were expected fails (pytest exit code 5).
+- Heavy tiers (end-to-end, fuzz, full mutation, exhaustive matrices, deep scans) run
+  nightly, before a release, or in a path-triggered job.
+- Mutation testing is diff-scoped and report-only on pull requests; the full run is in
+  the release-candidate gate.
+- Stress runs are nightly and weekly and never fail a pull request.
+- CodeQL runs nightly and on main releases, never per pull request or in the merge
+  queue. semgrep and opengrep run nightly or pre-release.
+- Golden-path static checks run in pre-commit and on every pull request: actionlint plus
+  zizmor, Sourcemeta `jsonschema`, hadolint, lychee `--offline`, ast-grep.
+
 ## Matrix and concurrency
 
 - `strategy.fail-fast: false` on OS or version matrices.
-- Retries must not erase failures: collect first-attempt failures separately; quarantine needs an owner and expiry. Never auto-accept snapshots in CI.
+- Retries must not erase failures: collect first-attempt failures separately; quarantine needs an owner and expiry. Retry one known flaky test as a stopgap with a bead, never a whole job. Never auto-accept snapshots in CI.
 - Cancel superseded runs on pull requests only; never cancel a `merge_group` run or a push to main:
 
   ```yaml
@@ -116,7 +135,7 @@ The merge queue and PR runs wait for the slowest job, so shorten the critical pa
 
 ## Scheduled workflows
 
-Long checks (full mutation, fuzz campaigns, shuffled test runs, drift, dependency rescans) live in their own `scheduled.yml`, never in `ci-gate`.
+Long checks (fuzz campaigns, shuffled and stress runs, the full test suite, drift, dependency rescans) live in their own `scheduled.yml`, never in `ci-gate`. The full mutation run belongs to the release-candidate gate.
 
 - Trigger with `schedule` (off the hour, UTC) plus `workflow_dispatch`; schedules run only on the default branch.
 - Shard with a matrix and `fail-fast: false`; upload reports, corpora and crashers with `if: always()`.

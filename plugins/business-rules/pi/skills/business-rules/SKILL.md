@@ -45,9 +45,20 @@ languages. Prefer one evaluator whose result the other side displays.
   evaluate, expecting "unknown") and one reject case per mixed-type operation.
 - Cover presence: field missing, explicit `null`, zero value, for each kind of field the rule reads.
 - Share one case file across every engine that runs the rules.
+- Write tamper cases (a forged or swapped bundle, a rule edited to dodge a guard) only when the repository's
+  `THREAT_MODEL.md` puts that attacker in scope. Stale and mismatched bundles are honest mistakes and stay tested.
+  Fallbacks and the baseline: the `quality-code-design` skill's `references/threat-model.md`.
 - CI gate: check every rule file against the published schema, evaluate the rules, run the case tables, and fail
   on drift between generated environments and the schema. Use the same commands locally and in CI. See
   `ci-github-actions` and `quality-testing`.
+
+## References
+
+| Read when | Reference |
+| --- | --- |
+| Writing or reviewing rule tests: the case file, case kinds per engine, wrong-field, presence, bundle, environment and policy cases | [references/testing.md](references/testing.md) |
+| Setting up CI for rules: drift, the reference checker, bundle verification, per-engine jobs, engine pins | [references/ci.md](references/ci.md) |
+| Writing a named guard, a rule table read by code, or the engine adapter: load checks, no silent pass, errors, explanations | [references/guards.md](references/guards.md) |
 
 ## CEL gotchas
 

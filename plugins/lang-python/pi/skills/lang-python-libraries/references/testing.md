@@ -29,7 +29,7 @@ Checked 2026-11-16.
 | Topic | Default | Use instead when | Avoid (why) |
 | --- | --- | --- | --- |
 | Async tests | `anyio` pytest plugin for AnyIO code | `pytest-asyncio` for asyncio-only code | Competing async plugin auto modes; unsupported backend assumptions |
-| Time | `time-machine` | `freezegun` for established portability needs | Assuming every native clock is frozen |
+| Time | `time-machine` | An injected clock where the code already takes one | `freezegun` (slower than time-machine); assuming every native clock is frozen |
 | HTTPX mocking | `respx` | `pytest-httpx` for fixture-oriented tests; actual ASGI app tests for route behavior | Mocked HTTP as proof of proxy, TLS or retry behavior |
 | HTTP recording | `pytest-recording` with `vcrpy` | Explicit mocks for narrow unit tests | Unredacted secrets or PII in cassettes; replay is not live integration coverage |
 | Factories | Plain functions with fresh deterministic defaults | `polyfactory` for typed models; `factory_boy` for ORM relationships | Random important fields without explicit values |
@@ -38,6 +38,7 @@ Checked 2026-11-16.
 
 ## Rules
 
+- Golden-path defaults: pytest-xdist and `UV_COMPILE_BYTECODE=1` in CI, pytest-randomly, pytest-socket on unit tiers, pytest-timeout as the hang guard, time-machine, inline-snapshot and syrupy, and a `wait_until` helper instead of readiness sleeps. Assert on structured output (`--json`) or snapshots, not parsed stdout. Details: [practice.md](../../lang-python-testing/references/practice.md), "Golden-path defaults"; where each runs in CI: the `ci-github-actions` skill's `references/tests-in-ci.md`.
 - Keep tests deterministic, own fixtures and resources, and test real storage and protocol boundaries when those semantics matter.
 - Assert contracts, state changes and failures; make retries, cancellation, timeouts, tenant authorization and duplicate delivery visible in the suite.
 - Review snapshots and cassettes and redact before committing. Shard deterministically, record first-attempt failures, and use retries diagnostically rather than to erase failures.

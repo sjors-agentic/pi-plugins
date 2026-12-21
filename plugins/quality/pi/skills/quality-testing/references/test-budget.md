@@ -33,6 +33,22 @@ cut it. A code change also puts the tests that exercise that code back through t
 is each still needed, does it still prove something, is it still cheap. Settle an
 expensive or pointless one in the same change.
 
+## Tests in proportion to the change
+
+- On a pull request and in the merge queue, run the affected tests only: per package or
+  per crate from the changed files (a changed-path map or pytest-testmon for Python,
+  `turbo` or `nx` affected for JS, workspace members and their reverse dependencies for
+  Cargo). The nightly runs the full suite.
+- Heavy tiers (end-to-end and Playwright, fuzzing, mutation, exhaustive matrices, deep
+  scans) run nightly or before a release, or in a path-triggered job.
+- Locally, run the tests of the code you changed and of its dependents, not the whole
+  suite, for a small fix.
+- Select from the three-dot diff `base...head`, and treat an empty selection where tests
+  were expected (pytest exit code 5) as a failure.
+
+The CI side, with the events and the tools, is in the `ci-github-actions` skill's
+`references/tests-in-ci.md`.
+
 ## Tests of tests
 
 A test whose only job is to prove that another test exists, is marked, is listed or runs
@@ -40,7 +56,9 @@ needs a test of its own, and so on. Example: slopvac's
 `test_every_counted_test_is_in_the_nextest_list_of_the_gate` compiled the whole Rust
 workspace to check a marker parser. Test the parser directly. Track which requirement has
 a test in the runner's output (a JUnit report, a nextest filter that fails on an empty
-selection) or in a review. When a contract asks for such a test, challenge it to the user.
+selection) or in a review. When a contract asks for such a test, challenge it to the user. A fail-first proof is not
+a test of a test: showing that a new test fails on the old code or a forced fault is
+evidence the test can fail, and it belongs in the pull request, not in the suite.
 The same holds for a test that looks up other tests by name or marker, or asserts that a
 test exists: it fails on every rename and prevents nothing the tested behavior's own
 tests don't.

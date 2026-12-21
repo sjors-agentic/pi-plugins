@@ -56,3 +56,18 @@ Store goldens in `testdata/` behind an explicit update flag, compare with `cmp.D
 ## Integration selection
 
 `//go:build integration` selects integration files (a project convention). `-short` skips nothing unless tests check `testing.Short()` themselves.
+
+## Golden-path defaults
+
+- **Time and readiness:** `testing/synctest` (Go 1.25): run the test in
+  `synctest.Test`, where the fake clock advances when every goroutine blocks, and call
+  `synctest.Wait` instead of `time.Sleep`.
+- **Order:** `go test -shuffle=on` in CI; the seed is printed for a rerun.
+- **Fuzzing:** a native `FuzzXxx` target per parser, corpus under `testdata/fuzz`;
+  `go test -fuzz=FuzzParse -fuzztime=60s` in the heavy tier.
+- **Expectations:** go-cmp `cmp.Diff` and golden files with an `-update` flag instead of
+  hand-kept tables.
+- **CLI output:** assert on the command's JSON output decoded into a struct, not on
+  `strings.Contains(stdout, ...)`.
+- **Flakes:** `go test -run '^TestX$' -count=N` nightly for flake hunts; gotestsum
+  `--rerun-fails` only as a reported stopgap.

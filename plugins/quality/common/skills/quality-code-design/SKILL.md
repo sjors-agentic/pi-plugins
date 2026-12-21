@@ -52,6 +52,7 @@ References live in `references/` beside this file; the links below are relative 
 | Test-first, TDD, or red-green-refactor → [test-first.md](references/test-first.md) |
 | Hard bug, flaky failure, or performance regression → [debugging.md](references/debugging.md) |
 | Untrusted input, identity, permissions, sensitive data, dependencies, or privileged automation → [security.md](references/security.md) |
+| Any review, audit or test task; deciding whether an attacker, tamper case or hostile input is in scope → [threat-model.md](references/threat-model.md) |
 | Persistent state, API/event compatibility, network effects, or release operations → [release.md](references/release.md) |
 
 ## Rules

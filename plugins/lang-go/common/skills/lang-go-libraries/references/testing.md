@@ -37,6 +37,7 @@ Standard-library entries use Go `1.27`; commands belong in `lang-go-testing` and
 
 ## Rules
 
+- Golden-path defaults: `testing/synctest` instead of sleeps, `go test -shuffle=on`, and native fuzz targets for parsers. Assert on structured output (`--json`) or snapshots, not parsed stdout. Details: [practice.md](../../lang-go-testing/references/practice.md), "Golden-path defaults"; where each runs in CI: the `ci-github-actions` skill's `references/tests-in-ci.md`.
 - Test business invariants directly; test adapters, middleware order, early exits, cancellation and streaming separately.
 - Preserve first-attempt failure evidence. Retries diagnose flakes rather than erase them; quarantines need ownership and expiry.
 - Bound normal-CI fuzz and load work. Run longer campaigns separately. Keep fixtures reviewed and secret-free.

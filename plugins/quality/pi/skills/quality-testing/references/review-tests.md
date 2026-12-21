@@ -2,7 +2,36 @@
 
 Read when you review a diff or a pull request that touches code or tests, or before you
 hand off your own change. Review the test diff against the code diff, not each one
-alone.
+alone. A reviewer agent loads this file whenever the diff touches tests, fixtures, test
+configuration or CI test jobs, and reports a "Tests" section.
+
+## Stance and bounds
+
+- Read the repository's `THREAT_MODEL.md` first (fallbacks and baseline: the
+  `quality-code-design` skill's `references/threat-model.md`). A finding or a test
+  request that needs an attacker it puts out of scope is out of scope, never a blocker.
+- Every added or kept test is guilty until it earns its place. Put it through the six
+  questions: is it required, what does it prove, is the scenario realistic under the
+  threat model, is there an easier proof (type, lint, schema, golden-path tool), can it
+  be simpler, what does it cost. A listed requirement is not an answer: flag it as
+  "challenge the requirement".
+- Flag the delete classes in the `quality-test-audit` skill's `references/catalog.md`:
+  OS-level proofs of static properties, repeated deterministic runs, exhaustive
+  matrices, wall-clock timing, source-structure checks a linter catches, tests of
+  third-party behavior, defenses beyond the threat model, tests of tests, line-number
+  citations, hand-kept expectation tables, pinned totals, and anything over-engineered.
+- Prefer a golden-path tool ([standard-tools.md](standard-tools.md)) to a hand-rolled
+  checker, and flag a new hand-rolled checker that replaces a deleted brittle test.
+- Assertions are on behavior or structured output (`--json`), not on parsed CLI text.
+- Tests run in proportion to the change ([test-budget.md](test-budget.md)).
+- A deleted test needs evidence: a mutation run scoped to the code it covered, or a named
+  static checker that fails on the same fault. A deletion without it is a finding.
+- Fail-first evidence (the new test fails on the old head) is not a test of a test; ask
+  for it in the pull request.
+- At most 2 review rounds on the tests. Points still open after round 2 go to the owner.
+
+Report each finding as `path:line`, the class, the action (keep, simplify, replace with
+a named tool, delete, or challenge the requirement) and why.
 
 ## Map test changes to code changes
 
@@ -90,7 +119,9 @@ still runs the test are correct changes ([maintenance.md](maintenance.md)).
 | A new test that touches concurrency, processes, the filesystem, the network, time or randomness, with no stated repeat run, or one that failed it | Blocking |
 | A retry on a whole job, without a bead, or around a product check | Blocking |
 | A new test that only checks that removed code, an export or a file is gone | Blocking |
-| Elapsed-time asserts, line-by-line stdout parsing, `file:line` citations, hand-kept expectation tables, tests of tests, leftover temp files | Non-blocking, unless it already failed CI |
+| Elapsed-time asserts, line-by-line stdout parsing, `file:line` citations, hand-kept expectation tables, pinned totals, tests of tests, leftover temp files | Non-blocking, unless it already failed CI |
+| A flake risk in test code (a sleep, an mtime order, cleanup that leans on the code under test) | Non-blocking (P2), unless it already failed CI or the new test has no stated repeat run |
+| A test or finding that needs an attacker the threat model excludes | Out of scope; report once |
 | Tests or fixtures left behind for removed behavior | Non-blocking |
 | Tests coupled to the implementation: private helpers, call order, internal mocks, an expected value that repeats the code | Non-blocking, unless the test cannot fail for the bug it claims to catch |
 | Near-duplicate tests, copied cases, large snapshots | Non-blocking |

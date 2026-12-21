@@ -11,6 +11,45 @@ nothing in the repository. Edit tests or code only after step 6 approves a plan.
 `quality-testing` skill; each language's tools are in the `lang-<language>-testing`
 skill's `references/practice.md`.
 
+## Stance
+
+Every test is guilty until it earns its place. The burden of proof is on keeping a test,
+not on deleting it. First read the repository's threat model: `THREAT_MODEL.md`, with the
+fallbacks and the baseline in the `quality-code-design` skill's
+`references/threat-model.md`.
+
+Ask each test six questions:
+
+1. Is it required?
+2. What does it prove?
+3. Is the scenario realistic under the repository's threat model?
+4. Is there an easier proof: a type, a lint rule, a schema, a golden-path tool?
+5. Can it be simpler?
+6. What does it cost in wall time, flakiness and upkeep?
+
+A test with no good answer to 1 or 2 is a delete candidate. That a spec, contract or
+acceptance criterion lists a test is not an answer to 1: such a test gets the action
+"challenge the requirement" to the owner, never an automatic keep. The delete classes are
+in [catalog.md](references/catalog.md), "Delete classes".
+
+## Light mode
+
+For routine use, such as before a pull request or after a small change: a short pass
+over the changed tests only (`git diff --name-only <base>...HEAD` filtered to test files
+and fixtures).
+
+1. Put each changed or added test through the six questions and the delete classes.
+2. Check each new test for the flake rules (a stated repeat run where it touches
+   concurrency, processes, files, the network, time or randomness) and for structured
+   assertions.
+3. Report one line per test: keep, simplify, replace (name the tool), delete, or
+   challenge the requirement, with the reason.
+
+Light mode measures no baseline and edits nothing. A deletion it recommends still needs
+the evidence of step 4 (a mutation run scoped to the covered code, or the named checker
+failing on a forced fault) before it is applied. Use the full workflow for a package or
+a suite.
+
 ## Workflow
 
 1. **Scope.** When the user names no scope, ask for one: a directory, package or module,
@@ -44,8 +83,8 @@ skill's `references/practice.md`.
      summed test duration and user CPU beside it.
    - Write a coverage report with branches, and per-test coverage where the runner has
      it.
-   - Run mutation testing on the files under audit, and keep the report as the
-     baseline. When it cannot run on the scope (a runner pool requirement, a bundler step
+   - Run mutation testing scoped to the source the tests under audit cover, and keep
+     the report as the baseline. When it cannot run on the scope (a runner pool requirement, a bundler step
      that breaks the mutation tool), use hand-made forced faults as the evidence,
      injected only into a disposable copy of the repository in the system temporary directory
      (never the working tree), discarded afterwards. Record that.
@@ -53,10 +92,10 @@ skill's `references/practice.md`.
      or connection-refused lines are findings (the summary flags noisy runs).
    Record the gaps: a runner without JUnit output, no mutation tool, a scope too slow
    to mutate.
-3. **Classify.** Put each test through the `quality-testing` skill's "Before you write a
-   test" gate: what it proves, how realistic its failure is, whether an earlier stage
-   catches it, and what it costs. Then check it against [catalog.md](references/catalog.md);
-   a test that fails the gate is a candidate in the Low value group. For each
+3. **Classify.** Put each test through the six questions in "Stance" (the same gate as
+   the `quality-testing` skill's "Before you write a test"). Then check it against
+   [catalog.md](references/catalog.md): a test in a delete class, or with no good answer
+   to questions 1 or 2, is a delete candidate. For each
    candidate, record the test, the class, the evidence, the behavior it claims to protect,
    and the test or named checker that keeps that protection. Then look for weak spots, the catalog's
    Strengthen group: surviving mutants and uncovered branches of public behavior. Read
@@ -67,16 +106,22 @@ skill's `references/practice.md`.
    review trigger: justify it against the gate, make it cheaper, or cut it.
 4. **Plan.** Give each candidate one action: delete, merge into a parametrized test,
    rewrite through the public interface, simplify, move to a lower level, fix the flake at
-   its cause, quarantine, speed up, extend an existing test, add a test, or keep. Use the plan
+   its cause, quarantine, speed up, replace with a golden-path tool, challenge the
+   requirement, extend an existing test, add a test, or keep. Use the plan
    table in [report.md](references/report.md). A delete or a merge names the remaining test, or
    the named checker (type, lint rule, schema or boundary assertion) that fails on the same
    fault, and the mutants or the forced fault that prove it. An added test names the behavior,
    the mutant or branch it covers, and why no existing test can be extended. Write the
    suite-level recommendations in the report's Recommendations section.
-5. **Challenge.** Give the plan and its evidence to `refactor-challenger` when it is
-   installed, otherwise to `adversarial-challenger`. Ask it to show, for each item, that
-   the change loses protection or that the evidence does not support it. Drop or
-   downgrade each refuted item.
+5. **Challenge.** Give the plan, its evidence and the threat model to
+   `refactor-challenger` when it is installed, otherwise to `adversarial-challenger`.
+   Ask it to show, for each item, that the change loses protection or that the evidence
+   does not support it. Drop or downgrade each refuted item.
+   - The challenger is bounded by the threat model: an objection that needs a
+     deliberate attacker the threat model puts out of scope is out of scope, not a
+     reason to keep a test.
+   - At most 2 challenge rounds. Points still open after round 2 go to the owner as
+     questions, with both positions; they are not a third round.
 6. **Approve.** Show the plan table and the recommendations, and ask with the
    ask: apply all, apply a selection, or report only. Ask the user with parley_ask
    when available, else in plain text as one numbered batch. Without a person to ask,
@@ -130,12 +175,12 @@ Say in the report that the comparison was manual.
 - MUST treat "never fails" as a hypothesis until a mutation run or a forced red shows that
   the test detects nothing.
 - MUST NOT delete a characterization test without a behavior test that replaces it.
-- MUST challenge the requirement before you keep or delete a test of one, such as an
-  audit, security or compatibility contract: why it exists, whether its failure is
-  realistic under the threat model, and whether a cheaper check meets it. Keep the test
-  only when the requirement holds. Report each requirement that does not survive as a
-  finding for the user, with the clause and a proposed rewording, and delete nothing for
-  it until the user agrees.
+- MUST NOT keep a test because a spec, contract or acceptance criterion lists it. Give
+  such a test, when it fails the six questions, the action "challenge the requirement":
+  report the clause to the owner, why it does not hold (unrealistic under the threat
+  model, a cheaper check meets it, it proves nothing), and a proposed rewording. Apply
+  the deletion once the owner agrees. A requirement that survives the challenge keeps
+  its test.
 - MUST count a test that passes only on a retry as flaky, not as a pass. Quarantine only
   with a tracked issue, an owner and an expiry date. A retry is a stopgap scoped to one
   known flaky test, with a bead for its fix (the `quality-testing` skill's
@@ -148,7 +193,9 @@ Say in the report that the comparison was manual.
 - MUST use the standard tool before a hand-rolled checker (an AST walker, a regex
   scanner, a custom harness), whether you recommend it, write it or keep it (the
   `quality-testing` skill's `references/standard-tools.md`), even when it is a little
-  less exact. A hand-rolled checker needs a stated reason the tool can't do it.
+  less exact. A hand-rolled checker needs a stated reason the tool can't do it. MUST NOT
+  replace a deleted brittle test with a new hand-rolled checker: drop it, or use a lint
+  rule.
 - MUST commit each batch separately so that each one can be reverted.
 - MUST add a test only for a behavior that a surviving mutant, an uncovered public branch
   or a reported bug shows is unprotected. Extend an existing test or a parametrized case

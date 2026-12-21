@@ -6,6 +6,28 @@ makes it a finding. The groups are Prune, Low value, Purge, Fix, Speed up, Simpl
 Strengthen and Keep, then the suite-level practices. Examples of most classes are in the `quality-testing` skill's
 `references/bad-tests.md`.
 
+## Delete classes
+
+A test in one of these classes is a delete candidate. Delete it, or replace it with the
+cheaper proof the row names, once the evidence holds:
+
+- OS-level proofs of static properties;
+- repeated deterministic runs;
+- exhaustive matrices;
+- wall-clock timing;
+- source-structure checks a linter catches;
+- tests of third-party behavior;
+- defenses beyond the threat model;
+- tests of tests;
+- line-number citation checks;
+- hand-kept expectation tables;
+- pinned totals (assert the invariant instead);
+- anything over-engineered or proving nothing.
+
+Each class has a row below with its signal, its evidence and the replacement. A test
+that a spec or contract lists is no exception: its action is "challenge the requirement"
+(see the audit rules).
+
 ## Prune: tests that add no protection
 
 | Class | Signal | Evidence that confirms it | Default action |
@@ -20,11 +42,10 @@ Strengthen and Keep, then the suite-level practices. Examples of most classes ar
 
 ## Low value: tests that fail the gate
 
-Apply the `quality-testing` skill's "Before you write a test" gate. Judge each failure
-against the component's own threat model: the repository's ADR or SECURITY.md when there
-is one. For internal and agentic tooling the default is honest mistakes, crashes, bugs and
-ordinary concurrent edits. Authorization stays in scope where the component has real
-users. A test of a requirement is a candidate here too: challenge the requirement first (see the audit rules).
+Apply the six questions in the audit's "Stance". Judge each failure against the
+repository's `THREAT_MODEL.md`, with the fallbacks and the baseline in the
+`quality-code-design` skill's `references/threat-model.md`. A test of a requirement is a
+candidate here too: its action is "challenge the requirement" (see the audit rules).
 
 | Class | Signal | Evidence that confirms it | Default action |
 | --- | --- | --- | --- |
@@ -37,9 +58,14 @@ users. A test of a requirement is a candidate here too: challenge the requiremen
 | Wall-clock assertion | Asserts elapsed real time or a duration threshold; the most common flake | A timing bound in the assertion, which varies with load; history of relaxing it after a flake | Assert the counted work, or inject a clock; move a real budget to a benchmark lane. Never relax the bound |
 | Tests third-party behavior | Asserts what a library, runtime or framework already guarantees | The test passes through to the dependency and exercises none of our code | Delete; test our use of it at the adapter |
 | Test of a test | Proves that another test exists, is marked, is listed or runs, often by building or running the suite; looks up other tests by name or marker | The test reads test names, markers or runner listings and checks no behavior of the code | Delete; read coverage of requirements from the runner's output (JUnit, nextest filters) or a review, and challenge the contract that asked for it |
+| Source-structure check a linter catches | Reads source files to assert an import, a call, a naming rule or a file layout | A lint rule (ruff, biome, clippy, import-linter, ast-grep) states the same rule | Delete, and add the lint rule if the rule is worth keeping |
+| Line-number citation check | Checks a doc's `file:line` citations, or that a cited line holds a symbol | It breaks when another pull request edits the cited file; it ejected a queue entry | Delete. Cite a stable id or symbol; lychee checks files and anchors |
+| Hand-kept expectation table | Compares with a table of expected names, rows or outputs kept by hand | Each data or inventory change edits the test | Delete, or replace with a snapshot (syrupy, inline-snapshot, insta, Vitest) that has an update command |
+| Pinned total | Asserts an exact count or total that grows with the data | Each data change edits the number | Assert the invariant instead, such as "the archive hash is unchanged and live rows = archive rows + rows appended since" |
+| Over-engineered | A harness, fixture system or helper layer larger than the behavior it checks, or a proof far beyond the risk | Read it against the six questions; a simpler test or none gives the same protection | Simplify it to the smallest test that proves the behavior, or delete it |
 | Hand-rolled checker | An AST walker, a regex scanner over the repo, a `readFileSync` source scan, or a pytest suite that parses workflow YAML | A standard tool in the `quality-testing` skill's `references/standard-tools.md` states the same rule, even if a little less exactly | Replace it rule by rule with the tool; keep it only with a stated reason the tool can't do it |
 | Expensive for its value | Near the top of the cost ranking, or past a review trigger: over 1 s for a unit test, or over 2% of the suite or a shard | The runner's durations and the test's share of the total, against what the gate says it proves | Make it cheaper, move it to a lower level, or cut it |
-| Beyond the threat model | Defends against a failure the component does not face under its threat model, for example fuzzing trusted internal input | The threat model (ADR, SECURITY.md or the default) and the callers: the input comes from our own code. Authentication alone is not evidence: a caller asking for someone else's data is an authorization failure, and stays in scope where the component has real users | Delete, or report the requirement that asked for it |
+| Beyond the threat model | Defends against a failure the component does not face under its threat model, for example fuzzing trusted internal input, or a tamper test against a hostile local process | `THREAT_MODEL.md` (or its fallback or the baseline) and the callers: the input comes from our own code. Authentication alone is not evidence: a caller asking for someone else's data is an authorization failure, and stays in scope where the component has real users | Delete, or report the requirement that asked for it |
 
 A test that a static check can replace starts from the same list in
 `standard-tools.md`.
@@ -58,7 +84,6 @@ A test that a static check can replace starts from the same list in
 | Class | Signal | Evidence that confirms it | Default action |
 | --- | --- | --- | --- |
 | Flaky | Passes and fails across repeated runs | Mixed outcomes in the repeat report | Flag it at once with a bead or issue naming the test, the failing run and the suspected cause; fix the cause (the `quality-testing` skill's `maintenance.md`). Quarantine, or a retry scoped to that test, only as a stopgap |
-| Position-pinned or hand-kept expectation | Checks a doc's `file:line` citations, or compares with a hand-kept expectation table or a pinned count | It breaks when another pull request edits the cited file or grows the list | Check a stable id that must exist, or derive the expectation from the schema or a snapshot with an update command |
 | Output parsed line by line | Reads stdout one line at a time or by regex where the consumer reads a structured document | A second document or a stray line on stdout still passes | Parse the whole output as the consumer does (`json.loads(stdout)`), or assert the behavior |
 | Leaks temp files | Temp directories made outside the runner's fixture, or `tmp.*` left after a run | Count the temp directory's entries before and after a run | Use the runner's fixture under a per-run base (`pytest --basetemp`), and keep only the files of failed runs |
 | Coupled to the implementation | Tests private helpers, call order, or mocks of the module's own collaborators | The test breaks on a refactor that keeps behavior, or it asserts calls instead of outcomes | Rewrite through the public interface with real objects or a fake |
@@ -107,11 +132,12 @@ Skip a branch or mutant in trivial code, in generated code, or in code that the
 
 ## Keep
 
-Keep a test, even when it looks redundant, when it is the only test that kills a mutant,
-or when it is a contract test that a fake or a consumer relies on. Any test that exists
-because of a requirement (an audit log, a security exclusion, a public API, or a contract
-that a fake or consumer relies on) is kept only when the requirement survived the
-challenge in the audit rules. Record why.
+Keep a test only when it answers the six questions: it is the only test that kills a
+mutant, or it is a contract test that a fake or a consumer relies on, and its scenario
+is realistic under the threat model. A test that exists because a requirement lists it
+(an audit log, a security exclusion, a public API) is never kept for that reason alone:
+challenge the requirement, and keep the test only when the requirement survives. Record
+why.
 
 ## Suite practices
 

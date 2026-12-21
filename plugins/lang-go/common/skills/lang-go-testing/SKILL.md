@@ -18,3 +18,5 @@ Read [practice.md](references/practice.md) for Go gotchas and tool choices. Use 
 - Use `-race`, `testing/synctest` (`synctest.Test`) and `go.uber.org/goleak` (`goleak.VerifyNone(t)`) together on concurrent code. Fake time advances only when every goroutine in the bubble is durably blocked; network I/O and mutex waits are not.
 - HTTP clients point at `httptest.NewServer(handler)`; handlers are called with `httptest.NewRecorder()` and `httptest.NewRequest`.
 - Slow or external integration tests go behind `//go:build integration` (run with `go test -tags integration ./...`).
+
+Before writing or judging tests, read the repository's `THREAT_MODEL.md` (fallbacks and baseline: the `quality-code-design` skill's `references/threat-model.md`); write tamper or attacker tests only for attackers it puts in scope. Assert on structured output (`--json`) or snapshots rather than parsed stdout, and use the golden-path defaults in [practice.md](references/practice.md).
