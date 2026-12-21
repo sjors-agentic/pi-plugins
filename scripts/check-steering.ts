@@ -87,7 +87,8 @@ function main(argv: string[]): number {
   const root = path.resolve(import.meta.dir, "..")
   const files = argv.length > 0 ? argv : shippedMarkdown(path.join(root, "plugins"))
   // Formulas carry the same steering rules; they hold no markdown links or frontmatter to check.
-  const formulaFindings = (argv.length > 0 ? [] : shippedFormulas(path.join(root, "plugins"))).flatMap((file) => {
+  const formulas = argv.length > 0 ? [] : shippedFormulas(path.join(root, "plugins"))
+  const formulaFindings = formulas.flatMap((file) => {
     const name = path.relative(root, file)
     return checkText(name, readFileSync(file, "utf8"))
   })
@@ -107,7 +108,7 @@ function main(argv: string[]): number {
     console.error(`check-steering: ${findings.length} finding(s) in ${new Set(findings.map((f) => f.file)).size} file(s)`)
     return 1
   }
-  console.log(`check-steering: ${files.length} markdown and ${argv.length > 0 ? 0 : shippedFormulas(path.join(root, "plugins")).length} formula file(s) clean`)
+  console.log(argv.length > 0 ? `check-steering: ${files.length} file(s) clean` : `check-steering: ${files.length} markdown and ${formulas.length} formula file(s) clean`)
   return 0
 }
 

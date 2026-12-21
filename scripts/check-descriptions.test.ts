@@ -7,7 +7,6 @@ import {
   CONTEXT_BLOCK,
   checkAgent,
   checkBlock,
-  checkPlugins,
   checkSkill,
   checkTool,
   SKILL_DESCRIPTION,
@@ -15,7 +14,7 @@ import {
   unexempted,
 } from "./check-descriptions.ts"
 
-// Scans every plugin: 1.1 s alone, 3.5 s under load; 30 s leaves headroom for a loaded machine (AGENTS.md, Testing).
+// The CLI test starts a bun process: 0.3 s alone; 30 s leaves headroom for a loaded machine (AGENTS.md, Testing).
 setDefaultTimeout(30_000)
 
 const long = (n: number) => "x".repeat(n)

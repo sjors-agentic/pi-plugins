@@ -56,3 +56,8 @@ test("an allowlist line needs a reason", () => {
   expect(parseAllowlist("# header\n\nsupplied  # the user runs it\n")).toEqual(["supplied"])
   expect(() => parseAllowlist("supplied\n")).toThrow("line 1")
 })
+
+// The strict form: no allowlist, so an allowlisted server that no plugin registers cannot hide a reference here.
+test("every shipped skill and agent names only registered MCP servers", () => {
+  expect(checkMcp(path.join(import.meta.dir, "..", "plugins"))).toEqual([])
+})
