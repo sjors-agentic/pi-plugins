@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process"
 import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, sep } from "node:path"
+import { requireTool } from "@srobroek/pi-lib/test-lane"
 import type { ResultRow } from "./engine/rows.ts"
 import { armsForRound, buildSchedule, dropStage, promoteStage, type RunnerConfig, recoverPromotions, runMeasurement, settleInflight } from "./runner.ts"
 import { checkoutCommit, commitAttempt, createRunWorkspace, type RunWorkspace, restoreBranch } from "./workspace.ts"
@@ -34,7 +35,6 @@ function pidScriptCall(shell: string, far: string, then = "sleep 30"): string {
 let counter = 0
 /** Independent of the code under test: a regression of `procAvailable()` on Linux must fail, not skip. */
 const hostHasProc = existsSync("/proc/self/stat") && existsSync("/proc/self/cwd")
-const hostHasSetsid = Bun.which("setsid") !== null
 /** Signal a group this test started; it may already be gone, which is the only error to ignore. */
 const killGroup = (pgid: number): void => {
   try {
@@ -1445,7 +1445,8 @@ describe("review round 10: path components, detached helpers", () => {
   ]
   for (const [name, spawnHelper] of helperCases) {
     // Linux only: finding a helper outside the group needs /proc, and macOS has no setsid (README.md, Runner).
-    test.skipIf(!hostHasProc || !hostHasSetsid)(`a daemonized helper with its cwd in RATCHET_OUT is stopped before the record goes (${name})`, async () => {
+    test.skipIf(!hostHasProc)(`a daemonized helper with its cwd in RATCHET_OUT is stopped before the record goes (${name})`, async () => {
+      requireTool("setsid") // util-linux; a host with /proc and no setsid fails here, it does not skip
       const t = fresh()
       const far = join(t.dir, "far")
       const command = `${spawnHelper(far)}; sleep 0.3; echo METRIC m=1`

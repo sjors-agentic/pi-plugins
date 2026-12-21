@@ -741,6 +741,26 @@ describe("gate", () => {
   })
 })
 
+describe("a relative guard budget, the kind an LLM grader's cost and latency metrics use", () => {
+  const relative = { metrics: [{ name: "score", role: "target", direction: "higher" }, { name: "wall_s", role: "guard", direction: "lower", budget: "60%" }] }
+  const wakeFor = async (name: string, wall: number) => {
+    const h = await running(name, relative)
+    const spec = attempt(h, "2\n")
+    reps("v1", h, h.run, metrics(20, wall))
+    reps("baseline@1", h, h.run, metrics(10, 0.2))
+    finishJob(h, spec)
+    return h.run.poll()?.message
+  }
+  test("a better target is reverted when the guard grows past 60% of the parent, and the reason names the metric", async () => {
+    const message = await wakeFor("relg1", 0.4)
+    expect(message).toContain("REVERT")
+    expect(message).toContain("guard over budget: wall_s")
+  })
+  test("a better target is kept when the guard stays within 60% of the parent", async () => {
+    expect(await wakeFor("relg2", 0.3)).toContain("KEEP")
+  })
+})
+
 describe("caps", () => {
   test("the job carries the approved wall and spend caps for the worker", async () => {
     const h = harness("cap1", { stop: { max_usd: 3, max_wall: "2h" }, prices: { m: { input: 1, output: 2 } } })
