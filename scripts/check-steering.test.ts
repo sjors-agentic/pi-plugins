@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { spawnSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -125,6 +126,25 @@ describe("shippedFormulas", () => {
       writeFileSync(join(dir, "a", "common", "formulas", "notes.md"), "")
       writeFileSync(join(dir, "b", "common", "skills", "x.formula.toml"), "")
       expect(shippedFormulas(dir).map((file) => file.slice(dir.length + 1))).toEqual(["a/common/formulas/y.formula.toml", "a/common/formulas/z.formula.toml"])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe("the CLI on a formula named as an argument", () => {
+  test("applies the steering text check and no Markdown link check, as the default scan does", () => {
+    const dir = mkdtempSync(join(tmpdir(), "steering-cli-"))
+    try {
+      const linked = join(dir, "a.formula.toml")
+      const steered = join(dir, "b.formula.toml")
+      writeFileSync(linked, 'description = "Read [plan](plan.md)"\n')
+      writeFileSync(steered, 'description = "Load skill://debate"\n')
+      const run = (file: string) => spawnSync("bun", [join(import.meta.dir, "check-steering.ts"), file], { encoding: "utf8" })
+      expect(run(linked).status).toBe(0)
+      const refused = run(steered)
+      expect(refused.status).toBe(1)
+      expect(refused.stderr).toContain("skill://")
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

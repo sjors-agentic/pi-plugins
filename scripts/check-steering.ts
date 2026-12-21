@@ -95,6 +95,8 @@ function main(argv: string[]): number {
   const findings = formulaFindings.concat(files.flatMap((file) => {
     const name = path.relative(root, path.resolve(file))
     const text = readFileSync(file, "utf8")
+    // A formula named on the command line gets the same text-only check as one found by the scan.
+    if (file.endsWith(".formula.toml")) return checkText(name, text)
     return [
       ...(openCodeForms("SKILL.md").includes(path.basename(file)) ? checkSkillFrontmatter(name, text) : []),
       ...(HARNESS_VARIANT.test(file) ? [] : checkText(name, text)),
