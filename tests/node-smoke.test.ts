@@ -4,8 +4,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
-// pi runs extensions on Node. Every built bundle must load there and register on a host that records what it
-// is given, with no Bun global. One node process imports every bundle and awaits its factory, so the check takes about a
+// pi runs extensions on Node. Every built bundle must import there and its factory must complete on a host that
+// records what it is given, with no Bun global. One node process imports every bundle and awaits its factory, so the check takes about a
 // second. It proves that each bundle imports and its factory returns without throwing. It does not prove that a tool
 // is registered: a factory may register inside a session event this host never fires, and one factory registers nothing.
 setDefaultTimeout(60_000)
@@ -35,10 +35,10 @@ writeFileSync(process.env.SMOKE_RESULTS, JSON.stringify(results))
 
 beforeAll(() => {
   // A missing node fails the test: a host without it proves nothing about the runtime pi uses.
-  if (Bun.which("node") === null) throw new Error("node is not on PATH: install Node 22.19 or later (CI: actions/setup-node)")
+  if (Bun.which("node") === null) throw new Error("node is not on PATH: install the Node version in package.json engines (CI: actions/setup-node)")
 })
 
-test("every built extension bundle loads and registers under node", () => {
+test("every built extension bundle imports and its default factory completes under node", () => {
   const bundles = [...new Bun.Glob("plugins/*/pi/extensions/*.js").scanSync({ cwd: ROOT })].sort().map((file) => path.join(ROOT, file))
   expect(bundles.length).toBeGreaterThan(20)
   const dir = mkdtempSync(path.join(tmpdir(), "node-smoke-"))
