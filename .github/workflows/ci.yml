@@ -49,7 +49,8 @@ jobs:
   # bun test, local like repo-checks: the shared test block (v1.9.0) hashes test files into shards and offers no
   # bun --shard, --timings or selection. Four shards balanced by .github/test-timings.json. A pull request runs
   # the tests Bun selects with `bun test --changed=<base>` when the change is only modified plugin sources
-  # (scripts/select-tests.ts); any other change runs everything. The merge queue runs everything in the full lane.
+  # (scripts/select-tests.ts). A docs-only change runs just the reader tests (scripts/, config, renovate); any other
+  # change runs everything. The merge queue runs everything in the full lane.
   test:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).test }}
