@@ -13,7 +13,7 @@ afterEach(() => {
     // A test that revoked permissions gives them back, so the cleanup can remove the tree.
     for (const dir of [join(root, "repo", ".beads", "formulas"), join(root, "shipped")]) {
       try {
-        chmodSync(dir, 0o755)
+        chmodSync(dir, 0o755) // check-test-executables: directory permission, not a script
       } catch {}
     }
     rmSync(root, { recursive: true, force: true })
@@ -88,12 +88,14 @@ describe("journeys installFormulas", () => {
     expect(readdirSync(join(repo, ".beads"))).toEqual([])
   })
 
-  test("refuses a destination formula that is a symlink, naming it as unsafe", () => {
+  test("collects every unsafe destination formula before refusing, in order", () => {
     const { root, repo, shipped } = fixture()
     mkdirSync(join(repo, ".beads", "formulas"))
-    const dest = join(repo, ".beads", "formulas", `${REQUIRED_FORMULAS[0]}.formula.toml`)
-    symlinkSync(join(root, "shipped", `${REQUIRED_FORMULAS[1]}.formula.toml`), dest)
-    expect(installFormulas(repo, true, "/", shipped).text).toBe(`ERROR unsafe formula destinations: ${dest}`)
+    const first = join(repo, ".beads", "formulas", `${REQUIRED_FORMULAS[0]}.formula.toml`)
+    const second = join(repo, ".beads", "formulas", `${REQUIRED_FORMULAS[1]}.formula.toml`)
+    symlinkSync(join(root, "shipped", `${REQUIRED_FORMULAS[1]}.formula.toml`), first)
+    mkdirSync(second)
+    expect(installFormulas(repo, true, "/", shipped).text).toBe(`ERROR unsafe formula destinations: ${first}, ${second}`)
   })
 
   // Root ignores file modes, so these three cannot fail there.
@@ -119,15 +121,37 @@ describe("journeys installFormulas", () => {
       try {
         expect(installFormulas(repo, false, "/", shipped).text).toBe(`ERROR unsafe formula destinations: ${formulas} (EACCES)`)
       } finally {
-        chmodSync(join(repo, ".beads"), 0o755)
+        chmodSync(join(repo, ".beads"), 0o755) // check-test-executables: directory permission, not a script
       }
+    })
+
+    test("an unlistable shipped directory is refused as an unsafe source with its code", () => {
+      const { repo, shipped } = fixture()
+      chmodSync(shipped, 0o111) // check-test-executables: directory permission, not a script
+      try {
+        expect(installFormulas(repo, false, "/", shipped).text).toBe(`ERROR unsafe formula source: ${shipped} (EACCES)`)
+      } finally {
+        chmodSync(shipped, 0o755) // check-test-executables: directory permission, not a script
+      }
+    })
+
+    test("a failed second write names that destination and the formula already copied", () => {
+      const { repo, shipped } = fixture()
+      const formulas = join(repo, ".beads", "formulas")
+      mkdirSync(formulas)
+      const second = join(formulas, `${REQUIRED_FORMULAS[1]}.formula.toml`)
+      writeFileSync(second, "formula = \"local\"\n")
+      chmodSync(second, 0o444)
+      const result = installFormulas(repo, true, "/", shipped)
+      expect(result.ok).toBe(false)
+      expect(result.text).toBe(`ERROR cannot write formula destination: ${second} (EACCES); already copied: ${REQUIRED_FORMULAS[0]}`)
     })
 
     test("a formulas directory that cannot be written is refused with the write error", () => {
       const { repo, shipped } = fixture()
       const formulas = join(repo, ".beads", "formulas")
       mkdirSync(formulas)
-      chmodSync(formulas, 0o555)
+      chmodSync(formulas, 0o555) // check-test-executables: directory permission, not a script
       const result = installFormulas(repo, false, "/", shipped)
       expect(result.ok).toBe(false)
       expect(result.text).toMatch(new RegExp(`^ERROR cannot write formula destination: ${formulas.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/.+ \\(EACCES\\)$`))
