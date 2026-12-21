@@ -24,7 +24,8 @@ fixes, load the `quality-test-audit` skill.
    boundary, edge cases, error paths, and the bug being fixed.
 3. Search the existing tests for each behavior. Decide per behavior: add a test, update
    a test, delete a test, or add nothing because a test already protects it or the
-   behavior fails the gate in "Before you write a test".
+   behavior fails the gate in "Before you write a test". A spec or contract that lists
+   a test is not a reason on its own: challenge it.
 4. Pick the lowest level that can catch each failure.
 5. Work test-first where the change allows. Write one failing test, and confirm that
    it fails for the expected reason. Make it pass with the least code. Refactor, then
@@ -47,12 +48,12 @@ Ask these before each new test. When the answers are weak, write no test.
 - Could a cheaper, earlier stage catch it: a type, a lint rule, a schema, an assertion at
   the boundary? When a check of your own would be the answer (an AST walker, a regex
   scanner, a custom harness), look for a standard tool first
-  ([standard-tools.md](references/standard-tools.md)); a hand-rolled checker needs a
-  stated reason.
+  ([standard-tools.md](references/standard-tools.md)). Use it even when it is a little
+  less exact; a hand-rolled checker needs a stated reason the tool can't do it.
 - What does it cost in runtime, flakiness and maintenance?
 
-A contract, spec, acceptance criterion, release-gate item or steering rule that asks for a
-test is not a reason on its own. When the test fails the gate, don't write it. Challenge
+Don't write a test just because a contract, spec, acceptance criterion, release-gate item
+or steering rule lists it. When the test fails the gate, don't write it. Challenge
 the requirement to the user: name the clause and propose a rewording, such as "Clause 4.2
 asks for a test that every handler rejects a negative id; the schema already rejects it.
 Proposed: 'ids are validated by the schema'". Without a person to ask, put the challenge
@@ -79,21 +80,35 @@ in the hand-off and carry on with the rest of the task.
   A test that crosses a review trigger (over 1 s for a unit test, or over 2% of the suite
   or a shard) or is no longer worth its place needs a case, a cheaper form, or a cut in
   the same change.
+- Never assert elapsed wall-clock time: it is the most common flake. Count the work
+  done, or inject a clock.
+- Assert on behavior or on structured output (JSON) read as the consumer reads it, never
+  on stdout parsed line by line. Pin no `file:line` citations, hand-kept expectation
+  tables or counts that grow: they break when another pull request lands.
+- Put test temp directories under a per-run base (`pytest --basetemp`) and clean them
+  up.
+- A new test that touches concurrency, processes, the filesystem, the network, time or
+  randomness passes a repeat run before merge, at least 50 runs with the count stated.
+  Flag a flaky test that fails CI at once with a bead or issue. A retry is a stopgap for
+  one known flaky test, with a bead for its fix
+  ([maintenance.md](references/maintenance.md)).
 - Never weaken an assertion, edit an expected value to match new output, skip a test or
   update a snapshot to get green without a requirement that says the behavior changed.
+  When a fix drops an assertion or a bound, say what it guarded; drop only a cost or
+  timing proxy, never a behavior guard.
 
 ## References
 
 | Read when | Reference |
 | --- | --- |
 | Writing a test, or judging whether one is worth keeping: structure, names, expected values, shared setup, test data, snapshots, test smells | [good-tests.md](references/good-tests.md) |
-| A concrete bad test and its fix: removal checks, copied expected values, call checks, sleeps, tampering, snapshots | [bad-tests.md](references/bad-tests.md) |
+| A concrete bad test and its fix: removal checks, copied expected values, call checks, sleeps, elapsed-time asserts, output parsed line by line, tampering, snapshots | [bad-tests.md](references/bad-tests.md) |
 | Choosing a test level, or deciding that something needs no test | [what-to-test.md](references/what-to-test.md) |
 | A behavior collects many tests, tests come from an agent or a generator, the suite grows faster than the code, a test is expensive, or a test checks other tests | [test-budget.md](references/test-budget.md) |
-| Changing, removing or refactoring tested code; bug fixes, legacy code, flaky tests | [maintenance.md](references/maintenance.md) |
+| Changing, removing or refactoring tested code; bug fixes, legacy code, flaky tests, repeat runs for new tests, retries | [maintenance.md](references/maintenance.md) |
 | Choosing a fake, stub, spy or mock, or a double for a contract | [doubles.md](references/doubles.md) |
 | Two languages or processes share a message contract: one schema, a shared corpus, cross-language tests | [shared-contracts.md](references/shared-contracts.md) |
 | Testing business rules or CEL expressions: rule case tables, the supported-profile suite per engine, presence and bundle cases | the `business-rules` skill of the `business-rules` plugin |
 | Coverage, mutation testing, property tests, fuzzing | [signals.md](references/signals.md) |
 | Reviewing the test changes in a diff or pull request | [review-tests.md](references/review-tests.md) |
-| A static check could replace a test, or you are about to write a checker of your own | [standard-tools.md](references/standard-tools.md) |
+| A static check could replace a test, or you are about to write a checker, script or test utility of your own | [standard-tools.md](references/standard-tools.md) |

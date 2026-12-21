@@ -27,6 +27,7 @@ skill's `references/practice.md`.
      main runner such as `node --test` scripts or a browser suite, so none is skipped
      silently.
    - Keep reports and scratch files out of the repository; put JUnit and other reports in `<tmp>/pi/quality-test-audit` (the only temp path the summarize tool accepts) or the session directory.
+   - Give each run its own temp base under that directory (`pytest --basetemp=<dir>/run-<n>`, a per-run `TMPDIR`) and delete it after the run. Leftover `tmp.*` directories exhausted `/tmp` inodes on shared hosts.
 2. **Baseline.** Measure the scope before you judge it ([evidence.md](references/evidence.md)):
    - Run the scope once from a clean checkout without the project's build step, to find
      hidden prerequisites. A conditional skip (`skipIf`) that hides a failure is a finding.
@@ -68,7 +69,7 @@ skill's `references/practice.md`.
    rewrite through the public interface, simplify, move to a lower level, fix the flake at
    its cause, quarantine, speed up, extend an existing test, add a test, or keep. Use the plan
    table in [report.md](references/report.md). A delete or a merge names the remaining test, or
-   the named checker (type, lint rule, schema, boundary assertion) that fails on the same
+   the named checker (type, lint rule, schema or boundary assertion) that fails on the same
    fault, and the mutants or the forced fault that prove it. An added test names the behavior,
    the mutant or branch it covers, and why no existing test can be extended. Write the
    suite-level recommendations in the report's Recommendations section.
@@ -88,9 +89,9 @@ skill's `references/practice.md`.
    - the scoped suite passes in repeated random-order runs;
    - `quality_test_compare` against the baseline shows no lost protection for coverage
      and for mutants. Each entry it lists is either an equivalent or irrelevant mutant
-     that the user approves, or a mutant that a named checker (lint rule, type or
-     schema) demonstrably fails on, shown by running that checker on the mutant, or the
-     batch is reverted;
+     that the user approves, or a mutant that a named checker (type, lint rule, schema
+     or boundary assertion) demonstrably fails on, shown by running that checker on the
+     mutant, or the batch is reverted;
    - the suite's runtime delta from the runner's durations, compared with the preceding
      batch (the baseline for the first batch), is measured and explained in the batch's
      commit message and the report. A removal batch is expected to shrink it. A batch
@@ -98,7 +99,9 @@ skill's `references/practice.md`.
      suite or a shard), needs a justification against the gate. Record the cumulative
      delta against the original baseline on a separate line;
    - each added test failed first against a forced fault, and now kills the mutant or
-     covers the branch it was written for.
+     covers the branch it was written for. An added test that touches concurrency,
+     processes, the filesystem, the network, time or randomness also passed a repeat
+     run of at least 50 runs, with the count in the commit message.
 8. **Report.** Use the report template in [report.md](references/report.md): before and
    after counts, runtime, flaky tests, coverage and mutation score, each batch with its
    commit, each approved loss, the recommendations not applied, the gaps, and the
@@ -117,6 +120,8 @@ Say in the report that the comparison was manual.
   directory is allowed.
 - MUST NOT weaken an assertion, edit an expected value, or update a snapshot to make a
   test pass.
+- MUST say what a dropped assertion or bound guarded. Drop only a cost or timing proxy,
+  never a behavior guard.
 - MUST prove each delete or merge with the remaining test, or the named checker that
   fails on the same fault (shown by a forced fault), and a mutation comparison with no
   unexplained lost protection. A mutant that only a checker now catches is explained by
@@ -132,7 +137,9 @@ Say in the report that the comparison was manual.
   finding for the user, with the clause and a proposed rewording, and delete nothing for
   it until the user agrees.
 - MUST count a test that passes only on a retry as flaky, not as a pass. Quarantine only
-  with a tracked issue, an owner and an expiry date.
+  with a tracked issue, an owner and an expiry date. A retry is a stopgap scoped to one
+  known flaky test, with a bead for its fix (the `quality-testing` skill's
+  `references/maintenance.md`).
 - MUST re-measure a stale plan: when HEAD moved since the baseline, recheck every item
   against the merged changes before applying it.
 - MUST prove a speed-up that changes production code, such as an option that skips an
@@ -140,8 +147,8 @@ Say in the report that the comparison was manual.
   mode that is visibly distinct, so it cannot pass as the full path.
 - MUST use the standard tool before a hand-rolled checker (an AST walker, a regex
   scanner, a custom harness), whether you recommend it, write it or keep it (the
-  `quality-testing` skill's `references/standard-tools.md`). A hand-rolled checker needs a
-  stated reason.
+  `quality-testing` skill's `references/standard-tools.md`), even when it is a little
+  less exact. A hand-rolled checker needs a stated reason the tool can't do it.
 - MUST commit each batch separately so that each one can be reverted.
 - MUST add a test only for a behavior that a surviving mutant, an uncovered public branch
   or a reported bug shows is unprotected. Extend an existing test or a parametrized case

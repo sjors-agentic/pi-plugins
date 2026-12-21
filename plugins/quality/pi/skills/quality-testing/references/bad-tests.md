@@ -150,6 +150,49 @@ test("debounced save runs once", async () => {
 })
 ```
 
+## Elapsed-time assertion
+
+```ts
+test("render is fast", () => {
+  const started = Date.now()
+  render(bigDoc)
+  expect(Date.now() - started).toBeLessThan(200)
+})
+```
+
+The bound fails on a loaded runner, and raising it only moves the flake. Elapsed-time
+bounds are the most common flake in the fleet's suites. Count the work that makes it
+slow:
+
+```ts
+test("render parses each section once", () => {
+  const parser = countingParser()
+  render(bigDoc, { parser })
+  expect(parser.calls).toBe(bigDoc.sections.length)
+})
+```
+
+A real time budget belongs in a benchmark lane, not in a test that gates merges.
+
+## Output parsed line by line
+
+```ts
+test("doctor --json reports ok", async () => {
+  const { stdout } = await run(["doctor", "--json"])
+  expect(JSON.parse(stdout.split("\n")[0]).ok).toBe(true)
+})
+```
+
+The test passes when the command prints a second document or plain text after the
+first. Parse the whole output, as the consumer does:
+
+```ts
+test("doctor --json prints one ok document", async () => {
+  const { stdout } = await run(["doctor", "--json"])
+  expect(JSON.parse(stdout)).toMatchObject({ ok: true })
+})
+```
+
 ## No assertion
 
 ```ts

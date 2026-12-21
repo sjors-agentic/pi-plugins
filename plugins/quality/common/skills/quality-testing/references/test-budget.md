@@ -41,6 +41,9 @@ needs a test of its own, and so on. Example: slopvac's
 workspace to check a marker parser. Test the parser directly. Track which requirement has
 a test in the runner's output (a JUnit report, a nextest filter that fails on an empty
 selection) or in a review. When a contract asks for such a test, challenge it to the user.
+The same holds for a test that looks up other tests by name or marker, or asserts that a
+test exists: it fails on every rename and prevents nothing the tested behavior's own
+tests don't.
 
 ## Signs of sprawl
 

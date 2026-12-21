@@ -10,7 +10,7 @@ Classify each code hunk, then look for the matching test change.
 
 | Code change | Expect in the test diff | Flag |
 | --- | --- | --- |
-| New behavior | A test for each behavior, at the lowest level that catches the fault; or, when the gate says no test, a named earlier check (type, lint rule, schema, boundary assertion) that fails on the fault | A behavior with neither a test that would fail without it nor a named earlier check that does |
+| New behavior | A test for each behavior, at the lowest level that catches the fault; or, when the gate says no test, its stated reason: a named earlier check (type, lint rule, schema, boundary assertion) that fails on the fault, an unrealistic failure, a test that would prove nothing, or the "do not test" list | A behavior with no test that would fail without it, no named earlier check that fails on the fault, and no stated gate reason |
 | Bug fix | A regression test that reproduces the bug; or a named earlier check that now rejects the fault | No regression test and no such check, or a test that passes without the fix |
 | Changed requirement | Updated expected values, and a stated requirement in the commit, pull request or spec | Expected values changed with no stated reason |
 | Refactor that keeps behavior | No assertion changes; mechanical edits only | Rewritten assertions: the behavior changed, or the tests were coupled to structure |
@@ -32,14 +32,31 @@ Classify each code hunk, then look for the matching test change.
 5. It does not repeat an existing test. Cases with the same shape are parametrized.
 6. Doubles sit at boundaries. Nothing doubles the code under test. Interaction checks
    appear only where the call is the behavior.
-7. It is deterministic: no sleeps, real clock, unseeded randomness or shared state.
-8. Snapshots are small, and the diff of each updated snapshot was reviewed.
-9. It is not on the "do not test" list in [what-to-test.md](what-to-test.md).
-10. It ran. A regression test failed before the fix. When you cannot run tests, name the
+7. It is deterministic: no sleeps, real clock, elapsed-time asserts, unseeded randomness
+   or shared state. Timing claims count the work done or use an injected clock. A new
+   test that touches concurrency, processes, the filesystem, the network, time or
+   randomness passed a repeat run, with the count stated
+   ([maintenance.md](maintenance.md)).
+8. It asserts on behavior or on structured output read as the consumer reads it
+   (`json.loads(stdout)`), not on stdout parsed line by line: a line-by-line parse hid
+   a second JSON document on stdout, a P1.
+9. It cites no `file:line` positions and compares with no hand-kept expectation table or
+   pinned count: those break when another pull request lands. Cite a stable id and check
+   that it exists, or derive the expectation from the schema or a snapshot.
+10. It is not a test of a test: it does not look up other tests by name or marker, or
+    assert that a test exists ([test-budget.md](test-budget.md)).
+11. Its temp files come from the runner's fixture under a per-run base, and the run
+    deletes them.
+12. Snapshots are small, and the diff of each updated snapshot was reviewed.
+13. It is not on the "do not test" list in [what-to-test.md](what-to-test.md).
+14. It ran. A regression test failed before the fix. When you cannot run tests, name the
     command for the author to run.
 
 With access to the diff only, judge duplicates within the diff, and say what you could
 not check.
+
+A check that runs only in the merge queue also runs on pull requests that touch its
+inputs. Flag a change to those inputs whose pull request CI does not run the check.
 
 ## Tampering
 
@@ -51,7 +68,11 @@ requirement states that the behavior changed:
 - an expected value edited to match the new output;
 - a test skipped, deleted, or marked as an expected failure, with no remaining test or
   named checker that gives its protection;
-- a tolerance widened, a timeout raised, or a retry added;
+- a tolerance widened or a timeout raised;
+- a retry added to a whole job, to a test with no bead for its fix, or around a product
+  check whose failure could be a regression;
+- an assertion or a bound dropped without saying what it guarded. Dropping a cost or
+  timing proxy is correct when the commit says so; dropping a behavior guard is not;
 - an exception handler that swallows a failure inside a test;
 - a coverage exclusion added;
 - many snapshots updated in one step without a reviewed diff.
@@ -66,7 +87,10 @@ still runs the test are correct changes ([maintenance.md](maintenance.md)).
 | --- | --- |
 | Tampering that hides a behavior change or loses protection | Blocking |
 | Changed behavior with no test that fails without it, no named earlier check that fails on the fault and no stated gate reason (unrealistic failure, proves nothing, "do not test" list), or a bug fix with neither a regression test nor a named earlier check that fails on the same fault, in code that has tests | Blocking |
+| A new test that touches concurrency, processes, the filesystem, the network, time or randomness, with no stated repeat run, or one that failed it | Blocking |
+| A retry on a whole job, without a bead, or around a product check | Blocking |
 | A new test that only checks that removed code, an export or a file is gone | Blocking |
+| Elapsed-time asserts, line-by-line stdout parsing, `file:line` citations, hand-kept expectation tables, tests of tests, leftover temp files | Non-blocking, unless it already failed CI |
 | Tests or fixtures left behind for removed behavior | Non-blocking |
 | Tests coupled to the implementation: private helpers, call order, internal mocks, an expected value that repeats the code | Non-blocking, unless the test cannot fail for the bug it claims to catch |
 | Near-duplicate tests, copied cases, large snapshots | Non-blocking |

@@ -34,15 +34,15 @@ users. A test of a requirement is a candidate here too: challenge the requiremen
 | OS-level proof of a static property | Runs a process, a shell or a file-system probe to prove something readable from source, such as a file mode, a config key or an import | The property is a constant or a config line; a lint, a schema or a grep in the build proves it | Replace with a static check |
 | Repeated deterministic run | Loops or reruns a deterministic case to "be sure" | The iterations have the same inputs, and the result never varies | Run once |
 | Exhaustive matrix | A cross product of inputs where most cells share a branch | Mutation shows a few cells kill every mutant | Keep the boundary cases, or generate with a property test |
-| Wall-clock assertion | Asserts elapsed real time or a duration threshold | A timing bound in the assertion, which varies with load | Assert the work done, or move the bound to a benchmark lane |
+| Wall-clock assertion | Asserts elapsed real time or a duration threshold; the most common flake | A timing bound in the assertion, which varies with load; history of relaxing it after a flake | Assert the counted work, or inject a clock; move a real budget to a benchmark lane. Never relax the bound |
 | Tests third-party behavior | Asserts what a library, runtime or framework already guarantees | The test passes through to the dependency and exercises none of our code | Delete; test our use of it at the adapter |
-| Test of a test | Proves that another test exists, is marked, is listed or runs, often by building or running the suite | The test reads test names, markers or runner listings and checks no behavior of the code | Delete; read coverage of requirements from the runner's output (JUnit, nextest filters) or a review, and challenge the contract that asked for it |
+| Test of a test | Proves that another test exists, is marked, is listed or runs, often by building or running the suite; looks up other tests by name or marker | The test reads test names, markers or runner listings and checks no behavior of the code | Delete; read coverage of requirements from the runner's output (JUnit, nextest filters) or a review, and challenge the contract that asked for it |
+| Hand-rolled checker | An AST walker, a regex scanner over the repo, a `readFileSync` source scan, or a pytest suite that parses workflow YAML | A standard tool in the `quality-testing` skill's `references/standard-tools.md` states the same rule, even if a little less exactly | Replace it rule by rule with the tool; keep it only with a stated reason the tool can't do it |
 | Expensive for its value | Near the top of the cost ranking, or past a review trigger: over 1 s for a unit test, or over 2% of the suite or a shard | The runner's durations and the test's share of the total, against what the gate says it proves | Make it cheaper, move it to a lower level, or cut it |
 | Beyond the threat model | Defends against a failure the component does not face under its threat model, for example fuzzing trusted internal input | The threat model (ADR, SECURITY.md or the default) and the callers: the input comes from our own code. Authentication alone is not evidence: a caller asking for someone else's data is an authorization failure, and stays in scope where the component has real users | Delete, or report the requirement that asked for it |
 
-A test that a static check can replace, and a checker you would write for it, start
-from a standard tool, listed in the `quality-testing` skill's
-`references/standard-tools.md`. A hand-rolled checker needs a stated reason.
+A test that a static check can replace starts from the same list in
+`standard-tools.md`.
 
 ## Purge: test assets that nothing uses
 
@@ -57,7 +57,10 @@ from a standard tool, listed in the `quality-testing` skill's
 
 | Class | Signal | Evidence that confirms it | Default action |
 | --- | --- | --- | --- |
-| Flaky | Passes and fails across repeated runs | Mixed outcomes in the repeat report | Fix the cause (the `quality-testing` skill's `maintenance.md`), or quarantine |
+| Flaky | Passes and fails across repeated runs | Mixed outcomes in the repeat report | Flag it at once with a bead or issue naming the test, the failing run and the suspected cause; fix the cause (the `quality-testing` skill's `maintenance.md`). Quarantine, or a retry scoped to that test, only as a stopgap |
+| Position-pinned or hand-kept expectation | Checks a doc's `file:line` citations, or compares with a hand-kept expectation table or a pinned count | It breaks when another pull request edits the cited file or grows the list | Check a stable id that must exist, or derive the expectation from the schema or a snapshot with an update command |
+| Output parsed line by line | Reads stdout one line at a time or by regex where the consumer reads a structured document | A second document or a stray line on stdout still passes | Parse the whole output as the consumer does (`json.loads(stdout)`), or assert the behavior |
+| Leaks temp files | Temp directories made outside the runner's fixture, or `tmp.*` left after a run | Count the temp directory's entries before and after a run | Use the runner's fixture under a per-run base (`pytest --basetemp`), and keep only the files of failed runs |
 | Coupled to the implementation | Tests private helpers, call order, or mocks of the module's own collaborators | The test breaks on a refactor that keeps behavior, or it asserts calls instead of outcomes | Rewrite through the public interface with real objects or a fake |
 | Copied expected value | The expected value repeats the implementation's computation | Read the test | Replace it with a value from the requirement or a worked example |
 | Checks around the interface | Reads a table, file or private field although a read operation exists | Read the test | Check through the read operation |
@@ -116,14 +119,17 @@ Read the suite as a whole and recommend changes in the report. Each recommendati
 names the evidence and the place to change. Check:
 
 - **Runner settings:** both kinds of random order (file order and test order within a
-  file) with the seed printed. Retries off, or recorded as flaky. A timeout per test, and
-  parallel runs where the tests are isolated.
+  file) with the seed printed. Retries off. A retry only for one known flaky test, with a
+  bead for its fix, shown in the job summary, never on a whole job. A timeout per test,
+  and parallel runs where the tests are isolated. Temp directories under a per-run base.
 - **Isolation by default:** the runner resets mocks, spies, stubbed globals and
   environment variables before each test. Check the setting reaches every project of a
   workspace: root options may not apply to projects with their own config. Prove it with
   a probe test that leaks state on purpose and fails when the next test sees it.
 - **CI lanes:** a fast unit lane on every change, an integration lane, mutation testing
-  on changed files, and a flaky-test lane for quarantined tests with their issues.
+  on changed files, and a flaky-test lane for quarantined tests with their issues. A
+  check that runs only in the merge queue also runs on pull requests that touch its
+  inputs.
 - **Coverage settings:** branch coverage on; exclusions that hide code nobody decided to
   skip; a coverage target used as a gate.
 - **Shared setup:** global or `autouse` fixtures, a large shared fixture file, or a
