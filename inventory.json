@@ -139,7 +139,7 @@
     },
     {
       "name": "agent-reviewer",
-      "version": "0.23.0",
+      "version": "0.23.1",
       "description": "A security review skill: trace untrusted input to sinks, tag CWE ids and check cross-boundary dispatch.",
       "category": "development",
       "harnesses": {
@@ -281,7 +281,7 @@
     },
     {
       "name": "authoring",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "description": "Write and audit agentic tooling: skills, agents, steering, plugins, tools, gates, commands and formulas, with a lint tool and auto-lint.",
       "category": "development",
       "harnesses": {
@@ -304,7 +304,7 @@
     },
     {
       "name": "autopilot",
-      "version": "2.2.4",
+      "version": "2.2.5",
       "description": "Unattended runs: /autopilot arms a no-questions session with a journal, a 4-minute tick and stop conditions.",
       "category": "development",
       "harnesses": {
@@ -370,7 +370,7 @@
     },
     {
       "name": "beads",
-      "version": "2.11.1",
+      "version": "2.11.2",
       "description": "Beads issue tracking: a per-session actor on every bash call, the Beads tools and the Beads skills.",
       "category": "development",
       "harnesses": {
@@ -444,7 +444,7 @@
     },
     {
       "name": "code-challenge",
-      "version": "2.11.0",
+      "version": "2.11.1",
       "description": "Challenge code for simplification, performance, stability, hand-rolled code and structure, with evidence for every finding.",
       "category": "development",
       "harnesses": {
@@ -541,7 +541,7 @@
     },
     {
       "name": "delivery",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "description": "Pull-request landing with merge proof and receipts, receipt-driven worktree cleanup, delivery agents and fan-out instructions for OpenCode V2.",
       "category": "development",
       "harnesses": {
@@ -617,7 +617,7 @@
     },
     {
       "name": "dep-update",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "description": "Classify dependency updates by semver safety and apply confirmed patch and minor bumps.",
       "category": "development",
       "harnesses": {
@@ -640,7 +640,7 @@
     },
     {
       "name": "design",
-      "version": "0.21.0",
+      "version": "0.21.1",
       "description": "UI and UX design skills: design-system audit, DESIGN.md, rendered-surface review, accessibility audit, motion, microcopy, prototypes, and wireframes.",
       "category": "development",
       "harnesses": {
@@ -772,7 +772,7 @@
     },
     {
       "name": "find-tools",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "description": "Discover and vet plugins, skills and MCP servers across local inventory, catalogs and public registries, without installing anything.",
       "category": "development",
       "harnesses": {
@@ -816,7 +816,7 @@
     },
     {
       "name": "journeys",
-      "version": "0.8.3",
+      "version": "0.8.4",
       "description": "Author, validate and maintain user journeys: seven skills, the journeys.py helper, and the journey-scribe and journey-validator subagents.",
       "category": "development",
       "harnesses": {
@@ -1021,7 +1021,7 @@
     },
     {
       "name": "project",
-      "version": "2.5.4",
+      "version": "2.6.0",
       "description": "Project lifecycle: scaffold a project with /new-project and pick an OSI-approved license.",
       "category": "productivity",
       "harnesses": {
@@ -1080,7 +1080,7 @@
     },
     {
       "name": "quality",
-      "version": "0.25.3",
+      "version": "0.25.4",
       "description": "Code design and review guidance, a code-quality policy, testing standards and a test audit, performance profiling, and throwaway logic prototypes.",
       "category": "development",
       "harnesses": {
@@ -1109,7 +1109,7 @@
     },
     {
       "name": "ratchet",
-      "version": "1.6.0",
+      "version": "1.6.1",
       "description": "Runs a measurable process through repeated rounds and keeps a change only when it improves the target metrics within the guard budgets.",
       "category": "development",
       "harnesses": {
@@ -1197,7 +1197,7 @@
     },
     {
       "name": "secret-store",
-      "version": "2.0.6",
+      "version": "2.0.7",
       "description": "A tool that stores a new secret in 1Password or a fnox store without a shell, so the value stays out of commands, logs and the transcript.",
       "category": "development",
       "harnesses": {
@@ -1218,7 +1218,7 @@
     },
     {
       "name": "speckit-beads",
-      "version": "3.6.0",
+      "version": "3.6.1",
       "description": "SpecKit on Beads: a tasks.md guard, setup, ledger and bugfix skills, formulas, and the speckit-sync and speckit-verify subagents.",
       "category": "development",
       "harnesses": {
@@ -1269,7 +1269,7 @@
     },
     {
       "name": "toolchain",
-      "version": "0.15.2",
+      "version": "0.15.3",
       "description": "Toolchain defaults as skills: stack, frontend, infrastructure, languages, observability, shell, Terraform, caches, background jobs and worktree coexistence.",
       "category": "development",
       "harnesses": {
@@ -1301,7 +1301,7 @@
     },
     {
       "name": "trunk-dev",
-      "version": "2.2.2",
+      "version": "2.2.3",
       "description": "Trunk-based delivery for OpenCode, Claude Code, and pi: skip-CI and MR/PR advisories, feature-flag cleanup beads, and release-setup skills.",
       "category": "development",
       "harnesses": {
@@ -1327,7 +1327,7 @@
     },
     {
       "name": "whats-new",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "description": "Research breaking changes, deprecations and new features between two versions, report-only.",
       "category": "development",
       "harnesses": {
@@ -1359,7 +1359,7 @@
     },
     {
       "name": "worktrunk",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "description": "Worktrunk (wt) skill: work in linked worktrees, with a longer timeout for wt switch.",
       "category": "development",
       "harnesses": {

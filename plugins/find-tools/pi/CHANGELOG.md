@@ -65,6 +65,18 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [1.0.6](https://github.com/sjors-agentic/pi-plugins/compare/find-tools--v1.0.5...find-tools--v1.0.6) (2026-12-21)
+
+
+### Bug Fixes
+
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
+
+### Code Refactoring
+
+* drop OpenCode-only code from the plugins ([#37](https://github.com/sjors-agentic/pi-plugins/issues/37)) ([e83ad04](https://github.com/sjors-agentic/pi-plugins/commit/e83ad04c979573288934bc7b8c49c0861b235d20))
+
 ## [1.0.5](https://github.com/sjors-agentic/pi-plugins/compare/find-tools--v1.0.4...find-tools--v1.0.5) (2026-12-20)
 
 
