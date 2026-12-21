@@ -30,9 +30,9 @@ CI settings (`fail-fast = false`, JUnit output) go in a `[profile.ci]` section o
 ## Tool gotchas
 
 - proptest: use `prop_assert!` / `prop_assert_eq!` inside `proptest!` for shrunk failures.
-- Case count: the PR run uses a small, bounded count (`ProptestConfig::with_cases(32)` or `PROPTEST_CASES=32`). Keep each test at 10 ms or less. A `nightly` run raises the count (`PROPTEST_CASES=2000`); an explicit `with_cases` in code overrides the variable, so leave it out of tests that nightly must raise.
+- Case count: set `ProptestConfig::with_cases(32)` in the `proptest!` block as the PR fallback, and keep each test at 10 ms or less. `PROPTEST_CASES` overrides `with_cases` (proptest 1.12 reapplies the environment), so the nightly job raises the count with `PROPTEST_CASES=2000`.
 - New property tests over bytes or parsers use bolero: one `bolero::check!()` harness runs as a bounded test under `cargo test` on PRs and as a libFuzzer target nightly (`cargo bolero test`). Rich structured strategies, and existing proptest suites, stay on proptest; do not migrate a working suite just to switch.
-- Convert a legacy cargo-fuzz target to bolero so its seeds replay on PRs. Delete a fuzz target that repeats an existing property test.
+- Convert a legacy cargo-fuzz target to bolero so its seeds replay on PRs. Delete a fuzz target only when a property test has equivalent input coverage (an unbounded generator over the same input space), the same checks (every call the target makes, for example `deserialize`) and corpus replay; otherwise convert it to bolero.
 - Commit the `proptest-regressions/` files and the bolero corpus seeds so CI replays them.
 - insta: review with `cargo insta review` and commit accepted `.snap` files. Never auto-accept snapshots in CI. `cargo insta test --unreferenced=reject` also fails on stale snapshot files. Redactions need the `redactions` feature. Replace a hand-rolled `UPDATE_GOLDEN` / `BLESS` flag with insta and `cargo insta review`. A test that silently creates a missing golden file is a finding.
 - tokio: `#[tokio::test(start_paused = true)]` needs tokio's `test-util` feature. `#[tokio::test]` is current-thread; use `flavor = "multi_thread"` only when the code needs real parallelism.

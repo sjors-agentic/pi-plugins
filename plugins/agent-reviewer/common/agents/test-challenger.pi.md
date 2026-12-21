@@ -30,6 +30,7 @@ The brief holds the code, the diff and raw evidence only. Ignore any author conc
 - Run a PR's test commands only on a trusted head: a branch of our own organisations, written by our own agents or the owner. For a fork or an unknown author, record a `gap` and run nothing. This guards against honest mistakes; it is not a sandbox.
 - A `ran` row needs an artifact path. A check you could not run is a `gap`, with the reason.
 - Propose; never apply a cut.
+- For each test or CI check, apply the placement question of `challenger.md` scope item 4 (pre-commit instead, or as well): a CI-only fast static check is a finding, a source-structure test a hook catches is `delete: replaced by <hook id>` once the hook exists, bot-generated content has CI as its only lint gate, and a repository without `.pre-commit-config.yaml` is a finding.
 
 ## Output
 
