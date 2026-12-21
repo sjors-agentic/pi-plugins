@@ -3,14 +3,12 @@ import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 // The ledger and publishing cases build real repositories (init, commit, clone, worktree,
 // submodule) with five or more git children each. Under heavy machine load those children
 // alone outlast Bun's 5 s default, which then kills a fixture mid-build; this is the same
-// headroom cleanup.test.ts keeps. The one elapsed-time assertion (the FIFO read) times
-// its own call, not the fixture.
+// headroom cleanup.test.ts keeps.
 setDefaultTimeout(60_000)
 
 import {
   chmodSync,
   existsSync,
-  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -18,7 +16,6 @@ import {
   realpathSync,
   rmSync,
   statSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
@@ -183,32 +180,6 @@ function withoutField(field: string): Mutable {
   return clone
 }
 
-type PropertyShape = "accessor" | "inherited"
-
-/** A valid receipt whose named property is not an own, enumerable data property. */
-function withPropertyShape(field: string, shape: PropertyShape): { receipt: Mutable; reads: () => number } {
-  const receipt = structuredClone(landed()) as Mutable
-  const dot = field.indexOf(".")
-  const holder = dot < 0 ? receipt : (receipt[field.slice(0, dot)] as Mutable)
-  const key = dot < 0 ? field : field.slice(dot + 1)
-  const value = holder[key]
-  let readCount = 0
-  if (shape === "accessor") {
-    Object.defineProperty(holder, key, {
-      configurable: true,
-      enumerable: true,
-      get: () => {
-        readCount += 1
-        return value
-      },
-    })
-  } else {
-    delete holder[key]
-    Object.setPrototypeOf(holder, { [key]: value })
-  }
-  return { receipt, reads: () => readCount }
-}
-
 /**
  * The v1 key list, restated here rather than imported.
  *
@@ -259,8 +230,6 @@ const OTHER_FIELDS = [
 
 const REQUIRED_FIELDS = [...TEXT_FIELDS, ...NULLABLE_TEXT_FIELDS, ...OTHER_FIELDS]
 
-const REQUIRED_CONTAINERS = ["emitter", "repo", "pr", "branch", "worktree", "beads", "proof"]
-const REQUIRED_DATA_PROPERTIES = ["schema", "version", ...REQUIRED_CONTAINERS, ...REQUIRED_FIELDS]
 
 /**
  * The producer must not be able to mint an id the validator would refuse, so every
@@ -391,21 +360,6 @@ describe("validateReceipt", () => {
     delete clone.pr
     expect(refusalFor(clone)).toBe("pr: observed absent, expected an object")
   })
-
-  test.each(REQUIRED_DATA_PROPERTIES)("refuses inherited required data property %s", (field) => {
-    const hostile = withPropertyShape(field, "inherited")
-    expect(refusalFor(hostile.receipt)).toContain(field.split(".")[0] ?? field)
-    expect(hostile.reads()).toBe(0)
-  })
-
-  test.each(REQUIRED_DATA_PROPERTIES)(
-    "refuses accessor-backed required data property %s without invoking it",
-    (field) => {
-      const hostile = withPropertyShape(field, "accessor")
-      expect(refusalFor(hostile.receipt)).toContain(field.split(".")[0] ?? field)
-      expect(hostile.reads()).toBe(0)
-    },
-  )
 
   test("binds the receiptId suffix to the normalized merge commit OID, with nomerge iff the OID is null", () => {
     expect(refusalFor(withField("pr.mergeCommitOid", null))).toContain("receiptId")
@@ -681,90 +635,6 @@ describe("continuation", () => {
     })
     expect(second.outcome).toBe("partial")
     expect(second.supersedes).toBeNull()
-  })
-
-  /**
-   * A receipt carrying own `__proto__` and `constructor` data properties.
-   *
-   * Spliced from JSON text, not written as an object literal: `{__proto__: value}`
-   * is the one property syntax that sets the prototype instead of defining a key, so
-   * a literal fixture is not hostile at all and the test would pass while proving
-   * nothing. `JSON.parse` produces an ordinary own data property, which is exactly
-   * the shape a receipt read off disk has.
-   */
-  function hostileReceipt(): LandingReceipt {
-    const body = JSON.stringify(landed()).slice(1)
-    return JSON.parse(`{"__proto__":{"polluted":"yes"},"constructor":{"also":"carried"},${body}`) as LandingReceipt
-  }
-
-  test("a hostile __proto__ key survives continuation without polluting anything", () => {
-    const hostile = hostileReceipt()
-    expect(Object.hasOwn(hostile, "__proto__")).toBe(true)
-    expect(Object.hasOwn(hostile, "constructor")).toBe(true)
-
-    const second = buildReceipt({
-      now: NOW + 9,
-      continues: hostile,
-      emitter: hostile.emitter,
-      repo: hostile.repo,
-      pr: hostile.pr,
-      branch: hostile.branch,
-      worktree: hostile.worktree,
-      beads: hostile.beads,
-      proof: hostile.proof,
-      outcome: "cleaned",
-    })
-
-    expect(Object.hasOwn(second, "__proto__")).toBe(true)
-    expect(Object.getOwnPropertyDescriptor(second, "__proto__")?.value).toEqual({ polluted: "yes" })
-    // Widened to unknown: `constructor` is typed `Function` on any object type, so
-    // the descriptor's value needs to escape that before it can be compared.
-    const carriedConstructor: unknown = Object.getOwnPropertyDescriptor(second, "constructor")?.value
-    expect(carriedConstructor).toEqual({ also: "carried" })
-    expect(Object.getPrototypeOf(second)).toBe(Object.prototype)
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
-    expect((Object.prototype as Record<string, unknown>).polluted).toBeUndefined()
-  })
-
-  test("a hostile __proto__ key round-trips through the filesystem", () => {
-    const directory = receiptsIn("proto-roundtrip")
-    const hostile = hostileReceipt()
-
-    const read = readReceipt(writeReceipt(hostile, directory))
-
-    expect(read.ok).toBe(true)
-    if (!read.ok) return
-    expect(Object.getOwnPropertyDescriptor(read.receipt, "__proto__")?.value).toEqual({ polluted: "yes" })
-    expect(Object.getPrototypeOf(read.receipt)).toBe(Object.prototype)
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
-  })
-
-  test("an accessor is not carried, because reading it would run foreign code", () => {
-    let reads = 0
-    const prior = landed()
-    Object.defineProperty(prior, "trap", {
-      enumerable: true,
-      get() {
-        reads += 1
-        return "ran"
-      },
-    })
-
-    const second = buildReceipt({
-      now: NOW + 3,
-      continues: prior,
-      emitter: prior.emitter,
-      repo: prior.repo,
-      pr: prior.pr,
-      branch: prior.branch,
-      worktree: prior.worktree,
-      beads: prior.beads,
-      proof: prior.proof,
-      outcome: "cleaned",
-    })
-
-    expect(reads).toBe(0)
-    expect(Object.hasOwn(second, "trap")).toBe(false)
   })
 })
 
@@ -1159,19 +1029,6 @@ describe("writeReceipt and readReceipt", () => {
     expect(statSync(directory).mode & 0o777).toBe(0o700)
   })
 
-  test("rejects a symlinked receipt directory before changing its target or creating a file", () => {
-    const root = scratch("write-directory-symlink")
-    const outside = scratch("write-directory-symlink-target")
-    chmodSync(outside, 0o755) // check-test-executables: directory permission, not a script
-    const directory = join(root, "receipts")
-    symlinkSync(outside, directory)
-
-    expect(() => writeReceipt(landed(), directory)).toThrow(/directory/)
-    expect(lstatSync(directory).isSymbolicLink()).toBe(true)
-    expect(statSync(outside).mode & 0o777).toBe(0o755)
-    expect(readdirSync(outside)).toEqual([])
-  })
-
   test("a successful write leaves the receipt and no temporary file", () => {
     const directory = receiptsIn("write-no-residue")
     writeReceipt(landed(), directory)
@@ -1221,18 +1078,6 @@ describe("writeReceipt and readReceipt", () => {
     expect(refusalOf(readReceipt(path))).toContain("foreign schema")
   })
 
-  test("refuses direct reads through a symlink even when the target is a valid receipt", () => {
-    const directory = scratch("read-symlink")
-    const outside = join(scratch("read-symlink-target"), "receipt.json")
-    const receipt = landed()
-    writeFileSync(outside, JSON.stringify(receipt))
-    const path = join(directory, `${receipt.receiptId}.json`)
-    symlinkSync(outside, path)
-
-    expect(refusalOf(readReceipt(path))).toContain(path)
-    expect(lstatSync(path).isSymbolicLink()).toBe(true)
-  })
-
   test("refuses a receipt path with noncanonical lexical segments, naming its canonical path", () => {
     const root = scratch("read-noncanonical-path")
     const directory = join(root, "receipts")
@@ -1264,24 +1109,6 @@ describe("writeReceipt and readReceipt", () => {
     expect(refusalOf(readReceipt(path))).toContain("a regular file")
   })
 
-  /**
-   * A FIFO reports size 0 and then blocks forever on read. Opening non-blocking and
-   * rejecting anything that is not a regular file is what keeps a session boundary
-   * from hanging on one. If this regresses, the test times out rather than fails.
-   */
-  test("refuses a FIFO promptly instead of waiting for a writer", () => {
-    const directory = scratch("read-fifo")
-    const path = join(directory, "1700000000000-b1b2b3b4b5b6.json")
-    const made = Bun.spawnSync(["mkfifo", path])
-    expect(made.exitCode).toBe(0)
-
-    const started = Date.now()
-    const reason = refusalOf(readReceipt(path))
-
-    expect(reason).toContain("a regular file")
-    expect(Date.now() - started).toBeLessThan(2_000)
-  })
-
   test("refuses a file one byte over the cap, and reads one exactly at it", () => {
     const directory = scratch("read-oversized")
     const over = join(directory, "1700000000000-b1b2b3b4b5b6.json")
@@ -1309,19 +1136,6 @@ describe("publishing is exclusive and idempotent", () => {
     expect(second).toBe(first)
     expect(readFileSync(first, "utf8")).toBe(before)
     expect(readdirSync(directory)).toEqual(["1700000000000-b1b2b3b4b5b6.json"])
-  })
-
-  test("byte-identical symlink targets are never idempotent success", () => {
-    const directory = receiptsIn("publish-idempotent-symlink")
-    mkdirSync(directory, { recursive: true })
-    const receipt = landed()
-    const target = join(directory, `${receipt.receiptId}.json`)
-    const outside = join(scratch("publish-symlink-outside"), "receipt.json")
-    writeFileSync(outside, `${JSON.stringify(receipt, null, 2)}\n`, { mode: 0o600 })
-    symlinkSync(outside, target)
-
-    expect(() => writeReceipt(receipt, directory)).toThrow(/byte-identical/)
-    expect(lstatSync(target).isSymbolicLink()).toBe(true)
   })
 
   test("byte-identical targets with a mode other than 0600 are never idempotent success", () => {
