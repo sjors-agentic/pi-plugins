@@ -93,5 +93,3 @@ export function readReportFile(sessionDirectory: string, path: string, roots: re
     closeSync(fd)
   }
 }
-
-

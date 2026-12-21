@@ -329,4 +329,3 @@ join = "implement"
 from = "verify"
 steps = ["verify-signoff"]
 join = "review"
-

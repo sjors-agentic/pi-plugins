@@ -54,4 +54,3 @@ Install the pi package from npm:
 ```sh
 pi install npm:@srobroek/pi-docs
 ```
-
