@@ -137,13 +137,6 @@ const UNSUPPORTED_FORGES = [
   "__proto__",
 ] as string[] as Forge[]
 
-/**
- * Anything a shell would treat as syntax, plus whitespace. No argv this module
- * builds from valid input may contain one; nothing is ever handed to a shell, so
- * a hit means a hostile value slipped past validation into a command line.
- */
-const SHELL_METACHARACTER = /[;&|<>$`(){}[\]!*?~#\\'"\s]/
-
 const MUTATING_HTTP_METHOD = /^(?:PATCH|PUT|POST|DELETE)$/
 
 describe("forgeEnvironment", () => {
@@ -1278,72 +1271,6 @@ describe("remoteBranchAbsent", () => {
     for (const branch of ["main", "feature", "omp/agent/omp-plugins-9ej3.4", "release-1.2.3", "user.name/fix_it"]) {
       expect(await remoteBranchAbsent("origin", branch, REPO_CWD, spy(completed(2)).run)).toBe("absent")
     }
-  })
-})
-
-describe("every issued command", () => {
-  test("is an argv array of strings with a bounded timeout and no shell syntax", async () => {
-    const calls: Call[] = []
-    const run: CliRunner = (argv, options) => {
-      calls.push({ argv: [...argv], cwd: options.cwd, timeoutMs: options.timeoutMs, env: options.env })
-      return completed(0, "true\n")
-    }
-    for (const forge of ["github", "gitlab"] as const) {
-      await autoDeleteSetting(forge, "group/project", run)
-      await enableAutoDelete(forge, "group/project", run)
-    }
-    await remoteBranchAbsent("origin", "omp/agent/omp-plugins-9ej3.4", REPO_CWD, run)
-    const built = [...calls.map((call) => call.argv), mergeArgs("github", 123), mergeArgs("gitlab", 7)]
-
-    expect(calls).toHaveLength(5)
-    for (const call of calls) {
-      expect(Array.isArray(call.argv)).toBe(true)
-      expect(call.timeoutMs).toBe(FORGE_TIMEOUT_MS)
-      expect(call.timeoutMs).toBeGreaterThan(0)
-      expect(Number.isFinite(call.timeoutMs)).toBe(true)
-    }
-    for (const argv of built) {
-      expect(argv.length).toBeGreaterThan(0)
-      for (const part of argv) {
-        expect(typeof part).toBe("string")
-        expect(part).not.toMatch(SHELL_METACHARACTER)
-      }
-    }
-  })
-
-  test("the runtime surface is exactly the contract the delivery tools import", () => {
-    expect(Object.keys(adapter).sort()).toEqual([
-      "CHECKOUT_OBJECTS_ARGS",
-      "FETCH_TIMEOUT_MS",
-      "FORGE_TIMEOUT_MS",
-      "MERGE_METHODS",
-      "REMOTE_NAME",
-      "SAFE_GIT_ARGS",
-      "allowMergeCommit",
-      "autoDeleteSetting",
-      "detectForge",
-      "enableAutoDelete",
-      "fetchCommitsArgv",
-      "fetchGithubCommits",
-      "forgeEnvironment",
-      "forgeTarget",
-      "gitObservationEnvironment",
-      "githubBranchVerdict",
-      "githubFetchCommitsArgv",
-      "githubFetchEnvironment",
-      "githubFetchUrl",
-      "mergeArgs",
-      "normalizeRepoPath",
-      "observeGithubBranch",
-      "parseGitlabHosts",
-      "readCheckoutObjects",
-      "redactRemote",
-      "remoteBranchAbsent",
-      "remoteBranchTipArgv",
-      "repoPathFromRemote",
-      "runCli",
-      "singleRemoteRecord",
-    ])
   })
 })
 

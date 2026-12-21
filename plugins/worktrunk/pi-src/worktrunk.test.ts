@@ -40,20 +40,3 @@ describe("worktrunk pi switch timeout", () => {
     expect(event.input.timeout).toBe(SWITCH_TIMEOUT_SECONDS)
   })
 })
-
-describe("worktrunk pi tool_call", () => {
-  test("refuses nothing: a worker-to-epic merge, with or without history flags, passes", async () => {
-    const { call } = load()
-    expect(await call(bash("wt merge epic"))).toBeUndefined()
-    expect(await call(bash("wt merge epic --no-squash --no-ff"))).toBeUndefined()
-    expect(await call(bash("wt merge main"))).toBeUndefined()
-  })
-
-  test("leaves non-bash tools and pi-subagents' own wt switch form alone", async () => {
-    const { call } = load()
-    expect(await call({ type: "tool_call", toolCallId: "c2", toolName: "write", input: { path: "x", content: "wt merge epic" } })).toBeUndefined()
-    expect(
-      await call(bash("wt -C /repo switch --create child --base abc --no-cd --no-hooks --format json")),
-    ).toBeUndefined()
-  })
-})

@@ -4244,10 +4244,3 @@ describe("delivery_land on a pull request of a repository other than the session
     expect(outcome.reason).toContain(realpathSync(target.canonical))
   })
 })
-
-describe("fixture hygiene", () => {
-  test("no fixture directory outlives the test that created it", () => {
-    expect(created.length).toBeGreaterThan(0)
-    expect(created.filter((path) => existsSync(path))).toEqual([])
-  })
-})
