@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.2](https://github.com/sjors-agentic/pi-plugins/compare/code-challenge--v2.11.1...code-challenge--v2.11.2) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** ask what a test proves before writing it; challenge contracts that demand weak tests ([#40](https://github.com/sjors-agentic/pi-plugins/issues/40)) ([872f6cf](https://github.com/sjors-agentic/pi-plugins/commit/872f6cf69f874f0bc41b7f46f0c34afd30fa1ec2))
+
 ## [2.11.1](https://github.com/sjors-agentic/pi-plugins/compare/code-challenge--v2.11.0...code-challenge--v2.11.1) (2026-12-21)
 
 
