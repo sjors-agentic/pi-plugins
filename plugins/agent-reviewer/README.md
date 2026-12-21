@@ -11,6 +11,9 @@ skill they load.
 | `code-reviewer` (steps 80) | A local diff: working tree, branch range or commits | read, grep, glob, `lsp_*`; a read-only shell for git reads and the project's checks, no web | `APPROVE\|REQUEST-CHANGES\|COMMENT` | yes |
 | `security-auditor` (steps 80) | A repository scope or the files a change touches, source to sink, CWE-tagged | read, grep, glob, `lsp_*`; a read-only shell for the project's checks, no web | `PASS\|MINOR\|MAJOR` | yes |
 | `adversarial-challenger` (steps 60) | A claim, plan, design or decision, with evidence-backed counter-arguments | read, grep, glob, `lsp_*`, webfetch, websearch | `HOLDS\|WEAKENED\|REFUTED` | yes |
+| `test-challenger` (Pi) | Tests in a range or path: per-test verdicts, durations, revert checks and scoped mutation, run in a disposable worktree it creates and removes | a shell; never pushes or edits the caller's checkout | `KEEP-ALL\|CUTS-PROPOSED\|EVIDENCE-MISSING` | yes |
+
+`pr-reviewer` and `code-reviewer` run a read-only baseline of the test challenger on every review and name `test-challenger` as required when a change needs its heavy proofs (`quality-test-audit` skill, `references/challenger.md`).
 
 Every reply starts with its `VERDICT:` line. When the delivery plugin is installed, its verdict hook parses `pr-reviewer`'s verdict and accepts that line below a preamble or inside a code fence too.
 

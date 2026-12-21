@@ -110,8 +110,8 @@ diff-cover coverage.xml --compare-branch=origin/main
 
 ## Challenger patterns
 
-Don't write the slow, wasteful, vacuous and unproven tests C1 to C24 (the `quality-testing`
-skill's `references/bad-tests.md`). The Python form of each fix:
+Don't write the slow, wasteful, vacuous and unproven tests C1 to C27 (the
+`quality-testing` skill's `references/bad-tests.md`). The Python form of each fix:
 
 - **C1 resource per test:** build once in a `@pytest.fixture(scope="session")` and give each test a copy: `copy.deepcopy(record)`, or a template database copied with `sqlite3.connect(template).backup(sqlite3.connect(tmp_path / "db.sqlite"))`. Compile regexes at module level.
 - **C2 real-size limit:** `monkeypatch.setattr(limits, "MAX_PARTS", 8)`, or pass `Limits(max_parts=8)`.
@@ -127,7 +127,7 @@ skill's `references/bad-tests.md`). The Python form of each fix:
 - **C12 copied pin:** `importlib.metadata.version("pkg")` or `tomllib` over `pyproject.toml`, never a literal.
 - **C13 static proofs:** no `for _ in range(2)` comparison of a pure function, no `ast.parse` over `src/`: import-linter, ruff `TID251`.
 - **C14 empty selection:** exit code 5 fails the step; never map it to success (`|| [ $? -eq 5 ]`).
-- **C15 subject never runs:** call `hypothesis.event("parsed")` (or `target()`) on the subject path and read `--hypothesis-show-statistics`; an `assume()` that rejects most inputs is the smell.
+- **C15 subject never runs:** build valid inputs with strategies instead of `assume()`, and assert on the subject's result in each example; `event()` and `--hypothesis-show-statistics` only report.
 - **C16 subprocess per test:** call `main(["--json", str(path)])` in process with `capsys`, not `subprocess.run([sys.executable, "-m", "tool", ...])`; keep one entry-point test.
 - **C17 config diverges:** run the tests against the shipped build and extras (`uv sync --extra <release extras>`), with the same engine flags, or name the reason in the test.
 - **C18 duplicate golden tiers:** one golden runner, pytest over `goldens/` or the CI script, not both.
@@ -135,5 +135,8 @@ skill's `references/bad-tests.md`). The Python form of each fix:
 - **C20 profile first:** `py-spy record -o prof.svg -- pytest -k <name>`; `python -X importtime` for start-up.
 - **C21 uncaught mutation:** each survivor in `mutmut results` is a coverage gap: add one minimal case.
 - **C22 never seen failing:** run the new test before the code exists (`pytest <path>::<name>`) and paste the assertion failure into the PR.
-- **C23 passes without the fix:** `git revert --no-commit <fix> && pytest <path>::<name>; git revert --abort` must fail; or mutmut on the fixed module.
-- **C24 stale marker:** `@pytest.mark.xfail(strict=True, reason="<bead>: <reason>")` only for a known bug with an open bead; set `xfail_strict = true` under `[tool.pytest.ini_options]`.
+- **C23 passes without the fix:** the `test-challenger` revert check reverses only the product fix in a disposable worktree and runs `pytest <path>::<name>`: it fails on its assertion. Or mutmut on the fixed module.
+- **C24 stale marker:** `@pytest.mark.xfail(strict=True, reason="<bead>: <reason>")` only for a known bug with an open bead; set `xfail_strict = true` under `[tool.pytest.ini_options]`. Remove the marker in the fix.
+- **C25 optimisation by the clock:** count the work with `mocker.spy(engine, "match")` and `assert spy.call_count == 33` at a fixed limit.
+- **C26 wrong rule passes:** pick inputs the rules split on; flip the comparison once and see the test fail.
+- **C27 stale derived artefact:** a pre-commit hook (`language: system`) runs `uv run python -m tools.gen && git diff --exit-code`.

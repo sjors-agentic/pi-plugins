@@ -43,17 +43,22 @@ pointless one in the same change.
 
 - **`PR-justified:`** names the contract the test guards and why nightly or RC is too
   late: `# PR-justified: seal refuses a torn write; a release with the regression corrupts records`.
-  The reviewer and the challenger check the reason.
+  The reviewer and the challenger check the reason, and record whether they accept it.
+  Over 100 ms stays a finding until a reason is accepted.
 - **Affected selection still applies:** a justified slow test runs only when its
   package or the code it guards changed.
 - **Wall time:** each shard at most 3 min; PR wall time at most 10 min.
+- **Benchmarks:** report-only. CodSpeed simulation anywhere; walltime in any repository
+  within the Macro Runners budget, with one `walltime-justified:` line per benchmark.
 - A repository may set stricter budgets in its `AGENTS.md`.
 
 ## Verdict order for a slow test
 
 1. **Needed at all?** Run the challenger (the `quality-test-audit` skill's
-   `references/challenger.md`). Not needed: delete it, with a scoped mutation run that
-   shows no unique kills, or the named overlapping test.
+   `references/challenger.md`), and ask whether the requirement demands its cases. Not
+   needed: delete it, with a scoped mutation run that shows no unique kills, or the named
+   overlapping test. A regression or guard test needs the replacement test's
+   failing-revert artifact instead.
 2. **Needed, but slow:** simplify it. Inject a small cap, build each resource once,
    prebuild binaries, call in process, sample the corpus. Profile before you optimise.
 3. **Needed and inherently slow:** choose the tier. PR with a `PR-justified:` line, or

@@ -32,7 +32,7 @@ acceptance criterion lists a test is not an answer to 1: such a test gets the ac
 "challenge the requirement" to the owner, never an automatic keep. The delete classes are
 in [catalog.md](references/catalog.md), "Delete classes".
 
-The adversarial procedure (durations first, patterns C1 to C24 with detection commands,
+The adversarial procedure (durations first, patterns C1 to C27 with detection commands,
 a verdict per test with its evidence) is [challenger.md](references/challenger.md).
 Reviews, the `code-challenge` tests lens and slow-test rulings run it.
 

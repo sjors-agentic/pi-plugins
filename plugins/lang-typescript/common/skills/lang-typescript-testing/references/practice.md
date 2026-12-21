@@ -64,11 +64,11 @@ TypeScript-specific gotchas. Behavior selection, test budget and doubles follow 
 
 ## Challenger patterns
 
-Don't write the slow, wasteful, vacuous and unproven tests C1 to C24 (the `quality-testing`
-skill's `references/bad-tests.md`). The TypeScript form of each fix, with Vitest's
-`environment: "node"` as the default:
+Don't write the slow, wasteful, vacuous and unproven tests C1 to C27 (the
+`quality-testing` skill's `references/bad-tests.md`). The TypeScript form of each fix,
+with Vitest's `environment: "node"` as the default:
 
-- **C1 resource per test:** build once in Vitest `globalSetup` and `project.provide("dbTemplate", path)`; each test calls `inject("dbTemplate")` and copies it with `copyFileSync`. Keep compiled regexes at module scope.
+- **C1 resource per test:** build once in Vitest `globalSetup` and `project.provide("dbTemplate", path)`, after declaring `declare module "vitest" { export interface ProvidedContext { dbTemplate: string } }`. Each test calls `inject("dbTemplate")` and copies it with `copyFileSync`. Keep compiled regexes at module scope.
 - **C2 real-size limit:** pass `{ maxParts: 8 }` to the factory instead of building 2,000 parts.
 - **C3 generator per test:** in CI, `bun run codegen && git diff --exit-code -- src/generated`.
 - **C4 hand-rolled schema checks:** `check-jsonschema` in pre-commit and Sourcemeta `jsonschema validate` in CI, not a test per config file.
@@ -82,7 +82,7 @@ skill's `references/bad-tests.md`). The TypeScript form of each fix, with Vitest
 - **C12 copied pin:** `import pkg from "../package.json" with { type: "json" }` and read `pkg.version`, never a literal.
 - **C13 static proofs:** no `readFileSync` over `src/` for imports: biome `noRestrictedImports`, dependency-cruiser.
 - **C14 empty selection:** never pass `--passWithNoTests`.
-- **C15 subject never runs:** count subject calls in the property (`let hits = 0`) and `expect(hits).toBeGreaterThan(0)` after `fc.assert`; an `fc.pre` that rejects most inputs is the smell.
+- **C15 subject never runs:** build valid inputs with arbitraries instead of `fc.pre`, and `expect` on the subject's result inside each property run.
 - **C16 subprocess per test:** import and call `run(argv)`; no `spawn` or `execa` per test.
 - **C17 config diverges:** test with the bundle's `define` values and feature flags, or test the built `dist/`, or name the reason.
 - **C18 duplicate golden tiers:** one golden suite (`toMatchFileSnapshot` or the CI script).
@@ -90,5 +90,8 @@ skill's `references/bad-tests.md`). The TypeScript form of each fix, with Vitest
 - **C20 profile first:** `node --cpu-prof node_modules/vitest/vitest.mjs run <file>`, then open the `.cpuprofile`.
 - **C21 uncaught mutation:** each "Survived" mutant in `npx stryker run --mutate '<file>'` is a coverage gap: add one minimal case.
 - **C22 never seen failing:** run the new test before the code exists (`vitest run <file> -t "<name>"`) and paste the assertion failure into the PR.
-- **C23 passes without the fix:** `git revert --no-commit <fix> && vitest run <file>; git revert --abort` must fail; or Stryker `--mutate '<fixed file>'`.
-- **C24 stale marker:** `test.fails("<bead>: <name>", ...)` for a known bug with an open bead: it fails once the bug is fixed. No bare `test.skip`.
+- **C23 passes without the fix:** the `test-challenger` revert check reverses only the product fix in a disposable worktree and runs `vitest run <file> -t "<name>"`: it fails on its assertion. Or Stryker `--mutate '<fixed file>'`.
+- **C24 stale marker:** `test.fails("<bead>: <name>", ...)` for a known bug with an open bead: it fails once the bug is fixed. No bare `test.skip`. Remove the marker in the fix.
+- **C25 optimisation by the clock:** count the work with `const spy = vi.spyOn(engine, "match")` and `expect(spy).toHaveBeenCalledTimes(33)` at a fixed limit.
+- **C26 wrong rule passes:** pick inputs the rules split on; flip the comparison once and see the test fail.
+- **C27 stale derived artefact:** a pre-commit hook runs `bun run codegen && git diff --exit-code`.

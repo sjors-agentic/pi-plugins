@@ -7,19 +7,26 @@ configuration or CI test jobs, and reports a "Tests" section.
 
 ## Challenge, in every review
 
-Every review, whatever the diff, runs the `quality-test-audit` skill's
-`references/challenger.md` and ends with a mandatory "Challenge" section beside Tests:
+Every review, whatever the diff, runs the baseline of the `quality-test-audit` skill's
+`references/challenger.md` from the diff and recorded evidence, and ends with a mandatory
+"Challenge" section beside Tests:
 
-- changed tests: the full challenger (six questions, patterns C1 to C24, budgets);
-- changed code with unchanged tests: recheck the tests that exercise it;
+- the pattern hunt (C1 to C27) over the diff, and the budget check, with each reason
+  recorded as accepted or rejected;
+- for changed code with unchanged tests: the tests that exercise it;
 - always: hand-rolled tooling where a standard tool exists, CI or test-config changes
-  that add cost, and any per-test build, migration, spawn or parse of a resource that
-  could be shared.
+  that add cost, and any per-test build, migration, spawn or parse of a shareable
+  resource;
+- a verdict row (`keep` included) and a `red seen / revert check` row, from recorded
+  evidence, for every new or changed test;
+- typed coverage rows (`ran` with an artifact, `gap`, `skipped`, each with a reason).
 
-List each cut, replace, move-tier and simplify proposal with its evidence and estimated
-saving, or write `Challenge: no cuts found`. Add a `red seen / revert check` row for every
-new or changed test, and typed coverage rows (`ran`, `gap`, `skipped`, each with a
-reason).
+Record the independent pass before reading prior comments or reviews.
+
+Call the `test-challenger` agent, or name it as required when you can't, when the change
+deletes or weakens tests, adds a test of 1 s or more or one over budget without an
+accepted reason, changes an optimisation guard or a regression test, lacks recorded red
+or revert evidence, or touches flaky-marked tests. The verdict cites its artifact.
 
 ## Stance and bounds
 
@@ -135,8 +142,8 @@ still runs the test are correct changes ([maintenance.md](maintenance.md)).
 | A retry on a whole job, without a bead, or around a product check | Blocking |
 | A new test that only checks that removed code, an export or a file is gone | Blocking |
 | Line-by-line stdout parsing, `file:line` citations, hand-kept expectation tables, pinned totals, tests of tests, leftover temp files | Non-blocking, unless it already failed CI |
-| A wall-clock assertion or in-test ceiling, a silent skip, or a new test of 5 s or more in the PR tier without a justification in the PR body | P1 |
-| A test over 100 ms without a written reason, or of 1 s or more on PRs without a `PR-justified:` line ([test-budget.md](test-budget.md)) | P2 |
+| A wall-clock assertion or in-test ceiling, a silent skip, a regression test that stays green with the fix reverted, or a new test of 5 s or more in the PR tier without an accepted strong reason in both the PR body and the review | P1 |
+| A test over 100 ms or of 1 s or more on PRs (`PR-justified:`) whose reason the reviewer has not accepted ([test-budget.md](test-budget.md)); record accepted or rejected | P2 |
 | A flake risk in test code (a sleep, an mtime order, cleanup that leans on the code under test) | Non-blocking (P2), unless it already failed CI |
 | A missing or failing repeat run of a new test | Never blocking: the repeat is a nightly or weekly job, and a failure files a bead |
 | A test or finding that needs an attacker the threat model excludes | Out of scope; report once |

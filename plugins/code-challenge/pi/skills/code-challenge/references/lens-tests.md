@@ -15,7 +15,7 @@ Every test is guilty until it earns its place. Ask each test six questions:
 
 A test with no good answer to 1 or 2 is a delete candidate. A test that a spec lists gets "challenge the requirement", never an automatic keep.
 
-Apply the `quality-test-audit` skill's `references/challenger.md` statically: the patterns C1 to C24 with their detection commands, the per-test budgets and the verdicts (delete, replace, move tier, simplify) with evidence. A review and a standalone challenge apply the same rules. Durations come from existing reports only; this lens runs nothing.
+Apply the `quality-test-audit` skill's `references/challenger.md` statically: the patterns C1 to C27 with their detection commands, the per-test budgets and the verdicts (delete, replace, move tier, simplify) with evidence. A review and a standalone challenge apply the same rules. Durations come from existing reports only; this lens runs nothing.
 
 ## Look for
 

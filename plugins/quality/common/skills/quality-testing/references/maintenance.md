@@ -37,17 +37,18 @@ Put test changes in the same commit or pull request as the behavior change. A la
   It fails on the unfixed code for the reported reason (the red step), and passes after
   the fix. Or name an
   earlier check (type, lint rule, schema, boundary assertion) that fails on the same
-  fault, shown by running it on the unfixed code; then no separate regression test is
-  needed ([review-tests.md](review-tests.md)).
+  fault: its recorded failure on the unfixed code is the red step, and no separate
+  regression test is needed ([review-tests.md](review-tests.md)).
 - Name the test after the behavior, not the ticket: cite the issue or bead in a comment.
 - Use the smallest reproduction: a unit test where possible, not an end-to-end one. It
   stays within the budgets (10 ms target) or carries a `PR-justified:` line
   ([test-budget.md](test-budget.md)).
-- Revert check: reverting the fix turns the test red. Check it once, locally
-  (`git revert --no-commit <fix>`, run the test, `git revert --abort`) or with a scoped
-  mutation run. A regression test that passes without the fix is worthless.
-- The test stays as a regression guard. Delete it only once another test is shown to
-  fail with the fix reverted, with the run's artifact path.
+- Revert check: reversing only the product fix turns the test red. Check it once, in a
+  disposable worktree (the `test-challenger` agent, the `quality-test-audit` skill's
+  `references/challenger.md` section 6) or with a scoped mutation run, and record the
+  failure. A regression test that passes without the fix is worthless.
+- The test stays as a regression guard. Delete it only with a replacement test's
+  failing-revert artifact.
 - A known bug with an open bead may keep a strict xfail (`xfail(strict=True)`, Vitest
   `test.fails`): it fails once the bug is fixed, which forces the cleanup. Remove the
   marker in the fix.

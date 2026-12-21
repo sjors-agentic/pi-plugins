@@ -1,7 +1,9 @@
 # Test challenger
 
 Read when you review a diff, challenge code (the `code-challenge` tests lens), audit a
-suite, or rule on a slow test. Reviewers run it on every review, whatever the diff.
+suite, or rule on a slow test. Reviewers run the baseline (sections 1 to 5, from the diff
+and recorded evidence) on every review. The `test-challenger` agent runs everything,
+including the heavy proofs in section 6.
 
 ## Stance
 
@@ -14,7 +16,8 @@ result, a checker name), never on opinion. Read the repository's threat model fi
 
 - **Withheld priors:** brief the challenger with the code, the tests and the evidence
   (durations, mutation reports, CI logs), never the author's conclusion or a reviewer's
-  verdict.
+  verdict. A reviewer that fetches comments and reviews records its independent pass
+  first, then reads them.
 - **One challenger per finding set:** one challenger takes the whole set; never shard it.
 - **Reduced independence:** when the challenger is of the same model family as the
   author, write `reduced independence: <family>` in the Challenge section.
@@ -34,21 +37,22 @@ result, a checker name), never on opinion. Read the repository's threat model fi
 
 ## 1. Durations first
 
-Collect per-test timings from the repository's own data, then rank by cost.
+Collect per-test timings from the repository's own data as JUnit, then rank by cost.
 
 | Runner | Command |
 | --- | --- |
-| pytest | `uv run pytest -p no:randomly --durations=0 -q`, or pytest-split's `.test_durations` (`--store-durations`) |
+| pytest | `uv run pytest -p no:randomly -q --junitxml=junit.xml`, or pytest-split's `.test_durations` (`--store-durations`) |
 | cargo-nextest | `[profile.ci.junit] path = "junit.xml"` in `.config/nextest.toml`, then `cargo nextest run --profile ci` (report in `target/nextest/ci/junit.xml`) |
 | Vitest | `vitest run --reporter=junit --outputFile=junit.xml` |
 | bun test | `bun test --reporter=junit --reporter-outfile=junit.xml` |
-| Go | `gotestsum --jsonfile go-test.json -- ./...`, then `gotestsum tool slowest --jsonfile go-test.json --threshold 100ms` |
+| Go | `gotestsum --junitfile junit.xml --jsonfile go-test.json -- ./...`; `gotestsum tool slowest --jsonfile go-test.json --threshold 100ms` |
 
-Report the total and the cost share of tests of 1 s or more and of 5 s or more:
+Report the total and the cost share of tests of 1 s or more and of 5 s or more. An empty
+or all-zero report is a gap, not a share:
 
 ```sh
-jq '[.[]] as $d | ($d | add) as $t | {total_s: $t, share_ge_1s: (([$d[] | select(. >= 1)] | add // 0) / $t), share_ge_5s: (([$d[] | select(. >= 5)] | add // 0) / $t)}' .test_durations
-python3 -c 'import sys, xml.etree.ElementTree as E; t = [float(c.get("time", 0)) for f in sys.argv[1:] for c in E.parse(f).iter("testcase")]; s = sum(t); print(f"total {s:.0f} s, >=1 s {sum(x for x in t if x >= 1) / s:.0%}, >=5 s {sum(x for x in t if x >= 5) / s:.0%}")' junit.xml
+jq '[.[]] as $d | ($d | add // 0) as $t | if $t == 0 then "gap: no timings" else {total_s: $t, share_ge_1s: (([$d[] | select(. >= 1)] | add // 0) / $t), share_ge_5s: (([$d[] | select(. >= 5)] | add // 0) / $t)} end' .test_durations
+python3 -c 'import sys, xml.etree.ElementTree as E; t = [float(c.get("time", 0)) for f in sys.argv[1:] for c in E.parse(f).iter("testcase")]; s = sum(t); print("gap: no timings" if s == 0 else f"total {s:.0f} s, >=1 s {sum(x for x in t if x >= 1) / s:.0%}, >=5 s {sum(x for x in t if x >= 5) / s:.0%}")' junit.xml
 ```
 
 For JUnit reports, `quality_test_summarize` (or its CLI) lists the slowest tests.
@@ -86,7 +90,9 @@ Run the detections over the test tree (`tests` below; use the repository's paths
 - **C6 A wall-clock assertion or in-test ceiling.**
   Detect: `rg -n 'elapsed|Instant::now|perf_counter|monotonic|performance\.now|Date\.now|time\.Since|BUDGET|still running after' tests`.
   Cut: delete. Hangs go to nextest `slow-timeout`, pytest-timeout or Vitest
-  `testTimeout`; speed goes to a CodSpeed walltime benchmark, report-only.
+  `testTimeout`. Speed goes to a benchmark, report-only: CodSpeed simulation, or walltime
+  in any repository within the Macro Runners budget, with one `walltime-justified:` line
+  per benchmark.
 - **C7 A binary built inside a test body.**
   Detect: `rg -n 'Command::new\("cargo"\)|"cargo", *"build"|go build|bun build|npm run build' tests`.
   Replace: prebuild once per CI job (`cargo build --examples`, a nextest archive) and pass
@@ -114,16 +120,19 @@ Run the detections over the test tree (`tests` below; use the repository's paths
 - **C13 Repeated deterministic runs, OS-level proofs of static properties,
   source-structure checks a linter covers, tests of tests.**
   Detect: `rg -n 'for _ in range|readFileSync\(.*\.(ts|js)|read_text\(\)|rglob\(|collect-only|nextest list' tests`.
-  Cut: delete; name the lint rule or static checker that holds the property.
+  Cut: delete; name the lint rule or static checker that holds the property. Keep a gate
+  run with planted objects (a planted violation it must catch, a clean twin it must
+  pass): that is a control, not a test of tests.
 - **C14 An empty selection that passes the gate.**
   Detect: `pytest -m <marker> --collect-only -q; echo $?` (5 means empty);
   `cargo nextest run -E '<filter>' --no-tests=fail`.
   Fix: the gate fails on an empty selection; never `--passWithNoTests`.
 - **C15 A fuzz or property case that never reaches its subject.**
-  Detect: `rg -n '@given|proptest!|bolero::check|fc\.assert|func Fuzz' tests`;
-  `pytest --hypothesis-show-statistics`.
-  Fix: assert the subject ran (a call count, coverage of the subject, Hypothesis
-  `event()`) before the case counts.
+  Detect: `rg -n '@given|proptest!|bolero::check|fc\.assert|fc\.pre|assume\(|func Fuzz' tests`;
+  `pytest --hypothesis-show-statistics` shows how many examples were rejected.
+  Fix: generate inputs the subject accepts, and assert on the subject's result inside
+  each case. A counter checked once after the run passes with one hit among many misses;
+  `event()` only reports.
 - **C16 A subprocess per test** (about 1 s each).
   Detect: `rg -n 'subprocess\.(run|Popen|check_output)|Command::new|spawn\(|execa|exec\.Command' tests`.
   Fix: call the code in process, or share one process per module.
@@ -150,29 +159,42 @@ Run the detections over the test tree (`tests` below; use the repository's paths
   Stryker "Survived").
   Fix: report it as a coverage gap, separately from slowness; add one minimal case.
 - **C22 A test never seen failing.**
-  Detect: for each new test, the red output in the PR body or commit, or the test red at
-  its own commit: `git checkout <test commit> && <runner> <test>`.
-  Fix: show the red, failing on its assertion (not an import error, typo or fixture
+  Detect: recorded red output for each new test (the PR body, the commit, a CI log of the
+  test commit, or a `test-challenger` artifact).
+  Fix: record the red, failing on its assertion (not an import error, typo or fixture
   crash). Unproven until then.
-- **C23 A regression test that passes without the fix.**
-  Detect: revert the fix and run the test:
-  `git revert --no-commit <fix commit> && <runner> <test>; git revert --abort`; or a
-  scoped mutation run over the fixed lines.
-  Fix: rewrite it until the revert turns it red, or replace it.
+- **C23 A regression or guard test that passes without its fix or guard.**
+  Detect: recorded revert evidence; otherwise the revert check in section 6.
+  Fix: rewrite it until the revert turns it red, or replace it. A test of an
+  optimisation fails when the optimisation is reverted, or asserts the work it skips.
 - **C24 A red test without its green** (an `xfail`, `skip` or `ignore` left after the fix
   landed).
   Detect: `rg -n 'xfail|\.skip\(|\.fails\(|t\.Skip|#\[ignore' tests`, then check each
   marker's bead is still open.
-  Fix: remove the marker, or delete the test. Only a strict xfail with an open bead
+  Fix: remove the marker and keep the test as the regression guard. Delete it only with
+  a replacement test's failing-revert artifact. Only a strict xfail with an open bead
   stays.
+- **C25 An optimisation tested by the clock.**
+  Detect: C6's detection over tests of caches, guards and short-circuits.
+  Fix: count the work at a fixed limit (33 engine calls with the guard, 867 without).
+  Each case goes red on its own when its guard is removed.
+- **C26 A test that passes under the wrong rule** (a tie-break that holds either way).
+  Detect: flip the rule once (swap the comparison, invert the tie-break) and run the test.
+  Fix: choose inputs on which the two rules disagree.
+- **C27 A derived artefact left stale** (a digest, a binding, generated code).
+  Detect: `<regenerate> && git diff --exit-code`; a CI failure in some shards only.
+  Fix: regenerate in the same commit; run the regenerate-and-diff as a pre-commit hook.
 
 ## 3. Decide per test
 
 Verdict order: is it needed at all, then can it be simpler, then which tier. Do the cheap
-simplification before ruling on a tier: a simpler test may fit the budget.
+simplification before ruling on a tier: a simpler test may fit the budget. Before you cut
+cases, ask whether the requirement demands them: narrowing an over-broad clause (45 cases
+down to 6) is the largest cut, proposed to the owner as "challenge the requirement".
 
 | Verdict | When | Record |
 | --- | --- | --- |
+| keep | Needed, within budget, proven red | Its contract and evidence |
 | delete | It proves nothing a cheaper test, type, lint or schema doesn't | The evidence below |
 | replace | A standard tool does the job | The tool and its command |
 | simplify | Needed, but over budget and a cheaper proof exists | The exact change (inject a cap, share the fixture, call in process) |
@@ -181,7 +203,8 @@ simplification before ruling on a tier: a simpler test may fit the budget.
 When the cost exceeds the budget and a cheaper proof exists, the verdict is cut.
 
 **Deletion evidence**, one per batch, each citing its stored artifact path (the mutation
-report, the durations file, the checker's output):
+report, the durations file, the checker's output). A regression or guard test needs its
+own: a replacement test's failing-revert artifact.
 
 - a scoped mutation run (`cargo mutants --file <src>`, mutmut on the module, Stryker
   `--mutate <glob>`) before and after: no new surviving mutant;
@@ -195,9 +218,9 @@ different tool or agent (a scoped `cargo-mutants` run). A test may sit on the he
 nightly or RC list for at most 48 h without a verdict; track each area in a bead.
 
 **Regression tests** keep their place until a revert run proves otherwise. Never delete
-one only because it is slow or looks redundant: first show another test fails with the
-fix reverted (a revert or mutation run, with the artifact path), then delete it or cut it
-to the smallest reproduction. Each green test traces to a behaviour or requirement, and
+one only because it is slow or looks redundant: first show that another test fails with
+the fix reverted (the replacement's failing-revert artifact), then delete it or cut it to
+the smallest reproduction. Each green test traces to a behaviour or requirement, and
 each red-phase test has its green commit; an orphan either way is a finding.
 
 ## 4. Budgets
@@ -214,16 +237,19 @@ per proposal:
 <path>::<test> | <ms> | C<n> | delete|replace <tool>|simplify <change>|move <tier> | <evidence> | saves ~<s> s per run
 ```
 
-For every new or changed test, add a mandatory row:
+For every new or changed test, add a verdict row (`keep` included) and a mandatory row:
 
 ```text
 <path>::<test> | red seen: yes (<where>)|no | revert check: red|green|not run (<reason>)
 ```
 
+Over budget, record whether its written reason is accepted:
+`<path>::<test> | <ms> | reason: accepted|rejected (<why>)`.
+
 End with typed coverage rows, one per check, each with a reason:
 
 ```text
-ran     | <check> | <artifact path or command>
+ran     | <check> | <artifact path>
 gap     | <check> | <why it could not run>
 skipped | <check> | <why it does not apply>
 ```
@@ -232,8 +258,28 @@ With nothing to cut, write `Challenge: no cuts found` above the coverage rows. A
 with no artifact is a gap, not a pass.
 
 Severity: P2 by default. P1 for a wall-clock assertion, a silent skip, a test of 5 s or
-more added to the PR tier without the justification in the PR body, and a regression
-test that stays green with the fix reverted.
+more added to the PR tier without an accepted strong reason in both the PR body and the
+review, and a regression test that stays green with the fix reverted.
+
+## 6. Heavy proofs (`test-challenger` only)
+
+Run these in a disposable worktree; never in the caller's checkout, never on the PR
+branch. Keep each log under an artifact directory and cite its path.
+
+```sh
+art=$(mktemp -d); wt="$art/wt"; git worktree add --detach "$wt" <head>
+git -C "$wt" diff <base>...<head> -- <product paths> | git -C "$wt" apply -R
+(cd "$wt" && <runner> <named test>) > "$art/revert-<test>.log" 2>&1; echo "exit $?" >> "$art/revert-<test>.log"
+git worktree remove --force "$wt"
+```
+
+- **Revert check:** reverse only the product fix (never the test paths); the log shows
+  the named test failing on its assertion.
+- **Before deleting a guard:** the same revert check on the replacement test.
+- **Scoped mutation:** `cargo mutants --file <src>`, mutmut on the module, Stryker
+  `--mutate <glob>`, in the worktree; keep the report.
+- **Fresh durations:** section 1's commands in the worktree; keep the JUnit file.
+
 
 ## Owner rulings
 

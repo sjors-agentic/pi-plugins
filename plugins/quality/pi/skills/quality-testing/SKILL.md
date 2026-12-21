@@ -89,7 +89,7 @@ in the hand-off and carry on with the rest of the task.
   ([test-budget.md](references/test-budget.md), "Per-test budgets").
 - Build each expensive test resource once and reuse it: never rebuild a binary, a
   migrated database, a parsed corpus or a fixture record per test. Before you write a
-  test, check it against the slow, vacuous and unproven patterns C1 to C24 in
+  test, check it against the slow, vacuous and unproven patterns C1 to C27 in
   [bad-tests.md](references/bad-tests.md).
 - Never assert elapsed wall-clock time: it is the most common flake. Count the work
   done, or inject a clock.
@@ -118,7 +118,7 @@ in the hand-off and carry on with the rest of the task.
 | Read when | Reference |
 | --- | --- |
 | Writing a test, or judging whether one is worth keeping: structure, names, expected values, shared setup, test data, snapshots, test smells | [good-tests.md](references/good-tests.md) |
-| A concrete bad test and its fix: removal checks, copied expected values, call checks, sleeps, elapsed-time asserts, output parsed line by line, tampering, snapshots; slow, wasteful, vacuous and unproven tests (C1 to C24) | [bad-tests.md](references/bad-tests.md) |
+| A concrete bad test and its fix: removal checks, copied expected values, call checks, sleeps, elapsed-time asserts, output parsed line by line, tampering, snapshots; slow, wasteful, vacuous and unproven tests (C1 to C27) | [bad-tests.md](references/bad-tests.md) |
 | Choosing a test level, or deciding that something needs no test | [what-to-test.md](references/what-to-test.md) |
 | A behavior collects many tests, tests come from an agent or a generator, the suite grows faster than the code, a test is expensive or slow (per-test budgets, `PR-justified:`, the slow-test verdict order, building resources once), or a test checks other tests | [test-budget.md](references/test-budget.md) |
 | Challenging tests adversarially in a review or a slow-test ruling: durations, pattern detection, verdicts | the `quality-test-audit` skill's `references/challenger.md` |

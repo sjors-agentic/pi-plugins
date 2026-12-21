@@ -384,7 +384,7 @@ A hand-written TOML or JSON reader needs its own tests, and they prove only that
 with their author. Use the standard parser (`tomllib`, the `toml` crate, `JSON.parse`) and
 test the policy on top of it.
 
-## Slow, wasteful, vacuous and unproven tests (C1 to C24)
+## Slow, wasteful, vacuous and unproven tests (C1 to C27)
 
 Don't write these. Each has the same ID in the `quality-test-audit` skill's
 `references/challenger.md`, which holds the detection commands, and an idiom per
@@ -431,8 +431,9 @@ full set nightly.
 Don't assert elapsed time or put a deadline in a test. A 150 s build ceiling failed at
 150.04 s on a slow runner and blocked a release PR; "still running after 15 s" failed a
 full suite. Fix: delete it. Hangs belong to the runner's timeout (nextest
-`slow-timeout`, pytest-timeout); speed belongs to a CodSpeed walltime benchmark,
-report-only. See also "Elapsed-time assertion" above.
+`slow-timeout`, pytest-timeout). Speed belongs to a report-only benchmark: CodSpeed
+simulation, or walltime within the Macro Runners budget with one `walltime-justified:`
+line per benchmark. See also "Elapsed-time assertion" above.
 
 ### C7 A binary built inside a test body
 
@@ -474,7 +475,9 @@ pin from its one source, or call the entry point that uses it. Renovate owns the
 Don't run a deterministic function twice and compare, prove a static property at the
 OS level, scan source structure a linter covers, or test that a test exists. Fix: delete
 it, and name the lint rule or static checker that holds the property
-([test-budget.md](test-budget.md), "Tests of tests").
+([test-budget.md](test-budget.md), "Tests of tests"). Keep a gate run with planted
+objects, a planted violation it must catch and a clean twin it must pass: that is a
+control.
 
 ### C14 An empty selection that passes
 
@@ -486,8 +489,9 @@ code 5 as a failure, run nextest with `--no-tests=fail`, and never pass
 
 Don't count a case whose input is rejected before the code under test runs: 23 new fuzz
 cells passed without reaching the function. A passing test that never reaches its
-subject is worse than none. Fix: assert that the subject ran (a call count, coverage of
-the subject, Hypothesis `event()`) before the case counts.
+subject is worse than none. Fix: generate inputs the subject accepts, and assert on the
+subject's result inside each case. A counter checked once after the run passes with one
+hit among many misses; Hypothesis `event()` only reports.
 
 ### C16 A subprocess per test
 
@@ -531,14 +535,34 @@ Don't merge a test nobody saw fail: it may pass whatever the code does. Fix: wri
 first and watch it fail on its assertion, not on an import error, a typo or a fixture
 crash. Record the red output in the pull request or the commit.
 
-### C23 A regression test that passes without the fix
+### C23 A regression or guard test that passes without its fix or guard
 
-Don't keep a regression test that stays green with the fix reverted: one bug-fix guard
-test passed on the unfixed code and guarded nothing. Fix: revert the fix once (or run a
-scoped mutation over the fixed lines), see the test fail, and rewrite it until it does.
+Don't keep a regression test that stays green with the fix reverted, or an optimisation
+test that stays green with the optimisation removed: one guard test passed without its
+guard and guarded nothing. Fix: reverse only the product fix once, in a disposable
+worktree (the `test-challenger` agent does it), see the test fail on its assertion, and
+rewrite it until it does. A test of an optimisation asserts the work it skips.
 
 ### C24 A stale xfail or skip
 
 Don't leave an `xfail`, `skip` or `ignore` in place after the fix lands: the red test
-never got its green. Fix: remove the marker, or delete the test. For a known bug with an
-open bead, use a strict xfail: it fails once the bug is fixed and forces the cleanup.
+never got its green. Fix: remove the marker and keep the test as the regression guard.
+Delete it only with a replacement test's failing-revert artifact. For a known bug with
+an open bead, use a strict xfail: it fails once the bug is fixed and forces the cleanup.
+
+### C25 An optimisation tested by the clock
+
+Don't time a cache, guard or short-circuit. Fix: count the work at a fixed limit (33
+engine calls with the guard, 867 without); each case goes red on its own when its guard
+is removed.
+
+### C26 A test that passes under the wrong rule
+
+Don't write a tie-break test that passes under either rule. Fix: flip the rule once; when
+the test stays green, choose inputs on which the two rules disagree.
+
+### C27 A derived artefact left stale
+
+Don't change a source without its digest, binding or generated code: one spec edit broke
+a digest binding in 3 of 6 CI shards. Fix: regenerate in the same commit, and run the
+regenerate-and-diff (`<regenerate> && git diff --exit-code`) as a pre-commit hook.
