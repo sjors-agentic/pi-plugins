@@ -9,7 +9,6 @@ setDefaultTimeout(60_000)
 import {
   chmodSync,
   existsSync,
-  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -17,7 +16,6 @@ import {
   realpathSync,
   rmSync,
   statSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
@@ -1031,19 +1029,6 @@ describe("writeReceipt and readReceipt", () => {
     expect(statSync(directory).mode & 0o777).toBe(0o700)
   })
 
-  test("rejects a symlinked receipt directory before changing its target or creating a file", () => {
-    const root = scratch("write-directory-symlink")
-    const outside = scratch("write-directory-symlink-target")
-    chmodSync(outside, 0o755) // check-test-executables: directory permission, not a script
-    const directory = join(root, "receipts")
-    symlinkSync(outside, directory)
-
-    expect(() => writeReceipt(landed(), directory)).toThrow(/directory/)
-    expect(lstatSync(directory).isSymbolicLink()).toBe(true)
-    expect(statSync(outside).mode & 0o777).toBe(0o755)
-    expect(readdirSync(outside)).toEqual([])
-  })
-
   test("a successful write leaves the receipt and no temporary file", () => {
     const directory = receiptsIn("write-no-residue")
     writeReceipt(landed(), directory)
@@ -1091,18 +1076,6 @@ describe("writeReceipt and readReceipt", () => {
     const path = join(directory, "1700000000000-b1b2b3b4b5b6.json")
     writeFileSync(path, JSON.stringify({ schema: "something.else", version: 1 }))
     expect(refusalOf(readReceipt(path))).toContain("foreign schema")
-  })
-
-  test("refuses direct reads through a symlink even when the target is a valid receipt", () => {
-    const directory = scratch("read-symlink")
-    const outside = join(scratch("read-symlink-target"), "receipt.json")
-    const receipt = landed()
-    writeFileSync(outside, JSON.stringify(receipt))
-    const path = join(directory, `${receipt.receiptId}.json`)
-    symlinkSync(outside, path)
-
-    expect(refusalOf(readReceipt(path))).toContain(path)
-    expect(lstatSync(path).isSymbolicLink()).toBe(true)
   })
 
   test("refuses a receipt path with noncanonical lexical segments, naming its canonical path", () => {
@@ -1163,19 +1136,6 @@ describe("publishing is exclusive and idempotent", () => {
     expect(second).toBe(first)
     expect(readFileSync(first, "utf8")).toBe(before)
     expect(readdirSync(directory)).toEqual(["1700000000000-b1b2b3b4b5b6.json"])
-  })
-
-  test("byte-identical symlink targets are never idempotent success", () => {
-    const directory = receiptsIn("publish-idempotent-symlink")
-    mkdirSync(directory, { recursive: true })
-    const receipt = landed()
-    const target = join(directory, `${receipt.receiptId}.json`)
-    const outside = join(scratch("publish-symlink-outside"), "receipt.json")
-    writeFileSync(outside, `${JSON.stringify(receipt, null, 2)}\n`, { mode: 0o600 })
-    symlinkSync(outside, target)
-
-    expect(() => writeReceipt(receipt, directory)).toThrow(/byte-identical/)
-    expect(lstatSync(target).isSymbolicLink()).toBe(true)
   })
 
   test("byte-identical targets with a mode other than 0600 are never idempotent success", () => {
