@@ -22,9 +22,10 @@
 
 ## Checks
 
-`just verify` runs what CI runs: `typecheck`, `lint`, `test`, `build-check` (bundles current), `check` (`harness-kit check`: generated files current), the content checks `steering`, `pitfalls`, `descriptions`, `concerns` and `mcp`, `test-executables` and `python-tests`.
+`just verify` runs what the PR lane of CI runs (`just verify-heavy` swaps `test` for the nightly lane): `typecheck`, `lint`, `test`, `build-check` (bundles current), `check` (`harness-kit check`: generated files current), the content checks `steering`, `pitfalls`, `descriptions`, `concerns` and `mcp`, `test-executables` and `python-tests`.
 
 - A test that does real process or git work sets a measured `setDefaultTimeout`, or uses a cheaper fixture.
+- Test lanes (`lib/src/test-lane.ts`): `bun test` is the PR lane. `bun run test:nightly` (`just test-nightly`) adds the tests that cost minutes or need the real `pi` (`nightlyDescribe`). The heavy tier runs the nightly lane once, in place of `test` (`just verify-heavy`). A test that needs a program calls `requireTool` or `requireBd`, which fail in the lane that selected the test when the program is missing; never `skipIf`. `bd` comes from `.mise.toml`.
 - `scripts/test-preload.ts` clears `BEADS_*`, `BD_*` and the host git config for every test.
 
 ## CI
