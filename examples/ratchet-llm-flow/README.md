@@ -1,6 +1,6 @@
 # ratchet-llm-flow
 
-A fixture for the ratchet end-to-end test: an LLM flow with 20 cases and no real model.
+A standalone example: an LLM flow with 20 cases and no real model.
 
 - `cases.mjs`: 20 questions in 4 categories.
 - `model.mjs`: a deterministic fake model. It answers a question only when `src/prompt.txt` names its category on the `handle:` line. Cost and latency grow with the prompt length.
@@ -14,4 +14,4 @@ Run a case by hand:
 RATCHET_CASE=c02 RATCHET_REP=0 RATCHET_OUT=/tmp/out node flow.mjs && cat /tmp/out/results.jsonl
 ```
 
-No test drives it: the split, the guards and `max_usd` are covered by the unit tests of the ratchet plugin (`engine/policy-ratchet.test.ts`, `controller.test.ts`) and `tests/ratchet-e2e.test.ts`.
+No test drives it: the split, the guards and `max_usd` are covered by the unit tests of the ratchet plugin (`engine/split.test.ts`, `engine/policy-ratchet.test.ts`, `controller.test.ts`) and `tests/ratchet-e2e.test.ts`.

@@ -741,6 +741,46 @@ describe("gate", () => {
   })
 })
 
+describe("a held-out split, through the controller", () => {
+  const cases = Array.from({ length: 12 }, (_, i) => `c${String(i + 1).padStart(2, "0")}`)
+  const overrides = { intervals: false, interleave: false, baselineRemeasureEvery: 1, reps: 1, minEffectFraction: 0.01, split: true, testFraction: 0.4 }
+
+  test("approval persists a partition, and a finished run reports the gain on the test split and the spend it measured", async () => {
+    const h = harness("split1", { cases, overrides, pr: "off", stop: { max_usd: 50 } })
+    await approveRun(h)
+    const split = h.run.state().split
+    if (!split) throw new Error("approval persisted no split")
+    expect([...split.train, ...split.test].sort()).toEqual(cases)
+    expect(split.test.length).toBeGreaterThanOrEqual(4)
+    const everyCase = (m: (id: string) => Record<string, number>, cost?: number) =>
+      cases.map((id) => row(id, 0, m(id), cost === undefined ? {} : ({ cost_usd: cost } as never)))
+
+    writeRows(h.run, "baseline", everyCase(() => metrics(10)))
+    finishJob(h, h.specs[0] as JobSpec)
+    expect(h.run.poll()?.message).toContain("Baseline measured")
+    h.run.ackWake(h.run.state().wake?.id ?? "")
+    const s0 = h.run.state()
+    s0.best = { variant: "baseline", sha: s0.baseline.sha }
+    h.run.save(s0)
+
+    // The candidate gains 1 on the train cases and 21 on the test cases: only the test split may set the reported gain.
+    const spec = attempt(h, "2\n")
+    writeRows(h.run, "v1", everyCase((id) => metrics(split.test.includes(id) ? 31 : 11), 0.05))
+    writeRows(h.run, "baseline@1", everyCase(() => metrics(10), 0.05))
+    finishJob(h, spec)
+    expect(h.run.poll()?.message).toContain("KEEP")
+    await h.run.finishAndPublish()
+
+    const report = readFileSync(join(h.run.dir, "report.md"), "utf8")
+    expect(report).toContain(`Split: ${split.train.length} train, ${split.test.length} test`)
+    expect(report).toContain("Measured on the test split:\n\n- score +21 up")
+    const saved = h.run.state().spend.usd
+    expect(saved).toBeGreaterThan(0)
+    expect(saved).toBeLessThan(50)
+    expect(report).toContain(`Total spend: ${saved.toFixed(4)} USD`)
+  })
+})
+
 describe("a relative guard budget, the kind an LLM grader's cost and latency metrics use", () => {
   const relative = { metrics: [{ name: "score", role: "target", direction: "higher" }, { name: "wall_s", role: "guard", direction: "lower", budget: "60%" }] }
   const wakeFor = async (name: string, wall: number) => {

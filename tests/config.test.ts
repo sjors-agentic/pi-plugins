@@ -98,7 +98,7 @@ type Job = { needs?: string | string[]; uses?: string; if?: string; permissions?
 const release = parse(readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8")) as { jobs: Record<string, Job> }
 const needs = (job: Job) => [job.needs ?? []].flat()
 
-// The heavy tier gates every publish: a failed `just verify` publishes nothing.
+// The heavy tier gates every publish: a failed `just verify-heavy` publishes nothing.
 test("a publish waits for the heavy tier and for the release", () => {
   const publish = release.jobs.publish as Job
   expect(release.jobs.heavy?.uses).toBe("./.github/workflows/heavy.yml")
