@@ -27,8 +27,8 @@ Coverage commands are in `lang-typescript-quality`.
 - Bun runs all files in one process and `mock.restore()` keeps `mock.module()` replacements: run `bun test --isolate` or mock in a `--preload` file.
 - Restore after each test: `mock.restore()` in Bun, `restoreMocks` plus `mockReset` in the Vitest config.
 - MSW covers outbound HTTP only: `server.listen({ onUnhandledRequest: "error" })`, `resetHandlers()` after each test, `close()` after all. Run application handlers through the framework (Hono `app.request()`). Verify MSW interception under Bun before relying on it.
-- Snapshot only stable output. Prefer `toMatchInlineSnapshot()`. Update with `bun test --update-snapshots` or `vitest run -u` and read the diff like code.
+- Snapshot only stable output. Golden or file outputs use `await expect(x).toMatchFileSnapshot(path)` (Vitest, in an `async` test); small values use `toMatchInlineSnapshot()`. Replace a hand-rolled `UPDATE_GOLDEN` / `BLESS` flag with the runner's snapshot update; a test that silently creates a missing golden file is a finding. Update with `bun test --update-snapshots` or `vitest run -u` and read the diff like code.
 - Inject a clock where you can; otherwise `setSystemTime` from `bun:test`, or `vi.useFakeTimers()` and `vi.setSystemTime()` in Vitest, restored after the test.
-- `fast-check`: on failure it prints the shrunk counterexample and a `seed`; add that input as an ordinary test case.
+- `fast-check`: on failure it prints the shrunk counterexample and a `seed`; add that input as an ordinary test case. Case count: the PR run uses a small, bounded `numRuns` read from `FC_RUNS` (`fc.assert(prop, { numRuns: Number(process.env.FC_RUNS ?? 25) })`). Keep each test at 10 ms or less; the nightly run sets a larger `FC_RUNS`.
 
 Before writing or judging tests, read the repository's `THREAT_MODEL.md` (fallbacks and baseline: the `quality-code-design` skill's `references/threat-model.md`); write tamper or attacker tests only for attackers it puts in scope. Assert on structured output (`--json`) or snapshots rather than parsed stdout, and use the golden-path defaults in [practice.md](references/practice.md).
