@@ -139,7 +139,7 @@
     },
     {
       "name": "agent-reviewer",
-      "version": "0.23.2",
+      "version": "0.23.3",
       "description": "A security review skill: trace untrusted input to sinks, tag CWE ids and check cross-boundary dispatch.",
       "category": "development",
       "harnesses": {
@@ -445,7 +445,7 @@
     },
     {
       "name": "code-challenge",
-      "version": "2.11.2",
+      "version": "2.11.3",
       "description": "Challenge code for simplification, performance, stability, hand-rolled code and structure, with evidence for every finding.",
       "category": "development",
       "harnesses": {
@@ -847,7 +847,7 @@
     },
     {
       "name": "lang-go",
-      "version": "0.14.1",
+      "version": "0.14.2",
       "description": "Go skills: build, lint, go test -race, tidy and govulncheck checks, testing and fuzzing, module and package layout, and pprof profiling.",
       "category": "development",
       "harnesses": {
@@ -872,7 +872,7 @@
     },
     {
       "name": "lang-python",
-      "version": "0.14.1",
+      "version": "0.14.2",
       "description": "Python skills: uv, ruff, mypy or pyright and pytest checks, testing, packaging, typing and pydantic, SQLAlchemy and Alembic, and profiling.",
       "category": "development",
       "harnesses": {
@@ -899,7 +899,7 @@
     },
     {
       "name": "lang-rust",
-      "version": "0.16.3",
+      "version": "0.16.4",
       "description": "Rust skills: fmt, clippy and test checks, testing with nextest, proptest and insta, crates and workspaces, CI, sqlx persistence, Tauri and profiling.",
       "category": "development",
       "harnesses": {
@@ -927,7 +927,7 @@
     },
     {
       "name": "lang-typescript",
-      "version": "0.15.1",
+      "version": "0.15.2",
       "description": "TypeScript and JavaScript skills: install, lint, tsc and test checks, testing, monorepo packaging, type safety and zod, and Bun and Node profiling.",
       "category": "development",
       "harnesses": {
@@ -1081,7 +1081,7 @@
     },
     {
       "name": "quality",
-      "version": "0.25.5",
+      "version": "0.25.6",
       "description": "Code design and review guidance, a code-quality policy, testing standards and a test audit, performance profiling, and throwaway logic prototypes.",
       "category": "development",
       "harnesses": {
@@ -1270,7 +1270,7 @@
     },
     {
       "name": "toolchain",
-      "version": "0.15.4",
+      "version": "0.15.5",
       "description": "Toolchain defaults as skills: stack, frontend, infrastructure, languages, observability, shell, Terraform, caches, background jobs and worktree coexistence.",
       "category": "development",
       "harnesses": {

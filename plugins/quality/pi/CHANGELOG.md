@@ -160,6 +160,13 @@
 
 # Changelog
 
+## [0.25.6](https://github.com/sjors-agentic/pi-plugins/compare/quality--v0.25.5...quality--v0.25.6) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** adversarial test challenger, per-test budgets, TDD and regression-test rules ([#43](https://github.com/sjors-agentic/pi-plugins/issues/43)) ([f95183c](https://github.com/sjors-agentic/pi-plugins/commit/f95183c0f1b132216bc0d6c13617e7c3e8fb70e9))
+
 ## [0.25.5](https://github.com/sjors-agentic/pi-plugins/compare/quality--v0.25.4...quality--v0.25.5) (2026-12-21)
 
 
