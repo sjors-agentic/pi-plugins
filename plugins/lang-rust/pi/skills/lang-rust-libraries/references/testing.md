@@ -12,7 +12,7 @@ Checked 2026-11-16.
 | `assertions` | Built-in: `assert!`, `assert_eq!`, `matches!` plus `pretty_assertions` as the diff helper | `grep -rlE --include=Cargo.toml --exclude-dir=target '^pretty_assertions\b' .` · `cargo add --dev pretty_assertions` | every-pr |
 | `watch` | `bacon` with its nextest job | `bacon --version` · `cargo binstall bacon` | on-demand |
 | `property` | `proptest` | `grep -rlE --include=Cargo.toml --exclude-dir=target '^proptest\b' .` · `cargo add --dev proptest` | on-demand |
-| `fuzz` | `bolero`; `cargo-fuzz` only as the legacy engine for an existing target | `cargo bolero --version` · `cargo add --dev bolero` and `cargo install -f cargo-bolero` | bounded-pr |
+| `fuzz` | `bolero`; `cargo-fuzz` only as the legacy engine for an existing target | `cargo bolero --version` · `cargo install -f cargo-bolero` | bounded-pr |
 | `mutation` | `cargo-mutants` under its default `cargo test` | `cargo mutants --version` · `cargo binstall cargo-mutants` | diff-pr + scheduled |
 | `snapshot` | `insta` | `cargo insta --version` · `cargo binstall cargo-insta` | every-pr |
 | `concurrency` | `loom` | `grep -rlE --include=Cargo.toml --exclude-dir=target '^loom\b' .` · `cargo add --dev loom` | on-demand |
