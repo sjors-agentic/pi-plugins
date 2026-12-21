@@ -87,6 +87,13 @@
 
 # Changelog
 
+## [0.14.1](https://github.com/sjors-agentic/pi-plugins/compare/lang-python--v0.14.0...lang-python--v0.14.1) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** ask what a test proves before writing it; challenge contracts that demand weak tests ([#40](https://github.com/sjors-agentic/pi-plugins/issues/40)) ([872f6cf](https://github.com/sjors-agentic/pi-plugins/commit/872f6cf69f874f0bc41b7f46f0c34afd30fa1ec2))
+
 ## [0.6.0](https://github.com/srobroek/opencode-plugins/compare/lang-python--v0.5.0...lang-python--v0.6.0) (2026-11-20)
 
 
