@@ -43,18 +43,19 @@ const killGroup = (pgid: number): void => {
     if ((e as NodeJS.ErrnoException).code !== "ESRCH") throw e
   }
 }
+/** SIGKILL the pid a test recorded in `file`; an empty or invalid file signals nothing (Number("") is 0: kill(0) is this process group). */
+function killRecorded(file: string): void {
+  try {
+    const pid = Number(readFileSync(file, "utf8").trim())
+    if (Number.isInteger(pid) && pid > 1) process.kill(pid, "SIGKILL")
+  } catch {
+    // No helper, or already gone.
+  }
+}
 const freshDirs: string[] = []
 // A test that fails or times out before its own cleanup runs must not leave a 30 s or 60 s helper behind: kill the pids the tests recorded.
 afterEach(() => {
-  for (const dir of freshDirs.splice(0)) {
-    for (const name of ["far", "held"]) {
-      try {
-        process.kill(Number(readFileSync(join(dir, name), "utf8").trim()), "SIGKILL")
-      } catch {
-        // No helper, or already gone.
-      }
-    }
-  }
+  for (const dir of freshDirs.splice(0)) for (const name of ["far", "held", "pid"]) killRecorded(join(dir, name))
 })
 function fresh(): { dir: string; runDir: string; cwd: string } {
   const dir = join(root, `t${counter++}`)
@@ -422,7 +423,7 @@ describe("process lifetime", () => {
       expect(res.results.v1?.[0]?.metrics.m).toBe(1)
     } finally {
       try {
-        process.kill(Number(readFileSync(join(t.dir, "far"), "utf8").trim()), "SIGKILL")
+        killRecorded(join(t.dir, "far"))
       } catch {
         // Already gone.
       }
@@ -455,7 +456,7 @@ describe("process lifetime", () => {
       expect(res.errors.v1?.[0]?.class).toBe("timeout")
     } finally {
       try {
-        process.kill(Number(readFileSync(join(t.dir, "far"), "utf8").trim()), "SIGKILL")
+        killRecorded(join(t.dir, "far"))
       } catch {
         // Already gone.
       }
@@ -466,8 +467,8 @@ describe("process lifetime", () => {
     const t = fresh()
     const polls = { n: 0 }
     // The command is the sleep itself (`exec`), so its pid is the process the stop must kill.
-    const command = `echo $$ > "${t.dir}/pid"; exec sleep 30`
-    const res = await runMeasurement(config({ ...t, command, reps: 1, shouldStop: () => existsSync(join(t.dir, "pid")) && ++polls.n > 2 }))
+    const command = `echo $$ > "${t.dir}/pid"; exec sleep 60`
+    const res = await runMeasurement(config({ ...t, command, reps: 1, timeoutMs: 120_000, shouldStop: () => existsSync(join(t.dir, "pid")) && ++polls.n > 2 }))
     expect(res.stopped).toBe(true)
     expect(res.results.v1).toEqual([])
     expect(() => process.kill(Number(readFileSync(join(t.dir, "pid"), "utf8").trim()), 0)).toThrow()
@@ -479,9 +480,11 @@ describe("process lifetime", () => {
     const res = await runMeasurement(
       config({
         ...t,
-        command: `if [ "$RATCHET_REP" = 0 ]; then echo METRIC m=1; else echo $$ > "${t.dir}/pid"; exec sleep 30; fi`,
+        command: `if [ "$RATCHET_REP" = 0 ]; then echo METRIC m=1; else echo $$ > "${t.dir}/pid"; exec sleep 60; fi`,
         reps: 2,
         concurrency: 2,
+        // The command timeout (default 10 s) must not be what kills the sleep: only the stop may.
+        timeoutMs: 120_000,
         shouldStop: () => existsSync(join(t.dir, "pid")) && ++polls.n > 2,
       }),
     )
