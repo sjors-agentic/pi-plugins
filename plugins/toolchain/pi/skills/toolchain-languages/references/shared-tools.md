@@ -25,15 +25,15 @@ section; `Service` marks a hosted service without releases.
 | osv-scanner | OSV-Scanner | dep-audit | >= 2.7.1 · 2026-11-09 · active | every-pr + scheduled | - |
 | oss-fuzz | OSS-Fuzz | fuzz-continuous | Service: open-source projects only | scheduled | clusterfuzzlite |
 | clusterfuzzlite | ClusterFuzzLite | fuzz, fuzz-continuous | >= v1 · 2026-02-12 · maintenance | bounded-pr + scheduled | oss-fuzz |
-| semgrep | Semgrep CE | sast | >= 1.185.0 · 2026-11-10 · active | every-pr | codeql |
-| opengrep | Opengrep | sast | >= 2.0.0 · 2026-11-13 · active | every-pr | codeql |
+| semgrep | Semgrep CE | sast | >= 1.185.0 · 2026-11-10 · active | scheduled | codeql |
+| opengrep | Opengrep | sast | >= 2.0.0 · 2026-11-13 · active | scheduled | codeql |
 | codeql | CodeQL CLI | sast | >= 2.27.4 · 2026-11-02 · active | scheduled | semgrep, opengrep |
 | lizard | Lizard | complexity | >= 1.26.0 · 2026-11-10 · active | every-pr | - |
 | jscpd | jscpd | duplication | >= 5.4.3 · 2026-11-08 · active | every-pr | - |
 | gitleaks | Gitleaks | sast | >= 8.30.1 · 2026-03-21 · active | every-pr | - |
 
-Pick one SAST engine as the default (`semgrep` or `opengrep`); `codeql` adds depth in CI for
-the languages it supports and runs weekly, not on every pull request (trigger policy: `delivery-git-workflow`,
+Pick one SAST engine as the default (`semgrep` or `opengrep`) for deep scans, nightly or pre-release; ast-grep rules cover the fast per-PR patterns; `codeql` adds depth in CI for
+the languages it supports and runs nightly and on main releases, never on a pull request or in the merge queue (trigger policy: `delivery-git-workflow`,
 `references/repo-setup-parallel-agents.md`, section 3a). `gitleaks` covers secrets only, so it
 never replaces a language's code scanner.
 

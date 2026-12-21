@@ -25,7 +25,7 @@ Pin the channel in `rust-toolchain.toml` (`components = ["rustfmt", "clippy"]`).
 | Coverage | `cargo llvm-cov nextest --lcov` |
 | Property | `proptest` |
 | Mutation | `cargo-mutants` under its default `cargo test` |
-| Fuzz | `cargo-fuzz` |
+| Fuzz | `bolero` (`cargo-fuzz` only for an existing target) |
 | Flaky / order | nextest retries and `--stress-count`; nightly `--shuffle` |
 | API break (libraries only) | `cargo-semver-checks` |
 | Docs | rustdoc with `RUSTDOCFLAGS="-D warnings"` |

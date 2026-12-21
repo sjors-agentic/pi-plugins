@@ -2,6 +2,14 @@
 
 Read when code performs side effects behind a plan/approve/apply flow: bulk file moves, deletes, migrations, infrastructure changes, or any operation a user reviews before it runs. Persistence-level atomicity is in [persistence.md](persistence.md); release-time recovery is in [release.md](release.md).
 
+## Bounded by the threat model
+
+Read the repository's threat model first ([threat-model.md](threat-model.md)). The rules below guard against honest mistakes, crashes and ordinary concurrent edits: a plan applied after the files changed, a partial write, a path typo. They hold under the baseline threat model.
+
+- Write tamper or attacker tests (a hostile process that swaps a file or a symlink between check and use, a forged token) only when `THREAT_MODEL.md` puts that attacker in scope. Under the baseline, such a test defends beyond the threat model: do not add it, and a reviewer does not ask for it.
+- Test the honest version instead: an edit between plan and apply pauses the plan, a crash mid-apply leaves a recoverable state.
+- A finding that needs a deliberate local attacker is "out of scope" when the threat model excludes one, never a blocker.
+
 ## Approval is a token checked at apply time
 
 **Do:** issue an approval token bound to the reviewed plan and re-verify it when applying. A stale or mismatched token errors.

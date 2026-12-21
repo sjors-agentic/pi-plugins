@@ -31,7 +31,7 @@ TypeScript-specific gotchas. Behavior selection, test budget and doubles follow 
 ## Fuzzing, mutation and coverage
 
 - `@jazzer.js/core` is a native libFuzzer addon and runs on Node only, also in a Bun project. Bound the PR run: `npx jazzer fuzz/parse.fuzz.js corpus/ --sync -- -max_total_time=60`.
-- `@stryker-mutator/core` with `@stryker-mutator/vitest-runner` forces `maxWorkers` 1. Run `--mutate` on changed files with incremental mode on pull requests and the full run on a schedule. `--reporters json` writes the report that `quality-test-audit`'s `scripts/quality-test-compare.ts` reads.
+- `@stryker-mutator/core` with `@stryker-mutator/vitest-runner` forces `maxWorkers` 1. Run `--incremental --mutate '<globs>'` on pull requests, report-only and never a gate, with the globs built from the combined impact targets (`ci-github-actions` skill, `references/tests-in-ci.md`, "Impact targets"), passing only files that still exist at HEAD. The full run, uncached (no `--incremental`), is in the release-candidate gate only. `--reporters json` writes the report that `quality-test-audit`'s `scripts/quality-test-compare.ts` reads.
 - On Bun, use `@hughescr/stryker-bun-runner` (single maintainer; tests run serially; `mock.module()` of a mutated file has no effect). The fallback is `testRunner: "command"` with `bun test --bail` and `coverageAnalysis: "off"`, so every mutant runs the whole suite.
 - `bun test --coverage --coverage-reporter=lcov` reports lines and functions only, no branches, and `coverageThreshold` enforces just those. Vitest's `v8` provider reports branches.
 - `vitest run --changed` and `vitest related --run <source>` select by static imports, not computed dynamic imports. Keep the full suite in CI.
@@ -43,3 +43,21 @@ TypeScript-specific gotchas. Behavior selection, test budget and doubles follow 
 - Vitest isolation defaults: `restoreMocks`, `mockReset`, `unstubGlobals`, `unstubEnvs`. They can break concurrent tests. Projects referenced as config files or directories do not inherit root options; see the probe test in [pitfalls.md](pitfalls.md).
 - Pass `env` to `Bun.spawn` when a child must see a variable the test set (pitfalls.md).
 - Quarantine only with an issue, owner and expiry. No blanket retries or permanent skips.
+
+## Golden-path defaults
+
+- **Environment:** Vitest `environment: "node"` by default. A spec that needs the DOM
+  opts in with `// @vitest-environment jsdom` (or `happy-dom`), or the project splits
+  into `node` and DOM projects. Read Vitest's duration breakdown: when `environment`
+  dominates, too many specs run in a DOM they do not use.
+- **Time and readiness:** `vi.useFakeTimers()`, `vi.waitFor`, `expect.poll`. In
+  Playwright, web-first assertions (`await expect(locator).toHaveText(...)`), never
+  `page.waitForTimeout`.
+- **Sharding:** `vitest --shard=k/n` and Playwright `--shard=k/n` with `merge-reports`.
+- **Flake hunts:** Playwright `--repeat-each=N` nightly on changed and quarantined
+  specs; never a pull-request gate.
+- **Expectations:** inline or file snapshots (`toMatchInlineSnapshot`) for listings,
+  `toMatchAriaSnapshot` for an accessibility tree; never a hand-kept table.
+- **CLI output:** run the command's `--json` mode and assert on `JSON.parse(stdout)`.
+- **Properties and network:** fast-check with `@fast-check/vitest` (`test.prop`), msw
+  for network-level mocks.

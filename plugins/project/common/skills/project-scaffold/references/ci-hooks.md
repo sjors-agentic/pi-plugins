@@ -62,10 +62,10 @@ lane runs the matching `just` recipe (`justfile.md`).
 | Token | Lane |
 | --- | --- |
 | every-pr | the required `ci-gate` jobs |
-| diff-pr | a PR job on the changed code: mutation (`mutate-diff`) blocks the merge only on the configured critical paths, elsewhere it reports |
+| diff-pr | a PR job on the changed code: mutation (`mutate-diff`) is report-only on the diff plus the source covered by changed or deleted tests, with no gate |
 | bounded-pr | ClusterFuzzLite in code-change mode for Go, Python and Rust (it supports C, C++, JVM, Go, Python, Rust and Swift, not JavaScript); the `fuzz-smoke` recipe (about 60s per target) otherwise, including Jazzer.js |
-| scheduled | `scheduled.yml` with `cron` and `workflow_dispatch` (pattern in `ci-github-actions`): full mutation (cargo-mutants `--shard k/n` matrix), long fuzz campaigns, shuffle and repeat flaky runs, k6 and Schemathesis against non-production, Terraform drift (`terraform plan -detailed-exitcode -lock=false`) and CDK drift (`cdk drift --fail`), dependency rescans |
-| release | the release job: `api-break` for libraries, docs publish |
+| scheduled | `scheduled.yml` with `cron` and `workflow_dispatch` (pattern in `ci-github-actions`): long fuzz campaigns, shuffle and repeat flaky runs, k6 and Schemathesis against non-production, Terraform drift (`terraform plan -detailed-exitcode -lock=false`) and CDK drift (`cdk drift --fail`), dependency rescans |
+| release | the release job: `api-break` for libraries, docs publish; the release-candidate gate: the full mutation run (cargo-mutants `--shard k/n` matrix) |
 | on-demand | no lane; run by hand when a task needs it |
 
 Keep scheduled jobs out of `ci-gate`; they report failures by issue or notification, and

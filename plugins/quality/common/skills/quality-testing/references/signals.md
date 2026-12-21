@@ -23,11 +23,18 @@ the install command and ask permission before you install it. Idioms are in the
 
 ## Run cadence
 
-- Mutation: diff-scoped on every pull request, blocking the merge only on the paths the
-  project names as critical and reporting elsewhere, plus a scheduled full run.
-- Fuzzing: bounded in time or inputs on every pull request, plus scheduled long campaigns
-  that keep and grow the corpus.
-- Flaky order: shuffled and repeated runs on a schedule, not on every pull request.
+- Mutation: report-only on every pull request, with no gate. Scope it to the combined
+  impact targets (`ci-github-actions` skill, `references/tests-in-ci.md`, "Impact targets"). The full run
+  happens in the release-candidate gate only, never nightly or path-triggered. A gate on
+  surviving mutants is a future owner decision and is not enabled.
+- Fuzzing: bounded in time or inputs on every pull request, or in a path-triggered job,
+  plus nightly long campaigns that keep and grow the corpus.
+- Flaky order and stress: shuffled order on every run; stress runs (nextest
+  `--stress-count`, pytest-repeat, Playwright `--repeat-each`) nightly on changed, new
+  and quarantined tests and weekly wider. They never block a pull request; a failure
+  files a bead.
+- Changed-lines coverage: diff-cover on pull requests, report first; never a gate on
+  the project total.
 
 ## Property-based tests
 
@@ -42,7 +49,10 @@ total), and "never crashes on any input" for parsers of untrusted data.
 
 ## Fuzzing
 
-Fuzz parsers and decoders that read untrusted formats. Bound the fuzz time on pull requests and run long campaigns on a schedule. Keep
+Fuzz parsers and decoders that read untrusted formats. Put every `int()`, `float()` or
+date parse of stored text behind a property test or a fuzz strategy over arbitrary
+text: a label of `v` plus 4,301 digits made CPython's `int()` raise, a boundary a
+generated case reaches and a hand-written table does not. Bound the fuzz time on pull requests and run long campaigns on a schedule. Keep
 each minimized crashing input as a regression input.
 
 Sources: [Software Engineering at Google, ch. 11](https://abseil.io/resources/swe-book/html/ch11.html),

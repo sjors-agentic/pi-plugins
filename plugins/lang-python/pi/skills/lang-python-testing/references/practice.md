@@ -55,8 +55,11 @@ times and ordering. Never update snapshots automatically in CI.
 
 ## Mutation, fuzzing and coverage
 
-- Run `mutmut` on the changed critical pure logic of a pull request (not whole-project),
-  and on a schedule. Investigate meaningful surviving mutants, not a universal score.
+- Run `mutmut` on a pull request as a report-only check, never a gate, over a target list
+  built from the combined impact targets (`ci-github-actions` skill,
+  `references/tests-in-ci.md`, "Impact targets"), with `paths_to_mutate` set to the files
+  that still exist at HEAD. The full run is in the
+  release-candidate gate only. Investigate meaningful surviving mutants, not a universal score.
 - `Atheris` for hostile byte parsers and native-extension crash risks. Its PyPI wheels
   cover Linux x86_64 only; elsewhere use a source build, or `hypothesis` for pure-Python
   parsers. Keep the corpus and minimized failures as regression inputs.
@@ -76,3 +79,31 @@ diff-cover coverage.xml --compare-branch=origin/main
   `pytest-repeat`. Check leaked globals, clocks, random data and port collisions.
 - `pytest-rerunfailures` masks failures: keep retries off by default and record first
   failures. Quarantine needs an issue, an owner and an expiry.
+
+## Golden-path defaults
+
+- **Speed:** `pytest -n auto` (pytest-xdist) once tests share no files or ports; put
+  tests that contend for one lock (a shared build directory) in one `xdist_group` with
+  `--dist loadgroup`. Set `UV_COMPILE_BYTECODE=1` on `uv sync` in CI. Find slow
+  start-up with `python -X importtime -m pytest --collect-only -q` and slow tests with
+  `--durations=20`.
+- **Isolation:** pytest-randomly (shuffled order, seed printed), pytest-socket
+  (`--disable-socket --allow-unix-socket`) on unit tiers, pytest-timeout as the hang
+  guard instead of per-test ceilings. A test that looks up a binary sets `PATH` itself.
+- **Temp files:** `pytest --basetemp=<per-run dir>/pt` under the run's own directory, and
+  `tmp_path_retention_policy = "failed"`; delete the base after the run.
+- **Time and readiness:** time-machine (`@time_machine.travel(..., tick=False)`), not
+  freezegun, where code reads the clock. Replace readiness sleeps with one
+  `wait_until(predicate, deadline)` helper that polls and fails with the last state, or
+  an event the code sets.
+- **Expectations:** inline-snapshot (`assert x == snapshot()`, `--inline-snapshot=fix`)
+  for literals, syrupy for large outputs; never a hand-kept table. dirty-equals for
+  volatile fields.
+- **CLI output:** call the command's `--json` mode and assert on `json.loads(stdout)`,
+  or on a syrupy snapshot of the parsed document. Parsing human output needs a reason.
+- **Selection:** pytest exit code 5 (no tests collected) is a failure in a selection
+  script; build the list from the combined impact targets
+  (`git diff --name-status -M`, old paths mapped at the merge base; `tests-in-ci.md`,
+  "Impact targets"), not from `--name-only`.
+- **Flake hunts:** `pytest --count=N` (pytest-repeat) nightly on changed and quarantined
+  tests, never as a pull-request gate.

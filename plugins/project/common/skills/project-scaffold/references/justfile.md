@@ -52,8 +52,8 @@ tasks never install anything. Add only the tasks whose concern the project has c
 
 | Task | Run token | Behaviour |
 | --- | --- | --- |
-| `mutate-diff` | diff-pr | mutate only the code changed against `origin/main`; report survivors |
-| `mutate` | scheduled | full or sharded mutation run |
+| `mutate-diff` | diff-pr | mutate the combined impact targets (the changed source plus the source mapped from changed, added or deleted tests; `tests-in-ci.md`, "Impact targets"); report survivors, never gate |
+| `mutate` | release | full or sharded mutation run, uncached, in the release-candidate gate only |
 | `fuzz-smoke` | bounded-pr | each target for about 60 seconds, corpus and crashers kept |
 | `fuzz` | scheduled | long campaign; time is a variable (`just fuzz 3600`) |
 | `api-break` | every-pr + release | libraries only; compare against the last release or `origin/main` |
@@ -62,10 +62,10 @@ tasks never install anything. Add only the tasks whose concern the project has c
 
 | Lang | mutate-diff / mutate | fuzz-smoke / fuzz | api-break | docs | flaky |
 | --- | --- | --- | --- | --- | --- |
-| Rust | `git diff origin/main... > git.diff; cargo mutants --in-place --in-diff git.diff` / `cargo mutants --in-place` (CI: `--shard k/n`) | `cargo fuzz run <target> -- -max_total_time=60` / same with a longer `-max_total_time` | `cargo semver-checks` | `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps` | `cargo nextest run --stress-count 20`; `cargo +nightly test -- -Z unstable-options --shuffle` |
-| Go | `go tool gremlins unleash --diff origin/main` / `go tool gremlins unleash` | `go test -run='^$' -fuzz=<Fuzz> -fuzztime=60s <pkg>` / longer `-fuzztime` (one `-fuzz` target per run) | `go tool go-apidiff origin/main` | `go vet ./...` and `go doc` checks via lint (`godoclint`) | `go test -shuffle=on -count=5 ./...` |
-| Python | `uv run --locked mutmut run` on the changed modules (`paths_to_mutate`) / on all selected modules | `uv run --locked python fuzz/<target>.py -max_total_time=60 corpus/` (Atheris) / longer | `uv run --locked griffe check <pkg> --against <last-tag>` | `uv run --locked sphinx-build -W docs docs/_build` | `uv run --locked pytest -p randomly` (note the printed seed); `pytest --count=10` with `pytest-repeat` |
-| TypeScript | `bunx stryker run --incremental --mutate <changed files>` / `bunx stryker run --incremental` | Jazzer.js: `npx jazzer fuzz/<target> --sync -- -max_total_time=60` (Node) / longer | `attw --pack .`, `publint`, `api-extractor run` | `typedoc` | `vitest run --sequence.shuffle --repeats=5` or `bun test --randomize` |
+| Rust | `git diff -U0 origin/main...HEAD > git.diff; cargo mutants --in-place --in-diff git.diff`, then `cargo mutants --in-place --file <each mapped source>` / `cargo mutants --in-place` (CI: `--shard k/n`) | `cargo bolero test <target> -T 60s` / same with a longer `-T` | `cargo semver-checks` | `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps` | `cargo nextest run --stress-count 20`; `cargo +nightly test -- -Z unstable-options --shuffle` |
+| Go | `go tool gremlins unleash --diff origin/main`, then `go tool gremlins unleash <package dir of each mapped source>` / `go tool gremlins unleash` | `go test -run='^$' -fuzz=<Fuzz> -fuzztime=60s <pkg>` / longer `-fuzztime` (one `-fuzz` target per run) | `go tool go-apidiff origin/main` | `go vet ./...` and `go doc` checks via lint (`godoclint`) | `go test -shuffle=on -count=5 ./...` |
+| Python | `uv run --locked mutmut run` with `paths_to_mutate` set to the existing targets / on all selected modules | `uv run --locked python fuzz/<target>.py -max_total_time=60 corpus/` (Atheris) / longer | `uv run --locked griffe check <pkg> --against <last-tag>` | `uv run --locked sphinx-build -W docs docs/_build` | `uv run --locked pytest -p randomly` (note the printed seed); `pytest --count=10` with `pytest-repeat` |
+| TypeScript | `bunx stryker run --incremental --mutate '<existing targets>'` / `bunx stryker run` (uncached: no `--incremental`) | Jazzer.js: `npx jazzer fuzz/<target> --sync -- -max_total_time=60` (Node) / longer | `attw --pack .`, `publint`, `api-extractor run` | `typedoc` | `vitest run --sequence.shuffle --repeats=5` or `bun test --randomize` |
 | Shell | forced-fault loop over the changed scripts, bats under `timeout` | N/A | `bats` CLI contract tests | `shdoc` | `bats --jobs 4 tests/` repeated; use `BATS_TEST_TMPDIR` |
 | Terraform | N/A | N/A | contract test on module outputs | `terraform-docs` | N/A |
 | CDK | N/A | N/A | `jsii-diff` (construct libraries only) | `jsii-docgen` (construct libraries only) | N/A |
@@ -76,8 +76,9 @@ Terraform gate: `terraform fmt -check -recursive`, `terraform init -backend=fals
 drift are CI (`ci-hooks.md`). CDK gate: `cdk synth` (with `cdk-nag`), template assertions,
 `cfn-lint cdk.out/*.template.json`; `cdk diff --fail-on=broadening` is the CI plan check.
 
-Mutation, fuzz and flaky tasks are depth checks: a failure reports, and blocks only where
-`ci-hooks.md` says so.
+In the mutation row, `<each mapped source>`, `<package dir of each mapped source>` and `<existing targets>` come from the combined impact target list, filtered to files that exist at HEAD at invocation.
+
+Mutation, fuzz and flaky tasks are depth checks: a failure reports and never blocks a pull request; mutation and repeat runs follow `ci-hooks.md`.
 
 Capability gates join `check`: `api` (`api-lint`, `api-breaking`), `i18n`, `a11y`,
 `aws-cdk` (synth, `cdk-nag`; `cdk diff` in CI). Add `deadcode`, `audit` and `sbom` tasks only for configured scanners

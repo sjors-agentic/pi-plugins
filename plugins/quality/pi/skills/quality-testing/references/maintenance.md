@@ -1,7 +1,7 @@
 # Maintaining tests with the code
 
 Read when you change, remove or refactor tested code, fix a bug, change legacy code
-without tests, or meet a flaky test.
+without tests, add a test that can flake, meet a flaky test, or want a retry.
 
 ## Tests change in the same change as the code
 
@@ -34,10 +34,27 @@ Put test changes in the same commit or pull request as the behavior change. A la
 ## Bug fixes
 
 - Reproduce the bug first: one test at the lowest level that reaches the real trigger.
-  It fails before the fix for the reported reason, and passes after it.
+  It fails before the fix for the reported reason, and passes after it. Or name an
+  earlier check (type, lint rule, schema, boundary assertion) that fails on the same
+  fault, shown by running it on the unfixed code; then no separate regression test is
+  needed ([review-tests.md](review-tests.md)).
 - Add a test at a second level only for a separate risk, such as the wiring between
   callers.
 - For hard bugs, follow the `quality-code-design` skill's `debugging.md` reference.
+
+## When a lesson lands
+
+- When one test file teaches a lesson (a line-number citation, a sleep, a host lookup),
+  search the other test files for the same pattern the same day.
+- A default that a decision flips is tested both ways: absent by default, present once
+  enabled, and unchanged for migrated configurations. Assert on the tool's structured
+  output.
+- When a merge takes one side's code and drops the other's, check that the pull
+  request's tests still exercise its behaviors: run them against the merged code, then
+  break main's wiring and see them fail.
+- When an LLM-labelled corpus is a test oracle, measure its error rate on a human sample
+  before the gate can fail builds, and say which population the sample describes.
+  Generated labels are test code and are reviewed like it.
 
 ## Legacy code without tests
 
@@ -59,9 +76,90 @@ A test that sometimes fails is a bug in the test or in the code.
    randomness, unordered collections, the network, port or file collisions, races.
 3. Fix the cause: inject a clock, seed randomness and print the seed, await the
    condition instead of sleeping, give each test its own temp directory and port.
+   Replace an elapsed-time assert with a count of the work done or an injected clock;
+   never relax the bound. When the fix drops an assertion or a bound, say in the commit
+   what it guarded. Drop only a cost or timing proxy, never a behavior guard.
 4. When it cannot be fixed now, quarantine it: a tracked issue with an owner and an
    expiry date, and a separate lane that keeps running it without blocking merges. At
-   expiry, fix it or delete it.
+   expiry, fix it or delete it. The skip reason names the bead and the fix that removes
+   it, and the removal is a task in the same ordering as the merges; the bead stays
+   open while the skip exists.
+
+### Deterministic by construction
+
+- Test a race by injecting the competing write at the seam where the code reads (a
+  patched hook that edits the file mid-call), so no timer decides the order. A repeat
+  count is secondary evidence for such a test.
+- Order through a handshake, not through time: hold one part until the code under test
+  reports the others done, then assert the order. Never assert order with file mtimes
+  or a sleep.
+- Reproduce a load flake repeatably by pinning the process to one CPU (`taskset`,
+  `os.sched_setaffinity`). Size worker pools from the usable CPUs
+  (`os.sched_getaffinity(0)`), not `os.cpu_count()`.
+- A test owns its cleanup. Record the processes it starts (a process group) before the
+  assertions, and stop them without relying on the teardown the test is checking, or a
+  failed assert leaks children into the next test.
+- A hang guard belongs to the runner: nextest `slow-timeout` with `terminate-after`,
+  pytest-timeout, the runner's test timeout. A bounded join inside a test is a hang
+  guard only when it never decides the result. A reviewer who asks for "a timeout" on
+  a test gets a wall-clock ceiling, which is a flake under load; point to the runner's.
+
+### Proving a flake fix
+
+- Run the test N times under the condition that made it flaky (one pinned CPU, busy
+  loops beside it), not on an idle host. Count a failure on the old head first; without
+  one there is no before and after, and the approval says so.
+- A deterministic hook beats repetition where one is possible.
+- An order dependence that a random-order plugin exposes is deterministic, not a flake.
+  Record the seed, and prove the fix by running the test alone on a clean cache and by
+  re-running the failing seed before and after.
+- Adding a random-order plugin (pytest-randomly, `-shuffle=on`) is a one-time audit
+  event: run the complete suite under it once, including the jobs pull-request CI skips
+  (merge-queue-only, heavy), before the pull request that adds it merges.
+
+### New tests that can flake
+
+A new test that touches concurrency, processes, the filesystem, the network, time or
+randomness runs on the pull request like any other test. Its flake check is a repeat run
+in the nightly or weekly lane, over the changed and new tests. The repeat run never
+blocks a pull request and is not asked for before merge. A failure files a bead that
+names the test and the failing run (below).
+
+- pytest: `pytest --count=N tests/test_x.py::test_y` (pytest-repeat), or
+  `pytest --flake-finder --flake-runs=N` (pytest-flakefinder).
+- Rust: `cargo nextest run --stress-count N -E 'test(=y)'`.
+- Go: `go test -run '^TestY$' -count=N ./pkg`.
+- Bun: `bun test --rerun-each N x.test.ts`.
+- Playwright: `--repeat-each=N`.
+
+Pick N for the lane's budget: 50 runs show a 1% flake 4 times in 10; 300 runs show it
+19 times in 20. Add a run under CPU load for a timing-sensitive test.
+
+### A flake that fails CI
+
+Flag a flaky test that fails CI at once: create a bead or a follow-up issue that names
+the test, the failing run and the suspected cause. Then fix it. Re-run the failing test
+alone first: it takes seconds, where the suite takes minutes. Write the suspected cause
+down as a hypothesis until a run confirms it.
+
+A "known flakes" list in a brief or a README normalizes the flakes it names. Give each
+entry a bead and an expiry, and delete the entry when the fix lands. A runner setting
+that hides failures (`addopts = "-q"` with no failure summary) is fixed in the config,
+not worked around in every brief.
+
+### Retries
+
+Retries are a stopgap, never the default:
+
+- Retry only a known flaky test that can't be fixed yet, to get CI moving.
+- Scope the retry to that test: `@pytest.mark.flaky(reruns=1)` (pytest-rerunfailures),
+  or a nextest `[[profile.default.overrides]]` entry with `filter = 'test(=y)'` and
+  `retries = 1`. Never retry a whole job or suite.
+- Link a bead for the fix, and remove the retry when the fix lands.
+- Show retried tests in the job summary: nextest's `FLAKY` lines, the rerun count of
+  pytest-rerunfailures, or a line in `$GITHUB_STEP_SUMMARY`.
+- Never retry a product check whose failure could be a regression, such as a race,
+  data-integrity or conformance test: fix it or quarantine it.
 
 ### Leaked-state checklist
 
@@ -81,15 +179,27 @@ outlives the test:
 Fix the leak by resetting the state in setup or teardown. Never hide it with a longer
 timeout.
 
-Keep retries off by default. A retry that turns a failure green hides the flake unless
-the runner still records it as flaky.
-
 ## Where tests live and run
 
 - Keep tests next to the code they test, or in the layout that the language and the
   project use.
-- Select affected tests for quick local runs, and run the full suite in CI. Selection by
-  file name alone misses tests that depend on the changed code.
+- Run the affected tests for a change, and the full suite nightly
+  ([test-budget.md](test-budget.md), "Tests in proportion to the change"). Selection by
+  file name alone misses tests that depend on the changed code: when a shared library
+  changes, include its reverse dependencies, which hold its contract tests (nextest
+  `-E 'rdeps(<crate>)'`). Build the list from the combined impact targets
+  (`ci-github-actions` skill, `references/tests-in-ci.md`, "Impact targets": the
+  `--name-status -M` three-dot diff, old paths mapped at the merge base, filtered to
+  existing files only when the runner is invoked), and treat pytest exit code 5 (no
+  tests collected) as a failure.
+- A local green run is not CI green. Every lockfile in the repository is a gate: check
+  each with its `--locked` command after a dependency change.
+- A check that runs only in the merge queue also runs on pull requests that touch its
+  inputs, through a path filter, so its failure shows on the pull request and not as a
+  queue ejection.
+- Put test temp directories under a per-run base (`pytest --basetemp=<dir>`, a per-run
+  `TMPDIR`). Keep only the files of failed runs (`tmp_path_retention_policy = "failed"`).
+  Leftover `tmp.*` directories exhausted `/tmp` inodes on shared hosts.
 
 Sources: [Software Engineering at Google, ch. 11 and 12](https://abseil.io/resources/swe-book/html/ch12.html),
 [Characterization testing](https://michaelfeathers.silvrback.com/characterization-testing),

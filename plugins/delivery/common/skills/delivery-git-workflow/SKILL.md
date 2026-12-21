@@ -64,4 +64,4 @@ When setting up or changing a repository's CI, branch protection or landing flow
 
 ## Pitfalls
 
-When `delivery_land`, `delivery_cleanup`, `gh pr create`, `gh pr merge` or `gh pr checks` fails unexpectedly, a draft PR shows no checks, or main's CI goes red or stalls, read [references/pitfalls.md](references/pitfalls.md).
+When `delivery_land`, `delivery_cleanup`, `gh pr create`, `gh pr merge` or `gh pr checks` fails unexpectedly, a draft PR shows no checks, a merge-queue entry fails, stalls or reads `UNMERGEABLE`, or main's CI goes red or stalls, read [references/pitfalls.md](references/pitfalls.md).

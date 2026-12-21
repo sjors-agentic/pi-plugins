@@ -33,3 +33,5 @@ CI settings (`fail-fast = false`, JUnit output) go in a `[profile.ci]` section o
 - insta: review with `cargo insta review` and commit accepted `.snap` files. Never auto-accept snapshots in CI. `cargo insta test --unreferenced=reject` also fails on stale snapshot files. Redactions need the `redactions` feature.
 - tokio: `#[tokio::test(start_paused = true)]` needs tokio's `test-util` feature. `#[tokio::test]` is current-thread; use `flavor = "multi_thread"` only when the code needs real parallelism.
 - Database tests: `lang-rust-persistence` (`#[sqlx::test]`).
+
+Before writing or judging tests, read the repository's `THREAT_MODEL.md` (fallbacks and baseline: the `quality-code-design` skill's `references/threat-model.md`); write tamper or attacker tests only for attackers it puts in scope. Assert on structured output (`--json`) or snapshots rather than parsed stdout, and use the golden-path defaults in [practice.md](references/practice.md).

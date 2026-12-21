@@ -35,3 +35,5 @@ layout, see `lang-python-packaging`) and needs no `__init__.py` in test dirs.
 - Coverage: `python -m pytest --cov=billing --cov-branch --cov-report=term-missing`.
   `--cov-fail-under` only when the project already gates on it. `-n auto`
   (pytest-xdist) requires tests that share no files or ports.
+
+Before writing or judging tests, read the repository's `THREAT_MODEL.md` (fallbacks and baseline: the `quality-code-design` skill's `references/threat-model.md`); write tamper or attacker tests only for attackers it puts in scope. Assert on structured output (`--json`) or snapshots rather than parsed stdout, and use the golden-path defaults in [practice.md](references/practice.md).

@@ -150,6 +150,70 @@ test("debounced save runs once", async () => {
 })
 ```
 
+## Elapsed-time assertion
+
+```ts
+test("render is fast", () => {
+  const started = Date.now()
+  render(bigDoc)
+  expect(Date.now() - started).toBeLessThan(200)
+})
+```
+
+The bound fails on a loaded runner, and raising it only moves the flake. Elapsed-time
+bounds are the most common flake in the fleet's suites. Count the work that makes it
+slow:
+
+```ts
+test("render parses each section once", () => {
+  const parser = countingParser()
+  render(bigDoc, { parser })
+  expect(parser.calls).toBe(bigDoc.sections.length)
+})
+```
+
+A real time budget belongs in a benchmark lane, not in a test that gates merges.
+
+## Output parsed line by line
+
+```ts
+test("doctor --json reports ok", async () => {
+  const { stdout } = await run(["doctor", "--json"])
+  expect(JSON.parse(stdout.split("\n")[0]).ok).toBe(true)
+})
+```
+
+The test passes when the command prints a second document or plain text after the
+first. Parse the whole output, as the consumer does:
+
+```ts
+test("doctor --json prints one ok document", async () => {
+  const { stdout } = await run(["doctor", "--json"])
+  expect(JSON.parse(stdout)).toMatchObject({ ok: true })
+})
+```
+
+## Human output parsed where a structured mode exists
+
+```python
+def test_doctor_reports_missing_tool(cli):
+    out = cli("doctor").stdout
+    assert "uv: missing" in out
+```
+
+The test pins the renderer's wording, and breaks when the text changes while the
+behavior holds. Assert on the structured envelope instead, and add a `--json` mode if the
+command has none:
+
+```python
+def test_doctor_reports_missing_tool(cli):
+    report = json.loads(cli("doctor", "--json").stdout)
+    assert report["checks"]["uv"]["status"] == "missing"
+```
+
+Keep at most one text-format test per command, for the renderer itself. Parsing human
+output is the exception and needs a stated reason.
+
 ## No assertion
 
 ```ts
@@ -256,3 +320,66 @@ test("the invoice lists each line with its total", () => {
   expect(invoice.lines).toEqual([{ sku: "A", total: 6 }])
 })
 ```
+
+## A skip that hides a missing dependency
+
+```python
+pcre2 = pytest.importorskip("pcre2")
+```
+
+When CI lacks the dependency, every case skips and the test passes forever: 238 cases of
+one test were skipped this way until an audit read the summary. Make the dependency a
+dev dependency and import it unconditionally, or fail the run when a required test
+skips. A fixture that cannot get its resource (a second CPU, a service) fails with a
+clear message; it does not skip.
+
+## A test that reads the host
+
+```python
+def test_install_refuses_bad_checksum():
+    assert find_tool("freecadcmd") is None  # true only on a host without FreeCAD
+```
+
+The result depends on what is installed on the machine, a `PATH` shim or a trusted config
+file. Two such tests started failing after someone installed a tool on a shared worker.
+Give the test its own lookup inputs: set `PATH` to a temp directory with only the fakes
+it needs (`monkeypatch.setenv("PATH", str(bin_dir))`).
+
+## A comparison that normalizes away what it checks
+
+```python
+def is_current(committed, generated):
+    return strip(committed, "line") == strip(generated, "line")
+```
+
+Dropping the field from both sides before comparing also accepts a committed file where
+the field is missing or `0`. When a check normalizes its input, validate what it dropped
+first (a schema check), and test the field-missing case, not only the field-moved case.
+
+## A mapping where order matters
+
+```python
+assert dict(report.facts) == {"name": "a", "version": "1"}
+```
+
+A dict comparison cannot catch a wrong order or a duplicate. When the order or the count
+is part of the behavior, assert the sequence: `assert report.facts == [("name", "a"),
+("version", "1")]`.
+
+## A proxy instead of the observable
+
+```python
+def test_model_reads_the_snapshot(build):
+    assert build(snapshot=True).cache_key != build(snapshot=False).cache_key
+```
+
+The key changed, but nothing shows the model read the file. Assert the observable the
+requirement names: the bytes the model read in both builds. Likewise, `not
+path.exists()` is not proof of deletion: it is also false when the lookup fails with a
+permission or I/O error. Confirm absence only on "not found".
+
+## A hand-written parser of a standard format
+
+A hand-written TOML or JSON reader needs its own tests, and they prove only that it agrees
+with their author. Use the standard parser (`tomllib`, the `toml` crate, `JSON.parse`) and
+test the policy on top of it.

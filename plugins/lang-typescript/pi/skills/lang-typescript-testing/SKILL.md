@@ -30,3 +30,5 @@ Coverage commands are in `lang-typescript-quality`.
 - Snapshot only stable output. Prefer `toMatchInlineSnapshot()`. Update with `bun test --update-snapshots` or `vitest run -u` and read the diff like code.
 - Inject a clock where you can; otherwise `setSystemTime` from `bun:test`, or `vi.useFakeTimers()` and `vi.setSystemTime()` in Vitest, restored after the test.
 - `fast-check`: on failure it prints the shrunk counterexample and a `seed`; add that input as an ordinary test case.
+
+Before writing or judging tests, read the repository's `THREAT_MODEL.md` (fallbacks and baseline: the `quality-code-design` skill's `references/threat-model.md`); write tamper or attacker tests only for attackers it puts in scope. Assert on structured output (`--json`) or snapshots rather than parsed stdout, and use the golden-path defaults in [practice.md](references/practice.md).

@@ -19,7 +19,7 @@ When you create or review a repository's CI, branch protection or landing flow, 
 - Give agents no bypass. Agents authenticate as the user, so do not add the repository admin role as a bypass actor. Add no bypass actor at all. Bypassing the queue needs the owner's explicit OK.
 - Enable "Automatically delete head branches" (`delete_branch_on_merge: true`) ([automatic deletion of branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-the-automatic-deletion-of-branches)).
 - Never run `gh pr merge --auto`. On a queue branch with checks still running, `gh pr merge` enables auto-merge. On a queue branch, `gh pr merge --delete-branch` fails.
-- Land by enqueueing with `delivery_land`. Never merge main into a PR branch, except for a PR in a stack ([stacked-prs.md](stacked-prs.md)): the queue tests each group against the latest main, so the update is noise and a push removes the PR from the queue. This supersedes any rule to merge `origin/main` into a PR branch wherever a queue exists. On a queue branch `delivery_land` enqueues the reviewed head with `expectedHeadOid`, waits for the queue and proves the merge. It sends no `--delete-branch`, so the queue branch needs no special handling. A push to the PR head removes the PR from the queue. An installed delivery plugin older than merge-queue support merges directly and fails: update it ([pitfalls.md](pitfalls.md), "Landing into a branch that requires a merge queue").
+- Land by enqueueing with `delivery_land`. Never merge main into a PR branch, except for a PR in a stack and the verified stale-head lint case in [pitfalls.md](pitfalls.md) ([stacked-prs.md](stacked-prs.md)): the queue tests each group against the latest main, so the update is noise and a push removes the PR from the queue. This supersedes any rule to merge `origin/main` into a PR branch wherever a queue exists. On a queue branch `delivery_land` enqueues the reviewed head with `expectedHeadOid`, waits for the queue and proves the merge. It sends no `--delete-branch`, so the queue branch needs no special handling. A push to the PR head removes the PR from the queue. An installed delivery plugin older than merge-queue support merges directly and fails: update it ([pitfalls.md](pitfalls.md), "Landing into a branch that requires a merge queue").
 - `delivery_land` runs no cleanup. Run the close-out steps in the result's `next` (an active bead ledger closes its beads after the land), then call `delivery_cleanup`; it proves the landing again and removes the worktree and local branch. The ledger needs no retiring first. Do not delete the branch or worktree by hand.
 - `delivery_land` needs Git 2.38 and later, and refuses on an older Git. It uses `git merge-tree --write-tree` to prove the landed content.
 - Record the ruleset JSON in the repository, for example `.github/rulesets/main.json`, or in the PR that turned on the queue. Apply it with `gh api repos/<owner>/<repo>/rulesets --method POST --input <file>`.
@@ -77,7 +77,11 @@ GitHub offers merge queues only in public repositories that an organization owns
       os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","macos-latest","windows-latest"]') }}
   ```
 
-  Give a slow suite `if: github.event_name != 'pull_request'`.
+  Give a slow suite a changed-input condition, not an event-only one: on `pull_request` and
+  `merge_group`, run it when the path filter reports a change to its inputs (for example
+  `if: needs.plan.outputs.slow == 'true'`), and run it unconditionally on `push` to main and
+  the schedule. `if: github.event_name != 'pull_request'` skips even a PR that touches the
+  suite's inputs. A skipped job passes `ci-gate`, so the required check stays stable.
 - Fold the result of a heavy leg into an existing required gate job. Never add a new required context: it strands the open PRs, which never report it.
 - Make one gate job, or a few, the required checks, and keep their names stable. Every required name must exist in both `pull_request` and `merge_group` runs. Otherwise the queue waits for a check that never reports ([troubleshooting status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)).
 - Route jobs by the class of the changed paths. A change to docs only skips the heavy suites. A change to one language skips the suites of the other languages. A change to a CI file, for example in `.github/workflows/`, runs every job. Route inside the workflow, never with `paths:` on the trigger (`ci-github-actions`).
@@ -134,7 +138,7 @@ GitHub offers merge queues only in public repositories that an organization owns
 ## 3a. CodeQL
 
 - Use advanced setup only (a workflow file, not default setup).
-- Trigger it with `schedule:` (weekly) and `workflow_dispatch:`. Never on `push` or `pull_request`.
+- Trigger it nightly with `schedule:`, and on each main release (not release candidates) through `workflow_dispatch:`. Never on `push`, `pull_request` or `merge_group`.
 - Never make it a required check, and keep it out of the gate job.
 
 ## 4. Caches and capacity
@@ -174,7 +178,7 @@ GitHub offers merge queues only in public repositories that an organization owns
 2. `gh api repos/<owner>/<repo> --jq '[.delete_branch_on_merge, .squash_merge_commit_title, .squash_merge_commit_message]'` is `[true, "PR_TITLE", "COMMIT_MESSAGES"]`.
 3. The required checks are the gate jobs. Their names appear in both a `pull_request` run and a `merge_group` run.
 4. A PR run uses the PR lane. A queue run and a push to main run the heavy legs.
-   CodeQL runs weekly and on dispatch only, and no required check names it.
+   CodeQL runs nightly and on main releases only, and no required check names it.
 5. On a PR whose `draft` field is true, every job reports `skipping` and the gate fails with `draft: CI did not run`.
 6. `cancel-in-progress` is true for `pull_request` only.
 7. Caches save from pushes to main only.

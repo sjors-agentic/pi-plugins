@@ -36,7 +36,7 @@ Store goldens in `testdata/` behind an explicit update flag, compare with `cmp.D
 ## Fuzzing, mutation and coverage
 
 - Bound fuzz campaigns with `-fuzztime`. Continuous fuzzing uses OSS-Fuzz or ClusterFuzzLite (`compile_native_go_fuzzer`).
-- Run `gremlins unleash --diff <ref> --output=<json>` on important pure-logic packages and on changed code in PRs; `go-mutesting` v2 is the fallback. Neither emits the Stryker schema; the `quality_test_compare` tool (when available) reads Gremlins JSON. Do not chase equivalent mutants.
+- Run `gremlins unleash --diff <ref> --output=<json>` on a PR as a report-only check, never a gate, with `<ref>` the merge base (`git merge-base origin/main HEAD`). Also run it on the packages of the mapped sources of the combined impact targets (`ci-github-actions` skill, `references/tests-in-ci.md`, "Impact targets"). The full run is in the release-candidate gate only; `go-mutesting` v2 is the fallback. Neither emits the Stryker schema; the `quality_test_compare` tool (when available) reads Gremlins JSON. Do not chase equivalent mutants.
 - Native Go coverage is statement coverage, not branch coverage. Read `-coverprofile` gaps as prompts for missing behaviors, not a percentage target.
 - For CLI and integration runs, `go build -cover`, `GOCOVERDIR` and `go tool covdata` collect, report and merge instrumented process coverage.
 - Benchmarks: use `b.Loop()` with setup outside the loop; do not combine it with a `b.N` loop.
@@ -56,3 +56,18 @@ Store goldens in `testdata/` behind an explicit update flag, compare with `cmp.D
 ## Integration selection
 
 `//go:build integration` selects integration files (a project convention). `-short` skips nothing unless tests check `testing.Short()` themselves.
+
+## Golden-path defaults
+
+- **Time and readiness:** `testing/synctest` (Go 1.25): run the test in
+  `synctest.Test`, where the fake clock advances when every goroutine blocks, and call
+  `synctest.Wait` instead of `time.Sleep`.
+- **Order:** `go test -shuffle=on` in CI; the seed is printed for a rerun.
+- **Fuzzing:** a native `FuzzXxx` target per parser, corpus under `testdata/fuzz`;
+  `go test -fuzz=FuzzParse -fuzztime=60s` in the heavy tier.
+- **Expectations:** go-cmp `cmp.Diff` and golden files with an `-update` flag instead of
+  hand-kept tables.
+- **CLI output:** assert on the command's JSON output decoded into a struct, not on
+  `strings.Contains(stdout, ...)`.
+- **Flakes:** `go test -run '^TestX$' -count=N` nightly for flake hunts; gotestsum
+  `--rerun-fails` only as a reported stopgap.

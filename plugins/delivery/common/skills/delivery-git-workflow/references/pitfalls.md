@@ -131,3 +131,27 @@
 - **Symptom:** After the parent PR squash-merged, the child PR shows a merge conflict, often `CONFLICT (add/add)` in a file the parent added. The queue ejects the child, or the readiness check reads `mergeStateStatus` `DIRTY`.
 - **Cause:** The squash commit on main has none of the parent's own commits. A child that edits lines the parent added or changed now differs from main in those lines on both sides.
 - **Fix:** Merge the base into the child through a commit that records the base as holding the parent's head, as step 2 of "Land a child" in [stacked-prs.md](stacked-prs.md) shows. A plain `git merge origin/<base>` uses the old merge base and can bring back a file the child deleted. Compare the result with the child's own change, then push and get a new approval. Never rebase or force-push the child.
+
+## A queue rerun fails the same way after a fix on main
+
+- **Symptom:** You rerun a failed `merge_group` run after main got a fix, and it fails again on the same test.
+- **Cause:** A rerun reuses the old test merge commit. It tests the old main plus your head, not the current main.
+- **Fix:** Dequeue and re-enqueue the PR (or push), so the queue builds a new merge group from the current main.
+
+## A lint job fails in the queue but passed on the PR, or the reverse
+
+- **Symptom:** A lint or policy job's result differs between the `pull_request` run and the `merge_group` run, or a PR job flags a file you did not touch.
+- **Cause:** Some jobs check the PR head, not the merge result, so they miss or see changes that main made since the branch point.
+- **Fix:** This is the one narrow exception to "never merge main into a PR branch" (besides a stacked PR). First verify the cause: the PR job flagged or missed a file that main changed, and a rerun does not change the result. Then merge `origin/main` into the branch (never rebase a shared branch), push once, and get a fresh review of the pushed head before enqueueing. The PR job then sees what the queue will test.
+
+## The queue shows `UNMERGEABLE`
+
+- **Symptom:** A queue entry reads `UNMERGEABLE`, or the queue drops the PR with that state.
+- **Cause:** It is not transient. Usually the head conflicts with main or with an entry ahead of it, or a required check or ruleset condition cannot be met.
+- **Fix:** Find the real cause before re-enqueueing: probe with `git merge-tree --write-tree --name-only origin/main HEAD`, read `mergeStateStatus` and the ruleset. Fix it, then enqueue again. Re-enqueueing unchanged returns the same state.
+
+## A queue entry stays `AWAITING_CHECKS` with every check green
+
+- **Symptom:** The entry's checks all passed, and it has sat in `AWAITING_CHECKS` for longer than a group normally takes.
+- **Cause:** The queue missed a check report, or it waits for a check context that no job publishes.
+- **Fix:** Check that every required context name appears in the `merge_group` run. If it does, dequeue and re-enqueue the entry (`dequeuePullRequest`, then `enqueuePullRequest`), which rebuilds its group.

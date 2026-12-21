@@ -2,9 +2,31 @@
 
 Read in step 3 of the audit. Each class names its signal, the evidence that confirms it,
 and the default action. A signal makes a test or a gap a candidate; only the evidence
-makes it a finding. The groups are Prune, Purge, Fix, Speed up, Simplify, Strengthen and
-Keep, then the suite-level practices. Examples of most classes are in the `quality-testing` skill's
+makes it a finding. The groups are Prune, Low value, Purge, Fix, Speed up, Simplify,
+Strengthen and Keep, then the suite-level practices. Examples of most classes are in the `quality-testing` skill's
 `references/bad-tests.md`.
+
+## Delete classes
+
+A test in one of these classes is a delete candidate. Delete it, or replace it with the
+cheaper proof the row names, once the evidence holds:
+
+- OS-level proofs of static properties;
+- repeated deterministic runs;
+- exhaustive matrices;
+- wall-clock timing;
+- source-structure checks a linter catches;
+- tests of third-party behavior;
+- defenses beyond the threat model;
+- tests of tests;
+- line-number citation checks;
+- hand-kept expectation tables;
+- pinned totals (assert the invariant instead);
+- anything over-engineered or proving nothing.
+
+Each class has a row below with its signal, its evidence and the replacement. A test
+that a spec or contract lists is no exception: its action is "challenge the requirement"
+(see the audit rules).
 
 ## Prune: tests that add no protection
 
@@ -17,6 +39,36 @@ Keep, then the suite-level practices. Examples of most classes are in the `quali
 | Never fails | Runs code but would pass if the code returned a wrong value | The test kills no mutant in the code it covers, or survives a forced red | Make it assert the outcome, or delete it |
 | Assertion-free | No assertion, or only "does not throw" where throwing is not the risk | Read the test | Assert the outcome, or delete it |
 | Trivial | Getters, setters, constants, or what the type checker proves | Read the test; the build fails without the code anyway | Delete |
+
+## Low value: tests that fail the gate
+
+Apply the six questions in the audit's "Stance". Judge each failure against the
+repository's `THREAT_MODEL.md`, with the fallbacks and the baseline in the
+`quality-code-design` skill's `references/threat-model.md`. A test of a requirement is a
+candidate here too: its action is "challenge the requirement" (see the audit rules).
+
+| Class | Signal | Evidence that confirms it | Default action |
+| --- | --- | --- | --- |
+| Proves nothing | The claim is vague, or no plausible change to the code makes the test fail | Read the test; no mutant in the covered code is killed, or a forced red passes | Delete, or assert the outcome it claims |
+| Unrealistic scenario | The setup needs a state the code and its callers cannot reach, or a failure with no history and no mechanism | Read the callers and the history; no path produces the state | Delete |
+| Caught earlier | A type, lint rule, schema or boundary assertion already rejects the failure | The named checker fails on the same fault, shown by a forced fault | Delete, and keep the cheaper check; the named checker is the retained protection |
+| OS-level proof of a static property | Runs a process, a shell or a file-system probe to prove something readable from source, such as a file mode, a config key or an import | The property is a constant or a config line; a lint, a schema or a grep in the build proves it | Replace with a static check |
+| Repeated deterministic run | Loops or reruns a deterministic case to "be sure" | The iterations have the same inputs, and the result never varies | Run once |
+| Exhaustive matrix | A cross product of inputs where most cells share a branch | Mutation shows a few cells kill every mutant | Keep the boundary cases, or generate with a property test |
+| Wall-clock assertion | Asserts elapsed real time or a duration threshold; the most common flake | A timing bound in the assertion, which varies with load; history of relaxing it after a flake | Assert the counted work, or inject a clock; move a real budget to a benchmark lane. Never relax the bound |
+| Tests third-party behavior | Asserts what a library, runtime or framework already guarantees | The test passes through to the dependency and exercises none of our code | Delete; test our use of it at the adapter |
+| Test of a test | Proves that another test exists, is marked, is listed or runs, often by building or running the suite; looks up other tests by name or marker | The test reads test names, markers or runner listings and checks no behavior of the code | Delete; read coverage of requirements from the runner's output (JUnit, nextest filters) or a review, and challenge the contract that asked for it |
+| Source-structure check a linter catches | Reads source files to assert an import, a call, a naming rule or a file layout | A lint rule (ruff, biome, clippy, import-linter, ast-grep) states the same rule | Delete, and add the lint rule if the rule is worth keeping |
+| Line-number citation check | Checks a doc's `file:line` citations, or that a cited line holds a symbol | It breaks when another pull request edits the cited file; it ejected a queue entry | Delete. Cite a stable id or symbol; lychee checks files and anchors |
+| Hand-kept expectation table | Compares with a table of expected names, rows or outputs kept by hand | Each data or inventory change edits the test | Delete, or replace with a snapshot (syrupy, inline-snapshot, insta, Vitest) that has an update command |
+| Pinned total | Asserts an exact count or total that grows with the data | Each data change edits the number | Assert the invariant instead, such as "the archive hash is unchanged and live rows = archive rows + rows appended since" |
+| Over-engineered | A harness, fixture system or helper layer larger than the behavior it checks, or a proof far beyond the risk | Read it against the six questions; a simpler test or none gives the same protection | Simplify it to the smallest test that proves the behavior, or delete it |
+| Hand-rolled checker | An AST walker, a regex scanner over the repo, a `readFileSync` source scan, or a pytest suite that parses workflow YAML | A standard tool in the `quality-testing` skill's `references/standard-tools.md` states the same rule, even if a little less exactly | Replace it rule by rule with the tool; keep it only with a stated reason the tool can't do it |
+| Expensive for its value | Near the top of the cost ranking, or past a review trigger: over 1 s for a unit test, or over 2% of the suite or a shard | The runner's durations and the test's share of the total, against what the gate says it proves | Make it cheaper, move it to a lower level, or cut it |
+| Beyond the threat model | Defends against a failure the component does not face under its threat model, for example fuzzing trusted internal input, or a tamper test against a hostile local process | `THREAT_MODEL.md` (or its fallback or the baseline) and the callers: the input comes from our own code. Authentication alone is not evidence: a caller asking for someone else's data is an authorization failure, and stays in scope where the component has real users | Delete, or report the requirement that asked for it |
+
+A test that a static check can replace starts from the same list in
+`standard-tools.md`.
 
 ## Purge: test assets that nothing uses
 
@@ -31,7 +83,9 @@ Keep, then the suite-level practices. Examples of most classes are in the `quali
 
 | Class | Signal | Evidence that confirms it | Default action |
 | --- | --- | --- | --- |
-| Flaky | Passes and fails across repeated runs | Mixed outcomes in the repeat report | Fix the cause (the `quality-testing` skill's `maintenance.md`), or quarantine |
+| Flaky | Passes and fails across repeated runs | Mixed outcomes in the repeat report | Flag it at once with a bead or issue naming the test, the failing run and the suspected cause; fix the cause (the `quality-testing` skill's `maintenance.md`). Quarantine, or a retry scoped to that test, only as a stopgap |
+| Output parsed line by line | Reads stdout one line at a time or by regex where the consumer reads a structured document | A second document or a stray line on stdout still passes | Parse the whole output as the consumer does (`json.loads(stdout)`), or assert the behavior |
+| Leaks temp files | Temp directories made outside the runner's fixture, or `tmp.*` left after a run | Count the temp directory's entries before and after a run | Use the runner's fixture under a per-run base (`pytest --basetemp`), and keep only the files of failed runs |
 | Coupled to the implementation | Tests private helpers, call order, or mocks of the module's own collaborators | The test breaks on a refactor that keeps behavior, or it asserts calls instead of outcomes | Rewrite through the public interface with real objects or a fake |
 | Copied expected value | The expected value repeats the implementation's computation | Read the test | Replace it with a value from the requirement or a worked example |
 | Checks around the interface | Reads a table, file or private field although a read operation exists | Read the test | Check through the read operation |
@@ -78,9 +132,12 @@ Skip a branch or mutant in trivial code, in generated code, or in code that the
 
 ## Keep
 
-Keep a test, even when it looks redundant, when it is the only test that kills a mutant,
-when it is a contract test that a fake or a consumer relies on, or when it guards a
-requirement such as an audit log, a security exclusion or a public API. Record why.
+Keep a test only when it answers the six questions: it is the only test that kills a
+mutant, or it is a contract test that a fake or a consumer relies on, and its scenario
+is realistic under the threat model. A test that exists because a requirement lists it
+(an audit log, a security exclusion, a public API) is never kept for that reason alone:
+challenge the requirement, and keep the test only when the requirement survives. Record
+why.
 
 ## Suite practices
 
@@ -88,14 +145,17 @@ Read the suite as a whole and recommend changes in the report. Each recommendati
 names the evidence and the place to change. Check:
 
 - **Runner settings:** both kinds of random order (file order and test order within a
-  file) with the seed printed. Retries off, or recorded as flaky. A timeout per test, and
-  parallel runs where the tests are isolated.
+  file) with the seed printed. Retries off. A retry only for one known flaky test, with a
+  bead for its fix, shown in the job summary, never on a whole job. A timeout per test,
+  and parallel runs where the tests are isolated. Temp directories under a per-run base.
 - **Isolation by default:** the runner resets mocks, spies, stubbed globals and
   environment variables before each test. Check the setting reaches every project of a
   workspace: root options may not apply to projects with their own config. Prove it with
   a probe test that leaks state on purpose and fails when the next test sees it.
 - **CI lanes:** a fast unit lane on every change, an integration lane, mutation testing
-  on changed files, and a flaky-test lane for quarantined tests with their issues.
+  on changed files, and a flaky-test lane for quarantined tests with their issues. A
+  check that runs only in the merge queue also runs on pull requests that touch its
+  inputs.
 - **Coverage settings:** branch coverage on; exclusions that hide code nobody decided to
   skip; a coverage target used as a gate.
 - **Shared setup:** global or `autouse` fixtures, a large shared fixture file, or a

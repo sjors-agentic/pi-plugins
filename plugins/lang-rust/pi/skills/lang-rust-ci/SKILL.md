@@ -22,7 +22,7 @@ Workflow structure (the single required `ci-gate` job, path filters, matrices, c
 - With nextest, run `cargo test --doc` as its own step; nextest skips doc tests.
 - sqlx offline builds: `cargo sqlx prepare --check` (see `lang-rust-persistence`).
 - `fail-fast: false` on the OS matrix, so a Windows-only failure stays visible.
-- Mutation on pull requests: check out with `fetch-depth: 0`, then `git diff origin/$BASE.. > git.diff` and `cargo mutants --in-place --no-shuffle -vV --in-diff git.diff`. Scheduled full runs shard with `--shard k/n` in a matrix using identical arguments. Upload `mutants.out` with `if: always()`.
+- Mutation on pull requests is report-only, with no gate: check out with `fetch-depth: 0`, then `git diff -U0 origin/$BASE...HEAD > git.diff` and `cargo mutants --in-place --no-shuffle -vV --in-diff git.diff`, plus `cargo mutants --file <source>` for the source that changed or deleted tests covered (`lang-rust-testing`'s `references/practice.md`). The full run, sharded with `--shard k/n` in a matrix using identical arguments, runs in the release-candidate gate only, never nightly. Upload `mutants.out` with `if: always()`.
 - Miri or `cargo +nightly careful test` on a schedule for crates with unsafe code.
 - `cargo semver-checks` (`obi1kenobi/cargo-semver-checks-action@v2`) for published libraries.
 - Docs: `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features`.

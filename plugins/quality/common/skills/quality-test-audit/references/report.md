@@ -23,12 +23,16 @@ Write the recommendations as a list grouped by action, worst first. Each item na
 tests or files, the evidence and the expected gain. Include them even when the user
 applies nothing.
 
-- **Drop:** tests to delete, with the test that keeps each one's protection.
+- **Drop:** tests to delete, with the test or named checker that keeps each one's protection.
 - **Merge:** copied tests to fold into parametrized ones.
 - **Rewrite:** tests to move to the public interface, a real object or a fake.
 - **Simplify:** tests to make readable: hidden data to build in the test, large shared
   fixtures to replace with builders, helpers that hide the action or the expected values.
 - **Fix:** flaky tests and their causes (load-related or order-related); weak assertions to make exact.
+- **Challenge:** requirements whose test fails the six questions: the clause, why it
+  does not hold, and a proposed rewording for the owner to decide. A listed test is
+  never kept for being listed.
+- **Replace:** tests or checks that a golden-path tool covers, naming the tool.
 - **Add:** the behaviors that no test protects, and the existing test to extend for each.
 - **Speed up:** the slowest tests and the cost behind each.
 - **Clean up:** unused snapshots, fixtures, builders and test data; expired quarantines.
@@ -57,6 +61,9 @@ Batches
 
 Kept on purpose
   <test>: <reason>
+
+Requirements challenged
+  <clause>: <why it does not hold>, proposed rewording, <tests to delete once the owner agrees>
 
 Recommendations not applied
   <action>: <tests or files>, <evidence>, <expected gain>

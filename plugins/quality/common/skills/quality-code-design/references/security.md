@@ -2,9 +2,14 @@
 
 Read when a change affects untrusted input, identity, permissions, sensitive data, dependencies, or privileged automation. Existing execution-safety rules remain in force; this guide concerns the software being produced.
 
+## Start from the threat model
+
+**Do:** read the repository's `THREAT_MODEL.md` first, with the fallbacks and the baseline in [threat-model.md](threat-model.md). Defend and test against the attackers it puts in scope.
+**Do not:** add attacker, tamper or hostile-input tests by default. A test or a finding that needs an attacker the threat model excludes, such as a hostile local process or a malicious maintainer under the baseline, is out of scope, never a blocker.
+
 ## Trust boundaries and misuse
 
-**Do:** identify the affected asset, trust boundary, plausible misuse, mitigation, and verification. Revisit this assessment when the boundary changes. Validate input at entry, enforce authorization at access, and use established secure APIs and libraries.
+**Do:** identify the affected asset, trust boundary, plausible misuse under the threat model, mitigation, and verification. Revisit this assessment when the boundary changes. Validate input at entry, enforce authorization at access, and use established secure APIs and libraries.
 **Do not:** treat client input as authority, or use a clean scanner result as proof that business authorization is correct.
 
 Bad:

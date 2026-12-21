@@ -31,8 +31,8 @@ Rust-specific gotchas and tool choices. Use `quality-testing` for what to test, 
 
 ## Fuzzing, mutation, coverage
 
-- `cargo-fuzz` for coverage-guided parser and security targets; `afl` or `bolero` when the infrastructure needs them. Keep minimized crash inputs as regressions. A no-panic target is not a semantic oracle.
-- `cargo-mutants` runs under the default `cargo test`, which includes doctests. `--test-tool=nextest` skips doctests, so doctest-only coverage shows as missed. On a pull request: `git diff origin/$BASE.. > git.diff`, then `cargo mutants --in-place --no-shuffle -vV --in-diff git.diff`, with `fetch-depth: 0`. A test-only diff selects no mutants. Full runs shard with `--shard k/n`. Exit codes: 0 all caught, 2 missed, 3 timeouts, 4 baseline failing. Inspect surviving mutants before adding tests; equivalent mutants do not justify brittle assertions.
+- `bolero` is the harness for fuzz and property targets: `cargo add --dev bolero`, a `[profile.fuzz]` in `Cargo.toml`, `cargo install cargo-bolero -f`, then `cargo bolero test <target> -T 60s`. `cargo test` replays the corpus. `cargo-fuzz` is the legacy engine for existing targets only: keep a target that already has it, add no new one. Use `afl` only where the infrastructure needs it. Keep minimized crash inputs as regressions. A no-panic target is not a semantic oracle.
+- `cargo-mutants` runs under the default `cargo test`, which includes doctests. `--test-tool=nextest` skips doctests, so doctest-only coverage shows as missed. On a pull request it is report-only, with no gate (a gate is a future owner decision, not enabled). Scope it with `fetch-depth: 0` and a three-dot diff: `git diff -U0 origin/$BASE...HEAD > git.diff`, then `cargo mutants --in-place --no-shuffle -vV --in-diff git.diff`. A test-only diff selects no mutants that way, so also take the source that changed or deleted tests covered: take the mapped sources of the combined impact targets (`ci-github-actions` skill, `references/tests-in-ci.md`, "Impact targets") and run `cargo mutants --file <source>` for each source file that still exists at HEAD. The full run (`--shard k/n`) happens in the release-candidate gate only, never nightly. Exit codes: 0 all caught, 2 missed, 3 timeouts, 4 baseline failing. Inspect surviving mutants before adding tests; equivalent mutants do not justify brittle assertions.
 - `cargo llvm-cov nextest` for coverage. Read changed-line and branch gaps as prompts, not correctness scores.
 - Unsafe code: Miri (`cargo +nightly miri nextest run`, `MIRIFLAGS=-Zmiri-many-seeds` for schedules; no FFI) on a schedule, optionally `cargo +nightly careful test`. Use AddressSanitizer, ThreadSanitizer (`-Zsanitizer=address|thread` with `-Zbuild-std`) or Valgrind for FFI. Skip these only under `#![forbid(unsafe_code)]` with no unsafe dependency in scope.
 - Tool choices are in `lang-rust-libraries`' `references/testing.md` and `references/quality.md`. Detect a tool, recommend the install, ask before installing.
@@ -50,3 +50,22 @@ Rust-specific gotchas and tool choices. Use `quality-testing` for what to test, 
 
 - `trybuild` or compile-fail tests only to prove a removed item is gone.
 - Tests re-checking type-system guarantees, trivial getters, private helper details or export absence.
+
+## Golden-path defaults
+
+- **Runner:** cargo-nextest, with `cargo test --doc` for doctests. Hang guard in the
+  profile, not in tests: `slow-timeout = { period = "30s", terminate-after = 4 }`. A
+  change to a shared crate runs its reverse dependencies too:
+  `cargo nextest run -E 'rdeps(<crate>)'`.
+- **Flake hunts:** `cargo nextest run --stress-count 100 -E 'test(=name)'`, nightly on
+  changed and quarantined tests; never a pull-request gate.
+- **Build size:** `[profile.dev] debug = "line-tables-only"` keeps file and line in
+  backtraces and shrinks test binaries and links.
+- **Expectations:** insta (`assert_json_snapshot!`, redactions, `cargo insta review`)
+  instead of hand-kept tables or field-by-field JSON asserts.
+- **CLI output:** assert_cmd with predicates, snapbox (`stdout_eq(file![..])`, `str![]`,
+  `SNAPSHOTS=overwrite`) and trycmd case files for flag matrices. Prefer the binary's
+  `--format json` output with an insta JSON snapshot to decoding stdout with
+  `String::from_utf8` and string searches.
+- **Time and readiness:** `tokio::time::pause()` or an injected clock; channels or
+  condvars instead of `thread::sleep`.
