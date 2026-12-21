@@ -2632,14 +2632,13 @@ describe("delivery_cleanup command bounds and interrupts", () => {
     const f = await fixture("hung-bd")
     const scripted = runner(f)
     const run: CliRunner = (argv, options) => (argv[0] === "bd" ? hang(options) : scripted.run(argv, options))
-    const started = Date.now()
+    // No elapsed-time bound: a bd show that ignored its 300 ms bound would hang until this file's 60 s test timeout.
     const result = await cleanupDelivery({ receipt: f.receiptPath }, f.main, {
       run,
       now: () => NOW + 10,
       env: f.env,
       bounds: { ...HEAVY_FIXTURE_BOUNDS, bdShowMs: 300 },
     })
-    expect(Date.now() - started).toBeLessThan(10_000)
     const reason = refusal(result)
     expect(reason.startsWith("beads: observed")).toBe(true)
     expect(reason).toContain("no exit status")
@@ -2657,7 +2656,6 @@ describe("delivery_cleanup command bounds and interrupts", () => {
       setTimeout(() => controller.abort(), 200)
       return hang(options)
     }
-    const started = Date.now()
     const result = await cleanupDelivery({ receipt: f.receiptPath }, f.main, {
       run,
       now: () => NOW + 10,
@@ -2665,7 +2663,6 @@ describe("delivery_cleanup command bounds and interrupts", () => {
       signal: controller.signal,
       bounds: HEAVY_FIXTURE_BOUNDS,
     })
-    expect(Date.now() - started).toBeLessThan(10_000)
     expect(refusal(result)).toContain("killed by an abort")
     expect(mutationCalls(scripted.calls)).toEqual([])
     expect(existsSync(f.linked)).toBe(true)

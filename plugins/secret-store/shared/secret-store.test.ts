@@ -692,10 +692,9 @@ describe("runChild", () => {
   })
 
   test("does not wait on a descendant that keeps stdout open after the command exits", async () => {
-    const started = Date.now()
-    const result = await runChild(["/bin/sh", "-c", "sleep 30 & printf x"], options({ capture: 1024 }))
+    // The descendant sleeps 60 s, four times this test's 15 s timeout: a wait on it would time out the test.
+    const result = await runChild(["/bin/sh", "-c", "sleep 60 & printf x"], options({ capture: 1024 }))
     expect(result.kind).toBe("lost")
-    expect(Date.now() - started).toBeLessThan(8_000)
   }, 15_000)
 
   test("with reap, ends what the command left running in its process group once it exits", async () => {

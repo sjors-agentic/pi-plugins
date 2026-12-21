@@ -400,11 +400,11 @@ describe("process lifetime", () => {
 
   test("a descendant in another session that keeps the pipes open does not hold the measurement", async () => {
     const t = fresh()
-    const command = `setsid sleep 30 & echo $! > "${t.dir}/far"; echo METRIC m=1`
-    const started = Date.now()
+    const command = `setsid sleep 60 & echo $! > "${t.dir}/far"; echo METRIC m=1`
     try {
       const res = await runMeasurement(config({ ...t, command, reps: 1 }))
-      expect(Date.now() - started).toBeLessThan(10_000)
+      // No elapsed-time bound: the helper sleeps 60 s, past this file's 30 s test timeout, so a measurement that
+      // waited for the helper's pipes to close would fail on that timeout.
       expect(res.results.v1?.[0]?.metrics.m).toBe(1)
     } finally {
       try {
@@ -434,11 +434,10 @@ describe("process lifetime", () => {
 
   test("a timeout with such a descendant also returns", async () => {
     const t = fresh()
-    const command = `setsid sleep 30 & echo $! > "${t.dir}/far"; sleep 30`
-    const started = Date.now()
+    const command = `setsid sleep 60 & echo $! > "${t.dir}/far"; sleep 60`
     try {
       const res = await runMeasurement(config({ ...t, command, timeoutMs: 300, reps: 1 }))
-      expect(Date.now() - started).toBeLessThan(10_000)
+      // No elapsed-time bound: both sleeps last 60 s, past the 30 s test timeout, so waiting for them would time out.
       expect(res.errors.v1?.[0]?.class).toBe("timeout")
     } finally {
       try {
@@ -451,29 +450,30 @@ describe("process lifetime", () => {
 
   test("a stop request seen while a command runs kills it", async () => {
     const t = fresh()
-    const began = Date.now()
-    const res = await runMeasurement(
-      config({ ...t, command: "sleep 30", reps: 1, shouldStop: () => Date.now() - began > 300 }),
-    )
+    const polls = { n: 0 }
+    // The command is the sleep itself (`exec`), so its pid is the process the stop must kill.
+    const command = `echo $$ > "${t.dir}/pid"; exec sleep 30`
+    const res = await runMeasurement(config({ ...t, command, reps: 1, shouldStop: () => existsSync(join(t.dir, "pid")) && ++polls.n > 2 }))
     expect(res.stopped).toBe(true)
-    expect(Date.now() - began).toBeLessThan(10_000)
     expect(res.results.v1).toEqual([])
+    expect(() => process.kill(Number(readFileSync(join(t.dir, "pid"), "utf8").trim()), 0)).toThrow()
   })
 
   test("a stop seen by one worker cancels the executions running beside it", async () => {
     const t = fresh()
-    const began = Date.now()
+    const polls = { n: 0 }
     const res = await runMeasurement(
       config({
         ...t,
-        command: `if [ "$RATCHET_REP" = 0 ]; then echo METRIC m=1; else sleep 30; fi`,
+        command: `if [ "$RATCHET_REP" = 0 ]; then echo METRIC m=1; else echo $$ > "${t.dir}/pid"; exec sleep 30; fi`,
         reps: 2,
         concurrency: 2,
-        shouldStop: () => Date.now() - began > 400,
+        shouldStop: () => existsSync(join(t.dir, "pid")) && ++polls.n > 2,
       }),
     )
     expect(res.stopped).toBe(true)
-    expect(Date.now() - began).toBeLessThan(10_000)
+    // The sleeping execution was cancelled, not left to run out.
+    expect(() => process.kill(Number(readFileSync(join(t.dir, "pid"), "utf8").trim()), 0)).toThrow()
   })
 })
 

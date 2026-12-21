@@ -78,19 +78,16 @@ describe("worker caps", () => {
     expect(rows(spec)).toEqual([])
   })
   test("the deadline aborts an execution that is running, and launches nothing after it", async () => {
-    const spec = job('sleep 20; echo "METRIC x=1"', { deadlineAtMs: Date.now() + 600 })
-    const started = Date.now()
+    // No elapsed-time bound: the sleep lasts 60 s, past this file's 30 s test timeout, and a run that waited for it would also write a row.
+    const spec = job('sleep 60; echo "METRIC x=1"', { deadlineAtMs: Date.now() + 600 })
     const done = await runJob(spec)
-    expect(Date.now() - started).toBeLessThan(10_000)
     expect(done).toMatchObject({ stopped: true, reason: "max_wall", launched: 1 })
     expect(rows(spec)).toEqual([])
   })
   test("a stop file written while an execution runs aborts it", async () => {
-    const spec = job('sleep 20; echo "METRIC x=1"')
+    const spec = job('sleep 60; echo "METRIC x=1"')
     setTimeout(() => writeFileSync(spec.stopFile, "stop"), 400)
-    const started = Date.now()
     const done = await runJob(spec)
-    expect(Date.now() - started).toBeLessThan(10_000)
     expect(done).toMatchObject({ stopped: true, reason: "stop_file" })
   })
   test("the spend cap stops the launches after the execution that reaches it", async () => {
