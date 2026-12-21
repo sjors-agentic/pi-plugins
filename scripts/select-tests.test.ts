@@ -73,7 +73,8 @@ describe("selectTests", () => {
   })
 
   test("a test file added under a new plugin selects every test: the registry tests must see the new plugin", () => {
-    expect(selectTests([{ status: "A", path: "plugins/new-plugin/shared/smoke.test.ts" }], TESTS).mode).toBe("all")
+    const smoke = "plugins/new-plugin/shared/smoke.test.ts"
+    expect(selectTests([{ status: "A", path: smoke }], [...TESTS, smoke]).mode).toBe("all")
   })
 
   test("a diff that only deletes a test file selects every test rather than none", () => {
