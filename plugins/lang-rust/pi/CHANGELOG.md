@@ -111,6 +111,13 @@
 
 # Changelog
 
+## [0.16.4](https://github.com/sjors-agentic/pi-plugins/compare/lang-rust--v0.16.3...lang-rust--v0.16.4) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** adversarial test challenger, per-test budgets, TDD and regression-test rules ([#43](https://github.com/sjors-agentic/pi-plugins/issues/43)) ([f95183c](https://github.com/sjors-agentic/pi-plugins/commit/f95183c0f1b132216bc0d6c13617e7c3e8fb70e9))
+
 ## [0.16.3](https://github.com/sjors-agentic/pi-plugins/compare/lang-rust--v0.16.2...lang-rust--v0.16.3) (2026-12-21)
 
 
