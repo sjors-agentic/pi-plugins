@@ -69,3 +69,36 @@ Rust-specific gotchas and tool choices. Use `quality-testing` for what to test, 
   `String::from_utf8` and string searches.
 - **Time and readiness:** `tokio::time::pause()` or an injected clock; channels or
   condvars instead of `thread::sleep`.
+
+## Challenger patterns
+
+Don't write the slow, wasteful, vacuous and unproven tests C1 to C27 (the
+`quality-testing` skill's `references/bad-tests.md`). The Rust form of each fix:
+
+- **C1 resource per test:** nextest runs each test in its own process, so a `LazyLock` or `OnceLock` shares a value only within one process. Build the expensive resource once before the run (a CI step, or a nextest `[scripts.setup]` script), pass its path in an environment variable, and `std::fs::copy` a template database into each test's temp dir. Integration tests reach a binary target through `env!("CARGO_BIN_EXE_<name>")`; pass an example's path explicitly.
+- **C2 real-size limit:** pass a lower cap, `Limits { max_parts: 8, ..Limits::default() }`, or use a `#[cfg(test)] const MAX_PARTS: usize = 8;` in unit tests.
+- **C3 generator per test:** in CI, `cargo run -p xtask -- codegen && git diff --exit-code -- src/generated`, and `git status --porcelain -- src/generated` prints nothing; no test calls the generator.
+- **C4 hand-rolled schema checks:** `jsonschema validate schemas/config.json fixtures/*.json` in CI, not serde key checks per file.
+- **C5 engines cross-checked:** no test that runs two schema or regex crates over every fixture and compares them.
+- **C6 wall clock:** `slow-timeout = { period = "30s", terminate-after = 4 }` in `.config/nextest.toml`; no `Instant::now()` asserts; speed goes to a `codspeed-criterion-compat` benchmark.
+- **C7 build in a test:** `cargo build --examples --locked` or `cargo nextest archive` as a CI step; the test reads the path and panics without it.
+- **C8 parametrize explosion:** one `#[case]` per class; the rest in `heavy_` tests excluded by `default-filter = "not test(/heavy_/)"`, run nightly with `cargo nextest run --ignore-default-filter`.
+- **C9 kill at every boundary:** one `#[case]` per boundary class on PRs; the full matrix in `heavy_` tests.
+- **C10 silent skip:** no early `return` on a missing input: `std::env::var("BASE_REF").expect("BASE_REF: CI sets it, with fetch-depth 0")`.
+- **C11 vacuous after a flip:** start from `Config { spelling: true, ..Config::default() }`; `cargo mutants --file src/rules.rs` shows the tests fail with the mapping broken.
+- **C12 copied pin:** read `env!("CARGO_PKG_VERSION")` or the manifest, never a literal.
+- **C13 static proofs:** no test that runs a pure function twice or scans `src/`: `clippy.toml` `disallowed-methods`, `cargo deny check`.
+- **C14 empty selection:** `cargo nextest run -E '<filter>' --no-tests=fail` in every gated step.
+- **C15 subject never runs:** in a `bolero::check!()` target, generate inputs the subject accepts (`with_generator`) and assert on the subject's result inside each case.
+- **C16 subprocess per test:** call `run(args)` from the library; keep one `assert_cmd` wiring test of the binary.
+- **C17 config diverges:** run the tests with the release features and engine settings (`cargo nextest run --features "$RELEASE_FEATURES"`, the regex JIT on), or name the reason in the test.
+- **C18 duplicate golden tiers:** keep one golden tier (insta or the CI script); compare their catches with `cargo mutants --file`.
+- **C19 coverage as a test:** `cargo llvm-cov nextest --summary-only` in a report job, not a `#[test]`.
+- **C20 profile first:** `samply record cargo nextest run <name>` before you change the test.
+- **C21 uncaught mutation:** each line of `mutants.out/missed.txt` is a coverage gap: add one minimal case.
+- **C22 never seen failing:** run the new test before the code exists (`cargo nextest run <name>`) and paste the assertion failure into the PR.
+- **C23 passes without the fix:** the `test-challenger` revert check reverses only the target fix's hunks in a disposable worktree and runs `cargo nextest run <name>`: it fails on its assertion. Or `cargo mutants --file <fixed file>`.
+- **C24 stale marker:** `#[should_panic(expected = "...")]` only for an intended panic; `#[ignore = "<bead>: <reason>"]` only with an open bead. Remove the marker when the bead closes.
+- **C25 optimisation by the clock:** count the work (`let calls = AtomicUsize::new(0)` in a test double, then `assert_eq!(calls.load(Relaxed), 33)`) at a fixed limit.
+- **C26 wrong rule passes:** pick inputs the rules split on; flip the comparison once and see the test fail.
+- **C27 stale derived artefact:** a pre-commit hook runs `cargo run -p xtask -- codegen && git diff --exit-code -- <generated paths>`, then requires an empty `git status --porcelain -- <generated paths>`.

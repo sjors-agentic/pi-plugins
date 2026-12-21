@@ -9,7 +9,7 @@ without tests, add a test that can flake, meet a flaky test, or want a retry.
 | --- | --- |
 | Refactor that keeps behavior | No assertion changes. Mechanical edits, such as a renamed import or a moved file, are correct. A changed assertion means the behavior changed, or the test was coupled to structure |
 | New behavior | New tests for each behavior on the list |
-| Bug fix | One regression test that fails without the fix |
+| Bug fix | One regression test that fails without the fix ("Bug fixes and regression tests") |
 | Changed requirement | Update the affected expected values. The commit or pull request names the requirement |
 | Removed behavior | Delete its tests, fixtures, builders, fakes, snapshots and test data |
 
@@ -31,13 +31,28 @@ Put test changes in the same commit or pull request as the behavior change. A la
   interface, then delete the old tests. Do not keep both layers (the `quality-code-design`
   skill's `deep-modules.md` reference).
 
-## Bug fixes
+## Bug fixes and regression tests
 
 - Reproduce the bug first: one test at the lowest level that reaches the real trigger.
-  It fails before the fix for the reported reason, and passes after it. Or name an
+  It fails on the unfixed code for the reported reason (the red step), and passes after
+  the fix. Or name an
   earlier check (type, lint rule, schema, boundary assertion) that fails on the same
-  fault, shown by running it on the unfixed code; then no separate regression test is
-  needed ([review-tests.md](review-tests.md)).
+  fault: its recorded failure on the unfixed code is the red step. It replaces the
+  regression test only if it keeps exercising the reproducing input after merge (a CI
+  step or hook); otherwise keep the test ([review-tests.md](review-tests.md)).
+- Name the test after the behavior, not the ticket: cite the issue or bead in a comment.
+- Use the smallest reproduction: a unit test where possible, not an end-to-end one. It
+  stays within the budgets (10 ms target) or carries a `PR-justified:` line
+  ([test-budget.md](test-budget.md)).
+- Revert check: reversing only the target fix's hunks turns the test red. Check it once, in a
+  disposable worktree (the `test-challenger` agent, the `quality-test-audit` skill's
+  `references/challenger.md` section 6) or with a scoped mutation run, and record the
+  failure. A regression test that passes without the fix is worthless.
+- The test stays as a regression guard. Delete it only with a replacement test's
+  failing-revert artifact.
+- A known bug with an open bead may keep a strict xfail (`xfail(strict=True)`, Vitest
+  `test.fails`): it fails once the bug is fixed, which forces the cleanup. Remove the
+  marker in the fix.
 - Add a test at a second level only for a separate risk, such as the wiring between
   callers.
 - For hard bugs, follow the `quality-code-design` skill's `debugging.md` reference.
@@ -110,6 +125,9 @@ A test that sometimes fails is a bug in the test or in the code.
   loops beside it), not on an idle host. Count a failure on the old head first; without
   one there is no before and after, and the approval says so.
 - A deterministic hook beats repetition where one is possible.
+- Show the old test red under contention (`-n N`, a stress run), then the fixed test green
+  under the same contention. N serial clean runs is weak: at a 5% flake rate, 20 runs are
+  all clean 36% of the time.
 - An order dependence that a random-order plugin exposes is deterministic, not a flake.
   Record the seed, and prove the fix by running the test alone on a clean cache and by
   re-running the failing seed before and after.
@@ -138,7 +156,7 @@ Pick N for the lane's budget: 50 runs show a 1% flake 4 times in 10; 300 runs sh
 ### A flake that fails CI
 
 Flag a flaky test that fails CI at once: create a bead or a follow-up issue that names
-the test, the failing run and the suspected cause. Then fix it. Re-run the failing test
+the test, the failing run and the suspected cause. Then fix it. File it on the first hit: a line in a flakes list alone isn't enough. Re-run the failing test
 alone first: it takes seconds, where the suite takes minutes. Write the suspected cause
 down as a hypothesis until a run confirms it.
 

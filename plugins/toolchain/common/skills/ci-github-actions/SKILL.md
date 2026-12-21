@@ -93,7 +93,8 @@ mutation testing, coverage, a benchmark or a scan, read
   request runs its tests normally and never waits on a repeat; a failure files a bead.
 - CodSpeed (simulation) is report-only and runs on push to main (the baseline), pull
   requests, nightly and the release-candidate gate, never in `merge_group`. Walltime
-  runs on a schedule only. A `ci-gate` wait on the CodSpeed check is deferred.
+  is allowed in any repository, with no spend guard; a one-line comment on why a benchmark
+  needs walltime is optional. A `ci-gate` wait on the CodSpeed check is deferred.
 - CodeQL runs nightly and on main releases, never per pull request or in the merge
   queue. semgrep and opengrep run nightly or pre-release.
 - Golden-path static checks run in pre-commit and on every pull request: actionlint plus

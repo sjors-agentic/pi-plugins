@@ -83,9 +83,14 @@ in the hand-off and carry on with the rest of the task.
 - Measure the suite's runtime from the runner's durations whenever you add or change a
   test, or change code that tests exercise, and compare it with main. Put the affected
   tests through the gate above again: still needed, still proving something, still cheap.
-  A test that crosses a review trigger (over 1 s for a unit test, or over 2% of the suite
-  or a shard) or is no longer worth its place needs a case, a cheaper form, or a cut in
-  the same change.
+  A unit test targets 10 ms; over 100 ms is a finding, and 1 s or more on a pull request
+  needs a `PR-justified:` line. A test over budget, over 2% of the suite or a shard, or no
+  longer worth its place needs a case, a cheaper form, or a cut in the same change
+  ([test-budget.md](references/test-budget.md), "Per-test budgets").
+- Build each expensive test resource once and reuse it: never rebuild a binary, a
+  migrated database, a parsed corpus or a fixture record per test. Before you write a
+  test, check it against the slow, vacuous and unproven patterns C1 to C27 in
+  [bad-tests.md](references/bad-tests.md).
 - Never assert elapsed wall-clock time: it is the most common flake. Count the work
   done, or inject a clock.
 - Assert on behavior or on structured output, as the norm. For a CLI, add or use a
@@ -113,10 +118,11 @@ in the hand-off and carry on with the rest of the task.
 | Read when | Reference |
 | --- | --- |
 | Writing a test, or judging whether one is worth keeping: structure, names, expected values, shared setup, test data, snapshots, test smells | [good-tests.md](references/good-tests.md) |
-| A concrete bad test and its fix: removal checks, copied expected values, call checks, sleeps, elapsed-time asserts, output parsed line by line, tampering, snapshots | [bad-tests.md](references/bad-tests.md) |
+| A concrete bad test and its fix: removal checks, copied expected values, call checks, sleeps, elapsed-time asserts, output parsed line by line, tampering, snapshots; slow, wasteful, vacuous and unproven tests (C1 to C27) | [bad-tests.md](references/bad-tests.md) |
 | Choosing a test level, or deciding that something needs no test | [what-to-test.md](references/what-to-test.md) |
-| A behavior collects many tests, tests come from an agent or a generator, the suite grows faster than the code, a test is expensive, or a test checks other tests | [test-budget.md](references/test-budget.md) |
-| Changing, removing or refactoring tested code; bug fixes, legacy code, flaky tests, repeat runs for new tests, retries | [maintenance.md](references/maintenance.md) |
+| A behavior collects many tests, tests come from an agent or a generator, the suite grows faster than the code, a test is expensive or slow (per-test budgets, `PR-justified:`, the slow-test verdict order, building resources once), or a test checks other tests | [test-budget.md](references/test-budget.md) |
+| Challenging tests adversarially in a review or a slow-test ruling: durations, pattern detection, verdicts | the `quality-test-audit` skill's `references/challenger.md` |
+| Changing, removing or refactoring tested code; bug fixes and regression tests (red first, revert check), legacy code, flaky tests, repeat runs for new tests, retries | [maintenance.md](references/maintenance.md) |
 | Choosing a fake, stub, spy or mock, or a double for a contract | [doubles.md](references/doubles.md) |
 | Two languages or processes share a message contract: one schema, a shared corpus, cross-language tests | [shared-contracts.md](references/shared-contracts.md) |
 | Testing business rules or CEL expressions: rule case tables, the supported-profile suite per engine, presence and bundle cases | the `business-rules` skill of the `business-rules` plugin, `references/testing.md` |
