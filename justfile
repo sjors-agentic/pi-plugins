@@ -21,6 +21,10 @@ check:
 test:
     bun run test
 
+# Rewrite the per-file durations that balance the CI shards (.github/test-timings.json).
+test-timings:
+    bun test --parallel=4 --update-timings --timings=.github/test-timings.json
+
 # The nightly lane: the suite plus the slow tests and the ones that need the real `pi` (lib/src/test-lane.ts).
 test-nightly:
     bun run test:nightly
