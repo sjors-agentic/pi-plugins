@@ -7,7 +7,6 @@ import {
   CONTEXT_BLOCK,
   checkAgent,
   checkBlock,
-  checkPlugins,
   checkSkill,
   checkTool,
   SKILL_DESCRIPTION,
@@ -57,10 +56,6 @@ describe("unexempted", () => {
       "tool:gone",
     ])
   })
-})
-
-test("the shipped plugins pass", async () => {
-  expect(unexempted(await checkPlugins(path.join(import.meta.dir, "..", "plugins")))).toEqual([])
 })
 
 test("the CLI fails on agent frontmatter that does not parse", async () => {

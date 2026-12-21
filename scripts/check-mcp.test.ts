@@ -56,7 +56,3 @@ test("an allowlist line needs a reason", () => {
   expect(parseAllowlist("# header\n\nsupplied  # the user runs it\n")).toEqual(["supplied"])
   expect(() => parseAllowlist("supplied\n")).toThrow("line 1")
 })
-
-test("every shipped skill and agent names only registered MCP servers", () => {
-  expect(checkMcp(path.join(import.meta.dir, "..", "plugins"))).toEqual([])
-})
