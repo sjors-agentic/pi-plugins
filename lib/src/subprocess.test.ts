@@ -161,6 +161,19 @@ describe("supervise", () => {
     expect(run.kind).toBe("incomplete")
   })
 
+  test("output that arrives inside the drain window is kept", async () => {
+    const open = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("early "))
+        setTimeout(() => controller.enqueue(new TextEncoder().encode("late")), 100)
+      },
+    })
+    const child = fake({ exited: Promise.resolve(0), stdout: open })
+    // The stream stays open after "late", so the run ends by the drain; a drain cut to a few milliseconds would lose "late".
+    const run = await supervise(child, { drainMs: 1_500, pollMs: 5, alive: () => true })
+    expect(run).toEqual({ kind: "incomplete", exitCode: 0, signalCode: null, stdout: "early late", stderr: "" })
+  })
+
   test("an event loop stalled past the drain does not cut off output whose EOF is queued behind it", async () => {
     const dir = mkdtempSync(join(tmpdir(), "supervise-"))
     try {

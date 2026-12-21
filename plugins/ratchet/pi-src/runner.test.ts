@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
+import { afterAll, afterEach, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { execFileSync } from "node:child_process"
 import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -43,8 +43,22 @@ const killGroup = (pgid: number): void => {
     if ((e as NodeJS.ErrnoException).code !== "ESRCH") throw e
   }
 }
+const freshDirs: string[] = []
+// A test that fails or times out before its own cleanup runs must not leave a 30 s or 60 s helper behind: kill the pids the tests recorded.
+afterEach(() => {
+  for (const dir of freshDirs.splice(0)) {
+    for (const name of ["far", "held"]) {
+      try {
+        process.kill(Number(readFileSync(join(dir, name), "utf8").trim()), "SIGKILL")
+      } catch {
+        // No helper, or already gone.
+      }
+    }
+  }
+})
 function fresh(): { dir: string; runDir: string; cwd: string } {
   const dir = join(root, `t${counter++}`)
+  freshDirs.push(dir)
   const runDir = join(dir, "run")
   const cwd = join(dir, "wt")
   mkdirSync(runDir, { recursive: true })

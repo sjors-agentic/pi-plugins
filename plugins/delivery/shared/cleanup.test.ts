@@ -2632,7 +2632,8 @@ describe("delivery_cleanup command bounds and interrupts", () => {
     const f = await fixture("hung-bd")
     const scripted = runner(f)
     const run: CliRunner = (argv, options) => (argv[0] === "bd" ? hang(options) : scripted.run(argv, options))
-    // No elapsed-time bound: a bd show that ignored its 300 ms bound would hang until this file's 60 s test timeout.
+    // No elapsed-time bound. The helper `hang` runs until its signal or bound fires, so a bound that did not fire
+    // would leave the call open until the test timeout, and the refusal below names the bound that ended it.
     const result = await cleanupDelivery({ receipt: f.receiptPath }, f.main, {
       run,
       now: () => NOW + 10,

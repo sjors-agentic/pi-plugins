@@ -15,7 +15,7 @@ beforeAll(() => {
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 let n = 0
-function job(command: string, over: Partial<JobSpec["limits"]> = {}, cases = ["a", "b", "c"]): JobSpec {
+function job(command: string, over: Partial<JobSpec["limits"]> = {}, cases = ["a", "b", "c"], timeoutMs = 20_000): JobSpec {
   const dir = join(root, `j${n++}`)
   mkdirSync(join(dir, "wt"), { recursive: true })
   return {
@@ -25,7 +25,7 @@ function job(command: string, over: Partial<JobSpec["limits"]> = {}, cases = ["a
     stopFile: join(dir, "stop"),
     runDir: join(dir, "run"),
     limits: { deadlineAtMs: null, maxUsd: null, prices: {}, ...over },
-    runners: [{ run: "r", command, runDir: join(dir, "run"), arms: [{ variant: "v", cwd: join(dir, "wt") }], cases, reps: 1, interleave: false, batch: false, timeoutMs: 20_000, concurrency: 1 }],
+    runners: [{ run: "r", command, runDir: join(dir, "run"), arms: [{ variant: "v", cwd: join(dir, "wt") }], cases, reps: 1, interleave: false, batch: false, timeoutMs, concurrency: 1 }],
   }
 }
 
@@ -78,14 +78,16 @@ describe("worker caps", () => {
     expect(rows(spec)).toEqual([])
   })
   test("the deadline aborts an execution that is running, and launches nothing after it", async () => {
-    // No elapsed-time bound: the sleep lasts 60 s, past this file's 30 s test timeout, and a run that waited for it would also write a row.
-    const spec = job('sleep 60; echo "METRIC x=1"', { deadlineAtMs: Date.now() + 600 })
+    // No elapsed-time bound. The sleep lasts 60 s and the command timeout is 120 s, both past this file's 30 s test timeout:
+    // only the deadline can end the run before the test times out, so a deadline that did not kill the command fails the test.
+    const spec = job('sleep 60; echo "METRIC x=1"', { deadlineAtMs: Date.now() + 600 }, ["a", "b", "c"], 120_000)
     const done = await runJob(spec)
     expect(done).toMatchObject({ stopped: true, reason: "max_wall", launched: 1 })
     expect(rows(spec)).toEqual([])
   })
   test("a stop file written while an execution runs aborts it", async () => {
-    const spec = job('sleep 60; echo "METRIC x=1"')
+    // The command timeout is 120 s (the default 20 s timer would also end the command), so only the stop file can.
+    const spec = job('sleep 60; echo "METRIC x=1"', {}, ["a", "b", "c"], 120_000)
     setTimeout(() => writeFileSync(spec.stopFile, "stop"), 400)
     const done = await runJob(spec)
     expect(done).toMatchObject({ stopped: true, reason: "stop_file" })

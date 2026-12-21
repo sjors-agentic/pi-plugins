@@ -1674,7 +1674,8 @@ describe("runCli against real processes", () => {
     expect(result.error).toContain("1500ms timeout")
     expect(result.stdout).toBe("started\n")
     expect(alive(pid(self))).toBe(false)
-  }, 60_000)
+    // The test timeout (20 s) is below the child's 30 s sleep: a run that waited for the inherited pipe would time out here.
+  }, 20_000)
 
   test("an already-aborted signal starts nothing", async () => {
     const marker = join(dir, "never-started")

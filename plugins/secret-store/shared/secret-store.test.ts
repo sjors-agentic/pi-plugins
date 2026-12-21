@@ -693,8 +693,19 @@ describe("runChild", () => {
 
   test("does not wait on a descendant that keeps stdout open after the command exits", async () => {
     // The descendant sleeps 60 s, four times this test's 15 s timeout: a wait on it would time out the test.
-    const result = await runChild(["/bin/sh", "-c", "sleep 60 & printf x"], options({ capture: 1024 }))
-    expect(result.kind).toBe("lost")
+    const dir = mkdtempSync(join(realpathSync(tmpdir()), "secret-store-stray-"))
+    try {
+      const result = await runChild(["/bin/sh", "-c", `sleep 60 & echo $! > '${dir}/pid'; printf x`], options({ capture: 1024 }))
+      expect(result.kind).toBe("lost")
+    } finally {
+      // The child is the test's own: kill it whatever happened above, so a failure leaves no 60 s sleep behind.
+      try {
+        process.kill(Number(readFileSync(join(dir, "pid"), "utf8").trim()), "SIGKILL")
+      } catch {
+        // Already gone.
+      }
+      rmSync(dir, { recursive: true, force: true })
+    }
   }, 15_000)
 
   test("with reap, ends what the command left running in its process group once it exits", async () => {
