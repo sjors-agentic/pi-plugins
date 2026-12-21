@@ -26,7 +26,7 @@ TypeScript-specific gotchas. Behavior selection, test budget and doubles follow 
 - `await fc.assert(fc.asyncProperty(...))` for async code, and reset state for every generated run, not once around it.
 - `fc.assert` works in `bun:test` without an adapter; `@fast-check/vitest` adds `test.prop`.
 - Replay a failure with `{ seed, path }` and promote it to a named example.
-- Seed runs with `fc.configureGlobal({ numRuns: Number(process.env.FC_RUNS ?? 100) })` so CI can raise the count.
+- Seed runs with `fc.configureGlobal({ numRuns: Number(process.env.FC_RUNS ?? 25) })` so the PR run stays small (each test 10 ms or less) and a nightly job raises `FC_RUNS`.
 
 ## Fuzzing, mutation and coverage
 
