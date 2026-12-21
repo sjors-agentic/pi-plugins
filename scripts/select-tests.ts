@@ -45,9 +45,10 @@ export function selectTests(changes: readonly Change[], allTests: readonly strin
   let readers = false
   for (const { status, path } of changes) {
     const plugin = PLUGIN_SOURCE.exec(path)?.[1]
+    // First: a file added, deleted or changed in kind under a plugin, a test file included, can change the registered set.
+    if (plugin !== undefined && status !== "M") return everything(`${path} was ${status === "A" ? "added" : status === "D" ? "deleted" : "changed in kind"}`)
     if (TEST_FILE.test(path)) direct.add(path)
     else if (plugin !== undefined) {
-      if (status !== "M") return everything(`${path} was ${status === "A" ? "added" : status === "D" ? "deleted" : "changed in kind"}`)
       plugins.add(plugin)
       readers = true
     } else if (DOCS.test(path)) readers = true

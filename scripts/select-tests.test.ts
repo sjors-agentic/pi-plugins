@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, test } from "bun:test"
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { spawnSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { type Change, parseNameStatus, selectTests } from "./select-tests.ts"
+
+// The CLI tests start git and bun: 0.2 s each alone; 30 s leaves headroom for a loaded machine (AGENTS.md, Testing).
+setDefaultTimeout(30_000)
 
 const TESTS = [
   "lib/src/backoff.test.ts",
@@ -69,6 +72,10 @@ describe("selectTests", () => {
     expect(selectTests(modified("tests/ratchet-e2e.test.ts"), TESTS).files).toEqual(["tests/ratchet-e2e.test.ts"])
   })
 
+  test("a test file added under a new plugin selects every test: the registry tests must see the new plugin", () => {
+    expect(selectTests([{ status: "A", path: "plugins/new-plugin/shared/smoke.test.ts" }], TESTS).mode).toBe("all")
+  })
+
   test("a diff that only deletes a test file selects every test rather than none", () => {
     expect(selectTests([{ status: "D", path: "tests/gone.test.ts" }], TESTS).mode).toBe("all")
   })
@@ -113,11 +120,20 @@ describe("the CLI against a real repository", () => {
 
   const select = (root: string) => {
     const list = join(root, "..", `${root.split("/").pop()}.list`)
-    const run = spawnSync("bun", [join(import.meta.dir, "select-tests.ts"), "--base", "HEAD~1", "--list", list], { cwd: root, encoding: "utf8" })
+    const output = join(root, "..", `${root.split("/").pop()}.output`)
+    // GITHUB_OUTPUT is set in CI, and the CLI then writes the mode there instead of stdout; read it from a file of our own.
+    const run = spawnSync("bun", [join(import.meta.dir, "select-tests.ts"), "--base", "HEAD~1", "--list", list], {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, GITHUB_OUTPUT: output },
+    })
     expect(run.status, run.stderr).toBe(0)
-    const mode = /^mode=(\w+)$/m.exec(run.stdout)?.[1]
-    const files = readFileSync(list, "utf8").split("\0").filter((file) => file !== "")
+    const mode = /^mode=(\w+)$/m.exec(readFileSync(output, "utf8"))?.[1]
+    const files = readFileSync(list, "utf8")
+      .split("\0")
+      .filter((file) => file !== "")
     rmSync(list, { force: true })
+    rmSync(output, { force: true })
     return { mode, files }
   }
 
