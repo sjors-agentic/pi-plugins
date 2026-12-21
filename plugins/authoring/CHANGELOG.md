@@ -1,3 +1,12 @@
+# Changelog
+
+## [1.0.5](https://github.com/sjors-agentic/pi-plugins/compare/authoring--v1.0.4...authoring--v1.0.5) (2026-12-21)
+
+
+### Bug Fixes
+
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
 ## authoring [1.0.4](https://github.com/srobroek/harness-plugins/compare/authoring--v1.0.3...authoring--v1.0.4) (2026-12-10)
 
 ### Bug Fixes

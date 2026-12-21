@@ -160,6 +160,18 @@
 
 # Changelog
 
+## [0.25.4](https://github.com/sjors-agentic/pi-plugins/compare/quality--v0.25.3...quality--v0.25.4) (2026-12-21)
+
+
+### Bug Fixes
+
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
+
+### Code Refactoring
+
+* drop OpenCode-only code from the plugins ([#37](https://github.com/sjors-agentic/pi-plugins/issues/37)) ([e83ad04](https://github.com/sjors-agentic/pi-plugins/commit/e83ad04c979573288934bc7b8c49c0861b235d20))
+
 ## [0.25.3](https://github.com/sjors-agentic/pi-plugins/compare/quality--v0.25.2...quality--v0.25.3) (2026-12-20)
 
 

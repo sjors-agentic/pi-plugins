@@ -114,6 +114,13 @@
 
 # Changelog
 
+## [0.15.3](https://github.com/sjors-agentic/pi-plugins/compare/toolchain--v0.15.2...toolchain--v0.15.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
 ## [0.7.0](https://github.com/srobroek/opencode-plugins/compare/toolchain--v0.6.0...toolchain--v0.7.0) (2026-11-20)
 
 

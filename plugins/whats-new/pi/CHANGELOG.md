@@ -92,6 +92,13 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [1.2.1](https://github.com/sjors-agentic/pi-plugins/compare/whats-new--v1.2.0...whats-new--v1.2.1) (2026-12-21)
+
+
+### Code Refactoring
+
+* drop OpenCode-only code from the plugins ([#37](https://github.com/sjors-agentic/pi-plugins/issues/37)) ([e83ad04](https://github.com/sjors-agentic/pi-plugins/commit/e83ad04c979573288934bc7b8c49c0861b235d20))
+
 ## [1.2.0](https://github.com/sjors-agentic/pi-plugins/compare/whats-new--v1.1.2...whats-new--v1.2.0) (2026-12-20)
 
 

@@ -215,6 +215,13 @@
 
 # Changelog
 
+## [0.23.1](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.23.0...agent-reviewer--v0.23.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
 ## [0.23.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.22.2...agent-reviewer--v0.23.0) (2026-12-20)
 
 
