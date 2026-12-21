@@ -1,5 +1,5 @@
 [files]
-# data and bundled third-party code, not prose: the font index lists font names, the umd file is a minified vendor bundle
+# data and bundled third-party code, not prose: the font index lists font names, the umd file is a minified vendor bundle; bead TODO-bead: move vendored impeccable files out of the typos scope in one place
 extend-exclude = [
   "**/impeccable/scripts/data/font-index.json",
   "**/impeccable/scripts/modern-screenshot.umd.js",

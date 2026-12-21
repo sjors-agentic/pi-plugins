@@ -3,18 +3,27 @@
 default_install_hook_types:
 - pre-commit
 - commit-msg
-exclude: (^|/)(CHANGELOG\.md|\.release-please-manifest\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|Cargo\.lock|go\.sum)$
+default_stages:
+- pre-commit
+# vendored impeccable skill (common/ and pi/ copies) is updated only by the vendor process, and a frozen JSON fixture lacks a final newline on purpose; bead TODO-bead: re-vendor impeccable with a final newline and let the fixture end with one
+exclude: ^plugins/design/(common|pi)/skills/impeccable/|^plugins/beads/shared/fixtures/release-slices\.json$|(^|/)(CHANGELOG\.md|\.release-please-manifest\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|Cargo\.lock|go\.sum)$
 repos:
 - repo: builtin
   hooks:
   - id: trailing-whitespace
     args:
     - --markdown-linebreak-ext=md
+    stages:
+    - pre-commit
   - id: end-of-file-fixer
+    stages:
+    - pre-commit
 - repo: https://github.com/crate-ci/typos
   rev: v1.53.0
   hooks:
   - id: typos
+    stages:
+    - pre-commit
     args:
     - --force-exclude
     exclude: (^|/)(testdata|vendor)/|\.(svg|map)$|\.min\.(js|css)$
@@ -67,6 +76,8 @@ repos:
   rev: v3.15.0-1
   hooks:
   - id: shfmt
+    stages:
+    - pre-commit
     # the vendored impeccable CLI (common/ and pi/ copies) would be rewritten in full; bead TODO-bead
     exclude: ^plugins/design/(common|pi)/skills/impeccable/scripts/impeccable$
 - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -79,8 +90,6 @@ repos:
     - --fix
     - --exit-non-zero-on-fix
   - id: ruff-format
-    # the repo has no ruff config; the default style would rewrite about 5k lines of Python under plugins/; bead TODO-bead
-    exclude: ^plugins/
 - repo: https://github.com/biomejs/pre-commit
   rev: v2.6.11
   hooks:
