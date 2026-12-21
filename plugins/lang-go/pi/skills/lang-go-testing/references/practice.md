@@ -71,3 +71,34 @@ Store goldens in `testdata/` behind an explicit update flag, compare with `cmp.D
   `strings.Contains(stdout, ...)`.
 - **Flakes:** `go test -run '^TestX$' -count=N` nightly for flake hunts; gotestsum
   `--rerun-fails` only as a reported stopgap.
+
+## Challenger patterns
+
+Don't write the slow, wasteful, vacuous and unproven tests C1 to C24 (the `quality-testing`
+skill's `references/bad-tests.md`). The Go form of each fix; run independent tests with
+`t.Parallel()`:
+
+- **C1 resource per test:** build once in `TestMain` or a `sync.OnceValue` (a template database, a parsed corpus), and copy the database into each test's `t.TempDir()`. Compile regexes with a package-level `regexp.MustCompile`.
+- **C2 real-size limit:** pass `Limits{MaxParts: 8}`, or set an unexported `maxParts` from `export_test.go`.
+- **C3 generator per test:** in CI, `go generate ./... && git diff --exit-code`.
+- **C4 hand-rolled schema checks:** Sourcemeta `jsonschema validate` in CI, not a test per file.
+- **C5 engines cross-checked:** no test that runs two validators over every fixture.
+- **C6 wall clock:** `go test -timeout 5m` as the hang guard; `testing/synctest` for time; no `time.Since` asserts; speed goes to `testing.B`, report-only.
+- **C7 build in a test:** build the binary once in CI and pass `TOOL_BIN`, or once per package in `TestMain`, never per test.
+- **C8 parametrize explosion:** one table row per class; the full table behind `if testing.Short() { t.Skip("full matrix runs nightly without -short") }`. Use `testing.Short()` only with that reason.
+- **C9 kill at every boundary:** one row per boundary class; the full matrix behind the same `testing.Short()` guard.
+- **C10 silent skip:** `t.Fatal("origin/main missing: check out with fetch-depth 0")`, not `t.Skip`.
+- **C11 vacuous after a flip:** start with the feature on; gremlins on the package shows the tests fail with the mapping broken.
+- **C12 copied pin:** read the version from its constant or `debug.ReadBuildInfo()`, never a literal.
+- **C13 static proofs:** no `go/parser` walk over the tree: `go vet`, staticcheck, golangci-lint `depguard`.
+- **C14 empty selection:** `go test -list '<regexp>' ./...` before the gated run; fail when it lists nothing.
+- **C15 subject never runs:** `f.Add` seeds that reach the function, count subject calls inside `f.Fuzz`, and check `go test -run '^FuzzParse$' -coverprofile c.out` covers the subject.
+- **C16 subprocess per test:** call `run(ctx, args, stdout)` in process, not `exec.Command(os.Args[0])` per test.
+- **C17 config diverges:** test with the release build tags and `CGO_ENABLED` (`go test -tags "$RELEASE_TAGS"`), or name the reason.
+- **C18 duplicate golden tiers:** one golden runner (`-update` golden files or the CI script).
+- **C19 coverage as a test:** `go test -coverprofile` in a report job.
+- **C20 profile first:** `go test -run <name> -cpuprofile cpu.out`, then `go tool pprof -top cpu.out`.
+- **C21 uncaught mutation:** each LIVED mutant in the gremlins report is a coverage gap: add one minimal case.
+- **C22 never seen failing:** run the new test before the code exists (`go test -run '^TestName$' ./pkg`) and paste the assertion failure into the PR.
+- **C23 passes without the fix:** `git revert --no-commit <fix> && go test -run '^TestName$' ./pkg; git revert --abort` must fail; or gremlins on the package.
+- **C24 stale marker:** `t.Skip("<bead>: <reason>")` only with an open bead; remove it when the bead closes.

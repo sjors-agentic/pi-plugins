@@ -107,3 +107,33 @@ diff-cover coverage.xml --compare-branch=origin/main
   "Impact targets"), not from `--name-only`.
 - **Flake hunts:** `pytest --count=N` (pytest-repeat) nightly on changed and quarantined
   tests, never as a pull-request gate.
+
+## Challenger patterns
+
+Don't write the slow, wasteful, vacuous and unproven tests C1 to C24 (the `quality-testing`
+skill's `references/bad-tests.md`). The Python form of each fix:
+
+- **C1 resource per test:** build once in a `@pytest.fixture(scope="session")` and give each test a copy: `copy.deepcopy(record)`, or a template database copied with `sqlite3.connect(template).backup(sqlite3.connect(tmp_path / "db.sqlite"))`. Compile regexes at module level.
+- **C2 real-size limit:** `monkeypatch.setattr(limits, "MAX_PARTS", 8)`, or pass `Limits(max_parts=8)`.
+- **C3 generator per test:** in CI, `uv run python -m tools.gen && git diff --exit-code -- src/generated`; at most one test, on a session fixture that generates into `tmp_path_factory.mktemp("gen")`.
+- **C4 hand-rolled schema checks:** the `check-jsonschema --schemafile schema.json` pre-commit hook and `jsonschema validate` in CI, not `assert REQUIRED <= doc.keys()` per file.
+- **C5 engines cross-checked:** no test that runs `jsonschema` and `fastjsonschema` (or ajv) over every fixture and compares them.
+- **C6 wall clock:** pytest-timeout (`timeout = 60` under `[tool.pytest.ini_options]`) as the hang guard; no `time.monotonic()` asserts; speed goes to pytest-codspeed.
+- **C7 build in a test:** build once in CI (`uv build`, or the binary's own build) and export `TOOL_BIN`; a session fixture reads `os.environ["TOOL_BIN"]` and fails without it.
+- **C8 parametrize explosion:** one `pytest.param` per class; mark the rest `pytest.param(..., marks=pytest.mark.nightly)` and run PRs with `-m "not nightly"`.
+- **C9 kill at every boundary:** one case per boundary class; the full matrix under `pytest.mark.nightly`.
+- **C10 silent skip:** `pytest.fail("origin/main missing: check out with fetch-depth 0")`, not `pytest.skip`; or `@pytest.mark.xfail(strict=True, reason="...")`. Run CI with `-rs`.
+- **C11 vacuous after a flip:** start from `replace(DEFAULTS, spelling=True)`; mutmut on the mapping module shows the tests fail with it broken.
+- **C12 copied pin:** `importlib.metadata.version("pkg")` or `tomllib` over `pyproject.toml`, never a literal.
+- **C13 static proofs:** no `for _ in range(2)` comparison of a pure function, no `ast.parse` over `src/`: import-linter, ruff `TID251`.
+- **C14 empty selection:** exit code 5 fails the step; never map it to success (`|| [ $? -eq 5 ]`).
+- **C15 subject never runs:** call `hypothesis.event("parsed")` (or `target()`) on the subject path and read `--hypothesis-show-statistics`; an `assume()` that rejects most inputs is the smell.
+- **C16 subprocess per test:** call `main(["--json", str(path)])` in process with `capsys`, not `subprocess.run([sys.executable, "-m", "tool", ...])`; keep one entry-point test.
+- **C17 config diverges:** run the tests against the shipped build and extras (`uv sync --extra <release extras>`), with the same engine flags, or name the reason in the test.
+- **C18 duplicate golden tiers:** one golden runner, pytest over `goldens/` or the CI script, not both.
+- **C19 coverage as a test:** `pytest --cov --cov-report=term` in a report job, not a test that asserts a number.
+- **C20 profile first:** `py-spy record -o prof.svg -- pytest -k <name>`; `python -X importtime` for start-up.
+- **C21 uncaught mutation:** each survivor in `mutmut results` is a coverage gap: add one minimal case.
+- **C22 never seen failing:** run the new test before the code exists (`pytest <path>::<name>`) and paste the assertion failure into the PR.
+- **C23 passes without the fix:** `git revert --no-commit <fix> && pytest <path>::<name>; git revert --abort` must fail; or mutmut on the fixed module.
+- **C24 stale marker:** `@pytest.mark.xfail(strict=True, reason="<bead>: <reason>")` only for a known bug with an open bead; set `xfail_strict = true` under `[tool.pytest.ini_options]`.

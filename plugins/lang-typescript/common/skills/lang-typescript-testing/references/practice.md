@@ -61,3 +61,34 @@ TypeScript-specific gotchas. Behavior selection, test budget and doubles follow 
 - **CLI output:** run the command's `--json` mode and assert on `JSON.parse(stdout)`.
 - **Properties and network:** fast-check with `@fast-check/vitest` (`test.prop`), msw
   for network-level mocks.
+
+## Challenger patterns
+
+Don't write the slow, wasteful, vacuous and unproven tests C1 to C24 (the `quality-testing`
+skill's `references/bad-tests.md`). The TypeScript form of each fix, with Vitest's
+`environment: "node"` as the default:
+
+- **C1 resource per test:** build once in Vitest `globalSetup` and `project.provide("dbTemplate", path)`; each test calls `inject("dbTemplate")` and copies it with `copyFileSync`. Keep compiled regexes at module scope.
+- **C2 real-size limit:** pass `{ maxParts: 8 }` to the factory instead of building 2,000 parts.
+- **C3 generator per test:** in CI, `bun run codegen && git diff --exit-code -- src/generated`.
+- **C4 hand-rolled schema checks:** `check-jsonschema` in pre-commit and Sourcemeta `jsonschema validate` in CI, not a test per config file.
+- **C5 engines cross-checked:** no test that runs ajv and a second validator over every fixture.
+- **C6 wall clock:** `testTimeout` in `vitest.config.ts` as the hang guard; `vi.useFakeTimers()`; no `performance.now()` asserts; speed goes to `@codspeed/vitest-plugin`.
+- **C7 build in a test:** build once in a CI step or in `globalSetup`, and provide the output path.
+- **C8 parametrize explosion:** one `test.each` row per class; the full table in a nightly Vitest project.
+- **C9 kill at every boundary:** one row per boundary class; the full matrix in the nightly project.
+- **C10 silent skip:** no `test.skipIf(!existsSync(input))` on a required input; throw in `beforeAll`.
+- **C11 vacuous after a flip:** start from `{ ...defaults, spelling: true }`; Stryker `--mutate src/rules.ts` shows the tests fail.
+- **C12 copied pin:** `import pkg from "../package.json" with { type: "json" }` and read `pkg.version`, never a literal.
+- **C13 static proofs:** no `readFileSync` over `src/` for imports: biome `noRestrictedImports`, dependency-cruiser.
+- **C14 empty selection:** never pass `--passWithNoTests`.
+- **C15 subject never runs:** count subject calls in the property (`let hits = 0`) and `expect(hits).toBeGreaterThan(0)` after `fc.assert`; an `fc.pre` that rejects most inputs is the smell.
+- **C16 subprocess per test:** import and call `run(argv)`; no `spawn` or `execa` per test.
+- **C17 config diverges:** test with the bundle's `define` values and feature flags, or test the built `dist/`, or name the reason.
+- **C18 duplicate golden tiers:** one golden suite (`toMatchFileSnapshot` or the CI script).
+- **C19 coverage as a test:** `vitest run --coverage` in a report job.
+- **C20 profile first:** `node --cpu-prof node_modules/vitest/vitest.mjs run <file>`, then open the `.cpuprofile`.
+- **C21 uncaught mutation:** each "Survived" mutant in `npx stryker run --mutate '<file>'` is a coverage gap: add one minimal case.
+- **C22 never seen failing:** run the new test before the code exists (`vitest run <file> -t "<name>"`) and paste the assertion failure into the PR.
+- **C23 passes without the fix:** `git revert --no-commit <fix> && vitest run <file>; git revert --abort` must fail; or Stryker `--mutate '<fixed file>'`.
+- **C24 stale marker:** `test.fails("<bead>: <name>", ...)` for a known bug with an open bead: it fails once the bug is fixed. No bare `test.skip`.

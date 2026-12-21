@@ -15,6 +15,8 @@ Every test is guilty until it earns its place. Ask each test six questions:
 
 A test with no good answer to 1 or 2 is a delete candidate. A test that a spec lists gets "challenge the requirement", never an automatic keep.
 
+Apply the `quality-test-audit` skill's `references/challenger.md` statically: the patterns C1 to C24 with their detection commands, the per-test budgets and the verdicts (delete, replace, move tier, simplify) with evidence. A review and a standalone challenge apply the same rules. Durations come from existing reports only; this lens runs nothing.
+
 ## Look for
 
 - missing tests for the code a finding challenges;
@@ -24,7 +26,8 @@ A test with no good answer to 1 or 2 is a delete candidate. A test that a spec l
 - a test that cannot fail (no assertion, assertion on a constant);
 - the delete classes: OS-level proofs of static properties, repeated deterministic runs, exhaustive matrices, wall-clock timing, source-structure checks a linter catches, tests of third-party behaviour, defences beyond the threat model, line-number citation checks, hand-kept expectation tables, pinned totals, anything over-engineered or proving nothing;
 - tests of tests: a test that checks that another test exists, is marked, is listed or runs;
-- assertions on parsed CLI or human output where a `--json` mode or a snapshot would do.
+- assertions on parsed CLI or human output where a `--json` mode or a snapshot would do;
+- a resource built per test that could be built once (binary, migrated database, parsed corpus, fixture record, process).
 
 ## Golden-path replacements
 
@@ -39,6 +42,9 @@ Propose the tool, not a new checker, from the `quality-testing` skill's `referen
 | Link or `file:line` citation tests | lychee |
 | Hand-kept expectation table, pinned total | a snapshot (syrupy, inline-snapshot, insta, Vitest), or an invariant assert |
 | Sleeps, elapsed-time asserts | an injected clock, time-machine, web-first assertions, `testing/synctest` |
+| A generator re-run per drift test | one CI step: the generator, then `git diff --exit-code` |
+| In-test wall-clock ceilings | nextest `slow-timeout`, pytest-timeout; CodSpeed walltime, report-only |
+| `cargo build` inside a test | `cargo build --examples` or a nextest archive, once per CI job |
 
 A deleted brittle test is not replaced by a new hand-rolled checker: drop it, or use a lint rule.
 

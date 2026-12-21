@@ -9,7 +9,7 @@ without tests, add a test that can flake, meet a flaky test, or want a retry.
 | --- | --- |
 | Refactor that keeps behavior | No assertion changes. Mechanical edits, such as a renamed import or a moved file, are correct. A changed assertion means the behavior changed, or the test was coupled to structure |
 | New behavior | New tests for each behavior on the list |
-| Bug fix | One regression test that fails without the fix |
+| Bug fix | One regression test that fails without the fix ("Bug fixes and regression tests") |
 | Changed requirement | Update the affected expected values. The commit or pull request names the requirement |
 | Removed behavior | Delete its tests, fixtures, builders, fakes, snapshots and test data |
 
@@ -31,13 +31,26 @@ Put test changes in the same commit or pull request as the behavior change. A la
   interface, then delete the old tests. Do not keep both layers (the `quality-code-design`
   skill's `deep-modules.md` reference).
 
-## Bug fixes
+## Bug fixes and regression tests
 
 - Reproduce the bug first: one test at the lowest level that reaches the real trigger.
-  It fails before the fix for the reported reason, and passes after it. Or name an
+  It fails on the unfixed code for the reported reason (the red step), and passes after
+  the fix. Or name an
   earlier check (type, lint rule, schema, boundary assertion) that fails on the same
   fault, shown by running it on the unfixed code; then no separate regression test is
   needed ([review-tests.md](review-tests.md)).
+- Name the test after the behavior, not the ticket: cite the issue or bead in a comment.
+- Use the smallest reproduction: a unit test where possible, not an end-to-end one. It
+  stays within the budgets (10 ms target) or carries a `PR-justified:` line
+  ([test-budget.md](test-budget.md)).
+- Revert check: reverting the fix turns the test red. Check it once, locally
+  (`git revert --no-commit <fix>`, run the test, `git revert --abort`) or with a scoped
+  mutation run. A regression test that passes without the fix is worthless.
+- The test stays as a regression guard. Delete it only once another test is shown to
+  fail with the fix reverted, with the run's artifact path.
+- A known bug with an open bead may keep a strict xfail (`xfail(strict=True)`, Vitest
+  `test.fails`): it fails once the bug is fixed, which forces the cleanup. Remove the
+  marker in the fix.
 - Add a test at a second level only for a separate risk, such as the wiring between
   callers.
 - For hard bugs, follow the `quality-code-design` skill's `debugging.md` reference.
