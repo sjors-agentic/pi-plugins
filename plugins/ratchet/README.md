@@ -163,7 +163,7 @@ The runner records `wall_s` itself; a metric of the same name from the command w
 Automated:
 
 ```sh
-bun test plugins/ratchet tests/ratchet-e2e.test.ts tests/ratchet-llm-e2e.test.ts tests/ratchet-search-example.test.ts tests/ratchet-rpc.test.ts
+bun test plugins/ratchet tests/ratchet-e2e.test.ts tests/ratchet-search-example.test.ts tests/ratchet-rpc.test.ts
 npm run check
 npm run typecheck
 ```

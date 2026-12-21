@@ -14,4 +14,4 @@ Run a case by hand:
 RATCHET_CASE=c02 RATCHET_REP=0 RATCHET_OUT=/tmp/out node flow.mjs && cat /tmp/out/results.jsonl
 ```
 
-`tests/ratchet-llm-e2e.test.ts` drives a whole run on it: split, a `latency_s` guard, a `cost_usd` guard and `max_usd`.
+No test drives it: the split, the guards and `max_usd` are covered by the unit tests of the ratchet plugin (`engine/policy-ratchet.test.ts`, `controller.test.ts`) and `tests/ratchet-e2e.test.ts`.

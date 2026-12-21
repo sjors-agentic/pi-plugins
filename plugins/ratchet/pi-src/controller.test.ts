@@ -736,6 +736,7 @@ describe("gate", () => {
     finishJob(h, spec)
     const wake = h.run.poll()
     expect(wake?.message).toContain("REVERT")
+    expect(wake?.message).toContain("guard over budget: wall_s")
     expect(h.run.state().best.variant).toBe("baseline")
   })
 })

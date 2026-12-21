@@ -231,6 +231,7 @@ describe("decideRatchet: the rows of the policy table, in order", () => {
     const d = decideRatchet(base({ guards: [guard({ all: loss }, 1)] }))
     expect(d.action).toBe("revert")
     expect(d.reasons[0]?.code).toBe("guard_over_budget")
+    expect(d.reasons[0]?.text).toMatch(/^guard over budget: /)
     expect(d.guards[0]?.check.ok && d.guards[0].check.within).toBe(false)
   })
 
