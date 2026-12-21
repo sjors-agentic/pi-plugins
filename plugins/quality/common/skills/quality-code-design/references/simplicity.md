@@ -46,7 +46,9 @@ Why: unused machinery increases the number of states a maintainer must understan
 Bad:
 
 ```python
-result = [(x, f(x)) for x in xs if valid(x) and not (seen.add(x) if x not in seen else True)]
+result = [
+    (x, f(x)) for x in xs if valid(x) and not (seen.add(x) if x not in seen else True)
+]
 ```
 
 Good:

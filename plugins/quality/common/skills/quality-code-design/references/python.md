@@ -15,8 +15,10 @@ Good at a real delivery boundary:
 ```python
 from typing import Protocol
 
+
 class ReportSender(Protocol):
     def send(self, report: str) -> None: ...
+
 
 def publish(report: str, sender: ReportSender) -> None:
     sender.send(report)
@@ -33,7 +35,10 @@ Why: structural typing documents the capability without forcing an inheritance h
 
 ```python
 class BillingError(Exception): ...
+
+
 class CardDeclined(BillingError): ...
+
 
 try:
     response = client.charge(order.total)
@@ -54,10 +59,12 @@ from pydantic import AfterValidator
 
 UserId = NewType("UserId", str)
 
+
 def _positive(value: int) -> int:
     if value <= 0:
         raise ValueError("must be positive")
     return value
+
 
 Quantity = Annotated[int, AfterValidator(_positive)]
 ```
@@ -72,9 +79,11 @@ Quantity = Annotated[int, AfterValidator(_positive)]
 ```python
 from pydantic import BaseModel, RootModel
 
+
 class LineItem(BaseModel):
     sku: str
     quantity: Quantity
+
 
 Order = RootModel[list[LineItem]]
 order = Order.model_validate_json(body)
@@ -89,10 +98,12 @@ order = Order.model_validate_json(body)
 ```python
 from contract import Quote, Quotes  # shared types, never redefined here
 
+
 # STUB(task-id): always unsupported; real pricing service not built yet
 class StubQuotes:
     def quote(self, sku: str) -> Quote:
         raise NotImplementedError("pricing is not yet supported")
+
 
 def checkout(quotes: Quotes) -> None: ...
 ```
