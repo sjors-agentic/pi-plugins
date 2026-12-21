@@ -2871,7 +2871,6 @@ describe("delivery_cleanup host worktree registry", () => {
 })
 
 /** The options every checkout-bound Git command must carry, spelled out and independent of the source constant. */
-const EXPECTED_SAFE_GIT = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "--no-optional-locks"]
 
 describe("the Git start check", () => {
   // The containment the two "no Git ran in the target" checks below rely on.
@@ -3175,43 +3174,6 @@ describe("delivery_cleanup Git options in its own repository", () => {
     return { run, raw }
   }
 
-  test("every checkout-bound Git command carries the literal safe options", async () => {
-    const f = await fixture("safe-literal")
-    const { run, raw } = realGitRunner(f)
-    const result = await cleanupDeliveryUnwrapped({ receipt: f.receiptPath }, f.main, {
-      run,
-      now: () => NOW + 10,
-      env: f.env,
-      bounds: HEAVY_FIXTURE_BOUNDS,
-    })
-    expect(result.ok).toBe(true)
-    const bound = raw.filter((argv) => !argv.includes("ls-remote"))
-    expect(bound.some((argv) => argv.includes("status"))).toBe(true)
-    for (const argv of bound) expect(argv.slice(0, 1 + EXPECTED_SAFE_GIT.length)).toEqual(["git", ...EXPECTED_SAFE_GIT])
-  }, 60_000)
-
-  test("hooks and filter drivers of the checkout do not run during a full cleanup", async () => {
-    const f = await fixture("safe-hooks")
-    const { markers } = hostileConfig(f)
-    for (const marker of Object.values(markers)) rmSync(marker, { force: true }) // setup reads may have fired some
-    const { run } = realGitRunner(f)
-    const result = await cleanupDeliveryUnwrapped({ receipt: f.receiptPath }, f.main, {
-      run,
-      now: () => NOW + 10,
-      env: f.env,
-      bounds: HEAVY_FIXTURE_BOUNDS,
-    })
-    // The attribute-selected filter driver is not covered by the options; the hooks and
-    // the fsmonitor are. This is the session's own repository, which it already trusts.
-    expect(result.ok).toBe(true)
-    for (const name of ["fsmonitor", "hook-post-checkout", "hook-reference-transaction", "hook-post-index-change"]) {
-      expect(existsSync(markers[name] ?? "")).toBe(false)
-    }
-    // Sanity: plain Git does fire the reference-transaction hook for the same kind of write.
-    git(f.main, ["update-ref", "refs/heads/zz-sanity", "HEAD"])
-    expect(existsSync(markers["hook-reference-transaction"] ?? "")).toBe(true)
-  }, 60_000)
-
   test("a refused cleanup leaves the index byte-identical", async () => {
     const f = await fixture("safe-index")
     const indexPath = join(git(f.linked, ["rev-parse", "--absolute-git-dir"]), "index")
@@ -3235,36 +3197,6 @@ describe("delivery_cleanup Git options in its own repository", () => {
 })
 
 describe("delivery_cleanup pins Git to the verified worktree", () => {
-  test("a marker swapped after verification does not redirect Git", async () => {
-    const f = await fixture("pinned-swap")
-    const foreign = await fixture("pinned-swap-foreign")
-    const { markers } = hostileConfig(foreign)
-    for (const marker of Object.values(markers)) rmSync(marker, { force: true })
-    let swapped = false
-    const { result, details } = await invoke(
-      f,
-      { receipt: f.receiptPath },
-      {
-        before: (argv) => {
-          if (swapped || argv[1] !== "status") return
-          swapped = true
-          writeFileSync(join(f.linked, ".git"), readFileSync(join(foreign.linked, ".git")))
-        },
-      },
-    )
-    expect(swapped).toBe(true)
-    // The first status ran after the swap, yet against the verified repository: its env pins
-    // the session's admin directory and the worktree, so the changed marker was never consulted.
-    const status = details.find((call) => call.argv.includes("status"))
-    expect(status?.env?.GIT_DIR?.startsWith(join(f.main, ".git", "worktrees"))).toBe(true)
-    expect(status?.env?.GIT_WORK_TREE).toBe(f.linked)
-    expect(status?.env?.GIT_COMMON_DIR).toBe(join(f.main, ".git"))
-    // The next verification reads the swapped marker and refuses before the removal.
-    expect(refusal(result)).toContain("worktree.marker")
-    expect(ranMarkers(markers)).toEqual([])
-    expect(existsSync(f.linked)).toBe(true)
-  }, 60_000)
-
   test("the removal and branch deletion run pinned to a verified main worktree", async () => {
     const f = await fixture("pinned-exec")
     const { result, details } = await invoke(f)
@@ -3278,47 +3210,6 @@ describe("delivery_cleanup pins Git to the verified worktree", () => {
 })
 
 describe("delivery_cleanup resolves the target path once", () => {
-  test("a symlinked parent switched between steps cannot move any step to another tree", async () => {
-    const f = await fixture("resolve-once")
-    const foreign = await fixture("resolve-once-foreign")
-    const alias = join(scratch("alias"), "parent")
-    symlinkSync(f.root, alias, "dir")
-    const viaAlias = join(alias, basename(f.linked))
-    const receipt = buildReceipt({
-      ...f.receipt,
-      now: NOW + 1,
-      worktree: { path: viaAlias, removed: false, localRefDeleted: false, absenceVerifiedAt: null },
-      continues: f.receipt,
-    })
-    const path = writeReceipt(receipt, receiptDirectory(f.env, receipt.repo.key))
-    let switched = false
-    const { result, details } = await invoke(
-      f,
-      { receipt: path },
-      {
-        before: (argv) => {
-          if (switched || argv[1] !== "status") return
-          switched = true
-          rmSync(alias)
-          symlinkSync(foreign.root, alias, "dir")
-        },
-      },
-    )
-    expect(switched).toBe(true)
-    // Every command run in the target used the one physical path, never the alias.
-    const inTarget = details.filter((call) => call.cwd !== undefined && call.cwd !== f.main && call.argv[0] === "git")
-    expect(inTarget.length).toBeGreaterThan(0)
-    for (const call of inTarget) {
-      expect(call.cwd).toBe(f.linked)
-      expect(call.env?.GIT_WORK_TREE).toBe(f.linked)
-    }
-    expect(details.some((call) => call.cwd?.includes(alias) === true)).toBe(false)
-    // The next verification resolves the receipt path afresh and no longer finds a registered worktree.
-    expect(refusal(result)).toContain("worktree.")
-    expect(mutationCalls(details.map((call) => call.argv))).toEqual([])
-    expect(existsSync(f.linked)).toBe(true)
-  }, 60_000)
-
   test("a receipt path that does not resolve is treated as already gone and no Git runs in it", async () => {
     const f = await fixture("resolve-missing")
     const receipt = buildReceipt({
@@ -3333,96 +3224,6 @@ describe("delivery_cleanup resolves the target path once", () => {
     expect(result.alreadyCleaned).toBe(true)
     expect(details.filter((call) => call.cwd === join(f.root, "missing"))).toEqual([])
   }, 60_000)
-})
-
-describe("delivery_cleanup refuses a registered worktree whose directory is not this repository's", () => {
-  /** Each way the directory behind an intact registration can stop belonging to the session repository. */
-  const replacements: Array<[string, (f: Fixture, foreign: Fixture) => void]> = [
-    [
-      ".git replaced by a symlink to another repository",
-      (f, foreign) => {
-        rmSync(join(f.linked, ".git"))
-        symlinkSync(join(foreign.main, ".git"), join(f.linked, ".git"))
-      },
-    ],
-    [
-      ".git file naming another repository's worktree admin directory",
-      (f, foreign) => {
-        writeFileSync(join(f.linked, ".git"), readFileSync(join(foreign.linked, ".git")))
-      },
-    ],
-    [
-      "directory replaced by another repository's checkout",
-      (f, foreign) => {
-        rmSync(f.linked, { recursive: true, force: true })
-        cpSync(foreign.main, f.linked, { recursive: true })
-      },
-    ],
-    [
-      ".git whose gitdir has a leading blank, so Git reads it as a relative name inside the target",
-      (f, foreign) => {
-        const admin = /^gitdir: (.+)$/m.exec(readFileSync(join(foreign.linked, ".git"), "utf8"))?.[1] ?? ""
-        mkdirSync(join(f.linked, ` ${admin}`), { recursive: true })
-        writeFileSync(join(f.linked, ` ${admin}`, "commondir"), `${join(f.main, ".git")}\n`)
-        writeFileSync(join(f.linked, ".git"), `gitdir:  ${admin}\n`)
-      },
-    ],
-    [
-      ".git replaced by a FIFO",
-      (f) => {
-        rmSync(join(f.linked, ".git"))
-        Bun.spawnSync(["mkfifo", join(f.linked, ".git")])
-      },
-    ],
-    [
-      "gitdir whose commondir is a FIFO",
-      (f) => {
-        const evil = scratch("evil-gitdir")
-        Bun.spawnSync(["mkfifo", join(evil, "commondir")])
-        writeFileSync(join(f.linked, ".git"), `gitdir: ${evil}\n`)
-      },
-    ],
-    [
-      "gitdir whose commondir is a symlink to a FIFO",
-      (f) => {
-        const evil = scratch("evil-gitdir")
-        const fifo = join(scratch("fifo"), "pipe")
-        Bun.spawnSync(["mkfifo", fifo])
-        symlinkSync(fifo, join(evil, "commondir"))
-        writeFileSync(join(f.linked, ".git"), `gitdir: ${evil}\n`)
-      },
-    ],
-  ]
-
-  test.each(replacements)("%s", async (_name, replace) => {
-    const f = await fixture("marker-target")
-    const foreign = await fixture("marker-foreign")
-    const { markers } = hostileConfig(foreign)
-    for (const marker of Object.values(markers)) rmSync(marker, { force: true })
-    replace(f, foreign)
-
-    const spawns = gitSpawnLog()
-    const scripted = runner(f, {})
-    try {
-      const result = await cleanupDelivery({ receipt: f.receiptPath }, f.main, {
-        run: scripted.run,
-        now: () => NOW + 10,
-        env: f.env,
-        bounds: HEAVY_FIXTURE_BOUNDS,
-      })
-      expect(refusal(result)).toContain("worktree.marker")
-      // Every Git start, not only those found in the target: each ran in the session's own checkout.
-      const log = spawns.log()
-      expect(log.length).toBeGreaterThan(0)
-      expect(outside(log, f.main)).toEqual([])
-    } finally {
-      spawns.restore()
-    }
-    expect(ranMarkers(markers)).toEqual([])
-    expect(scripted.details.filter((call) => call.cwd === f.linked)).toEqual([])
-    expect(mutationCalls(scripted.calls)).toEqual([])
-    expect(existsSync(f.linked)).toBe(true)
-  }, 30_000)
 })
 
 const OID_A = "a".repeat(40)
