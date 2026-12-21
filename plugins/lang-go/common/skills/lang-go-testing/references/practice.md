@@ -36,7 +36,7 @@ Store goldens in `testdata/` behind an explicit update flag, compare with `cmp.D
 ## Fuzzing, mutation and coverage
 
 - Bound fuzz campaigns with `-fuzztime`. Continuous fuzzing uses OSS-Fuzz or ClusterFuzzLite (`compile_native_go_fuzzer`).
-- Run `gremlins unleash --diff <ref> --output=<json>` on important pure-logic packages and on changed code in PRs; `go-mutesting` v2 is the fallback. Neither emits the Stryker schema; the `quality_test_compare` tool (when available) reads Gremlins JSON. Do not chase equivalent mutants.
+- Run `gremlins unleash --diff <ref> --output=<json>` on a PR as a report-only check, never a gate, with `<ref>` the merge base (`git merge-base origin/main HEAD`). Also scope it to the packages of the source that changed or deleted tests covered (keep deleted test paths, map them through the base revision). The full run is in the release-candidate gate only; `go-mutesting` v2 is the fallback. Neither emits the Stryker schema; the `quality_test_compare` tool (when available) reads Gremlins JSON. Do not chase equivalent mutants.
 - Native Go coverage is statement coverage, not branch coverage. Read `-coverprofile` gaps as prompts for missing behaviors, not a percentage target.
 - For CLI and integration runs, `go build -cover`, `GOCOVERDIR` and `go tool covdata` collect, report and merge instrumented process coverage.
 - Benchmarks: use `b.Loop()` with setup outside the loop; do not combine it with a `b.N` loop.

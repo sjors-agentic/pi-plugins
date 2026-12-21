@@ -39,9 +39,10 @@ over the changed tests only (`git diff --name-only <base>...HEAD` filtered to te
 and fixtures).
 
 1. Put each changed or added test through the six questions and the delete classes.
-2. Check each new test for the flake rules (a stated repeat run where it touches
-   concurrency, processes, files, the network, time or randomness) and for structured
-   assertions.
+2. Check each new test for the flake rules (no sleeps, real clock or shared state; a
+   test that touches concurrency, processes, files, the network, time or randomness is
+   left to the nightly or weekly repeat, never to a repeat run on the pull request) and
+   for structured assertions.
 3. Report one line per test: keep, simplify, replace (name the tool), delete, or
    challenge the requirement, with the reason.
 
@@ -145,8 +146,9 @@ a suite.
      delta against the original baseline on a separate line;
    - each added test failed first against a forced fault, and now kills the mutant or
      covers the branch it was written for. An added test that touches concurrency,
-     processes, the filesystem, the network, time or randomness also passed a repeat
-     run of at least 50 runs, with the count in the commit message.
+     processes, the filesystem, the network, time or randomness joins the nightly or
+     weekly repeat of the changed and new tests; the batch does not wait for it, and a
+     repeat failure files a bead.
 8. **Report.** Use the report template in [report.md](references/report.md): before and
    after counts, runtime, flaky tests, coverage and mutation score, each batch with its
    commit, each approved loss, the recommendations not applied, the gaps, and the
@@ -161,43 +163,43 @@ Say in the report that the comparison was manual.
 
 ## Rules
 
-- MUST keep steps 1 to 5 read-only. Running tests and writing reports to the temp
+- Keep steps 1 to 5 read-only. Running tests and writing reports to the temp
   directory is allowed.
-- MUST NOT weaken an assertion, edit an expected value, or update a snapshot to make a
+- Never weaken an assertion, edit an expected value, or update a snapshot to make a
   test pass.
-- MUST say what a dropped assertion or bound guarded. Drop only a cost or timing proxy,
+- Say what a dropped assertion or bound guarded. Drop only a cost or timing proxy,
   never a behavior guard.
-- MUST prove each delete or merge with the remaining test, or the named checker that
+- Prove each delete or merge with the remaining test, or the named checker that
   fails on the same fault (shown by a forced fault), and a mutation comparison with no
   unexplained lost protection. A mutant that only a checker now catches is explained by
   that checker's failure on the forced fault. Without a mutation tool, record the gap
   and get explicit approval for each deletion.
-- MUST treat "never fails" as a hypothesis until a mutation run or a forced red shows that
+- Treat "never fails" as a hypothesis until a mutation run or a forced red shows that
   the test detects nothing.
-- MUST NOT delete a characterization test without a behavior test that replaces it.
-- MUST NOT keep a test because a spec, contract or acceptance criterion lists it. Give
+- Never delete a characterization test without a behavior test that replaces it.
+- Never keep a test because a spec, contract or acceptance criterion lists it. Give
   such a test, when it fails the six questions, the action "challenge the requirement":
   report the clause to the owner, why it does not hold (unrealistic under the threat
   model, a cheaper check meets it, it proves nothing), and a proposed rewording. Apply
   the deletion once the owner agrees. A requirement that survives the challenge keeps
   its test.
-- MUST count a test that passes only on a retry as flaky, not as a pass. Quarantine only
+- Count a test that passes only on a retry as flaky, not as a pass. Quarantine only
   with a tracked issue, an owner and an expiry date. A retry is a stopgap scoped to one
   known flaky test, with a bead for its fix (the `quality-testing` skill's
   `references/maintenance.md`).
-- MUST re-measure a stale plan: when HEAD moved since the baseline, recheck every item
+- Re-measure a stale plan: when HEAD moved since the baseline, recheck every item
   against the merged changes before applying it.
-- MUST prove a speed-up that changes production code, such as an option that skips an
+- Prove a speed-up that changes production code, such as an option that skips an
   expensive check in a tested function: identical output on real data, and a partial
   mode that is visibly distinct, so it cannot pass as the full path.
-- MUST use the standard tool before a hand-rolled checker (an AST walker, a regex
+- Use the standard tool before a hand-rolled checker (an AST walker, a regex
   scanner, a custom harness), whether you recommend it, write it or keep it (the
   `quality-testing` skill's `references/standard-tools.md`), even when it is a little
-  less exact. A hand-rolled checker needs a stated reason the tool can't do it. MUST NOT
+  less exact. A hand-rolled checker needs a stated reason the tool can't do it. Never
   replace a deleted brittle test with a new hand-rolled checker: drop it, or use a lint
   rule.
-- MUST commit each batch separately so that each one can be reverted.
-- MUST add a test only for a behavior that a surviving mutant, an uncovered public branch
+- Commit each batch separately so that each one can be reverted.
+- Add a test only for a behavior that a surviving mutant, an uncovered public branch
   or a reported bug shows is unprotected. Extend an existing test or a parametrized case
   list before adding a new test, and follow the `quality-testing` rules: one behavior,
   the public interface, expected values from the requirement. Never add a test to raise

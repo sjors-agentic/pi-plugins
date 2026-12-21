@@ -9,10 +9,12 @@ Which tool covers which check is in the `quality-testing` skill's
 
 | Event | Runs |
 | --- | --- |
-| Pull request and merge queue | Affected tests only, plus the fast static checks |
-| Nightly (`schedule`) | The full suite, and the heavy tiers |
-| Release-candidate gate | The full suite, full mutation run, and the heavy tiers |
-| Weekly | Wider stress runs |
+| Pull request | Affected tests only, plus the fast static checks; scoped mutation and CodSpeed simulation, both report-only |
+| Merge queue | Affected tests only, plus the fast static checks. No mutation, no CodSpeed |
+| Push to the default branch | CodSpeed simulation, which records the baseline pull requests compare against |
+| Nightly (`schedule`) | The full suite, the heavy tiers, a repeat of the changed and new tests, CodSpeed simulation |
+| Release-candidate gate | The full suite, the full mutation run, the heavy tiers, CodSpeed simulation |
+| Weekly (`schedule`) | Wider repeat runs, CodSpeed walltime |
 
 - **Affected selection:** from the changed files, per package or per crate.
   - Python: a changed-path map per package, or pytest-testmon where its data file can be
@@ -25,7 +27,14 @@ Which tool covers which check is in the `quality-testing` skill's
     CI's 15,361 found.
 - **Diff base:** the three-dot diff `base...head` (the pull request's own changes),
   never a two-dot diff against a branch or a half-finished merge. In the merge queue the
-  base is `merge_group.base_sha`. Keep only files that exist in the tree.
+  base is `merge_group.base_sha`.
+- **Keep deleted and renamed paths for impact mapping.** List changes with
+  `git diff --name-status -M base...head` and keep every path, including a deleted
+  file and the old path of a rename. Map each to the source it covered with the base
+  revision's coverage map or path map (`git show base:<map>`, or a base checkout), so a
+  pull request that deletes only a test still selects the source that test protected.
+  Filter to files that exist at head only when you pass paths to the runner, which
+  fails on a missing path.
 - **An empty selection when tests were expected is a failure.** Treat pytest exit code 5
   ("no tests collected") as a failure in the selection step, not as a pass.
 - **Path filtering:** `dorny/paths-filter` is the managed mechanism behind the
@@ -35,8 +44,9 @@ Which tool covers which check is in the `quality-testing` skill's
 - **Required checks stay stable** through `ci-gate`: a job that the change does not
   need is skipped and passes the gate (SKILL.md, "One required gate").
 - **Heavy tiers** run nightly or before a release, or in a job triggered by the paths
-  that feed it: end-to-end and Playwright suites, fuzzing, full mutation runs,
-  exhaustive matrices and deep scans.
+  that feed it: end-to-end and Playwright suites, fuzzing, exhaustive matrices and deep
+  scans. The full mutation run is not a heavy-tier job: it runs in the release-candidate
+  gate only (see Mutation testing).
 - **A check that runs only in the merge queue** also runs on pull requests that touch its
   inputs, so its failure shows on the pull request and not as a queue ejection. A job
   that runs only in `merge_group` (for example a wheel build) hid an order dependence
@@ -56,18 +66,26 @@ Which tool covers which check is in the `quality-testing` skill's
 - Quarantine: a marker (`@pytest.mark.quarantine`, a nextest filterset, a `@quarantine`
   tag) with a bead in its reason. The gate excludes it; the nightly runs it.
 - **Stress runs** (nextest `--stress-count`, pytest-repeat `--count`, Playwright
-  `--repeat-each`) run nightly on changed and quarantined tests, and weekly over a wider
-  set. They never fail a pull request; a failure files a bead.
+  `--repeat-each`) run nightly on changed, new and quarantined tests, and weekly over a
+  wider set. The pull request runs its tests normally, with no repeat. A new test that
+  touches concurrency, processes, the filesystem, the network, time or randomness gets
+  its flakiness check from that nightly or weekly repeat. A repeat failure files a bead
+  and never blocks a pull request.
 - Codecov Test Analytics is optional, on public repositories only.
 
 ## Mutation testing
 
-- On pull requests: diff-scoped and report-only (`cargo mutants --in-diff`, mutmut or
-  Stryker on the changed files). Once a repository has shown the scoped run is stable,
-  gate on surviving mutants in changed lines.
-- When a pull request changes or deletes tests, also mutate the source those tests
-  covered, so a lost kill shows.
-- The full run happens before a release, in the release-candidate gate, not nightly.
+- **Pull requests: report-only, no gate.** Scope the run to the diff (`base...head`)
+  plus the source covered by changed or deleted tests. Build the target list from the
+  kept deleted and renamed paths, mapped through the base revision's coverage map, then
+  pass the existing source files to the runner: `cargo mutants --in-diff` for the diff
+  and `--file <glob>` for the covered source, `mutmut` with `paths_to_mutate`, Stryker
+  with `--mutate '<globs>'`. Without an explicit target list an incremental run has no
+  scope. A pull request that deletes its only test still gets mutants for the source it
+  covered.
+- **Full run: the release-candidate gate only.** Never nightly, never path-triggered.
+- **No gate on surviving mutants is enabled.** A pull request gate is a future owner
+  decision; do not add one.
 
 ## Coverage
 
@@ -87,9 +105,14 @@ Which tool covers which check is in the `quality-testing` skill's
 
 ## Benchmarks
 
-- Gate only on instruction counts: CodSpeed in simulation mode, with a wide threshold.
-  Never gate on wall time from shared runners. Other benchmarks (criterion,
-  pytest-benchmark, Go `testing.B`, hyperfine) are report-only.
+- **CodSpeed simulation mode** (instruction counts) runs on push to the default branch
+  (the baseline), on pull requests, nightly and in the release-candidate gate. It never
+  runs in `merge_group`. It is report-only: a hard gate (a `ci-gate` job that waits on
+  the CodSpeed check) is deferred and not enabled.
+- **CodSpeed walltime** runs on a schedule only: never on a pull request, in the merge
+  queue or on push to the default branch.
+- Other benchmarks (criterion, pytest-benchmark, Go `testing.B`, hyperfine) are
+  report-only. Never gate on wall time from shared runners.
 
 ## Static checks and scans
 

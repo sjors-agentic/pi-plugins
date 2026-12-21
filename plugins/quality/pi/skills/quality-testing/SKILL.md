@@ -98,9 +98,10 @@ in the hand-off and carry on with the rest of the task.
 - Put test temp directories under a per-run base (`pytest --basetemp`) and clean them
   up.
 - A new test that touches concurrency, processes, the filesystem, the network, time or
-  randomness passes a repeat run before merge, at least 50 runs with the count stated.
-  Flag a flaky test that fails CI at once with a bead or issue. A retry is a stopgap for
-  one known flaky test, with a bead for its fix
+  randomness runs on the pull request like any other test. Its flake check is a nightly
+  or weekly repeat of the changed and new tests, which never blocks a pull request: a
+  failure files a bead. Flag a flaky test that fails CI at once with a bead or issue. A
+  retry is a stopgap for one known flaky test, with a bead for its fix
   ([maintenance.md](references/maintenance.md)).
 - Never weaken an assertion, edit an expected value to match new output, skip a test or
   update a snapshot to get green without a requirement that says the behavior changed.

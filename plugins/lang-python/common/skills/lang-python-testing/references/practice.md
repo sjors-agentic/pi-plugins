@@ -55,8 +55,11 @@ times and ordering. Never update snapshots automatically in CI.
 
 ## Mutation, fuzzing and coverage
 
-- Run `mutmut` on the changed critical pure logic of a pull request (not whole-project),
-  and on a schedule. Investigate meaningful surviving mutants, not a universal score.
+- Run `mutmut` on a pull request as a report-only check, never a gate, over a target list
+  built from the `base...head` diff plus the source covered by changed or deleted tests
+  (keep the deleted test paths, map them through the base revision, and give
+  `paths_to_mutate` only the files that still exist). The full run is in the
+  release-candidate gate only. Investigate meaningful surviving mutants, not a universal score.
 - `Atheris` for hostile byte parsers and native-extension crash risks. Its PyPI wheels
   cover Linux x86_64 only; elsewhere use a source build, or `hypothesis` for pure-Python
   parsers. Keep the corpus and minimized failures as regression inputs.

@@ -37,7 +37,8 @@ follow the `ci-github-actions` skill.
 ## Locally and in CI
 
 The same `just` recipes run on a laptop and in CI. A laptop runs the fast steps for the
-work at hand; CI runs all of them on every pull request.
+work at hand; CI runs every step whose inputs the pull request changes (see the tiers
+above), and the nightly runs them all.
 
 | Step | On a laptop | In CI |
 | --- | --- | --- |
@@ -45,7 +46,7 @@ work at hand; CI runs all of them on every pull request.
 | Check the rules | `just rules-check` before each commit that touches a rule | `check` |
 | Bundle build and verification | `just rules-bundle`, if the project commits the bundle | `check`, which uploads it |
 | The case suite | The host engine's runner, such as `just rules-suite python` | Every selected engine |
-| Conformance | After an engine bump, before the pull request | Every pull request |
+| Conformance | After an engine bump, before the pull request | Every pull request that changes an engine, the case files, the bundle or the baseline; the nightly runs it in full |
 
 ```just
 generated := "rules/generated"

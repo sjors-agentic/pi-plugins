@@ -79,15 +79,24 @@ mutation testing, coverage, a benchmark or a scan, read
 - Pull requests and the merge queue run affected tests only, selected from the
   three-dot diff `base...head`. The nightly runs the full suite. An empty selection
   where tests were expected fails (pytest exit code 5).
-- Heavy tiers (end-to-end, fuzz, full mutation, exhaustive matrices, deep scans) run
-  nightly, before a release, or in a path-triggered job.
-- Mutation testing is diff-scoped and report-only on pull requests; the full run is in
-  the release-candidate gate.
-- Stress runs are nightly and weekly and never fail a pull request.
+- Pull requests and the merge queue keep deleted and renamed paths for impact mapping
+  (from the base revision) and filter to existing files only when they invoke the runner.
+- Heavy tiers (end-to-end, fuzz, exhaustive matrices, deep scans) run nightly, before a
+  release, or in a path-triggered job.
+- Mutation testing is report-only on pull requests, with no gate: scoped to the diff
+  plus the source covered by changed or deleted tests. The full run is in the
+  release-candidate gate only, never nightly or path-triggered. A surviving-mutant gate
+  is a future owner decision and is not enabled.
+- Repeat and stress runs are nightly and weekly, over the changed and new tests. A pull
+  request runs its tests normally and never waits on a repeat; a failure files a bead.
+- CodSpeed (simulation) is report-only and runs on push to main (the baseline), pull
+  requests, nightly and the release-candidate gate, never in `merge_group`. Walltime
+  runs on a schedule only. A `ci-gate` wait on the CodSpeed check is deferred.
 - CodeQL runs nightly and on main releases, never per pull request or in the merge
   queue. semgrep and opengrep run nightly or pre-release.
 - Golden-path static checks run in pre-commit and on every pull request: actionlint plus
-  zizmor, Sourcemeta `jsonschema`, hadolint, lychee `--offline`, ast-grep.
+  zizmor, hadolint, lychee `--offline`, ast-grep. Config schemas split: check-jsonschema
+  is the pre-commit hook, Sourcemeta `jsonschema` runs in CI.
 
 ## Matrix and concurrency
 

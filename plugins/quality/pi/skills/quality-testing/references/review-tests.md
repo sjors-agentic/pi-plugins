@@ -64,8 +64,8 @@ Classify each code hunk, then look for the matching test change.
 7. It is deterministic: no sleeps, real clock, elapsed-time asserts, unseeded randomness
    or shared state. Timing claims count the work done or use an injected clock. A new
    test that touches concurrency, processes, the filesystem, the network, time or
-   randomness passed a repeat run, with the count stated
-   ([maintenance.md](maintenance.md)).
+   randomness is covered by the nightly or weekly repeat of the changed tests. Ask for
+   no repeat run on the pull request ([maintenance.md](maintenance.md)).
 8. It asserts on behavior or on structured output read as the consumer reads it
    (`json.loads(stdout)`), not on stdout parsed line by line: a line-by-line parse hid
    a second JSON document on stdout, a P1.
@@ -116,11 +116,11 @@ still runs the test are correct changes ([maintenance.md](maintenance.md)).
 | --- | --- |
 | Tampering that hides a behavior change or loses protection | Blocking |
 | Changed behavior with no test that fails without it, no named earlier check that fails on the fault and no stated gate reason (unrealistic failure, proves nothing, "do not test" list), or a bug fix with neither a regression test nor a named earlier check that fails on the same fault, in code that has tests | Blocking |
-| A new test that touches concurrency, processes, the filesystem, the network, time or randomness, with no stated repeat run, or one that failed it | Blocking |
 | A retry on a whole job, without a bead, or around a product check | Blocking |
 | A new test that only checks that removed code, an export or a file is gone | Blocking |
 | Elapsed-time asserts, line-by-line stdout parsing, `file:line` citations, hand-kept expectation tables, pinned totals, tests of tests, leftover temp files | Non-blocking, unless it already failed CI |
-| A flake risk in test code (a sleep, an mtime order, cleanup that leans on the code under test) | Non-blocking (P2), unless it already failed CI or the new test has no stated repeat run |
+| A flake risk in test code (a sleep, an mtime order, cleanup that leans on the code under test) | Non-blocking (P2), unless it already failed CI |
+| A missing or failing repeat run of a new test | Never blocking: the repeat is a nightly or weekly job, and a failure files a bead |
 | A test or finding that needs an attacker the threat model excludes | Out of scope; report once |
 | Tests or fixtures left behind for removed behavior | Non-blocking |
 | Tests coupled to the implementation: private helpers, call order, internal mocks, an expected value that repeats the code | Non-blocking, unless the test cannot fail for the bug it claims to catch |

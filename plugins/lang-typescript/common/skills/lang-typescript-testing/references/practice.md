@@ -31,7 +31,7 @@ TypeScript-specific gotchas. Behavior selection, test budget and doubles follow 
 ## Fuzzing, mutation and coverage
 
 - `@jazzer.js/core` is a native libFuzzer addon and runs on Node only, also in a Bun project. Bound the PR run: `npx jazzer fuzz/parse.fuzz.js corpus/ --sync -- -max_total_time=60`.
-- `@stryker-mutator/core` with `@stryker-mutator/vitest-runner` forces `maxWorkers` 1. Run `--mutate` on changed files with incremental mode on pull requests and the full run on a schedule. `--reporters json` writes the report that `quality-test-audit`'s `scripts/quality-test-compare.ts` reads.
+- `@stryker-mutator/core` with `@stryker-mutator/vitest-runner` forces `maxWorkers` 1. Run `--incremental --mutate '<globs>'` on pull requests, report-only and never a gate, with the globs built from the `base...head` source files plus the source covered by changed or deleted tests (keep deleted test paths, map them through the base revision, pass only files that still exist). The full run is in the release-candidate gate only. `--reporters json` writes the report that `quality-test-audit`'s `scripts/quality-test-compare.ts` reads.
 - On Bun, use `@hughescr/stryker-bun-runner` (single maintainer; tests run serially; `mock.module()` of a mutated file has no effect). The fallback is `testRunner: "command"` with `bun test --bail` and `coverageAnalysis: "off"`, so every mutant runs the whole suite.
 - `bun test --coverage --coverage-reporter=lcov` reports lines and functions only, no branches, and `coverageThreshold` enforces just those. Vitest's `v8` provider reports branches.
 - `vitest run --changed` and `vitest related --run <source>` select by static imports, not computed dynamic imports. Keep the full suite in CI.

@@ -26,7 +26,7 @@ explicit trust boundaries.
    stub commands in a directory placed first on `PATH` inside `BATS_TEST_TMPDIR`.
    Pin each script's flags, exit codes and stdout with a CLI contract test.
 4. Test hostile inputs: spaces, newlines, a leading `-`, globs, empty and long
-   values. Run mutation checks and repeated runs on a schedule, not on every change.
+   values. Run repeated runs on a schedule and mutation checks in the release-candidate gate, not on every change.
 5. Install policy: detect each tool with the Install cell's first command. When it
    is missing, recommend the install command and ask permission before you run it.
    Report any check you could not run, never as a pass.

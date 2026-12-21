@@ -10,6 +10,10 @@ is judged against the repository's threat model.
 3. If those are missing too: the baseline below. Say in the output that the baseline
    was used because the repository has no threat model.
 
+A reviewer that sees only a diff cannot tell that a repository has no threat model: the
+caller supplies the resolved model and its source at the reviewed head. With none
+supplied, report an evidence gap and do not say the baseline applies.
+
 ## How it bounds the work
 
 - A finding, a test or a test request that needs an attacker the threat model puts out

@@ -142,7 +142,7 @@
 
 - **Symptom:** A lint or policy job's result differs between the `pull_request` run and the `merge_group` run, or a PR job flags a file you did not touch.
 - **Cause:** Some jobs check the PR head, not the merge result, so they miss or see changes that main made since the branch point.
-- **Fix:** Merge `origin/main` into the branch (never rebase a shared branch), push, and rerun. The PR job then sees what the queue will test.
+- **Fix:** This is the one narrow exception to "never merge main into a PR branch" (besides a stacked PR). First verify the cause: the PR job flagged or missed a file that main changed, and a rerun does not change the result. Then merge `origin/main` into the branch (never rebase a shared branch), push once, and get a fresh review of the pushed head before enqueueing. The PR job then sees what the queue will test.
 
 ## The queue shows `UNMERGEABLE`
 

@@ -120,18 +120,20 @@ A test that sometimes fails is a bug in the test or in the code.
 ### New tests that can flake
 
 A new test that touches concurrency, processes, the filesystem, the network, time or
-randomness gets a repeat run before merge. Run only the new test, at least 50 times,
-and state the count in the pull request. 50 runs show a 1% flake 4 times in 10; 300
-runs show it 19 times in 20.
+randomness runs on the pull request like any other test. Its flake check is a repeat run
+in the nightly or weekly lane, over the changed and new tests. The repeat run never
+blocks a pull request and is not asked for before merge. A failure files a bead that
+names the test and the failing run (below).
 
-- pytest: `pytest --count=50 -x tests/test_x.py::test_y` (pytest-repeat), or
-  `pytest --flake-finder --flake-runs=50` (pytest-flakefinder).
-- Rust: `for i in $(seq 50); do cargo nextest run --retries 0 -E 'test(=y)' || break; done`.
-- Go: `go test -run '^TestY$' -count=50 ./pkg`.
-- Bun: `bun test --rerun-each 50 x.test.ts`.
+- pytest: `pytest --count=N tests/test_x.py::test_y` (pytest-repeat), or
+  `pytest --flake-finder --flake-runs=N` (pytest-flakefinder).
+- Rust: `cargo nextest run --stress-count N -E 'test(=y)'`.
+- Go: `go test -run '^TestY$' -count=N ./pkg`.
+- Bun: `bun test --rerun-each N x.test.ts`.
+- Playwright: `--repeat-each=N`.
 
-Add a run under CPU load for a timing-sensitive test. A new test that fails once is
-flaky: fix it before merge.
+Pick N for the lane's budget: 50 runs show a 1% flake 4 times in 10; 300 runs show it
+19 times in 20. Add a run under CPU load for a timing-sensitive test.
 
 ### A flake that fails CI
 

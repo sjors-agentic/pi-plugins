@@ -122,8 +122,10 @@ row here (Java, Kotlin, .NET, Ruby, PHP, Swift, C and C++) is researched per pro
 | `release` | Runs before a release or publish |
 | `on-demand` | Runs when a task needs it: a performance change, an audit, an incident |
 
-Join tokens with ` + `, for example `diff-pr + scheduled`. A diff-scoped job blocks the merge
-only on code paths the project names as critical; elsewhere it reports.
+Join tokens with ` + `, for example `diff-pr + scheduled`. A diff-scoped job reports and does not block the merge; no pull-request gate on mutation is
+enabled (a future owner decision). For `mutation`, `diff-pr` is report-only and scoped to the
+diff plus the source covered by changed or deleted tests, and `scheduled` means the
+release-candidate gate's full run, never nightly or path-triggered.
 
 ## Surface file format
 

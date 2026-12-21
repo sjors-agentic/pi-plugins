@@ -23,15 +23,16 @@ the install command and ask permission before you install it. Idioms are in the
 
 ## Run cadence
 
-- Mutation: diff-scoped and report-only on every pull request. Once the scoped run has
-  proved stable, gate on surviving mutants in changed lines. When a pull request changes
-  or deletes tests, also mutate the source those tests covered. The full run happens
-  before a release, in the release-candidate gate, not nightly.
+- Mutation: report-only on every pull request, with no gate. Scope it to the diff
+  (`base...head`) plus the source covered by changed or deleted tests. The full run
+  happens in the release-candidate gate only, never nightly or path-triggered. A gate on
+  surviving mutants is a future owner decision and is not enabled.
 - Fuzzing: bounded in time or inputs on every pull request, or in a path-triggered job,
   plus nightly long campaigns that keep and grow the corpus.
 - Flaky order and stress: shuffled order on every run; stress runs (nextest
-  `--stress-count`, pytest-repeat, Playwright `--repeat-each`) nightly on changed and
-  quarantined tests and weekly wider. They never fail a pull request.
+  `--stress-count`, pytest-repeat, Playwright `--repeat-each`) nightly on changed, new
+  and quarantined tests and weekly wider. They never block a pull request; a failure
+  files a bead.
 - Changed-lines coverage: diff-cover on pull requests, report first; never a gate on
   the project total.
 

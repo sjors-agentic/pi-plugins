@@ -39,8 +39,9 @@ expensive or pointless one in the same change.
   per crate from the changed files (a changed-path map or pytest-testmon for Python,
   `turbo` or `nx` affected for JS, workspace members and their reverse dependencies for
   Cargo). The nightly runs the full suite.
-- Heavy tiers (end-to-end and Playwright, fuzzing, mutation, exhaustive matrices, deep
-  scans) run nightly or before a release, or in a path-triggered job.
+- Heavy tiers (end-to-end and Playwright, fuzzing, exhaustive matrices, deep scans) run
+  nightly or before a release, or in a path-triggered job. The full mutation run is in the
+  release-candidate gate only.
 - Locally, run the tests of the code you changed and of its dependents, not the whole
   suite, for a small fix.
 - Select from the three-dot diff `base...head`, and treat an empty selection where tests
