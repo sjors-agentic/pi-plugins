@@ -79,15 +79,16 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
+          LIST: ${{ runner.temp }}/test-files
         run: |
-          if [ "$EVENT" = pull_request ]; then bun scripts/select-tests.ts --base "$BASE"; else bun scripts/select-tests.ts --all; fi
+          if [ "$EVENT" = pull_request ]; then bun scripts/select-tests.ts --base "$BASE" --list "$LIST"; else bun scripts/select-tests.ts --all --list "$LIST"; fi
       - name: bun test (shard ${{ matrix.shard }} of 4)
-        # An empty selection (a docs-only change) runs nothing and passes.
-        if: ${{ steps.select.outputs.count != '0' }}
+        # mode none (a docs-only change that selects nothing) runs nothing and passes. mode all lets Bun discover the files.
+        if: ${{ steps.select.outputs.mode != 'none' }}
         env:
-          FILES: ${{ steps.select.outputs.files }}
+          LIST: ${{ runner.temp }}/test-files
         run: |
-          read -ra files <<<"$FILES"
+          mapfile -d '' -t files < "$LIST"
           bun test --shard="${{ matrix.shard }}/4" --timings=.github/test-timings.json "${files[@]}"
 
   # Stays local: the repository's own generated-output and content checks, which no shared block
