@@ -48,8 +48,8 @@ jobs:
 
   # bun test, local like repo-checks: the shared test block (v1.9.0) hashes test files into shards and offers no
   # bun --shard, --timings or selection. Four shards balanced by .github/test-timings.json. A pull request runs
-  # the tests its changed paths select (scripts/select-tests.ts: a plugin's own tests, or everything when the
-  # change touches lib/, scripts/, common/, config or this workflow). The merge queue, main and dispatch run all.
+  # the tests Bun selects with `bun test --changed=<base>` when the change is only modified plugin sources
+  # (scripts/select-tests.ts); any other change runs everything. The merge queue runs everything in the full lane.
   test:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).test }}
@@ -74,22 +74,28 @@ jobs:
           node-version: "26"
           package-manager-cache: false
       - uses: sjors-agentic/ci-workflows/actions/setup-ci@8aeb68ea667aff69bbf8be6d42bab298a31d6041 # v1.9.0
-      - name: Select the test files
+      - name: Select the tests
         id: select
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
-          LIST: ${{ runner.temp }}/test-files
         run: |
-          if [ "$EVENT" = pull_request ]; then bun scripts/select-tests.ts --base "$BASE" --list "$LIST"; else bun scripts/select-tests.ts --all --list "$LIST"; fi
+          if [ "$EVENT" = pull_request ]; then bun scripts/select-tests.ts --base "$BASE"; else bun scripts/select-tests.ts --all; fi
       - name: bun test (shard ${{ matrix.shard }} of 4)
-        # mode none (a docs-only change that selects nothing) runs nothing and passes. mode all lets Bun discover the files.
-        if: ${{ steps.select.outputs.mode != 'none' }}
         env:
-          LIST: ${{ runner.temp }}/test-files
+          MODE: ${{ steps.select.outputs.mode }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          # The merge queue runs the full lane (the real bd and pi tests); a pull request runs the PR lane.
+          TEST_LANE: ${{ github.event_name == 'merge_group' && 'nightly' || 'pr' }}
         run: |
-          mapfile -d '' -t files < "$LIST"
-          bun test --shard="${{ matrix.shard }}/4" --timings=.github/test-timings.json "${files[@]}"
+          readers=(./scripts ./tests/config.test.ts ./tests/renovate.test.ts)
+          case "$MODE" in
+            all) bun test --shard="${{ matrix.shard }}/4" --timings=.github/test-timings.json ;;
+            changed)
+              bun test --changed="$BASE" --shard="${{ matrix.shard }}/4" --timings=.github/test-timings.json
+              if [ "${{ matrix.shard }}" = 1 ]; then bun test "${readers[@]}"; fi ;;
+            readers) if [ "${{ matrix.shard }}" = 1 ]; then bun test "${readers[@]}"; fi ;;
+          esac
 
   # Stays local: the repository's own generated-output and content checks, which no shared block
   # covers. setup-ci installs bun and just from .mise.toml and runs the frozen install.
