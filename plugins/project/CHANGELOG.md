@@ -202,6 +202,13 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [2.6.1](https://github.com/sjors-agentic/pi-plugins/compare/project--v2.6.0...project--v2.6.1) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** ask what a test proves before writing it; challenge contracts that demand weak tests ([#40](https://github.com/sjors-agentic/pi-plugins/issues/40)) ([872f6cf](https://github.com/sjors-agentic/pi-plugins/commit/872f6cf69f874f0bc41b7f46f0c34afd30fa1ec2))
+
 ## [2.6.0](https://github.com/sjors-agentic/pi-plugins/compare/project--v2.5.4...project--v2.6.0) (2026-12-21)
 
 

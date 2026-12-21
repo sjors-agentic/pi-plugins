@@ -1,3 +1,12 @@
+# Changelog
+
+## [1.2.1](https://github.com/sjors-agentic/pi-plugins/compare/business-rules--v1.2.0...business-rules--v1.2.1) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** ask what a test proves before writing it; challenge contracts that demand weak tests ([#40](https://github.com/sjors-agentic/pi-plugins/issues/40)) ([872f6cf](https://github.com/sjors-agentic/pi-plugins/commit/872f6cf69f874f0bc41b7f46f0c34afd30fa1ec2))
+
 ## business-rules [1.2.0](https://github.com/srobroek/harness-plugins/compare/business-rules--v1.1.0...business-rules--v1.2.0) (2026-12-10)
 
 ### Features
