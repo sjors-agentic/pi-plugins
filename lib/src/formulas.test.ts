@@ -56,7 +56,8 @@ describe("installFormulas", () => {
       mkdirSync(join(repo, ".beads"))
       mkdirSync(join(root, "elsewhere"))
       symlinkSync(join(root, "elsewhere"), join(repo, ".beads", "formulas"))
-      expect(install()).toMatchObject({ ok: false })
+      // The refusal names the symlink as such; a plain "not a directory" refusal would also write nothing.
+      expect(install()).toMatchObject({ ok: false, failure: { kind: "symlinked-directory", paths: [join(repo, ".beads", "formulas")] } })
       expect(readdirSync(join(root, "elsewhere"))).toEqual([])
       rmSync(join(repo, ".beads", "formulas"))
       rmSync(join(root, "shipped", "mol-beta.formula.toml"))
