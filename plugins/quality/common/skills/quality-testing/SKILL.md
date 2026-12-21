@@ -118,9 +118,9 @@ in the hand-off and carry on with the rest of the task.
 For each test or CI check, ask whether it belongs in pre-commit instead, or as well.
 
 - **Pre-commit and CI:** a fast static check on changed files: format, lint, spelling, schema, secret scan, workflow header or drift, generated-file drift. CI stays the authority. A CI-only check of this kind is a finding: add the hook.
-- **Slower, also pre-commit:** a check of 5 s or more may run in pre-commit too when it is relevant to the changed files and saves CI time (it catches locally what would fail a CI round), and the whole pre-commit run stays quick for a typical commit (target: under about 10 to 15 s in total). Otherwise put it in `pre-push`, or keep it CI-only.
+- **Slower, also pre-commit:** a check of 5 s or more may run in pre-commit too when it is relevant to the changed files and saves CI time (it catches locally what would fail a CI round), and the whole pre-commit run stays quick for a typical commit (target: under about 10 to 15 s in total). Otherwise put it in `pre-push`; CI-only is reserved for checks that need the network, secrets or a full build.
 - **CI only:** a check that needs the network, secrets or a full-repo build.
-- **Replace with a hook:** a unit test that asserts a source-structure property a linter or hook catches (over-engineering class 5, C13) becomes `delete: replaced by <hook id>`, once the hook exists in `.pre-commit-config.yaml`.
+- **Replace with a hook:** a unit test that asserts a source-structure property a linter or hook catches (over-engineering class 5, C13) becomes `delete: replaced by <hook id>` only when the configured hook covers every assertion the test makes; otherwise remove only the redundant assertion. The hook must exist in `.pre-commit-config.yaml` first.
 - **Bot-generated content** (release-please through the release App, Renovate) never runs local hooks, so CI is its only lint gate. Configure the generator and the linter so its output passes, rather than relying on hooks.
 - A repository without `.pre-commit-config.yaml` is a finding. The baseline comes from the ci-workflows prek presets.
 

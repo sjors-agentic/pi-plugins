@@ -41,10 +41,10 @@ result, a checker name), never on opinion. Read the repository's threat model fi
      authority, and a CI-only check of this kind is a finding: add the hook;
    - slower check (5 s or more): also pre-commit when it is relevant to the changed files,
      saves CI time and keeps the whole pre-commit run under about 10 to 15 s for a typical
-     commit; otherwise `pre-push` or CI only;
+     commit; otherwise `pre-push` (CI-only only for network, secrets or a full build);
    - network, secrets or full-repo builds: CI only;
    - a unit test that asserts a source-structure property a linter or hook catches
-     (over-engineering class 5, C13): `delete: replaced by <hook id>`, once the hook exists
+     (over-engineering class 5, C13): `delete: replaced by <hook id>` only when the configured hook covers every assertion (otherwise remove only the redundant assertion), once the hook exists
      in `.pre-commit-config.yaml`;
    - bot-generated content (release-please through the release App, Renovate) never runs
      local hooks: CI is its only lint gate, so configure the generator and the linter so
@@ -329,4 +329,4 @@ git worktree remove --force "$wt"
 - Use three-dot diffs and the impact map for affected selection.
 - `bolero` is the Rust fuzz harness.
 - No new hand-rolled checker replaces a deleted one: drop it, or use a lint rule.
-- Every test and CI check gets the placement question (scope item 4): pre-commit instead, or as well. A source-structure test a hook catches is `delete: replaced by <hook id>`.
+- Every test and CI check gets the placement question (scope item 4): pre-commit instead, or as well. A source-structure test a hook fully covers is `delete: replaced by <hook id>`; partial coverage removes only the redundant assertion.
