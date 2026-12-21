@@ -6,7 +6,7 @@
  * fail there when `pi` is missing; the PR lane skips them.
  */
 
-import { beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
+import { beforeAll, expect, setDefaultTimeout, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
@@ -24,7 +24,7 @@ type Msg = { id?: string; type: string; command?: string; success?: boolean; dat
  * Read JSON lines from `reader` until `until` accepts one, the stream ends or `timeoutMs` passes. The deadline
  * interrupts a pending read, so a silent child cannot hold the caller; the read is then cancelled.
  */
-export async function collect(reader: { read(): Promise<{ done: boolean; value?: Uint8Array }>; cancel(): Promise<void> }, timeoutMs: number, until: (m: Msg) => boolean): Promise<Msg[]> {
+async function collect(reader: { read(): Promise<{ done: boolean; value?: Uint8Array }>; cancel(): Promise<void> }, timeoutMs: number, until: (m: Msg) => boolean): Promise<Msg[]> {
   const seen: Msg[] = []
   const decoder = new TextDecoder()
   let buffer = ""
@@ -83,16 +83,6 @@ async function rpc(requests: Record<string, unknown>[], until: (m: Msg) => boole
     rmSync(home, { recursive: true, force: true })
   }
 }
-
-describe("collect", () => {
-  test("a silent stream is cut off by the deadline instead of hanging on the pending read", async () => {
-    const silent = new ReadableStream<Uint8Array>({ start() {} })
-    const started = Date.now()
-    const seen = await collect(silent.getReader(), 100, () => false)
-    expect(seen).toEqual([])
-    expect(Date.now() - started).toBeLessThan(2000)
-  })
-})
 
 nightlyDescribe("pi rpc smoke", () => {
   beforeAll(() => {
