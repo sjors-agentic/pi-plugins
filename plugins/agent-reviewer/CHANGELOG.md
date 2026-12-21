@@ -215,6 +215,13 @@
 
 # Changelog
 
+## [0.23.3](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.23.2...agent-reviewer--v0.23.3) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** adversarial test challenger, per-test budgets, TDD and regression-test rules ([#43](https://github.com/sjors-agentic/pi-plugins/issues/43)) ([f95183c](https://github.com/sjors-agentic/pi-plugins/commit/f95183c0f1b132216bc0d6c13617e7c3e8fb70e9))
+
 ## [0.23.2](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.23.1...agent-reviewer--v0.23.2) (2026-12-21)
 
 

@@ -1,6 +1,6 @@
 {
   "name": "agent-reviewer",
-  "version": "0.23.2",
+  "version": "0.23.3",
   "description": "Reviewer subagents (pull request, local diff, security, adversarial and test challenge) sharing one review core, and a security review skill.",
   "private": true,
   "type": "module",
