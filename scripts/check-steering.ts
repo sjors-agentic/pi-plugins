@@ -69,10 +69,29 @@ export function shippedMarkdown(pluginsDir: string): string[] {
   return files
 }
 
+/** The formulas of every plugin under `pluginsDir`: `common/formulas/*.formula.toml`. */
+export function shippedFormulas(pluginsDir: string): string[] {
+  return readdirSync(pluginsDir)
+    .sort()
+    .flatMap((plugin) => {
+      const dir = path.join(pluginsDir, plugin, "common", "formulas")
+      if (!existsSync(dir) || !statSync(dir).isDirectory()) return []
+      return readdirSync(dir)
+        .filter((name) => name.endsWith(".formula.toml"))
+        .sort()
+        .map((name) => path.join(dir, name))
+    })
+}
+
 function main(argv: string[]): number {
   const root = path.resolve(import.meta.dir, "..")
   const files = argv.length > 0 ? argv : shippedMarkdown(path.join(root, "plugins"))
-  const findings = files.flatMap((file) => {
+  // Formulas carry the same steering rules; they hold no markdown links or frontmatter to check.
+  const formulaFindings = (argv.length > 0 ? [] : shippedFormulas(path.join(root, "plugins"))).flatMap((file) => {
+    const name = path.relative(root, file)
+    return checkText(name, readFileSync(file, "utf8"))
+  })
+  const findings = formulaFindings.concat(files.flatMap((file) => {
     const name = path.relative(root, path.resolve(file))
     const text = readFileSync(file, "utf8")
     return [
@@ -82,13 +101,13 @@ function main(argv: string[]): number {
         (finding) => ({ ...finding, file: name }),
       ),
     ]
-  })
+  }))
   for (const finding of findings) console.error(`${finding.file}:${finding.line}: ${finding.reason}`)
   if (findings.length > 0) {
     console.error(`check-steering: ${findings.length} finding(s) in ${new Set(findings.map((f) => f.file)).size} file(s)`)
     return 1
   }
-  console.log(`check-steering: ${files.length} file(s) clean`)
+  console.log(`check-steering: ${files.length} markdown and ${argv.length > 0 ? 0 : shippedFormulas(path.join(root, "plugins")).length} formula file(s) clean`)
   return 0
 }
 

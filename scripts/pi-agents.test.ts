@@ -90,20 +90,21 @@ describe("no shipped Pi agent carries a tools allowlist, and the launch planner 
     expect(agents.map(label)).toEqual(expect.arrayContaining(["agent-researcher/researcher", "agent-reviewer/code-reviewer"]))
   })
 
-  test.each(agents.map((agent) => [label(agent), agent] as const))("%s", (_name, agent) => {
-    expect({ tools: agent.tools, hasToolsKey: agent.hasToolsKey }).toEqual({ tools: [], hasToolsKey: false })
-    // pi-subagents' launch planner plans no explicit allowlist for this definition. A launched foreground child
-    // with omitted tools still gets the mcp.json servers such as context7 (verified in harness-plugins-pous.6).
-    const plan = resolvePiLaunchToolPlan({
-      agentName: agent.id,
-      ...(agent.hasToolsKey ? { tools: agent.tools } : {}),
-      allowNestedSubagents: agent.allowNestedSubagents,
+  // One test over every agent, listing the ones that break the rule: the same check as a test per agent, in one test.
+  test("no agent has a tools key, and the planner plans no explicit allowlist for any", () => {
+    const broken = agents.flatMap((agent) => {
+      // pi-subagents' launch planner plans no explicit allowlist for this definition. A launched foreground child
+      // with omitted tools still gets the mcp.json servers such as context7 (verified in harness-plugins-pous.6).
+      const plan = resolvePiLaunchToolPlan({
+        agentName: agent.id,
+        ...(agent.hasToolsKey ? { tools: agent.tools } : {}),
+        allowNestedSubagents: agent.allowNestedSubagents,
+      })
+      const got = { tools: agent.tools, hasToolsKey: agent.hasToolsKey, explicit: plan.explicitToolAllowlist, allowlist: plan.effectiveToolAllowlist, warnings: plan.warnings }
+      const want = { tools: [], hasToolsKey: false, explicit: false, allowlist: [], warnings: [] }
+      return JSON.stringify(got) === JSON.stringify(want) ? [] : [{ agent: label(agent), got }]
     })
-    expect({ explicit: plan.explicitToolAllowlist, allowlist: plan.effectiveToolAllowlist, warnings: plan.warnings }).toEqual({
-      explicit: false,
-      allowlist: [],
-      warnings: [],
-    })
+    expect(broken).toEqual([])
   })
 
   test("the read-only reviewer keeps its read-only behaviour as prompt guidance", () => {
@@ -115,15 +116,19 @@ describe("no shipped Pi agent carries a tools allowlist, and the launch planner 
 })
 
 describe("each tool a Pi agent names is a built-in or comes from an extension it loads", () => {
-  test.each(agents.map((agent) => [label(agent), agent] as const))("%s", async (_name, agent) => {
-    const provided = new Set<string>()
-    for (const source of agent.extensions) {
-      const tools = await providedTools(agent, source)
-      expect({ source, resolves: tools !== undefined }).toEqual({ source, resolves: true })
-      for (const tool of tools ?? []) provided.add(tool)
+  test("every extension source resolves, and every named tool is provided", async () => {
+    const problems: { agent: string; unresolved?: string; unprovided?: string[] }[] = []
+    for (const agent of agents) {
+      const provided = new Set<string>()
+      for (const source of agent.extensions) {
+        const tools = await providedTools(agent, source)
+        if (tools === undefined) problems.push({ agent: label(agent), unresolved: source })
+        for (const tool of tools ?? []) provided.add(tool)
+      }
+      const unprovided = agent.tools.filter((tool) => !tool.startsWith("mcp:") && !BUILTIN_TOOLS.has(tool) && !provided.has(tool))
+      if (unprovided.length > 0) problems.push({ agent: label(agent), unprovided })
     }
-    const unprovided = agent.tools.filter((tool) => !tool.startsWith("mcp:") && !BUILTIN_TOOLS.has(tool) && !provided.has(tool))
-    expect(unprovided).toEqual([])
+    expect(problems).toEqual([])
   })
 })
 
@@ -135,8 +140,8 @@ describe("a read-only Pi agent hands files back through output", () => {
     expect(readOnly.map(label)).toContain("agent-reviewer/code-reviewer")
   })
 
-  test.each(readOnly.map((agent) => [label(agent), agent] as const))("%s", (_name, agent) => {
-    expect({ rule: agent.body.includes(OUTPUT_FILE_RULE) }).toEqual({ rule: true })
+  test("every read-only agent carries the output-file rule", () => {
+    expect(readOnly.filter((agent) => !agent.body.includes(OUTPUT_FILE_RULE)).map(label)).toEqual([])
   })
 })
 
@@ -147,8 +152,8 @@ describe("a Pi agent that is not read-only writes its own files", () => {
     expect(writers.map(label)).toContain("architecture/architect")
   })
 
-  test.each(writers.map((agent) => [label(agent), agent] as const))("%s", (_name, agent) => {
-    expect({ rule: agent.body.includes(OUTPUT_FILE_RULE) }).toEqual({ rule: false })
+  test("no writing agent carries the output-file rule", () => {
+    expect(writers.filter((agent) => agent.body.includes(OUTPUT_FILE_RULE)).map(label)).toEqual([])
   })
 })
 
