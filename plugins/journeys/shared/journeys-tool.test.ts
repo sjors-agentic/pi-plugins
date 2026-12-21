@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { installFormulas, REQUIRED_FORMULAS } from "./journeys-tool.ts"
@@ -9,11 +9,20 @@ import { installFormulas, REQUIRED_FORMULAS } from "./journeys-tool.ts"
 
 const roots: string[] = []
 afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+  for (const root of roots.splice(0)) {
+    // A test that revoked permissions gives them back, so the cleanup can remove the tree.
+    for (const dir of [join(root, "repo", ".beads", "formulas"), join(root, "shipped")]) {
+      try {
+        chmodSync(dir, 0o755)
+      } catch {}
+    }
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 function fixture(): { root: string; repo: string; shipped: string } {
-  const root = mkdtempSync(join(tmpdir(), "journeys-install-"))
+  // The installer reports real paths, so the fixture root is canonical (a symlinked TMPDIR changes the lexical one).
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "journeys-install-")))
   roots.push(root)
   const repo = join(root, "repo")
   const shipped = join(root, "shipped")
@@ -26,8 +35,8 @@ function fixture(): { root: string; repo: string; shipped: string } {
 describe("journeys installFormulas", () => {
   test("copies the formulas once, then reports them unchanged", () => {
     const { repo, shipped } = fixture()
-    expect(installFormulas(repo, false, "/", shipped)).toMatchObject({ ok: true, text: "formulas: 2 copied, 0 unchanged" })
-    expect(installFormulas(repo, false, "/", shipped)).toMatchObject({ ok: true, text: "formulas: 0 copied, 2 unchanged" })
+    expect(installFormulas(repo, false, "/", shipped)).toMatchObject({ ok: true, text: "formulas: 2 copied, 0 unchanged", copied: 2, unchanged: 0 })
+    expect(installFormulas(repo, false, "/", shipped)).toMatchObject({ ok: true, text: "formulas: 0 copied, 2 unchanged", copied: 0, unchanged: 2 })
   })
 
   test("refuses a repository without .beads", () => {
@@ -57,5 +66,71 @@ describe("journeys installFormulas", () => {
     writeFileSync(local, "formula = \"local\"\n")
     expect(installFormulas(repo, false, "/", shipped).text).toBe(`ERROR refusing to overwrite divergent formula files: ${local}`)
     expect(installFormulas(repo, true, "/", shipped)).toMatchObject({ ok: true, copied: 2 })
+  })
+
+  test("refuses a shipped directory that does not exist", () => {
+    const { root, repo } = fixture()
+    expect(installFormulas(repo, false, "/", join(root, "absent")).text).toBe(`ERROR no formula sources: ${join(root, "absent")}`)
+  })
+
+  test("refuses a formulas path that is a file", () => {
+    const { repo, shipped } = fixture()
+    writeFileSync(join(repo, ".beads", "formulas"), "")
+    expect(installFormulas(repo, false, "/", shipped).text).toBe(`ERROR unsafe formula destination: ${join(repo, ".beads", "formulas")}`)
+  })
+
+  test("refuses a symlinked required formula in the shipped directory", () => {
+    const { repo, shipped } = fixture()
+    const file = join(shipped, `${REQUIRED_FORMULAS[1]}.formula.toml`)
+    rmSync(file)
+    symlinkSync(join(shipped, `${REQUIRED_FORMULAS[0]}.formula.toml`), file)
+    expect(installFormulas(repo, false, "/", shipped).text).toBe(`ERROR required formula missing or unsafe: ${file}`)
+    expect(readdirSync(join(repo, ".beads"))).toEqual([])
+  })
+
+  test("refuses a destination formula that is a symlink, naming it as unsafe", () => {
+    const { root, repo, shipped } = fixture()
+    mkdirSync(join(repo, ".beads", "formulas"))
+    const dest = join(repo, ".beads", "formulas", `${REQUIRED_FORMULAS[0]}.formula.toml`)
+    symlinkSync(join(root, "shipped", `${REQUIRED_FORMULAS[1]}.formula.toml`), dest)
+    expect(installFormulas(repo, true, "/", shipped).text).toBe(`ERROR unsafe formula destinations: ${dest}`)
+  })
+
+  // Root ignores file modes, so these three cannot fail there.
+  describe.skipIf(process.getuid?.() === 0)("a permission failure", () => {
+    test("an unreadable second shipped formula is refused with its error code, and the first formula is not copied", () => {
+      const { repo, shipped } = fixture()
+      const second = join(shipped, `${REQUIRED_FORMULAS[1]}.formula.toml`)
+      chmodSync(second, 0o000)
+      try {
+        const result = installFormulas(repo, false, "/", shipped)
+        expect(result.text).toBe(`ERROR required formula missing or unsafe: ${second} (EACCES)`)
+      } finally {
+        chmodSync(second, 0o644)
+      }
+      expect(readdirSync(join(repo, ".beads"))).toEqual([])
+    })
+
+    test("an unreadable formulas directory is refused as unsafe destinations with its code", () => {
+      const { repo, shipped } = fixture()
+      const formulas = join(repo, ".beads", "formulas")
+      mkdirSync(formulas)
+      chmodSync(join(repo, ".beads"), 0o000)
+      try {
+        expect(installFormulas(repo, false, "/", shipped).text).toBe(`ERROR unsafe formula destinations: ${formulas} (EACCES)`)
+      } finally {
+        chmodSync(join(repo, ".beads"), 0o755)
+      }
+    })
+
+    test("a formulas directory that cannot be written is refused with the write error", () => {
+      const { repo, shipped } = fixture()
+      const formulas = join(repo, ".beads", "formulas")
+      mkdirSync(formulas)
+      chmodSync(formulas, 0o555)
+      const result = installFormulas(repo, false, "/", shipped)
+      expect(result.ok).toBe(false)
+      expect(result.text).toMatch(new RegExp(`^ERROR cannot write formula destination: ${formulas.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/.+ \\(EACCES\\)$`))
+    })
   })
 })

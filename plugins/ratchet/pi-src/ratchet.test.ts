@@ -679,13 +679,14 @@ describe("review fixes: analyzer spend", () => {
     test("a capped run blocks every launch shape and marks no unknown spend", async () => {
       const { f, ctx, worktree } = await activate(repo("cb"), "cb", { stop: { max_usd: 5 } })
       approved(worktree, "cb")
-      const notBlocked: string[] = []
+      const wrong: string[] = []
       for (const [name, input] of launches) {
         const rs = await call(f, ctx, input)
-        if (!blocked(rs) || !(rs[0] as { reason?: string }).reason?.includes("max_usd")) notBlocked.push(name)
+        if (!blocked(rs) || !(rs[0] as { reason?: string }).reason?.includes("max_usd")) wrong.push(`${name}: not blocked`)
+        // After each launch, so a case that marks unknown spend is named.
+        if ((readState(statePath(worktree, "cb"))?.unknownSpend ?? []).length > 0) wrong.push(`${name}: marked unknown spend`)
       }
-      expect(notBlocked).toEqual([])
-      expect(readState(statePath(worktree, "cb"))?.unknownSpend ?? []).toEqual([])
+      expect(wrong).toEqual([])
     })
     test("options.action is rejected by pi-subagents, so a capped run does not allow it", async () => {
       const { f, ctx, worktree } = await activate(repo("cn1"), "cn1", { stop: { max_usd: 5 } })
