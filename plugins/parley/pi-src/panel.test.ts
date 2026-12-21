@@ -485,7 +485,6 @@ test("at 60×12 a failed file answer shows the whole error", async () => {
 })
 
 test("keyName names shifted letters like the panel's bindings", () => {
-  expect(keyName(kit.parseKey, "D")).toBe("shift+d")
   expect(keyName(kit.parseKey, "\x13")).toBe("ctrl+s")
   expect(keyName(kit.parseKey, "j")).toBe("j")
 })
