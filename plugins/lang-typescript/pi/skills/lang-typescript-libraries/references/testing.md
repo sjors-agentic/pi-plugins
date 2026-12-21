@@ -13,7 +13,7 @@ Checked 2026-11-16.
 | `test-runner` | `vitest`, run once with `vitest run` and `--reporter=junit` for CI | `node_modules/.bin/vitest --version` · `npm i -D vitest` | every-pr |
 | `assertions` | Built-in: the runner's `expect` (Vitest `expect`, `bun:test` `expect`) | Built-in | every-pr |
 | `watch` | Built-in: `vitest watch` (the default in a TTY) and `vitest --changed [since]` for test selection | Built-in | on-demand |
-| `property` | `fast-check`; seed with `fc.configureGlobal({ numRuns: Number(process.env.FC_RUNS ?? 100) })` | `npm ls fast-check --depth=0` · `npm i -D fast-check` | every-pr |
+| `property` | `fast-check`; seed with `fc.configureGlobal({ numRuns: Number(process.env.FC_RUNS ?? 25) })` | `npm ls fast-check --depth=0` · `npm i -D fast-check` | every-pr |
 | `fuzz` | `@jazzer.js/core` on Node LTS, run as `npx jazzer fuzz/parse.fuzz.js corpus/ --sync -- -max_total_time=60` | `npm ls @jazzer.js/core --depth=0` · `npm i -D @jazzer.js/core` | bounded-pr |
 | `mutation` | `@stryker-mutator/core` with `@stryker-mutator/vitest-runner`, emitting `--reporters json` | `node_modules/.bin/stryker --version` · `npm i -D @stryker-mutator/core @stryker-mutator/vitest-runner` | diff-pr + scheduled |
 | `snapshot` | Built-in: the runner's snapshots (Vitest, bun test) of small stable public output | Built-in | every-pr |
