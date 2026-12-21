@@ -83,7 +83,7 @@ test("the scan finds the shipped Pi agents", () => {
 describe("no shipped Pi agent carries a tools allowlist, and the launch planner leaves its tool selection unset", () => {
   // pi-subagents refuses MCP direct tools when it places a child with an explicit tool list.
   test("the researcher and the reviewers are scanned", () => {
-    expect(agents.map(label)).toEqual(expect.arrayContaining(["agent-researcher/researcher", "agent-reviewer/code-reviewer"]))
+    expect(agents.map(label)).toEqual(expect.arrayContaining(["agent-researcher/researcher", "agent-reviewer/code-reviewer", "architecture/architect"]))
   })
 
   // One test over every agent, listing the ones that break the rule: the same check as a test per agent, in one test.
@@ -103,10 +103,6 @@ describe("no shipped Pi agent carries a tools allowlist, and the launch planner 
     expect(broken).toEqual([])
   })
 
-  test("the code reviewer is declared read-only", () => {
-    const reviewer = agents.find((agent) => label(agent) === "agent-reviewer/code-reviewer") as PiAgent
-    expect(reviewer.acceptanceRole).toBe("read-only")
-  })
 })
 
 describe("each tool a Pi agent names is a built-in or comes from an extension it loads", () => {

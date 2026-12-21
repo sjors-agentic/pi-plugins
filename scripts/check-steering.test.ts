@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { checkLocalLinks, checkOutputFileRule, checkSkillFrontmatter, checkText, OUTPUT_FILE_RULE, scan, shippedFormulas, shippedMarkdown } from "./check-steering.ts"
+import { checkAgentRoles, checkLocalLinks, checkOutputFileRule, checkSkillFrontmatter, checkText, OUTPUT_FILE_RULE, scan, shippedFormulas, shippedMarkdown } from "./check-steering.ts"
 import type { PiAgent } from "./pi-agents.ts"
 
 const matches = (text: string) => checkText("x.md", text).map((finding) => finding.match)
@@ -203,5 +203,18 @@ describe("checkOutputFileRule", () => {
       ["plugins/p/common/agents/r.pi.md", expect.stringContaining("must carry")],
       ["plugins/p/common/agents/w.pi.md", expect.stringContaining("must not carry")],
     ])
+  })
+})
+
+describe("checkAgentRoles", () => {
+  const agent = (plugin: string, id: string, acceptanceRole: string | undefined) => ({ plugin, id, acceptanceRole, body: "" }) as PiAgent
+
+  test("accepts a read-only code reviewer and a writing architect, and ignores other agents", () => {
+    expect(checkAgentRoles([agent("agent-reviewer", "code-reviewer", "read-only"), agent("architecture", "architect", undefined), agent("p", "x", "read-only")])).toEqual([])
+  })
+
+  test("flags a writing code reviewer and a read-only architect", () => {
+    const findings = checkAgentRoles([agent("agent-reviewer", "code-reviewer", undefined), agent("architecture", "architect", "read-only")])
+    expect(findings.map((finding) => finding.reason)).toEqual(["agent-reviewer/code-reviewer must be read-only", "architecture/architect must be writer"])
   })
 })

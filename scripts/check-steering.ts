@@ -11,7 +11,8 @@
  * so only its frontmatter and links are checked. The per-file rules live in
  * `lib/src/authoring-lint/steering.ts`; this script picks the files and prints the findings.
  * The default scan also checks the wording policy of shipped Pi agents: a read-only agent carries
- * OUTPUT_FILE_RULE word for word, and an agent that writes its own files does not.
+ * OUTPUT_FILE_RULE word for word, and an agent that writes its own files does not; the code reviewer is
+ * read-only and the architect is not.
  *
  *   bun scripts/check-steering.ts           check plugins/*
  *   bun scripts/check-steering.ts <files>   check the named files
@@ -63,6 +64,22 @@ export function checkOutputFileRule(agents: readonly PiAgent[]): Finding[] {
     if (readOnly && !carries) return [{ file, line: 1, match: "acceptanceRole: read-only", reason: "a read-only agent must carry the output-file rule word for word" }]
     if (!readOnly && carries) return [{ file, line: 1, match: OUTPUT_FILE_RULE, reason: "an agent that writes its own files must not carry the read-only output-file rule" }]
     return []
+  })
+}
+
+/** Agents whose role is fixed: the code reviewer only reads; the architect writes its design and research documents. */
+export const AGENT_ROLES: Readonly<Record<string, "read-only" | "writer">> = {
+  "agent-reviewer/code-reviewer": "read-only",
+  "architecture/architect": "writer",
+}
+
+/** Findings for the agents in `AGENT_ROLES` whose `acceptanceRole` disagrees with the role they are meant to have. */
+export function checkAgentRoles(agents: readonly PiAgent[]): Finding[] {
+  return agents.flatMap((agent) => {
+    const want = AGENT_ROLES[`${agent.plugin}/${agent.id}`]
+    if (want === undefined || (agent.acceptanceRole === "read-only") === (want === "read-only")) return []
+    const file = `plugins/${agent.plugin}/common/agents/${agent.id}.pi.md`
+    return [{ file, line: 1, match: `acceptanceRole: ${agent.acceptanceRole ?? "(none)"}`, reason: `${agent.plugin}/${agent.id} must be ${want}` }]
   })
 }
 
@@ -125,7 +142,10 @@ export function scan(root: string, argv: string[]): { findings: Finding[]; summa
       ),
     ]
   }))
-  if (argv.length === 0) findings.push(...checkOutputFileRule(piAgents(plugins)))
+  if (argv.length === 0) {
+    const agents = piAgents(plugins)
+    findings.push(...checkOutputFileRule(agents), ...checkAgentRoles(agents))
+  }
   const summary = argv.length > 0 ? `${files.length} file(s) clean` : `${files.length} markdown and ${formulas.length} formula file(s) clean`
   return { findings, summary }
 }
