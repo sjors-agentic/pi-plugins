@@ -80,6 +80,8 @@ matches, stop and tell the maintainer.
 
 ## Move a bead to another slice
 
+The `beads_slice` tool (`move`, `cut`) does these writes for you and never asks for confirmation; its own checks are the safeguard.
+
 A move is four writes. Run them in sequence, with no other write between them:
 
 1. Find the cut beads `CUT_A` and `CUT_B` of slices `rc.A` and `rc.B`.

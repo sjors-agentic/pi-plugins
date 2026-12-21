@@ -61,7 +61,6 @@ describe("beads_slice under the embedded write lock", () => {
     const deps = (owner: string): SliceDeps => ({
       bd: ledger.bd,
       git: async () => ({ output: "" }),
-      authorize: async () => {},
       exclusive: (work) => withEmbeddedWriteLock(root, owner, work, env),
     })
     try {
@@ -73,7 +72,7 @@ describe("beads_slice under the embedded write lock", () => {
       const outcomes = [child.metadata, epic.metadata]
       expect(outcomes.filter((item) => item.ok)).toHaveLength(1)
       expect(outcomes.find((item) => !item.ok)).toEqual(
-        expect.objectContaining({ error: expect.stringContaining("the ledger changed after approval; nothing was written") }),
+        expect.objectContaining({ error: expect.stringContaining("the ledger changed since the plan was made; nothing was written") }),
       )
       // Whichever won, the child is never later than its epic.
       const childSlice = ledger.row("b").labels.find((label) => label.startsWith("rc."))
