@@ -99,6 +99,13 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [1.0.7](https://github.com/sjors-agentic/pi-plugins/compare/worktrunk--v1.0.6...worktrunk--v1.0.7) (2026-12-21)
+
+
+### Code Refactoring
+
+* drop OpenCode-only code from lib and beads ([#36](https://github.com/sjors-agentic/pi-plugins/issues/36)) ([cb9ab3d](https://github.com/sjors-agentic/pi-plugins/commit/cb9ab3dee3da3c662aecc357bcef362acb794c9e))
+
 ## [0.5.0](https://github.com/srobroek/opencode-plugins/compare/worktrunk--v0.4.2...worktrunk--v0.5.0) (2026-11-20)
 
 

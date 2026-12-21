@@ -119,6 +119,18 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [2.2.3](https://github.com/sjors-agentic/pi-plugins/compare/trunk-dev--v2.2.2...trunk-dev--v2.2.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
+
+### Code Refactoring
+
+* drop OpenCode-only code from lib and beads ([#36](https://github.com/sjors-agentic/pi-plugins/issues/36)) ([cb9ab3d](https://github.com/sjors-agentic/pi-plugins/commit/cb9ab3dee3da3c662aecc357bcef362acb794c9e))
+
 ## [2.2.2](https://github.com/sjors-agentic/pi-plugins/compare/trunk-dev--v2.2.1...trunk-dev--v2.2.2) (2026-12-20)
 
 

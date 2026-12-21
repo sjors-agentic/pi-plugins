@@ -41,7 +41,7 @@ export const SLICE_DESCRIPTION =
   "Check, move or cut release slices of a Beads ledger that sets release.model rc.\n" +
   "check: list rule findings (read-only). move {id, to: rc.N|backlog, raiseEpic?}: relabel a bead and its cut edges. " +
   "cut {slice: rc.N|final}: readiness; with {tag, url} it verifies the tag on origin, records them on the cut bead and closes it. " +
-  "It never creates tags or releases."
+  "move and cut write without asking the user. It never creates tags or releases."
 
 export const SLICE_INPUT = {
   type: "object",
@@ -63,20 +63,12 @@ export type SliceDeps = {
   bd: (args: string[]) => Promise<BdRunResult>
   git: (args: string[]) => Promise<BdRunResult>
   /**
-   * The host's permission check for a write. It throws to refuse; a {@link WriteRefused} becomes a
-   * refusal outcome that lists the planned commands, any other error propagates.
-   */
-  authorize?: (action: "move" | "cut", beads: string[], commands: string[]) => Promise<void>
-  /**
    * Run `work` holding the store's embedded write lock, so no other writer lands between the
    * re-read that revalidates a plan and the last of its writes. `bd` writes inside `work` join
    * the hold. Absent, `work` runs as is (a store with no lock to take).
    */
   exclusive?: <T>(work: () => Promise<T>) => Promise<{ kind: "done"; value: T } | { kind: "failed"; reason: string }>
 }
-
-/** A host refusal of a write: the outcome reports it with the planned commands, and nothing is written. */
-export class WriteRefused extends Error {}
 
 export type WriteReport = {
   ran: string[]
@@ -95,8 +87,6 @@ export type SliceDetails = {
   findings?: Finding[]
   readiness?: CutReadiness
   note?: string
-  /** The commands a refused or unapproved write would have run. */
-  planned?: string[]
 } & Partial<WriteReport>
 
 export type SliceOutcome = { content: string; metadata: SliceDetails }
@@ -112,7 +102,7 @@ export const SLICE_COMMAND_MS = 120_000
  * actor. `bd` runs through the plugin's own runner, under the embedded write lock for a write.
  * Every call of one deps value shares one lock owner, so writes inside `exclusive` join its hold.
  */
-export function systemSliceDeps(cwd: string, env: NodeJS.ProcessEnv, authorize?: SliceDeps["authorize"]): SliceDeps {
+export function systemSliceDeps(cwd: string, env: NodeJS.ProcessEnv): SliceDeps {
   const bdEnv = lifecycleBdEnvironment(cwd, env)
   const owner = internalWriteOwner()
   return {
@@ -124,15 +114,6 @@ export function systemSliceDeps(cwd: string, env: NodeJS.ProcessEnv, authorize?:
       return { failure: detail }
     },
     exclusive: (work) => withEmbeddedWriteLock(cwd, owner, work, bdEnv, Date.now() + SLICE_COMMAND_MS),
-    ...(authorize === undefined ? {} : { authorize }),
-  }
-}
-
-/** The title and message a host shows to confirm a write: every bead it changes and every command. */
-export function approvalPrompt(action: "move" | "cut", beads: readonly string[], commands: readonly string[]): { title: string; message: string } {
-  return {
-    title: `${SLICE_TOOL}: ${action} changes ${beads.length} bead(s)`,
-    message: [`Beads: ${beads.join(", ")}`, "Commands:", ...commands.map((command) => `  ${command}`)].join("\n"),
   }
 }
 
@@ -248,23 +229,6 @@ export function expectedTag(release: string, slice: number | "final", prefix: st
 
 const sameWrites = (a: readonly string[][], b: readonly string[][]): boolean => JSON.stringify(a) === JSON.stringify(b)
 
-/** Ask the host; a {@link WriteRefused} becomes the refusal details with the planned commands, other errors propagate. */
-async function approve(
-  deps: SliceDeps,
-  action: "move" | "cut",
-  beads: string[],
-  writes: readonly string[][],
-): Promise<{ error: string; planned: string[] } | undefined> {
-  const planned = writes.map(bdCommand)
-  try {
-    await deps.authorize?.(action, beads, planned)
-    return undefined
-  } catch (error) {
-    if (!(error instanceof WriteRefused)) throw error
-    return { error: `${error.message}; nothing was written`, planned }
-  }
-}
-
 /** Run `work` under `deps.exclusive` when the host offers it; a lock that cannot be taken writes nothing. */
 async function underStoreLock(deps: SliceDeps, action: string, work: () => Promise<SliceOutcome>): Promise<SliceOutcome> {
   if (deps.exclusive === undefined) return work()
@@ -286,16 +250,14 @@ async function move(input: Input, deps: SliceDeps): Promise<SliceOutcome> {
   const plan = planMove(snapshot, id, to, raise)
   if (!plan.ok) return refuse("move", plan.reason)
   if (plan.writes.length === 0) return outcome({ ok: true, action: "move", note: plan.note, ran: [] })
-  const approval = await approve(deps, "move", changedBeads(plan.writes), plan.writes)
-  if (approval !== undefined) return outcome({ ok: false, action: "move", note: plan.note, ...approval })
-  // The ledger may change while the host asks. Hold the store from the re-read to the last write,
-  // so no other writer lands between the revalidation and the writes; write only the approved plan.
+  // The ledger may change between the plan and the write. Hold the store from the re-read to the last
+  // write, so no other writer lands between the revalidation and the writes; write only the plan.
   return underStoreLock(deps, "move", async () => {
     const fresh = await readSnapshot(deps)
     if (typeof fresh === "string") return refuse("move", fresh)
     const replanned = planMove(fresh, id, to, raise)
     if (!replanned.ok || !sameWrites(replanned.writes, plan.writes))
-      return refuse("move", `the ledger changed after approval; nothing was written${replanned.ok ? "" : `: ${replanned.reason}`}`)
+      return refuse("move", `the ledger changed since the plan was made; nothing was written${replanned.ok ? "" : `: ${replanned.reason}`}`)
     const report = await runWrites(deps, plan.writes)
     const failed = report.failed !== undefined
     return outcome({
@@ -348,9 +310,7 @@ async function cut(input: Input, deps: SliceDeps): Promise<SliceOutcome> {
     ["update", id, "--set-metadata", `tag=${tag}`, "--set-metadata", `url=${url}`],
     ["close", id, "--reason", `Cut ${tag}, released at ${url}`],
   ]
-  const approval = await approve(deps, "cut", [id], writes)
-  if (approval !== undefined) return outcome({ ok: false, action: "cut", readiness, ...approval })
-  // Readiness can change during the remote lookup and the prompt; check it again under the store's
+  // Readiness can change during the remote lookup; check it again under the store's
   // write lock, held until the last write.
   return underStoreLock(deps, "cut", async () => {
     const fresh = await readSnapshot(deps)
@@ -366,7 +326,7 @@ async function cut(input: Input, deps: SliceDeps): Promise<SliceOutcome> {
         ok: false,
         action: "cut",
         readiness: recheck,
-        error: `${RELEASE_TAG_PREFIX_KEY} changed from "${prefix}" to "${freshPrefix}" after approval, so ${tag} may no longer be the tag for this cut; nothing was written`,
+        error: `${RELEASE_TAG_PREFIX_KEY} changed from "${prefix}" to "${freshPrefix}" since the plan was made, so ${tag} may no longer be the tag for this cut; nothing was written`,
       })
     const report = await runWrites(deps, writes)
     const failed = report.failed !== undefined
