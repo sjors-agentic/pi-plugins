@@ -31,10 +31,6 @@ const THIRD_PARTY_TOOLS: Readonly<Record<string, readonly string[]>> = {
   "npm:pi-web-access": PI_WEB_TOOLS,
 }
 
-/** The rule every agent without `write` or `edit` carries, word for word. */
-const OUTPUT_FILE_RULE =
-  "You are read-only. Write nothing yourself: your final reply, with no code fence, is saved as the output file the task names, or returned in full when it names none."
-
 /** The names a Pi extension bundle registers, read by running it against a host that records `registerTool`. */
 async function registeredTools(bundle: string): Promise<string[]> {
   const names: string[] = []
@@ -107,11 +103,9 @@ describe("no shipped Pi agent carries a tools allowlist, and the launch planner 
     expect(broken).toEqual([])
   })
 
-  test("the read-only reviewer keeps its read-only behaviour as prompt guidance", () => {
+  test("the code reviewer is declared read-only", () => {
     const reviewer = agents.find((agent) => label(agent) === "agent-reviewer/code-reviewer") as PiAgent
     expect(reviewer.acceptanceRole).toBe("read-only")
-    expect(reviewer.body).toContain(OUTPUT_FILE_RULE)
-    expect(reviewer.body).toMatch(/edits? nothing|read-only|make no (product-code )?edits/i)
   })
 })
 
@@ -129,31 +123,6 @@ describe("each tool a Pi agent names is a built-in or comes from an extension it
       if (unprovided.length > 0) problems.push({ agent: label(agent), unprovided })
     }
     expect(problems).toEqual([])
-  })
-})
-
-describe("a read-only Pi agent hands files back through output", () => {
-  // Read-only behaviour is prompt guidance only: the child's tool selection is unset, so the body carries the rule.
-  const readOnly = agents.filter((agent) => agent.acceptanceRole === "read-only")
-
-  test("some shipped agents are read-only", () => {
-    expect(readOnly.map(label)).toContain("agent-reviewer/code-reviewer")
-  })
-
-  test("every read-only agent carries the output-file rule", () => {
-    expect(readOnly.filter((agent) => !agent.body.includes(OUTPUT_FILE_RULE)).map(label)).toEqual([])
-  })
-})
-
-describe("a Pi agent that is not read-only writes its own files", () => {
-  const writers = agents.filter((agent) => agent.acceptanceRole !== "read-only")
-
-  test("the architect writes its design and research documents", () => {
-    expect(writers.map(label)).toContain("architecture/architect")
-  })
-
-  test("no writing agent carries the output-file rule", () => {
-    expect(writers.filter((agent) => agent.body.includes(OUTPUT_FILE_RULE)).map(label)).toEqual([])
   })
 })
 

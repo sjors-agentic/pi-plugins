@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test"
-import { spawnSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { checkLocalLinks, checkSkillFrontmatter, checkText, shippedFormulas, shippedMarkdown } from "./check-steering.ts"
+import { checkLocalLinks, checkOutputFileRule, checkSkillFrontmatter, checkText, OUTPUT_FILE_RULE, scan, shippedFormulas, shippedMarkdown } from "./check-steering.ts"
+import type { PiAgent } from "./pi-agents.ts"
 
 const matches = (text: string) => checkText("x.md", text).map((finding) => finding.match)
 
@@ -132,21 +132,76 @@ describe("shippedFormulas", () => {
   })
 })
 
-describe("the CLI on a formula named as an argument", () => {
-  test("applies the steering text check and no Markdown link check, as the default scan does", () => {
-    const dir = mkdtempSync(join(tmpdir(), "steering-cli-"))
+describe("scan on a formula", () => {
+  /** A plugins tree whose `a` plugin ships one formula with `body`. */
+  const withFormula = (body: string, run: (root: string, formula: string) => void) => {
+    const root = mkdtempSync(join(tmpdir(), "steering-scan-"))
     try {
-      const linked = join(dir, "a.formula.toml")
-      const steered = join(dir, "b.formula.toml")
-      writeFileSync(linked, 'description = "Read [plan](plan.md)"\n')
-      writeFileSync(steered, 'description = "Load skill://debate"\n')
-      const run = (file: string) => spawnSync("bun", [join(import.meta.dir, "check-steering.ts"), file], { encoding: "utf8" })
-      expect(run(linked).status).toBe(0)
-      const refused = run(steered)
-      expect(refused.status).toBe(1)
-      expect(refused.stderr).toContain("skill://")
+      mkdirSync(join(root, "plugins", "a", "common", "formulas"), { recursive: true })
+      const formula = join(root, "plugins", "a", "common", "formulas", "x.formula.toml")
+      writeFileSync(formula, body)
+      run(root, formula)
     } finally {
-      rmSync(dir, { recursive: true, force: true })
+      rmSync(root, { recursive: true, force: true })
     }
+  }
+  const reasons = (findings: { file: string; match: string }[]) => findings.map((finding) => [finding.file, finding.match])
+
+  test("the default scan checks the steering text of a shipped formula", () => {
+    withFormula('description = "Load skill://debate"\n', (root) => {
+      expect(reasons(scan(root, []).findings)).toEqual([["plugins/a/common/formulas/x.formula.toml", "skill://"]])
+    })
+    withFormula('description = "Plain"\n', (root) => {
+      expect(scan(root, []).findings).toEqual([])
+    })
+  })
+
+  test("a formula named on the command line gets the same text check and no Markdown link check", () => {
+    withFormula('description = "Load skill://debate"\n', (root, formula) => {
+      expect(reasons(scan(root, [formula]).findings)).toEqual([["plugins/a/common/formulas/x.formula.toml", "skill://"]])
+    })
+    withFormula('description = "Read [plan](plan.md)"\n', (root, formula) => {
+      expect(scan(root, [formula]).findings).toEqual([])
+      expect(scan(root, []).findings).toEqual([])
+    })
+  })
+})
+
+describe("scan on a Pi agent", () => {
+  const withAgent = (text: string, run: (root: string) => void) => {
+    const root = mkdtempSync(join(tmpdir(), "steering-agent-"))
+    try {
+      mkdirSync(join(root, "plugins", "a", "common", "agents"), { recursive: true })
+      writeFileSync(join(root, "plugins", "a", "common", "agents", "r.pi.md"), text)
+      run(root)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+
+  test("the default scan applies the output-file rule to the agents it finds, and an explicit file list does not", () => {
+    withAgent("---\nacceptanceRole: read-only\n---\nReview it.\n", (root) => {
+      expect(scan(root, []).findings.map((finding) => finding.file)).toEqual(["plugins/a/common/agents/r.pi.md"])
+      expect(scan(root, [join(root, "plugins", "a", "common", "agents", "r.pi.md")]).findings).toEqual([])
+    })
+    withAgent(`---\nacceptanceRole: read-only\n---\n${OUTPUT_FILE_RULE}\n`, (root) => {
+      expect(scan(root, []).findings).toEqual([])
+    })
+  })
+})
+
+describe("checkOutputFileRule", () => {
+  const agent = (id: string, acceptanceRole: string | undefined, body: string) => ({ plugin: "p", id, acceptanceRole, body }) as PiAgent
+
+  test("accepts a read-only agent that carries the rule and a writer that does not", () => {
+    expect(checkOutputFileRule([agent("r", "read-only", `x\n${OUTPUT_FILE_RULE}\n`), agent("w", undefined, "writes files")])).toEqual([])
+  })
+
+  test("flags a read-only agent without the rule, and a writer that carries it", () => {
+    const findings = checkOutputFileRule([agent("r", "read-only", "You are read-only."), agent("w", "writer", OUTPUT_FILE_RULE)])
+    expect(findings.map((finding) => [finding.file, finding.reason])).toEqual([
+      ["plugins/p/common/agents/r.pi.md", expect.stringContaining("must carry")],
+      ["plugins/p/common/agents/w.pi.md", expect.stringContaining("must not carry")],
+    ])
   })
 })
