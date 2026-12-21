@@ -235,6 +235,26 @@ describe("decideRatchet: the rows of the policy table, in order", () => {
     expect(d.guards[0]?.check.ok && d.guards[0].check.within).toBe(false)
   })
 
+  // The guard a grader's cost_usd or latency_s metric becomes: a 60% budget on a baseline mean of 1.0 is a limit of 0.6.
+  const relative = (() => {
+    const parsed = parseBudget("60%")
+    if (!parsed.ok) throw new Error("budget")
+    const resolved = resolveBudget(parsed.budget, 1.0)
+    if (!resolved.ok) throw new Error("budget")
+    return resolved.limit
+  })()
+
+  test("3. a 60% relative guard reverts a candidate that grows past it and names the metric", () => {
+    const d = decideRatchet(base({ guards: [guard({ all: pairedOf([-1.1, -0.9, -1.0, -1.05, -0.95, -1.0]) }, relative)] }))
+    expect(d.action).toBe("revert")
+    expect(d.reasons[0]?.text).toBe("guard over budget: g")
+  })
+
+  test("3. a 60% relative guard keeps a candidate that grows by half the baseline", () => {
+    const d = decideRatchet(base({ guards: [guard({ all: pairedOf([-0.5, -0.45, -0.55, -0.5, -0.48, -0.52]) }, relative)] }))
+    expect(d.action).toBe("keep")
+  })
+
   test("3. a guard within budget does not block a keep", () => {
     const d = decideRatchet(base({ guards: [guard({ all: noise }, 5)] }))
     expect(d.action).toBe("keep")

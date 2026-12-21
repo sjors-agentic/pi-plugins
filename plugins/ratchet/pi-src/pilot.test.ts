@@ -45,6 +45,18 @@ done < "$RATCHET_CASES_FILE"
   return `sh "${path}"`
 }
 
+/** A harness whose grader reports a cost and a latency beside the score, as an LLM flow's grader does. */
+function graderHarness(dir: string): string {
+  const path = join(dir, "grader.sh")
+  writeFileSync(
+    path,
+    `#!/bin/sh
+printf '{"case":"%s","rep":%s,"metrics":{"score":%s,"cost_usd":0.5,"latency_s":2},"status":"ok"}\\n' "$RATCHET_CASE" "$RATCHET_REP" "$((10 + RATCHET_REP))" > "$RATCHET_OUT/results.jsonl"
+`,
+  )
+  return `sh "${path}"`
+}
+
 const tenCases = Array.from({ length: 10 }, (_, i) => `c${i}`)
 
 function config(dir: string, withModel: boolean, extra: Record<string, unknown> = {}) {
@@ -141,6 +153,20 @@ describe("runPilot", () => {
     if (!result.ok) return
     expect(result.table.map((r) => r.preset)).toEqual(["light", "medium", "full"])
     expect(result.baselineMeans.score).toBeGreaterThan(9)
+  })
+  test("returns the baseline mean of every guard the grader reports, which approval needs for a percentage budget", async () => {
+    const dir = mkdtempSync(join(root, "g-"))
+    mkdirSync(join(dir, "wt"))
+    const metrics = [
+      { name: "score", role: "target" },
+      { name: "cost_usd", role: "guard", direction: "lower", budget: "60%" },
+      { name: "latency_s", role: "guard", direction: "lower", budget: "60%" },
+    ]
+    const result = await runPilot({ config: { ...config(dir, false, { metrics }), command: graderHarness(dir) }, cwd: join(dir, "wt"), runDir: join(dir, "run") })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.baselineMeans.cost_usd).toBeCloseTo(0.5)
+    expect(result.baselineMeans.latency_s).toBeCloseTo(2)
   })
   test("an unpriced model under max_usd fails the pilot and names the model", async () => {
     const dir = mkdtempSync(join(root, "b-"))
