@@ -15,6 +15,10 @@ Plugins for the pi coding agent. Each `plugins/<name>/` is published to npm as `
 - Content checks: `steering`, `pitfalls`, `descriptions`, `concerns`, `mcp` (a skill or agent may name only an MCP server that a plugin registers in `common/.mcp.json` or `registerMcpServer`). A skill records recurring failures in `references/pitfalls.md`.
 - A test that does real process or git work sets a measured `setDefaultTimeout`. Signal only PIDs you started, never `pkill -f`. Write executables in tests through `writeExecutable` from `@srobroek/pi-lib/executable-fixture`.
 
+## Threat model
+
+[THREAT_MODEL.md](THREAT_MODEL.md) is the baseline for reviews, audits and tests. Hostile or tampered receipts and exports are out of scope: do not add tests for them.
+
 ## Conventions
 
 - `lib/` is imported as `@srobroek/pi-lib/<module>` and inlined into each bundle. No plugin imports another plugin.

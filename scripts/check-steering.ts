@@ -10,6 +10,9 @@
  * `<name>.pi.md`, which harness-kit ships to that harness alone) may name that harness's tools,
  * so only its frontmatter and links are checked. The per-file rules live in
  * `lib/src/authoring-lint/steering.ts`; this script picks the files and prints the findings.
+ * The default scan also checks the wording policy of shipped Pi agents: a read-only agent carries
+ * OUTPUT_FILE_RULE word for word, and an agent that writes its own files does not; the code reviewer is
+ * read-only and the architect is not.
  *
  *   bun scripts/check-steering.ts           check plugins/*
  *   bun scripts/check-steering.ts <files>   check the named files
@@ -26,6 +29,7 @@ import {
   OPENCODE_VARIANT,
 } from "../lib/src/authoring-lint.ts"
 import { openCodeForms } from "./agent-files.ts"
+import { type PiAgent, piAgents } from "./pi-agents.ts"
 
 export type Finding = { file: string; line: number; match: string; reason: string }
 
@@ -45,6 +49,38 @@ export function checkSkillFrontmatter(file: string, text: string): Finding[] {
 /** Findings for relative markdown links in `file` whose target `exists` reports missing. */
 export function checkLocalLinks(file: string, text: string, exists: (target: string) => boolean): Finding[] {
   return unlinted(lintRelativeLinks(file, text, exists))
+}
+
+/** The rule every read-only Pi agent carries, word for word: it has no `write` or `edit`, so its reply is the file. */
+export const OUTPUT_FILE_RULE =
+  "You are read-only. Write nothing yourself: your final reply, with no code fence, is saved as the output file the task names, or returned in full when it names none."
+
+/** Findings for Pi agents whose body disagrees with their role: a read-only agent must carry OUTPUT_FILE_RULE, any other must not. */
+export function checkOutputFileRule(agents: readonly PiAgent[]): Finding[] {
+  return agents.flatMap((agent) => {
+    const file = `plugins/${agent.plugin}/common/agents/${agent.id}.pi.md`
+    const readOnly = agent.acceptanceRole === "read-only"
+    const carries = agent.body.includes(OUTPUT_FILE_RULE)
+    if (readOnly && !carries) return [{ file, line: 1, match: "acceptanceRole: read-only", reason: "a read-only agent must carry the output-file rule word for word" }]
+    if (!readOnly && carries) return [{ file, line: 1, match: OUTPUT_FILE_RULE, reason: "an agent that writes its own files must not carry the read-only output-file rule" }]
+    return []
+  })
+}
+
+/** Agents whose role is fixed: the code reviewer only reads; the architect writes its design and research documents. */
+export const AGENT_ROLES: Readonly<Record<string, "read-only" | "writer">> = {
+  "agent-reviewer/code-reviewer": "read-only",
+  "architecture/architect": "writer",
+}
+
+/** Findings for the agents in `AGENT_ROLES` whose `acceptanceRole` disagrees with the role they are meant to have. */
+export function checkAgentRoles(agents: readonly PiAgent[]): Finding[] {
+  return agents.flatMap((agent) => {
+    const want = AGENT_ROLES[`${agent.plugin}/${agent.id}`]
+    if (want === undefined || (agent.acceptanceRole === "read-only") === (want === "read-only")) return []
+    const file = `plugins/${agent.plugin}/common/agents/${agent.id}.pi.md`
+    return [{ file, line: 1, match: `acceptanceRole: ${agent.acceptanceRole ?? "(none)"}`, reason: `${agent.plugin}/${agent.id} must be ${want}` }]
+  })
 }
 
 function walk(dir: string): string[] {
@@ -69,12 +105,35 @@ export function shippedMarkdown(pluginsDir: string): string[] {
   return files
 }
 
-function main(argv: string[]): number {
-  const root = path.resolve(import.meta.dir, "..")
-  const files = argv.length > 0 ? argv : shippedMarkdown(path.join(root, "plugins"))
-  const findings = files.flatMap((file) => {
+/** The formulas of every plugin under `pluginsDir`: `common/formulas/*.formula.toml`. */
+export function shippedFormulas(pluginsDir: string): string[] {
+  return readdirSync(pluginsDir)
+    .sort()
+    .flatMap((plugin) => {
+      const dir = path.join(pluginsDir, plugin, "common", "formulas")
+      if (!existsSync(dir) || !statSync(dir).isDirectory()) return []
+      return readdirSync(dir)
+        .filter((name) => name.endsWith(".formula.toml"))
+        .sort()
+        .map((name) => path.join(dir, name))
+    })
+}
+
+/** What the check found under `root`, and how many files it read; `argv` names files, or is empty to scan every plugin. */
+export function scan(root: string, argv: string[]): { findings: Finding[]; summary: string } {
+  const plugins = path.join(root, "plugins")
+  const files = argv.length > 0 ? argv : shippedMarkdown(plugins)
+  // Formulas carry the same steering rules; they hold no markdown links or frontmatter to check.
+  const formulas = argv.length > 0 ? [] : shippedFormulas(plugins)
+  const formulaFindings = formulas.flatMap((file) => {
+    const name = path.relative(root, file)
+    return checkText(name, readFileSync(file, "utf8"))
+  })
+  const findings = formulaFindings.concat(files.flatMap((file) => {
     const name = path.relative(root, path.resolve(file))
     const text = readFileSync(file, "utf8")
+    // A formula named on the command line gets the same text-only check as one found by the scan.
+    if (file.endsWith(".formula.toml")) return checkText(name, text)
     return [
       ...(openCodeForms("SKILL.md").includes(path.basename(file)) ? checkSkillFrontmatter(name, text) : []),
       ...(HARNESS_VARIANT.test(file) ? [] : checkText(name, text)),
@@ -82,13 +141,23 @@ function main(argv: string[]): number {
         (finding) => ({ ...finding, file: name }),
       ),
     ]
-  })
+  }))
+  if (argv.length === 0) {
+    const agents = piAgents(plugins)
+    findings.push(...checkOutputFileRule(agents), ...checkAgentRoles(agents))
+  }
+  const summary = argv.length > 0 ? `${files.length} file(s) clean` : `${files.length} markdown and ${formulas.length} formula file(s) clean`
+  return { findings, summary }
+}
+
+function main(argv: string[]): number {
+  const { findings, summary } = scan(path.resolve(import.meta.dir, ".."), argv)
   for (const finding of findings) console.error(`${finding.file}:${finding.line}: ${finding.reason}`)
   if (findings.length > 0) {
     console.error(`check-steering: ${findings.length} finding(s) in ${new Set(findings.map((f) => f.file)).size} file(s)`)
     return 1
   }
-  console.log(`check-steering: ${files.length} file(s) clean`)
+  console.log(`check-steering: ${summary}`)
   return 0
 }
 

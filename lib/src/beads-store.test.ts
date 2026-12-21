@@ -11,6 +11,7 @@ import {
   setStoreResolverForTests,
   strictSessionPinFor,
 } from "./beads-store.ts"
+import { nightlyDescribe, requireTool } from "./test-lane.ts"
 
 // Real `git init` and `git rev-parse` per store lookup: the whole file took 8.8 s at load average 64,
 // past bun's 5 s per-test default for one lookup; 30 s leaves headroom (AGENTS.md, Testing).
@@ -160,8 +161,12 @@ test("a missing bd binary is unresolved, never no store", () => {
   expect(() => bdWhere(tmpdir(), { PATH: "/nonexistent" })).toThrow(StoreUnresolvedError)
 })
 
+// Nightly lane (`bun run test:nightly`), where a missing bd fails the test.
 // bd where against a real ledger: 4.9 s measured (one bd init, three bd where) when idle; the file default of 30 s leaves headroom.
-describe.skipIf(Bun.which("bd") === null)("bdWhere against a real bd", () => {
+nightlyDescribe("bdWhere against a real bd", () => {
+  beforeAll(() => {
+    requireTool("bd")
+  })
   test("a nested rig with .beads/.env is answered as bd answers it, and no ledger is none", () => {
     const root = fixture()
     const env = { PATH: process.env.PATH ?? "", HOME: root, BEADS_DOLT_SHARED_SERVER: "" }
@@ -189,7 +194,10 @@ describe.skipIf(Bun.which("bd") === null)("bdWhere against a real bd", () => {
   })
 })
 
-describe.skipIf(Bun.which("bd") === null)("a linked worktree with its own store, against a real bd", () => {
+nightlyDescribe("a linked worktree with its own store, against a real bd", () => {
+  beforeAll(() => {
+    requireTool("bd")
+  })
   test("the store bd resolves is the worktree's own, not the primary checkout's", () => {
     const root = fixture()
     const env = {

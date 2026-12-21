@@ -25,6 +25,10 @@ test:
 test-timings:
     bun test --parallel=4 --update-timings --timings=.github/test-timings.json
 
+# The nightly lane: the suite plus the slow tests and the ones that need the real `pi` (lib/src/test-lane.ts).
+test-nightly:
+    bun run test:nightly
+
 typecheck:
     bun run typecheck
 
@@ -64,3 +68,6 @@ python-tests:
 
 # Everything CI runs: the `lint`, `test` and `repo-checks` jobs (supply-chain, security, secrets-scan and pr-title need no recipe).
 verify: typecheck lint test build-check check steering pitfalls descriptions concerns mcp no-kiro test-executables python-tests
+
+# The heavy tier (heavy.yml): `verify` with the nightly lane, a superset of `test`, in its place, so the suite runs once.
+verify-heavy: typecheck lint test-nightly build-check check steering pitfalls descriptions concerns mcp no-kiro test-executables python-tests

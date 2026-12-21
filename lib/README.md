@@ -28,7 +28,6 @@ barrel module.
 | `external-directories` | Resources for directories outside the session and its repository. |
 | `fnox-config` | fnox provider types and a digest-checked config snapshot, read from every config file that applies to a directory. |
 | `formulas` | Copies a plugin's shipped Beads formulas into a workspace's `.beads/formulas/`. |
-| `formulas-grid` | Test-only grid of filesystem states for the formula-install tests. |
 | `git-wrappers` | The executables a gate treats as git. |
 | `host-log` | A warning sink type that plugins take so tests can capture messages. |
 | `lease-lock` | A lease-based, cross-process file lock. |

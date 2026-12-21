@@ -2,13 +2,15 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { lane, requireBd } from "@srobroek/pi-lib/test-lane"
 
 // bd 1.4.0 fails a pour when a kept step's needs, depends_on or waits_for names a step whose
 // condition drops it (gastownhall/beads#6437); bd 1.3.x dropped that edge without a word.
 // This pours every shipped formula for every combination of its condition vars into a scratch
 // embedded store with a real bd, and checks that the steps a pour keeps wait for each other in
-// the order the full formula gives them. Skipped without bd 1.4.0 or later.
-// Measured: about 4 s per pour; 46 tests took 3 minutes on a busy host.
+// the order the full formula gives them. Needs bd 1.4.0 or later (.mise.toml); a missing or older bd fails the test.
+// Lanes: the PR lane pours the first var combination of each formula, the nightly lane (`bun run test:nightly`)
+// pours every combination. Measured: about 4 s per pour; 46 tests took 3 minutes on a busy host.
 setDefaultTimeout(600_000)
 
 const ROOT = path.resolve(import.meta.dir, "..")
@@ -34,16 +36,6 @@ type Formula = {
   compose?: { branch?: Branch[] }
 }
 type Issue = { id: string; dependencies?: { depends_on_id: string; type: string }[] }
-
-function bdVersion(): [number, number] | undefined {
-  if (Bun.which("bd") === null) return undefined
-  const out = String(Bun.spawnSync(["bd", "--version"], { stdout: "pipe", stderr: "pipe" }).stdout)
-  const match = /(\d+)\.(\d+)\.\d+/.exec(out)
-  return match ? [Number(match[1]), Number(match[2])] : undefined
-}
-
-const version = bdVersion()
-const supported = version !== undefined && (version[0] > 1 || (version[0] === 1 && version[1] >= 4))
 
 function* allSteps(steps: Step[] | undefined): Generator<Step> {
   for (const step of steps ?? []) {
@@ -121,45 +113,46 @@ test("the shipped formulas are found", () => {
   expect(formulas.map(({ formula }) => formula.formula)).toContain("beads-feature")
 })
 
-// One scratch store per formula, built in beforeAll, and one test per var combination. A pour
-// makes its own molecule, so a test reads only the issues under its own root.
-describe.skipIf(!supported)("every shipped formula pours on bd 1.4.0 for every var combination", () => {
+// One scratch store for the file, built in beforeAll (every shipped formula is in it, so a formula that names
+// another one resolves it), and one test per var combination. A pour makes its own molecule, so a test reads
+// only the issues under its own root.
+describe("every shipped formula pours on bd 1.4.0", () => {
+  let root = ""
+  const env = () => ({
+    PATH: process.env.PATH ?? "",
+    HOME: root,
+    BEADS_DOLT_SHARED_SERVER: "",
+    GIT_AUTHOR_NAME: "t",
+    GIT_AUTHOR_EMAIL: "t@example.com",
+    GIT_COMMITTER_NAME: "t",
+    GIT_COMMITTER_EMAIL: "t@example.com",
+  })
+  const bd = (args: string[]) => Bun.spawnSync(["bd", ...args], { cwd: root, env: env(), stdout: "pipe", stderr: "pipe" })
+  const ok = (args: string[]): string => {
+    const result = bd(args)
+    expect(result.exitCode, `bd ${args.join(" ")}: ${String(result.stderr)}`).toBe(0)
+    return String(result.stdout)
+  }
+
+  beforeAll(() => {
+    requireBd(1, 4)
+    root = mkdtempSync(path.join(tmpdir(), "formula-pours-"))
+    Bun.spawnSync(["git", "init", "-q"], { cwd: root, env: env() })
+    ok(["init", "--non-interactive", "--skip-hooks", "--skip-agents", "-p", "fp"])
+    const target = path.join(root, ".beads", "formulas")
+    mkdirSync(target, { recursive: true })
+    for (const shipped of formulas) cpSync(path.join(ROOT, shipped.file), path.join(target, path.basename(shipped.file)))
+  })
+  afterAll(() => rmSync(root, { recursive: true, force: true }))
+
   for (const { file, formula } of formulas) {
     describe(formula.formula, () => {
-      let root = ""
-      const env = () => ({
-        PATH: process.env.PATH ?? "",
-        HOME: root,
-        BEADS_DOLT_SHARED_SERVER: "",
-        GIT_AUTHOR_NAME: "t",
-        GIT_AUTHOR_EMAIL: "t@example.com",
-        GIT_COMMITTER_NAME: "t",
-        GIT_COMMITTER_EMAIL: "t@example.com",
-      })
-      const bd = (args: string[]) =>
-        Bun.spawnSync(["bd", ...args], { cwd: root, env: env(), stdout: "pipe", stderr: "pipe" })
-      const ok = (args: string[]): string => {
-        const result = bd(args)
-        expect(result.exitCode, `bd ${args.join(" ")}: ${String(result.stderr)}`).toBe(0)
-        return String(result.stdout)
-      }
-
-      beforeAll(() => {
-        root = mkdtempSync(path.join(tmpdir(), "formula-pours-"))
-        Bun.spawnSync(["git", "init", "-q"], { cwd: root, env: env() })
-        ok(["init", "--non-interactive", "--skip-hooks", "--skip-agents", "-p", "fp"])
-        const target = path.join(root, ".beads", "formulas")
-        mkdirSync(target, { recursive: true })
-        // Every shipped formula, so a formula that names another one can resolve it.
-        for (const shipped of formulas) cpSync(path.join(ROOT, shipped.file), path.join(target, path.basename(shipped.file)))
-      })
-      afterAll(() => rmSync(root, { recursive: true, force: true }))
-
       const stepIds = new Set([...allSteps(formula.steps)].map((step) => step.id))
       const order = closure(declaredEdges(formula))
       const required = Object.entries(formula.vars ?? {}).filter(([, def]) => def.required)
       const values = conditionValues(formula)
-      for (const combo of combinations(values)) {
+      const all = combinations(values)
+      for (const combo of lane === "nightly" ? all : all.slice(0, 1)) {
         test(`${JSON.stringify(combo)} pours and keeps the full order between the steps it keeps`, () => {
           const vars = { ...combo }
           for (const [name, def] of required) if (!values.has(name)) vars[name] = def.enum?.[0] ?? SAMPLE[name] ?? "x"

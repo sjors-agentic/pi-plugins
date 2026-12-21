@@ -2,28 +2,20 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { requireBd } from "@srobroek/pi-lib/test-lane"
 
 // bd 1.4.0 fills `{{var}}` into step labels and metadata (gastownhall/beads#5754); 1.3.x left them literal.
 // A free-text title is not a safe label (a comma breaks `bd list --label`, 255 characters fails the pour), so only
 // the spec id of the speckit formulas is a label.
-// Pours the shipped formulas into a scratch embedded store with a real bd. Skipped without bd 1.4.0 or later.
+// Pours the shipped formulas into a scratch embedded store with a real bd. Needs bd 1.4.0 or later (.mise.toml); a missing or older bd fails the test.
 // Measured: one `bd init` plus two pours took about 6 s on an idle machine.
 setDefaultTimeout(60_000)
 
 const PLUGINS = path.resolve(import.meta.dir, "../plugins")
 
-function bdVersion(): [number, number] | undefined {
-  if (Bun.which("bd") === null) return undefined
-  const match = /(\d+)\.(\d+)\.\d+/.exec(String(Bun.spawnSync(["bd", "--version"], { stdout: "pipe", stderr: "pipe" }).stdout))
-  return match ? [Number(match[1]), Number(match[2])] : undefined
-}
-
-const version = bdVersion()
-const supported = version !== undefined && (version[0] > 1 || (version[0] === 1 && version[1] >= 4))
-
 type Issue = { id: string; labels?: string[]; metadata?: Record<string, unknown> }
 
-describe.skipIf(!supported)("shipped formulas against a real bd 1.4.0 or later", () => {
+describe("shipped formulas against a real bd 1.4.0 or later", () => {
   const root = mkdtempSync(path.join(tmpdir(), "formula-vars-"))
   afterAll(() => rmSync(root, { recursive: true, force: true }))
   const env = {
@@ -45,6 +37,7 @@ describe.skipIf(!supported)("shipped formulas against a real bd 1.4.0 or later",
   // One scratch store for the file. Each test pours its own formula with its own vars and reads back only what
   // it poured, so any test runs alone (`bun test -t '<name>'`) and in any order.
   beforeAll(() => {
+    requireBd(1, 4)
     Bun.spawnSync(["git", "init", "-q"], { cwd: root, env })
     bd(["init", "--non-interactive", "--skip-hooks", "--skip-agents", "-p", "fm"])
     const formulas = path.join(root, ".beads", "formulas")

@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test"
+import { afterEach, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { spawnSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
+import { requireTool } from "@srobroek/pi-lib/test-lane"
 
 // Starting node and loading the bundle takes about 1 s; allow 30 s on a loaded machine.
 setDefaultTimeout(30_000)
@@ -20,9 +21,6 @@ extension({ registerTool: (tool) => tools.push(tool), on: () => {} })
 const result = await tools[0].execute("id", { paths: process.argv.slice(4) }, undefined, undefined, { cwd: process.argv[3] })
 console.log(JSON.stringify({ text: result.content[0].text, details: result.details, isError: result.isError }))
 `
-
-const nodeVersion = spawnSync("node", ["--version"], { encoding: "utf8" })
-const nodeMissing = nodeVersion.error !== undefined || nodeVersion.status !== 0
 
 const roots: string[] = []
 afterEach(() => {
@@ -50,7 +48,12 @@ function lintUnderNode(files: Record<string, string>, paths: string[]): NodeLint
 const SKILL = "---\nname: demo\ndescription: Use when demonstrating the lint.\n---\n\n# Demo\n\nRead the file, then report.\n"
 const AGENT = "---\ndescription: Reviews a diff.\nmode: subagent\n---\n\nReview the diff and report findings.\n"
 
-describe.skipIf(nodeMissing)("the built pi bundle under node", () => {
+describe("the built pi bundle under node", () => {
+  // A missing node fails these tests: pi runs extensions on node, so a host without it proves nothing.
+  beforeAll(() => {
+    requireTool("node")
+  })
+
   test("lints a valid skill without errors", () => {
     const result = lintUnderNode({ "skills/demo/SKILL.md": SKILL }, ["skills"])
     expect(result.details).toMatchObject({ files: 1, errors: 0 })
@@ -78,6 +81,3 @@ describe.skipIf(nodeMissing)("the built pi bundle under node", () => {
     expect(run.status).toBe(0)
   })
 })
-
-// A skipped test that names the reason, so a missing node shows in the test output.
-if (nodeMissing) test.skip("node is not on PATH, so the built pi bundle is not loaded under node", () => {})

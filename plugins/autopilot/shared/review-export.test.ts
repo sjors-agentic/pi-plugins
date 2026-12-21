@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { writeExecutable } from "@srobroek/pi-lib/executable-fixture"
@@ -139,25 +139,6 @@ describe("exportReview", () => {
     expect(second.dir).not.toBe(first.dir)
     expect(verifyExport(first.dir, first.manifestHash).ok).toBe(true)
     expect(verifyExport(second.dir, second.manifestHash).ok).toBe(true)
-  })
-
-  test("refuses when review/ is a symlink and writes nothing through it", async () => {
-    const dir = mkdtempSync(join(work, "run-"))
-    const target = mkdtempSync(join(work, "elsewhere-"))
-    symlinkSync(target, join(dir, "review"))
-    const result = await exportReview({ run: runCommand, cwd: repo, runDir: dir, base: baseSha, head: headSha })
-    expect(result).toMatchObject({ ok: false, reason: expect.stringContaining("review") })
-    expect(readdirSync(target)).toEqual([])
-  })
-
-  test("refuses when review/<head> is a symlink and writes nothing through it", async () => {
-    const dir = mkdtempSync(join(work, "run-"))
-    const target = mkdtempSync(join(work, "elsewhere-"))
-    mkdirSync(join(dir, "review"))
-    symlinkSync(target, join(dir, "review", headSha))
-    const result = await exportReview({ run: runCommand, cwd: repo, runDir: dir, base: baseSha, head: headSha })
-    expect(result.ok).toBe(false)
-    expect(readdirSync(target)).toEqual([])
   })
 
   test("leaves no temporary directory behind", async () => {
@@ -353,6 +334,8 @@ describe("verifyExport", () => {
     expect(verifyExport(again.dir, again.manifestHash).ok).toBe(true)
   })
 
+  // Damage an ordinary mistake, a crash or a partial write can leave: a changed or removed file, an editor backup
+  // or a stray file in the export, an empty directory. Planted symlinks and FIFOs are out of scope (THREAT_MODEL.md).
   // [what was done to the export, a word the refusal names]
   const tampering: [string, (dir: string) => void, string][] = [
     ["a changed file", (dir) => writeFileSync(join(dir, "files", "a.txt"), "evil\n"), "a.txt"],
@@ -364,38 +347,6 @@ describe("verifyExport", () => {
     ["an extra file in a subdirectory", (dir) => writeFileSync(join(dir, "files", "sub", "new.txt"), "x"), "new.txt"],
     ["an extra top-level file", (dir) => writeFileSync(join(dir, "NOTES.md"), "x"), "NOTES.md"],
     ["an extra empty directory", (dir) => mkdirSync(join(dir, "files", "empty")), "empty"],
-    [
-      "a file replaced by a symlink to identical content",
-      (dir) => {
-        rmSync(join(dir, "files", "a.txt"))
-        symlinkSync(join(dir, "files", "sub", "c.ts"), join(dir, "files", "a.txt"))
-      },
-      "a.txt",
-    ],
-    [
-      "a subdirectory replaced by a symlink",
-      (dir) => {
-        renameSync(join(dir, "files", "sub"), join(dir, "sub.real"))
-        symlinkSync(join(dir, "sub.real"), join(dir, "files", "sub"))
-      },
-      "sub",
-    ],
-    [
-      "the diff replaced by a symlink",
-      (dir) => {
-        renameSync(join(dir, "round.diff"), join(dir, "files", "moved"))
-        symlinkSync(join(dir, "files", "moved"), join(dir, "round.diff"))
-      },
-      "round.diff",
-    ],
-    [
-      "the manifest replaced by a symlink",
-      (dir) => {
-        renameSync(join(dir, "manifest.json"), join(dir, "m.real"))
-        symlinkSync(join(dir, "m.real"), join(dir, "manifest.json"))
-      },
-      "manifest",
-    ],
   ]
   test.each(tampering)("refuses %s", async (_name, tamper, mention) => {
     const { dir, manifestHash } = await fresh()
@@ -403,56 +354,24 @@ describe("verifyExport", () => {
     expect(verifyExport(dir, manifestHash)).toMatchObject({ ok: false, reason: expect.stringContaining(mention) })
   })
 
-  test("refuses a consistent rewrite of a file and the manifest, because the recorded manifest hash differs", async () => {
-    const { dir, manifestHash } = await fresh()
-    const manifest = JSON.parse(read(dir, "manifest.json")) as { files: { path: string; bytes: number; sha256: string }[] }
-    writeFileSync(join(dir, "files", "a.txt"), "evil\n")
-    const entry = manifest.files.find((file) => file.path === "a.txt")
-    if (entry) Object.assign(entry, { bytes: 5, sha256: sha256("evil\n") })
-    writeFileSync(join(dir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`)
-    expect(verifyExport(dir, manifestHash)).toMatchObject({ ok: false, reason: expect.stringContaining("manifest") })
-  })
-
-  test("refuses an export directory that is a symlink to the real, correctly named export", async () => {
-    const { dir, manifestHash } = await fresh()
-    renameSync(dir, `${dir}.real`)
-    symlinkSync(`${dir}.real`, dir)
-    expect(verifyExport(`${dir}.real`, manifestHash)).toMatchObject({ ok: false })
-    expect(verifyExport(dir, manifestHash)).toMatchObject({ ok: false, reason: expect.stringContaining("not a plain directory") })
-  })
-
-  // A model can put anything where a file was. Each of these must be refused promptly: a FIFO must not
-  // block the open, and a file far larger than recorded must be refused before it is allocated (8 GiB
-  // sparse, so an unbounded read would exhaust memory rather than pass).
+  // A log or a generated file written over the wrong path is an ordinary mistake: a file far larger than recorded must be
+  // refused before it is read (8 GiB sparse, so an unbounded read would exhaust memory rather than pass).
   const HUGE = 8 * 1024 * 1024 * 1024
-  const replaced: [string, string[]][] = [
+  test.each([
     ["manifest.json", ["manifest.json"]],
     ["round.diff", ["round.diff"]],
     ["diffstat.txt", ["diffstat.txt"]],
     ["an exported file", ["files", "a.txt"]],
-  ]
-  test.each(replaced)("refuses a FIFO in place of %s without blocking", async (_name, parts) => {
-    const { dir, manifestHash } = await fresh()
-    rmSync(join(dir, ...parts))
-    execFileSync("mkfifo", [join(dir, ...parts)])
-    expect(verifyExport(dir, manifestHash)).toMatchObject({ ok: false, reason: expect.stringContaining("not a regular file") })
-  })
-
-  test.each(replaced)("refuses a file far larger than recorded in place of %s before reading it", async (_name, parts) => {
+  ] as [string, string[]][])("refuses a file far larger than recorded in place of %s before reading it", async (_name, parts) => {
     const { dir, manifestHash } = await fresh()
     truncateSync(join(dir, ...parts), HUGE)
     expect(verifyExport(dir, manifestHash)).toMatchObject({ ok: false, reason: expect.stringContaining("larger than") })
   })
 
-  test("a re-export over a published export whose manifest was replaced by a FIFO completes and publishes a fresh one", async () => {
-    const runDir = mkdtempSync(join(work, "run-"))
-    const first = await exportInto(runDir)
-    rmSync(join(first.dir, "manifest.json"))
-    execFileSync("mkfifo", [join(first.dir, "manifest.json")])
-    const again = await exportInto(runDir)
-    expect(again.dir).toBe(first.dir)
-    expect(verifyExport(again.dir, again.manifestHash).ok).toBe(true)
-    expect(readdirSync(join(runDir, "review", headSha)).filter((name) => name.startsWith(".rejected-"))).toHaveLength(1)
+  test("refuses a correct export that was renamed away from its <head>/<manifest hash> directory", async () => {
+    const { dir, manifestHash } = await fresh()
+    renameSync(dir, `${dir}.moved`)
+    expect(verifyExport(`${dir}.moved`, manifestHash)).toMatchObject({ ok: false })
   })
 
   test("refuses a missing directory and a recorded hash that is not a lowercase SHA-256", async () => {
