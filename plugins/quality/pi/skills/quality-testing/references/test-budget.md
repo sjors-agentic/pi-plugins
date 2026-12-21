@@ -48,8 +48,8 @@ pointless one in the same change.
 - **Affected selection still applies:** a justified slow test runs only when its
   package or the code it guards changed.
 - **Wall time:** each shard at most 3 min; PR wall time at most 10 min.
-- **Benchmarks:** report-only. CodSpeed simulation anywhere; walltime in any repository
-  within the Macro Runners budget, with one `walltime-justified:` line per benchmark.
+- **Benchmarks:** report-only. CodSpeed simulation anywhere; walltime in any repository,
+  with no spend guard. A one-line comment on why a benchmark needs walltime is optional.
 - A repository may set stricter budgets in its `AGENTS.md`.
 
 ## Verdict order for a slow test
@@ -87,6 +87,9 @@ isolated, and reuse it. Never rebuild it per test.
 Isolation stays: each test gets its own copy or transaction, or the shared value is
 immutable. A shared mutable resource is a flake source and a finding. A fresh migrated
 SQLite database per test set a 1.7 to 2.4 s floor across 11 test binaries.
+
+pytest-xdist runs a session fixture once per worker: build an expensive resource in a
+pre-step, or share it through a file lock, then have tests read it.
 
 ## Tests in proportion to the change
 

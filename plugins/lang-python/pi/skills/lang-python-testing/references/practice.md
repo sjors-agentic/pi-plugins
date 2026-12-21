@@ -15,6 +15,9 @@ tool, recommend its install command and ask before adding the dependency. Use
 - Start fixtures in the test module; move shared ones to the nearest `conftest.py`. Do
   not hide behavior in `autouse=True` fixtures: the test then depends on state it never
   requests. Pair resource acquisition with cleanup in a yield fixture.
+- `pytest-xdist` runs a `scope="session"` fixture once per worker, not once per run: build
+  an expensive resource in a pre-step, or share it through a file lock (`filelock.FileLock`
+  beside `tmp_path_factory.getbasetemp().parent`), then have tests read it.
 - Use `tmp_path`, `monkeypatch`, `capsys` and `caplog` before writing your own. Assert
   logs only when they are contractual.
 

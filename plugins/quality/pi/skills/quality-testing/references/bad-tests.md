@@ -432,8 +432,8 @@ Don't assert elapsed time or put a deadline in a test. A 150 s build ceiling fai
 150.04 s on a slow runner and blocked a release PR; "still running after 15 s" failed a
 full suite. Fix: delete it. Hangs belong to the runner's timeout (nextest
 `slow-timeout`, pytest-timeout). Speed belongs to a report-only benchmark: CodSpeed
-simulation, or walltime within the Macro Runners budget with one `walltime-justified:`
-line per benchmark. See also "Elapsed-time assertion" above.
+simulation, or walltime in any repository with no spend guard (a one-line comment on why
+a benchmark needs walltime is optional). See also "Elapsed-time assertion" above.
 
 ### C7 A binary built inside a test body
 
@@ -566,3 +566,11 @@ the test stays green, choose inputs on which the two rules disagree.
 Don't change a source without its digest, binding or generated code: one spec edit broke
 a digest binding in 3 of 6 CI shards. Fix: regenerate in the same commit, and run the
 regenerate-and-diff (`<regenerate> && git diff --exit-code`) as a pre-commit hook.
+
+## Patterns from the transcripts (B-204–B-207)
+
+- Don't pin a count ("number of contracts", "number of files"): it fails on every legitimate addition. Fix: delete it. A test that forces a bad input into a third-party checker tests the checker; record one red run in the pull request instead.
+- Don't assert a subprocess result without its evidence: `assert (rc, out) == (0, "0 issues.\n")` threw stderr away and left two ejections without a cause. Fix: put the command, return code, stdout and stderr in the failure message.
+- Don't shell out to a tool with global state (a lock file, a shared cache) under `-n`. Fix: give it its own cache and temp dir, or move the tool out of the unit suite into a CI step.
+- Don't leave an opt-in marker (`gate_run`, `slow`, `nightly`) that no schedule runs: it is a dead test. Fix: map every excluded marker to a scheduled job, and check it in review.
+- Don't keep tests of code that is no longer exposed on pull requests. Fix: delete them with the code, or tier them nightly.

@@ -114,8 +114,8 @@ Which tool covers which check is in the `quality-testing` skill's
   (the baseline), on pull requests, nightly and in the release-candidate gate. It never
   runs in `merge_group`. It is report-only: a hard gate (a `ci-gate` job that waits on
   the CodSpeed check) is deferred and not enabled.
-- **CodSpeed walltime** is allowed in any repository within the Macro Runners budget,
-  with one `walltime-justified:` line per benchmark. It is report-only and never runs in
+- **CodSpeed walltime** is allowed in any repository, with no spend guard;
+  a one-line comment on why a benchmark needs walltime is optional. It is report-only and never runs in
   the merge queue.
 - Other benchmarks (criterion, pytest-benchmark, Go `testing.B`, hyperfine) are
   report-only. Never gate on wall time from shared runners.

@@ -91,8 +91,8 @@ Run the detections over the test tree (`tests` below; use the repository's paths
   Detect: `rg -n 'elapsed|Instant::now|perf_counter|monotonic|performance\.now|Date\.now|time\.Since|BUDGET|still running after' tests`.
   Cut: delete. Hangs go to nextest `slow-timeout`, pytest-timeout or Vitest
   `testTimeout`. Speed goes to a benchmark, report-only: CodSpeed simulation, or walltime
-  in any repository within the Macro Runners budget, with one `walltime-justified:` line
-  per benchmark.
+  in any repository, with no spend guard; a one-line comment on why a benchmark needs
+  walltime is optional.
 - **C7 A binary built inside a test body.**
   Detect: `rg -n 'Command::new\("cargo"\)|"cargo", *"build"|go build|bun build|npm run build' tests`.
   Replace: prebuild once per CI job (`cargo build --examples`, a nextest archive) and pass
@@ -222,6 +222,12 @@ one only because it is slow or looks redundant: first show that another test fai
 the fix reverted (the replacement's failing-revert artifact), then delete it or cut it to
 the smallest reproduction. Each green test traces to a behaviour or requirement, and
 each red-phase test has its green commit; an orphan either way is a finding.
+
+When N tests cost the same as 3N, the cost is in the setup: optimise it. Read `--durations`
+and the fixture setup lines before you delete test ids.
+
+After you resolve a real merge conflict, re-run the combination of both changes, not just
+what the conflict touched.
 
 ## 4. Budgets
 

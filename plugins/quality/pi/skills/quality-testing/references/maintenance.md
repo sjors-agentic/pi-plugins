@@ -124,6 +124,9 @@ A test that sometimes fails is a bug in the test or in the code.
   loops beside it), not on an idle host. Count a failure on the old head first; without
   one there is no before and after, and the approval says so.
 - A deterministic hook beats repetition where one is possible.
+- Show the old test red under contention (`-n N`, a stress run), then the fixed test green
+  under the same contention. N serial clean runs is weak: at a 5% flake rate, 20 runs are
+  all clean 36% of the time.
 - An order dependence that a random-order plugin exposes is deterministic, not a flake.
   Record the seed, and prove the fix by running the test alone on a clean cache and by
   re-running the failing seed before and after.
@@ -152,7 +155,7 @@ Pick N for the lane's budget: 50 runs show a 1% flake 4 times in 10; 300 runs sh
 ### A flake that fails CI
 
 Flag a flaky test that fails CI at once: create a bead or a follow-up issue that names
-the test, the failing run and the suspected cause. Then fix it. Re-run the failing test
+the test, the failing run and the suspected cause. Then fix it. File it on the first hit: a line in a flakes list alone isn't enough. Re-run the failing test
 alone first: it takes seconds, where the suite takes minutes. Write the suspected cause
 down as a hypothesis until a run confirms it.
 
