@@ -50,8 +50,9 @@ ledgers, git checkouts, landing receipts, review exports and ratchet run directo
 
 ## Accepted gaps
 
-- Planted symlinks and special files in receipt, export and run directories are not rejected by tests. Where code
-  rejects them, the code stays; nothing guards it from removal.
+- Rejecting planted symlinks and special files in receipt, export and run directories is not required by this
+  model. Some tests still cover it (for example the symlinked receipt directory in `landing-receipt.test.ts`).
+  They stay until someone removes them on their merits, and no new test of that kind is added.
 
 ## How reviewers and tests use this
 

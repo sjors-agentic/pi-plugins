@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { writeExecutable } from "@srobroek/pi-lib/executable-fixture"
@@ -334,17 +334,44 @@ describe("verifyExport", () => {
     expect(verifyExport(again.dir, again.manifestHash).ok).toBe(true)
   })
 
-  // Damage a crash or a partial write can leave: a file that changed and a file that is gone. Planted symlinks,
-  // extra files and FIFOs are out of scope (THREAT_MODEL.md: a tampered export is not an attack this tool defends against).
+  // Damage an ordinary mistake, a crash or a partial write can leave: a changed or removed file, an editor backup
+  // or a stray file in the export, an empty directory. Planted symlinks and FIFOs are out of scope (THREAT_MODEL.md).
   // [what was done to the export, a word the refusal names]
   const tampering: [string, (dir: string) => void, string][] = [
     ["a changed file", (dir) => writeFileSync(join(dir, "files", "a.txt"), "evil\n"), "a.txt"],
+    ["a changed diff", (dir) => writeFileSync(join(dir, "round.diff"), "nothing to see\n"), "round.diff"],
+    ["a changed diffstat", (dir) => writeFileSync(join(dir, "diffstat.txt"), "nothing\n"), "diffstat.txt"],
+    ["a changed manifest", (dir) => writeFileSync(join(dir, "manifest.json"), `${readFileSync(join(dir, "manifest.json"), "utf8")} `), "manifest"],
     ["a removed file", (dir) => rmSync(join(dir, "files", "sub", "c.ts")), "sub/c.ts"],
+    ["an extra file", (dir) => writeFileSync(join(dir, "files", "new.txt"), "x"), "new.txt"],
+    ["an extra file in a subdirectory", (dir) => writeFileSync(join(dir, "files", "sub", "new.txt"), "x"), "new.txt"],
+    ["an extra top-level file", (dir) => writeFileSync(join(dir, "NOTES.md"), "x"), "NOTES.md"],
+    ["an extra empty directory", (dir) => mkdirSync(join(dir, "files", "empty")), "empty"],
   ]
   test.each(tampering)("refuses %s", async (_name, tamper, mention) => {
     const { dir, manifestHash } = await fresh()
     tamper(dir)
     expect(verifyExport(dir, manifestHash)).toMatchObject({ ok: false, reason: expect.stringContaining(mention) })
+  })
+
+  // A log or a generated file written over the wrong path is an ordinary mistake: a file far larger than recorded must be
+  // refused before it is read (8 GiB sparse, so an unbounded read would exhaust memory rather than pass).
+  const HUGE = 8 * 1024 * 1024 * 1024
+  test.each([
+    ["manifest.json", ["manifest.json"]],
+    ["round.diff", ["round.diff"]],
+    ["diffstat.txt", ["diffstat.txt"]],
+    ["an exported file", ["files", "a.txt"]],
+  ] as [string, string[]][])("refuses a file far larger than recorded in place of %s before reading it", async (_name, parts) => {
+    const { dir, manifestHash } = await fresh()
+    truncateSync(join(dir, ...parts), HUGE)
+    expect(verifyExport(dir, manifestHash)).toMatchObject({ ok: false, reason: expect.stringContaining("larger than") })
+  })
+
+  test("refuses a correct export that was renamed away from its <head>/<manifest hash> directory", async () => {
+    const { dir, manifestHash } = await fresh()
+    renameSync(dir, `${dir}.moved`)
+    expect(verifyExport(`${dir}.moved`, manifestHash)).toMatchObject({ ok: false })
   })
 
   test("refuses a missing directory and a recorded hash that is not a lowercase SHA-256", async () => {

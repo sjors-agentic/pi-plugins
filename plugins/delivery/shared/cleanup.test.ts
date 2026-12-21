@@ -3174,6 +3174,21 @@ describe("delivery_cleanup Git options in its own repository", () => {
     return { run, raw }
   }
 
+  test("a successful cleanup runs every checkout-bound Git command with --no-optional-locks, so a read never writes the index", async () => {
+    const f = await fixture("safe-locks")
+    const { run, raw } = realGitRunner(f)
+    const result = await cleanupDeliveryUnwrapped({ receipt: f.receiptPath }, f.main, {
+      run,
+      now: () => NOW + 10,
+      env: f.env,
+      bounds: HEAVY_FIXTURE_BOUNDS,
+    })
+    expect(result.ok).toBe(true)
+    const bound = raw.filter((argv) => !argv.includes("ls-remote"))
+    expect(bound.some((argv) => argv.includes("status"))).toBe(true)
+    for (const argv of bound) expect(argv).toContain("--no-optional-locks")
+  }, 60_000)
+
   test("a refused cleanup leaves the index byte-identical", async () => {
     const f = await fixture("safe-index")
     const indexPath = join(git(f.linked, ["rev-parse", "--absolute-git-dir"]), "index")
@@ -3224,6 +3239,42 @@ describe("delivery_cleanup resolves the target path once", () => {
     expect(result.alreadyCleaned).toBe(true)
     expect(details.filter((call) => call.cwd === join(f.root, "missing"))).toEqual([])
   }, 60_000)
+})
+
+describe("delivery_cleanup refuses a registered worktree whose path now holds another checkout", () => {
+  // Ordinary mistakes: the old worktree was moved aside and its path reused. No hostile config, no planted special file.
+  const reused: Array<[string, (f: Fixture, other: Fixture) => void]> = [
+    [
+      "directory replaced by another repository's checkout",
+      (f, other) => {
+        rmSync(f.linked, { recursive: true, force: true })
+        cpSync(other.main, f.linked, { recursive: true })
+      },
+    ],
+    [
+      ".git file naming another repository's worktree admin directory",
+      (f, other) => {
+        writeFileSync(join(f.linked, ".git"), readFileSync(join(other.linked, ".git")))
+      },
+    ],
+  ]
+
+  test.each(reused)("%s", async (_name, replace) => {
+    const f = await fixture("marker-target")
+    const other = await fixture("marker-other")
+    replace(f, other)
+    const scripted = runner(f, {})
+    const result = await cleanupDelivery({ receipt: f.receiptPath }, f.main, {
+      run: scripted.run,
+      now: () => NOW + 10,
+      env: f.env,
+      bounds: HEAVY_FIXTURE_BOUNDS,
+    })
+    expect(refusal(result)).toContain("worktree.marker")
+    expect(scripted.details.filter((call) => call.cwd === f.linked)).toEqual([])
+    expect(mutationCalls(scripted.calls)).toEqual([])
+    expect(existsSync(f.linked)).toBe(true)
+  }, 30_000)
 })
 
 const OID_A = "a".repeat(40)
