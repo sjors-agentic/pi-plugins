@@ -1,0 +1,34 @@
+// .markdownlint-cli2.jsonc for a repository that has not taken the shared markdownlint base
+// (.config/ciwf/markdownlint.yaml, docs/presets/markdownlint.md). The markdownlint-cli2 hook of base.yaml reads it.
+// The rules repeat presets/markdownlint/markdownlint.yaml; test_prek_presets.py checks that they agree.
+{
+  "config": {
+    "default": true,
+    "MD013": false,
+    "MD024": { "siblings_only": true },
+    // The rules below have about 2600 violations in the plugin skill and reference Markdown, much of it vendored
+    // (impeccable, ui-microcopy) and copied into both the common/ and pi/ trees. bead TODO-bead
+    "MD004": false,
+    "MD022": false,
+    "MD031": false,
+    "MD032": false,
+    "MD033": false,
+    "MD034": false,
+    "MD040": false,
+    "MD041": false,
+    "MD058": false,
+    "MD060": false,
+    "MD001": false,
+    "MD007": false,
+    "MD010": false,
+    "MD012": false,
+    "MD025": false,
+    "MD026": false,
+    "MD029": false,
+    "MD038": false,
+    "MD059": false
+  },
+  // release-please writes the changelog; the base.yaml top-level exclude skips it in the hook too.
+  "ignores": ["CHANGELOG.md", "**/CHANGELOG.md", "node_modules/**"],
+  "gitignore": true
+}
