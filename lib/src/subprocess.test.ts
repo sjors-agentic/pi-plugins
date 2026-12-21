@@ -25,6 +25,52 @@ function fake(overrides: Partial<SupervisedChild> = {}): SupervisedChild & { kil
 }
 
 /**
+ * Replace the global timers with a virtual clock for `body`, so a drain of seconds runs in microseconds.
+ * `advance(ms)` fires the timers that fall due in order, letting promise and stream callbacks run between them.
+ */
+async function withFakeTimers(body: (advance: (ms: number) => Promise<void>) => Promise<void>): Promise<void> {
+  type Entry = { id: number; at: number; run: () => void; every?: number }
+  const real = { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout, setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval }
+  let now = 0
+  let next = 1
+  let queue: Entry[] = []
+  const add = (run: () => void, ms: number | undefined, every?: number) => {
+    const entry: Entry = { id: next++, at: now + Math.max(0, ms ?? 0), run, ...(every === undefined ? {} : { every: Math.max(1, every) }) }
+    queue.push(entry)
+    return entry.id as unknown as ReturnType<typeof setTimeout>
+  }
+  const remove = (id: unknown) => {
+    queue = queue.filter((entry) => entry.id !== id)
+  }
+  const settleMicrotasks = () => Bun.sleep(0)
+  const advance = async (ms: number) => {
+    const end = now + ms
+    await settleMicrotasks()
+    for (;;) {
+      const due = queue.filter((entry) => entry.at <= end).sort((a, b) => a.at - b.at || a.id - b.id)[0]
+      if (due === undefined) break
+      now = due.at
+      if (due.every === undefined) remove(due.id)
+      else due.at += due.every
+      due.run()
+      await settleMicrotasks()
+    }
+    now = end
+  }
+  Object.assign(globalThis, {
+    setTimeout: (fn: () => void, ms?: number) => add(fn, ms),
+    setInterval: (fn: () => void, ms?: number) => add(fn, ms, ms),
+    clearTimeout: remove,
+    clearInterval: remove,
+  })
+  try {
+    await body(advance)
+  } finally {
+    Object.assign(globalThis, real)
+  }
+}
+
+/**
  * Shell for a descendant that holds the pipes it inherited until `<dir>/stop` exists (or about
  * 60 s pass), runs `last`, closes its stdout and stderr, then writes `<dir>/done` and exits by
  * itself: the test ends it without a pid, and `done` proves the pipes are already closed.
@@ -154,24 +200,32 @@ describe("supervise", () => {
   })
 
   test("the drain runs on its own timer: a poll interval longer than the drain does not stretch it", async () => {
-    const open = new ReadableStream<Uint8Array>({ start() {} })
-    const child = fake({ exited: Promise.resolve(0), stdout: open })
-    // The poll lasts 60 s, twice this file's test timeout: a drain stretched to the next poll would time out the test.
-    const run = await supervise(child, { drainMs: 200, pollMs: 60_000, alive: () => true })
-    expect(run.kind).toBe("incomplete")
+    await withFakeTimers(async (advance) => {
+      const child = fake({ exited: Promise.resolve(0), stdout: new ReadableStream<Uint8Array>({ start() {} }) })
+      const running = supervise(child, { drainMs: 200, pollMs: 60_000, alive: () => true })
+      // Only the drain falls due: a drain stretched to the next poll, 60 s away, would still be pending.
+      await advance(200)
+      expect((await Promise.race([running, "pending"])) as unknown).toMatchObject({ kind: "incomplete" })
+    })
   })
 
   test("output that arrives inside the drain window is kept", async () => {
-    const open = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode("early "))
-        setTimeout(() => controller.enqueue(new TextEncoder().encode("late")), 100)
-      },
+    await withFakeTimers(async (advance) => {
+      let feed: ReadableStreamDefaultController<Uint8Array> | undefined
+      const open = new ReadableStream<Uint8Array>({
+        start(controller) {
+          feed = controller
+          controller.enqueue(new TextEncoder().encode("early "))
+        },
+      })
+      const child = fake({ exited: Promise.resolve(0), stdout: open })
+      // The stream stays open after "late", so the run ends by the drain; a drain cut to under 100 ms would lose "late".
+      const running = supervise(child, { drainMs: 1_500, pollMs: 5, alive: () => true })
+      await advance(100)
+      feed?.enqueue(new TextEncoder().encode("late"))
+      await advance(1_400)
+      expect(await Promise.race([running, "pending"])).toEqual({ kind: "incomplete", exitCode: 0, signalCode: null, stdout: "early late", stderr: "" })
     })
-    const child = fake({ exited: Promise.resolve(0), stdout: open })
-    // The stream stays open after "late", so the run ends by the drain; a drain cut to a few milliseconds would lose "late".
-    const run = await supervise(child, { drainMs: 1_500, pollMs: 5, alive: () => true })
-    expect(run).toEqual({ kind: "incomplete", exitCode: 0, signalCode: null, stdout: "early late", stderr: "" })
   })
 
   test("an event loop stalled past the drain does not cut off output whose EOF is queued behind it", async () => {
