@@ -476,6 +476,14 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [1.7.1](https://github.com/sjors-agentic/pi-plugins/compare/delivery--v1.7.0...delivery--v1.7.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **delivery:** drop OpenCode-only state from cleanup and probe each process once ([#32](https://github.com/sjors-agentic/pi-plugins/issues/32)) ([91b8520](https://github.com/sjors-agentic/pi-plugins/commit/91b85207257c8281e812dba4bf2c508468c25f6e))
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
 ## [1.7.0](https://github.com/sjors-agentic/pi-plugins/compare/delivery--v1.6.0...delivery--v1.7.0) (2026-12-20)
 
 
