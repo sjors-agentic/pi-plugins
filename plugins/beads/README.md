@@ -132,9 +132,8 @@ OpenCode and pi, works on such a ledger and refuses any other:
   and moves its edge between cut beads, one write at a time.
 - `move` refuses a slice later than the bead's epic. With `raiseEpic`, it moves the epic first.
 - `move` refuses a slice whose cut is closed: that slice is released.
-- `move` asks once for every bead it changes, the epic and the cut beads included. On pi, `"beads": {"sliceConfirm": false}` in the user settings skips this dialog (see "Pi settings"). It reads
-  the ledger again after approval, until the last
-  write, and writes nothing when the plan changed.
+- `move` asks no one. It reads the ledger again just before its first write, holding the store's write lock
+  until the last write, and writes nothing when the plan no longer matches the ledger.
 - When a write fails, `move` stops. It names the bead whose write failed and returns the
   writes that ran and the commands that repair the rest.
 - `cut` with `slice` (`rc.N` or `final`) reports the slice's blockers. With `tag` and `url`
@@ -144,13 +143,14 @@ OpenCode and pi, works on such a ledger and refuses any other:
   `rc/v3.0.0-rc.2`). The resulting tag must be a name that `git check-ref-format` accepts for a
   tag, and it may hold no whitespace and not start with `-`. The value is read as is: leading
   or trailing whitespace is refused, not trimmed. `cut` refuses any other value, and refuses a
-  cut whose prefix changed while it waited for approval. It checks
-  the blockers again after the approval, right before it writes. The release tool creates the
+  cut whose prefix changed since it read it. It checks
+  the blockers again right before it writes. The release tool creates the
   tag and the release.
 
 The tool runs `bd` with the session's store and actor.
-OpenCode asks its `beads_slice` permission before a write. Pi asks the user to confirm and
-lists every bead and command; a Pi session with no UI gets the planned commands and no write, unless the user settings set `"beads": {"sliceConfirm": false}` (see "Pi settings"). The `release-slices` check of the
+On pi, `beads_slice` never opens a confirmation dialog and works the same with or without a UI;
+a `beads.sliceConfirm` key left in the user settings is ignored. OpenCode asks its `beads_slice`
+permission before a write. The `release-slices` check of the
 `beads-guide` skill's `preflight.py` runs the same rules on every host, Claude Code included.
 
 ## Ledger overview
@@ -202,25 +202,6 @@ A claim's freshness comes from its lease when this machine granted the lease (`b
 The script reads `bd --readonly export` and git refs. When in-progress beads have agent branches, it also looks up open PRs. It runs one `gh pr list` call for a GitHub `origin`, or `glab mr list` for GitLab, with a 5-second timeout. When the CLI is missing, fails or times out, the overview leaves out PR numbers and says so in a note. The script writes nothing.
 
 An agent's own call returns the JSON only, for its own orientation. A `/beads-overview` run shows the user a summary, or the Markdown with `--map`.
-
-## Options
-
-### Pi settings
-
-On pi, the `beads` key of the user settings file `~/.pi/agent/settings.json` holds:
-
-```json
-{ "beads": { "sliceConfirm": false } }
-```
-
-- `sliceConfirm` (default `true`): `beads_slice` asks the user before a `move` or `cut` write. With
-  `false`, it skips the dialog and writes. This is for an unattended run, which cannot answer the
-  dialog. It applies in a session without a UI too, as `"delivery": {"confirm": false}` does. With the
-  default, a session without a UI refuses the write and returns the planned commands. The re-check of
-  the blockers after approval and every refusal stay as they are.
-- Only the user file is read. A project's `.pi/settings.json` cannot turn the dialog off, because
-  repository content must not loosen a gate. This matches `delivery`.
-- Only an explicit `false` turns it off. An unreadable file or a bad `beads` key warns and keeps asking.
 
 ## Install
 Install the Pi package from npm:

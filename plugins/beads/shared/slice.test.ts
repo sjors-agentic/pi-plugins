@@ -36,37 +36,34 @@ const CLEAN = [
   },
 ]
 
-type Fake = SliceDeps & { calls: string[][]; authorized: string[][] }
+type Fake = SliceDeps & { calls: string[][] }
 
 /**
  * A ledger answering from `list`, enveloped as the plugin's bd runner asks; writes succeed unless `fail` names one.
- * `afterApproval` is the list bd answers once the host has approved, as if the ledger changed meanwhile.
+ * `afterApproval` is the list bd answers from its second read on (the re-read just before a write), as if the ledger changed meanwhile.
  */
 function fake(options: { model?: string; list?: unknown[]; afterApproval?: unknown[]; fail?: string; tags?: string; prefix?: string; prefixAfterApproval?: string } = {}): Fake {
   const calls: string[][] = []
-  const authorized: string[][] = []
+  let listReads = 0
+  let prefixReads = 0
   const envelope = (data: unknown): BdRunResult => ({ output: JSON.stringify({ schema_version: 1, data }) })
   return {
     calls,
-    authorized,
     bd: async (args) => {
       calls.push(args)
       if (args[0] === "config") {
         const key = args[2]
-        const value = key === "release.model" ? (options.model ?? "rc") : key === "release.tag_prefix" ? (authorized.length > 0 && options.prefixAfterApproval !== undefined ? options.prefixAfterApproval : (options.prefix ?? "")) : "1.0.0"
+        const value = key === "release.model" ? (options.model ?? "rc") : key === "release.tag_prefix" ? (++prefixReads > 1 && options.prefixAfterApproval !== undefined ? options.prefixAfterApproval : (options.prefix ?? "")) : "1.0.0"
         return envelope({ key, value })
       }
       if (args[0] === "list")
-        return envelope(authorized.length > 0 && options.afterApproval !== undefined ? options.afterApproval : (options.list ?? CLEAN))
+        return envelope(++listReads > 1 && options.afterApproval !== undefined ? options.afterApproval : (options.list ?? CLEAN))
       if (options.fail !== undefined && args.join(" ").startsWith(options.fail)) return { failure: "bd exited with code 1: boom" }
       return { output: "" }
     },
     git: async (args) => {
       calls.push(["git", ...args])
       return { output: options.tags ?? "" }
-    },
-    authorize: async (_action, beads, commands) => {
-      authorized.push([...beads, ...commands])
     },
   }
 }
@@ -96,7 +93,7 @@ describe("beads_slice", () => {
     expect((await runSlice({ action: "move", id: "b", to: "rc1" }, fake())).metadata.error).toContain("rc.N or backlog")
   })
 
-  test("move asks the host, then runs the writes in order", async () => {
+  test("move runs the writes in order, with nothing to ask", async () => {
     const deps = fake()
     const result = await runSlice({ action: "move", id: "b", to: "backlog" }, deps)
     expect(result.metadata.ok).toBe(true)
@@ -105,14 +102,12 @@ describe("beads_slice", () => {
       ["label", "add", "b", "release:backlog"],
       ["dep", "remove", "c2", "b"],
     ])
-    expect(deps.authorized).toEqual([["b", "c2", "bd label remove b rc.2,release:1.0.0", "bd label add b release:backlog", "bd dep remove c2 b"]])
   })
 
-  test("move with raiseEpic asks once for every bead it changes and names the bead whose write fails", async () => {
+  test("move with raiseEpic changes every bead and names the bead whose write fails", async () => {
     const list = [...CLEAN, { id: "c3", issue_type: "task", status: "open", labels: ["release:1.0.0"], metadata: { release_cut: "rc.3" } }]
     const deps = fake({ list, fail: "label add b" })
     const result = await runSlice({ action: "move", id: "b", to: "rc.3", raiseEpic: true }, deps)
-    expect(deps.authorized.map((entry) => entry.filter((item) => !item.startsWith("bd ")))).toEqual([["e", "c2", "c3", "b"]])
     expect(result.metadata).toEqual(
       expect.objectContaining({
         ok: false,
@@ -124,11 +119,11 @@ describe("beads_slice", () => {
     )
   })
 
-  test("move writes nothing when the ledger changed after approval", async () => {
+  test("move writes nothing when the ledger changed since the plan was made", async () => {
     const moved = CLEAN.map((item) => (item.id === "b" ? { ...item, labels: ["release:backlog"] } : item))
     const deps = fake({ afterApproval: moved })
     const result = await runSlice({ action: "move", id: "b", to: "backlog" }, deps)
-    expect(result.metadata.error).toContain("the ledger changed after approval")
+    expect(result.metadata.error).toContain("the ledger changed since the plan was made")
     expect(writes(deps)).toEqual([])
   })
 
@@ -190,7 +185,6 @@ describe("beads_slice", () => {
       ["update", "c2", "--set-metadata", "tag=v1.0.0-rc.2", "--set-metadata", "url=https://example.test/r"],
       ["close", "c2", "--reason", "Cut v1.0.0-rc.2, released at https://example.test/r"],
     ])
-    expect(deps.authorized[0]?.[0]).toBe("c2")
   })
 
   describe("release.tag_prefix", () => {
@@ -280,22 +274,22 @@ describe("beads_slice", () => {
       }
     })
 
-    test("a prefix that changes during the approval refuses the cut, naming both prefixes, with no write", async () => {
+    test("a prefix that changes between the first read and the write refuses the cut, naming both prefixes, with no write", async () => {
       const deps = fake({ list: closedList, prefix: "rc/v", prefixAfterApproval: "v", tags: "abc123\trefs/tags/rc/v1.0.0-rc.2\n" })
       const result = await runSlice({ action: "cut", slice: "rc.2", tag: "rc/v1.0.0-rc.2", url }, deps)
       expect(result.metadata.ok).toBe(false)
-      expect(result.metadata.error).toContain('release.tag_prefix changed from "rc/v" to "v" after approval')
+      expect(result.metadata.error).toContain('release.tag_prefix changed from "rc/v" to "v" since the plan was made')
       expect(writes(deps)).toEqual([])
     })
 
-    test("a prefix that becomes unset during the approval counts as the default v", async () => {
+    test("a prefix that becomes unset between the first read and the write counts as the default v", async () => {
       const deps = fake({ list: closedList, prefix: "rc/v", prefixAfterApproval: "", tags: "abc123\trefs/tags/rc/v1.0.0-rc.2\n" })
       const result = await runSlice({ action: "cut", slice: "rc.2", tag: "rc/v1.0.0-rc.2", url }, deps)
       expect(result.metadata.error).toContain('changed from "rc/v" to "v"')
       expect(writes(deps)).toEqual([])
     })
 
-    test("a prefix that becomes invalid during the approval refuses the cut", async () => {
+    test("a prefix that becomes invalid between the first read and the write refuses the cut", async () => {
       const deps = fake({ list: closedList, prefix: "rc/v", prefixAfterApproval: " rc/v", tags: "abc123\trefs/tags/rc/v1.0.0-rc.2\n" })
       const result = await runSlice({ action: "cut", slice: "rc.2", tag: "rc/v1.0.0-rc.2", url }, deps)
       expect(result.metadata.error).toContain("leading or trailing whitespace")
@@ -317,14 +311,13 @@ describe("beads_slice", () => {
     expect(writes(deps)).toEqual([])
   })
 
-  test("cut checks readiness again after the remote lookup and approval, and writes nothing when it no longer holds", async () => {
+  test("cut checks readiness again after the remote lookup, and writes nothing when it no longer holds", async () => {
     const reopened = closedList.map((item) => (item.id === "b" ? { ...item, status: "open" } : item))
     const deps = fake({ list: closedList, afterApproval: reopened, tags: "abc123\trefs/tags/v1.0.0-rc.2\n" })
     const result = await runSlice({ action: "cut", slice: "rc.2", tag: "v1.0.0-rc.2", url: "https://example.test/r" }, deps)
     expect(result.metadata).toEqual(
       expect.objectContaining({ ok: false, readiness: expect.objectContaining({ blockers: ["open scope beads: b"] }) }),
     )
-    expect(deps.authorized).toHaveLength(1)
     expect(writes(deps)).toEqual([])
   })
 
@@ -333,14 +326,5 @@ describe("beads_slice", () => {
     expect((await runSlice({ action: "cut", slice: "rc.2", tag: "v1" }, fake())).metadata.error).toContain("together")
     expect((await runSlice({ action: "cut", slice: "rc.2", tag: "-x", url: "https://a" }, fake())).metadata.error).toContain("tag")
     expect((await runSlice({ action: "cut", slice: "rc.2", tag: "v1", url: "ftp://a" }, fake())).metadata.error).toContain("url")
-  })
-
-  test("a host refusal propagates and nothing is written", async () => {
-    const deps = fake()
-    deps.authorize = async () => {
-      throw new Error("denied")
-    }
-    await expect(runSlice({ action: "move", id: "b", to: "backlog" }, deps)).rejects.toThrow("denied")
-    expect(writes(deps)).toEqual([])
   })
 })
