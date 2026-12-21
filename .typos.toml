@@ -1,0 +1,37 @@
+[files]
+# data and bundled third-party code, not prose: the font index lists font names, the umd file is a minified vendor bundle; bead TODO-bead: move vendored impeccable files out of the typos scope in one place
+extend-exclude = [
+  "**/impeccable/scripts/data/font-index.json",
+  "**/impeccable/scripts/modern-screenshot.umd.js",
+]
+
+[default.extend-words]
+# deliberate terms and test inputs, not typos: "unparseable" is the repo's error vocabulary, ratatui is a crate name,
+# approvel/aproved/isntall/udpate/Lenth/Matix/dum are misspelling fixtures, the rest are short identifiers, upper-case
+# abbreviations and third-party license text
+unparseable = "unparseable"
+Unparseable = "Unparseable"
+unparented = "unparented"
+ratatui = "ratatui"
+approvel = "approvel"
+aproved = "aproved"
+isntall = "isntall"
+udpate = "udpate"
+Lenth = "Lenth"
+Matix = "Matix"
+dum = "dum"
+thr = "thr"
+wrk = "wrk"
+alls = "alls"
+alse = "alse"
+styl = "styl"
+tou = "tou"
+documen = "documen"
+curren = "curren"
+seperations = "seperations"
+ba = "ba"
+ND = "ND"
+PN = "PN"
+FO = "FO"
+TOU = "TOU"
+UDID = "UDID"

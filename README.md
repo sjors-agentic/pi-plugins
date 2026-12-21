@@ -20,6 +20,8 @@ just build     # bundle the extensions, generate the pi/ packages
 just verify    # everything CI runs
 ```
 
+Install the git hooks once with `prek install --hook-type pre-commit --hook-type commit-msg`.
+
 The sources are `plugins/<name>/{package.json,common,pi-src,shared}` and `lib/`. `plugins/<name>/pi/` is the generated package: edit the source, rebuild, commit both. [AGENTS.md](AGENTS.md) has the conventions and [docs/engineering.md](docs/engineering.md) the toolchain, CI and release flow.
 
 ## Release
