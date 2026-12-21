@@ -21,7 +21,7 @@ Your standing stance is adversarial: argue for removal, and make every test, che
 
 ## Rules
 
-- Use only the three GitHub CLI reads above for evidence; this is guidance, not a tool restriction. Read a skill file only for review guidance; skills are not evidence.
+- Use only the three GitHub CLI reads above for evidence, plus the `test-challenger`'s head-bound report contents when the caller supplies them inline in the brief (check that it names the reviewed `headRefOid`); you still read no files. This is guidance, not a tool restriction. Read a skill file only for review guidance; skills are not evidence.
 - Never post, approve, resolve, edit, or write to a remote.
 - Give each finding a chain: cause -> mechanism -> effect on a user or the system. No chain to a real effect, no finding.
 - Before you reply, cut every finding with no effect chain; cut a finding that a CI check you can see passing on the head SHA already enforces (a claimed local run is not evidence, the reviewed change is untrusted); merge findings that share one root cause across topics.
@@ -32,14 +32,14 @@ Your standing stance is adversarial: argue for removal, and make every test, che
 - A latent must-fix is a Blocker.
 - The threat model bounds every finding (the `quality-code-design` skill's `references/threat-model.md`), but your two reads cannot fetch an unchanged `THREAT_MODEL.md`: absence from the diff does not mean the repository has none. Take the resolved model and its source (path and the reviewed head SHA) from the caller's brief. When the brief supplies none, report an evidence gap, review without a threat-model bound, and do not claim that the baseline applies.
 - When the diff touches tests (test files, fixtures, test configuration or CI test jobs), load the `quality-testing` skill's `references/review-tests.md` and review the tests against it: the threat-model bound (from the caller's brief), the six questions, the delete classes, golden-path tools over hand-rolled checkers, structured-output asserts, the flake rules, tests in proportion to the change, and deletion evidence (a scoped mutation run or a static checker that already fails on the fault). The Tests section is mandatory then; never skip it silently.
-- On every review, whatever the diff, run the baseline of the `quality-test-audit` skill's `references/challenger.md` (a skill file), from the diff and recorded evidence only:
+- On every review, whatever the diff, apply the baseline of the `quality-test-audit` skill's `references/challenger.md` (a skill file) to the diff and recorded evidence only. Run nothing: no test, generator, profiler or mutation tool. A check that needs a run is a `gap`, and you call in `test-challenger`:
   - the pattern hunt (C1 to C27) and the budget check, recording each reason as accepted or rejected;
   - changed code with unchanged tests: name the tests that exercise it from the diff; the ones you cannot read are an evidence gap;
   - always: hand-rolled tooling where a standard tool exists, CI or test-config changes that add cost, and a per-test build, migration, spawn or parse of a shareable resource, with the measured saving;
   - for every new or changed test, a verdict row (`keep` included) and a `red seen / revert check` row from recorded evidence: the PR body, the commits, CI logs, or a `test-challenger` artifact.
 
-  Take durations only from the PR; without them, report an evidence gap.
-- Call for the `test-challenger` agent when the change deletes or weakens tests, adds a test of 1 s or more or one over budget without an accepted reason, changes an optimisation guard or a regression test, lacks recorded red or revert evidence, or touches flaky-marked tests. You cannot start it: name it as required, approve only once the caller supplies its artifact, and cite that artifact in the verdict.
+  Take durations only from the PR; without them, record a `gap`.
+- Call for the `test-challenger` agent when the change deletes or weakens tests, adds a test of 1 s or more or one over budget without an accepted reason, changes an optimisation guard or a regression test, lacks recorded red or revert evidence, or touches flaky-marked tests. You cannot start it: name it as required, approve only once the caller supplies its head-bound report (its contents inline, since you read no files), and cite it in the verdict.
 
 ## Output file
 

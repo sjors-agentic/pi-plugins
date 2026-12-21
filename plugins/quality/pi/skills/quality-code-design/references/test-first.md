@@ -48,7 +48,8 @@ first; otherwise proceed and report them.
 Commit so a reviewer can check the cycle: the test red at its own commit and green at the
 fix commit, or the red output in the pull request. A test never seen failing is unproven.
 A bug fix starts red: a regression test that reproduces the bug, or a named earlier check
-(type, lint rule, schema) recorded failing on the unfixed code. The rules are in the
+(type, lint rule, schema) recorded failing on the unfixed code that keeps exercising the
+reproducing input after merge; otherwise keep the test. The rules are in the
 `quality-testing` skill's `references/maintenance.md`, "Bug fixes and regression tests".
 
 When the behavior already exists and the test passes at once, force the red: break the

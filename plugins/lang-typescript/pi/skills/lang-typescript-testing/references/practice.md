@@ -70,7 +70,7 @@ with Vitest's `environment: "node"` as the default:
 
 - **C1 resource per test:** build once in Vitest `globalSetup` and `project.provide("dbTemplate", path)`, after declaring `declare module "vitest" { export interface ProvidedContext { dbTemplate: string } }`. Each test calls `inject("dbTemplate")` and copies it with `copyFileSync`. Keep compiled regexes at module scope.
 - **C2 real-size limit:** pass `{ maxParts: 8 }` to the factory instead of building 2,000 parts.
-- **C3 generator per test:** in CI, `bun run codegen && git diff --exit-code -- src/generated`.
+- **C3 generator per test:** in CI, `bun run codegen && git diff --exit-code -- src/generated`, and `git status --porcelain -- src/generated` prints nothing.
 - **C4 hand-rolled schema checks:** `check-jsonschema` in pre-commit and Sourcemeta `jsonschema validate` in CI, not a test per config file.
 - **C5 engines cross-checked:** no test that runs ajv and a second validator over every fixture.
 - **C6 wall clock:** `testTimeout` in `vitest.config.ts` as the hang guard; `vi.useFakeTimers()`; no `performance.now()` asserts; speed goes to `@codspeed/vitest-plugin`.
@@ -90,8 +90,8 @@ with Vitest's `environment: "node"` as the default:
 - **C20 profile first:** `node --cpu-prof node_modules/vitest/vitest.mjs run <file>`, then open the `.cpuprofile`.
 - **C21 uncaught mutation:** each "Survived" mutant in `npx stryker run --mutate '<file>'` is a coverage gap: add one minimal case.
 - **C22 never seen failing:** run the new test before the code exists (`vitest run <file> -t "<name>"`) and paste the assertion failure into the PR.
-- **C23 passes without the fix:** the `test-challenger` revert check reverses only the product fix in a disposable worktree and runs `vitest run <file> -t "<name>"`: it fails on its assertion. Or Stryker `--mutate '<fixed file>'`.
+- **C23 passes without the fix:** the `test-challenger` revert check reverses only the target fix's hunks in a disposable worktree and runs `vitest run <file> -t "<name>"`: it fails on its assertion. Or Stryker `--mutate '<fixed file>'`.
 - **C24 stale marker:** `test.fails("<bead>: <name>", ...)` for a known bug with an open bead: it fails once the bug is fixed. No bare `test.skip`. Remove the marker in the fix.
 - **C25 optimisation by the clock:** count the work with `const spy = vi.spyOn(engine, "match")` and `expect(spy).toHaveBeenCalledTimes(33)` at a fixed limit.
 - **C26 wrong rule passes:** pick inputs the rules split on; flip the comparison once and see the test fail.
-- **C27 stale derived artefact:** a pre-commit hook runs `bun run codegen && git diff --exit-code`.
+- **C27 stale derived artefact:** a pre-commit hook runs `bun run codegen && git diff --exit-code -- <generated paths>`, then requires an empty `git status --porcelain -- <generated paths>`.

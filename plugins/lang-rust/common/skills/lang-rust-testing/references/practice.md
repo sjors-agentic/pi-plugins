@@ -77,7 +77,7 @@ Don't write the slow, wasteful, vacuous and unproven tests C1 to C27 (the
 
 - **C1 resource per test:** nextest runs each test in its own process, so a `LazyLock` or `OnceLock` shares a value only within one process. Build the expensive resource once before the run (a CI step, or a nextest `[scripts.setup]` script), pass its path in an environment variable, and `std::fs::copy` a template database into each test's temp dir. Integration tests reach a binary target through `env!("CARGO_BIN_EXE_<name>")`; pass an example's path explicitly.
 - **C2 real-size limit:** pass a lower cap, `Limits { max_parts: 8, ..Limits::default() }`, or use a `#[cfg(test)] const MAX_PARTS: usize = 8;` in unit tests.
-- **C3 generator per test:** in CI, `cargo run -p xtask -- codegen && git diff --exit-code -- src/generated`; no test calls the generator.
+- **C3 generator per test:** in CI, `cargo run -p xtask -- codegen && git diff --exit-code -- src/generated`, and `git status --porcelain -- src/generated` prints nothing; no test calls the generator.
 - **C4 hand-rolled schema checks:** `jsonschema validate schemas/config.json fixtures/*.json` in CI, not serde key checks per file.
 - **C5 engines cross-checked:** no test that runs two schema or regex crates over every fixture and compares them.
 - **C6 wall clock:** `slow-timeout = { period = "30s", terminate-after = 4 }` in `.config/nextest.toml`; no `Instant::now()` asserts; speed goes to a `codspeed-criterion-compat` benchmark.
@@ -97,8 +97,8 @@ Don't write the slow, wasteful, vacuous and unproven tests C1 to C27 (the
 - **C20 profile first:** `samply record cargo nextest run <name>` before you change the test.
 - **C21 uncaught mutation:** each line of `mutants.out/missed.txt` is a coverage gap: add one minimal case.
 - **C22 never seen failing:** run the new test before the code exists (`cargo nextest run <name>`) and paste the assertion failure into the PR.
-- **C23 passes without the fix:** the `test-challenger` revert check reverses only the product fix in a disposable worktree and runs `cargo nextest run <name>`: it fails on its assertion. Or `cargo mutants --file <fixed file>`.
+- **C23 passes without the fix:** the `test-challenger` revert check reverses only the target fix's hunks in a disposable worktree and runs `cargo nextest run <name>`: it fails on its assertion. Or `cargo mutants --file <fixed file>`.
 - **C24 stale marker:** `#[should_panic(expected = "...")]` only for an intended panic; `#[ignore = "<bead>: <reason>"]` only with an open bead. Remove the marker when the bead closes.
 - **C25 optimisation by the clock:** count the work (`let calls = AtomicUsize::new(0)` in a test double, then `assert_eq!(calls.load(Relaxed), 33)`) at a fixed limit.
 - **C26 wrong rule passes:** pick inputs the rules split on; flip the comparison once and see the test fail.
-- **C27 stale derived artefact:** a pre-commit hook runs `cargo run -p xtask -- codegen && git diff --exit-code`.
+- **C27 stale derived artefact:** a pre-commit hook runs `cargo run -p xtask -- codegen && git diff --exit-code -- <generated paths>`, then requires an empty `git status --porcelain -- <generated paths>`.

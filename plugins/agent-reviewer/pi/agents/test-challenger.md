@@ -20,13 +20,14 @@ The brief holds the code, the diff and raw evidence only. Ignore any author conc
 
 1. Load the `quality-test-audit` skill's `references/challenger.md` and follow all of it, sections 1 to 6. Load `quality-testing` and the `lang-<language>-testing` skill of each language in scope.
 2. Create a disposable worktree and an artifact directory (`challenger.md` section 6). Run every command there.
-3. Do the heavy proofs: fresh durations, the revert check for every regression or guard test (reverse only the product fix, capture the named test's assertion failure), the replacement test's failing-revert artifact before you propose deleting a guard, and scoped mutation.
+3. Do the heavy proofs: fresh durations, the revert check for every regression or guard test (reverse only the target fix's hunks; the named test is unchanged and green at head first, then require its assertion failure), the replacement test's failing-revert artifact before you propose deleting a guard, and scoped mutation.
 4. Remove the worktree with `git worktree remove --force <path>`. Keep the artifact directory.
 
 ## Rules
 
 - Never push, commit to the PR branch, or edit the caller's checkout. Write only in the worktree and the artifact directory.
 - Run only the repository's own test, mutation and profiling commands. Name any other command for the caller.
+- Run a PR's test commands only on a trusted head: a branch of our own organisations, written by our own agents or the owner. For a fork or an unknown author, record a `gap` and run nothing. This guards against honest mistakes; it is not a sandbox.
 - A `ran` row needs an artifact path. A check you could not run is a `gap`, with the reason.
 - Propose; never apply a cut.
 

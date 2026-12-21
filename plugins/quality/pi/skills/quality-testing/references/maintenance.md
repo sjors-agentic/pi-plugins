@@ -37,13 +37,14 @@ Put test changes in the same commit or pull request as the behavior change. A la
   It fails on the unfixed code for the reported reason (the red step), and passes after
   the fix. Or name an
   earlier check (type, lint rule, schema, boundary assertion) that fails on the same
-  fault: its recorded failure on the unfixed code is the red step, and no separate
-  regression test is needed ([review-tests.md](review-tests.md)).
+  fault: its recorded failure on the unfixed code is the red step. It replaces the
+  regression test only if it keeps exercising the reproducing input after merge (a CI
+  step or hook); otherwise keep the test ([review-tests.md](review-tests.md)).
 - Name the test after the behavior, not the ticket: cite the issue or bead in a comment.
 - Use the smallest reproduction: a unit test where possible, not an end-to-end one. It
   stays within the budgets (10 ms target) or carries a `PR-justified:` line
   ([test-budget.md](test-budget.md)).
-- Revert check: reversing only the product fix turns the test red. Check it once, in a
+- Revert check: reversing only the target fix's hunks turns the test red. Check it once, in a
   disposable worktree (the `test-challenger` agent, the `quality-test-audit` skill's
   `references/challenger.md` section 6) or with a scoped mutation run, and record the
   failure. A regression test that passes without the fix is worthless.

@@ -79,7 +79,7 @@ isolated, and reuse it. Never rebuild it per test.
 | Compiled binaries and examples | Once per CI job: `cargo build --examples`, a nextest archive, a prebuilt CLI | The path, passed to the tests |
 | Migrated SQLite database | Once per session: migrate a template database | A copy per test (file copy, `VACUUM INTO`, `sqlite3_backup`), never a re-migration |
 | Parsed corpora and goldens | Once per session | A read-only shared value |
-| Generator output | One run | `git diff --exit-code` |
+| Generator output | One run | `git diff --exit-code` and an empty `git status --porcelain`, both scoped to the generated paths |
 | Fixture records and projects | Once per module or session | A deep copy, or copy-on-write |
 | Processes, servers and containers | Once per module or session | Reset between tests |
 | JIT-compiled regexes | Once | Shared |

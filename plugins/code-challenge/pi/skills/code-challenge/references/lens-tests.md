@@ -42,7 +42,7 @@ Propose the tool, not a new checker, from the `quality-testing` skill's `referen
 | Link or `file:line` citation tests | lychee |
 | Hand-kept expectation table, pinned total | a snapshot (syrupy, inline-snapshot, insta, Vitest), or an invariant assert |
 | Sleeps, elapsed-time asserts | an injected clock, time-machine, web-first assertions, `testing/synctest` |
-| A generator re-run per drift test | one CI step: the generator, then `git diff --exit-code` |
+| A generator re-run per drift test | one CI step: the generator, then `git diff --exit-code` and an empty `git status --porcelain`, scoped to the generated paths |
 | In-test wall-clock ceilings | nextest `slow-timeout`, pytest-timeout; CodSpeed walltime, report-only |
 | `cargo build` inside a test | `cargo build --examples` or a nextest archive, once per CI job |
 

@@ -1,8 +1,8 @@
 # Test challenger
 
 Read when you review a diff, challenge code (the `code-challenge` tests lens), audit a
-suite, or rule on a slow test. Reviewers run the baseline (sections 1 to 5, from the diff
-and recorded evidence) on every review. The `test-challenger` agent runs everything,
+suite, or rule on a slow test. Reviewers apply the baseline (sections 1 to 5) to the diff and recorded evidence on every
+review and run nothing: a check that needs a run is a `gap`, and they call in `test-challenger`. The `test-challenger` agent runs everything,
 including the heavy proofs in section 6.
 
 ## Stance
@@ -37,7 +37,8 @@ result, a checker name), never on opinion. Read the repository's threat model fi
 
 ## 1. Durations first
 
-Collect per-test timings from the repository's own data as JUnit, then rank by cost.
+Collect per-test timings from the repository's own data as JUnit, then rank by cost. A reviewer reads recorded timings; with none it records a `gap` and
+calls in `test-challenger`, which measures them.
 
 | Runner | Command |
 | --- | --- |
@@ -63,7 +64,9 @@ Profile a slow test before you optimise it (C20).
 Each pattern has a "don't write this" entry with its fix in the `quality-testing` skill's
 `references/bad-tests.md` (same ID), and a per-language idiom in the
 `lang-<language>-testing` skill's `references/practice.md`, "Challenger patterns".
-Run the detections over the test tree (`tests` below; use the repository's paths).
+`test-challenger` runs the detections over the test tree (`tests` below; use the repository's paths).
+A reviewer applies each to the diff and recorded results, runs no test, generator, profiler or
+mutation tool, and records a `gap` for what needs a run.
 
 - **C1 A resource rebuilt per test** (binaries, migrated databases, parsed corpora,
   records, processes, compiled regexes).
@@ -78,7 +81,8 @@ Run the detections over the test tree (`tests` below; use the repository's paths
   Cut: inject a small limit; test at limit and limit + 1.
 - **C3 A generator re-run per drift test.**
   Detect: `rg -n 'generate|codegen|just contracts' tests`, then their durations.
-  Replace: one CI step, the generator then `git diff --exit-code -- <generated paths>`.
+  Replace: one CI step, the generator then `git diff --exit-code -- <generated paths>` and an
+  empty `git status --porcelain -- <generated paths>`.
   Keep at most one session-fixture test per generator, for logic the diff can't show.
 - **C4 A hand-rolled schema or contract checker.**
   Detect: `rg -l -i schema tests | xargs rg -n 'def (check|validate)_|function (check|validate)'`.
@@ -179,11 +183,15 @@ Run the detections over the test tree (`tests` below; use the repository's paths
   Fix: count the work at a fixed limit (33 engine calls with the guard, 867 without).
   Each case goes red on its own when its guard is removed.
 - **C26 A test that passes under the wrong rule** (a tie-break that holds either way).
-  Detect: flip the rule once (swap the comparison, invert the tie-break) and run the test.
+  Detect: `test-challenger` flips the rule once (swap the comparison, invert the tie-break)
+  and runs the test. A reviewer reads that evidence or records a `gap`.
   Fix: choose inputs on which the two rules disagree.
 - **C27 A derived artefact left stale** (a digest, a binding, generated code).
-  Detect: `<regenerate> && git diff --exit-code`; a CI failure in some shards only.
-  Fix: regenerate in the same commit; run the regenerate-and-diff as a pre-commit hook.
+  Detect: `<regenerate> && git diff --exit-code -- <paths>`, and `git status --porcelain -- <paths>`
+  must print nothing (an untracked generated file passes the diff); a CI failure in some shards
+  only.
+  Fix: regenerate in the same commit; run the regenerate-and-diff, with the status check, as a
+  pre-commit hook.
 
 ## 3. Decide per test
 
@@ -208,7 +216,9 @@ own: a replacement test's failing-revert artifact.
 
 - a scoped mutation run (`cargo mutants --file <src>`, mutmut on the module, Stryker
   `--mutate <glob>`) before and after: no new surviving mutant;
-- a static checker that already enforces the property: name it;
+- a static checker that already enforces the property: name it. For a regression or guard
+  test it counts only if it keeps exercising the reproducing input after merge (a CI step
+  or hook, not a one-off run); otherwise keep the test;
 - the test tests a third-party library, a derive or a constant;
 - the test can't fail, or it is a test of tests.
 
@@ -272,15 +282,22 @@ review, and a regression test that stays green with the fix reverted.
 Run these in a disposable worktree; never in the caller's checkout, never on the PR
 branch. Keep each log under an artifact directory and cite its path.
 
+Run a PR's test commands only on a trusted head: a branch of our own organisations, written by
+our own agents or the owner. For a fork or an unknown author, record a `gap` and run nothing.
+This guards against honest mistakes; it is not a sandbox.
+
 ```sh
 art=$(mktemp -d); wt="$art/wt"; git worktree add --detach "$wt" <head>
-git -C "$wt" diff <base>...<head> -- <product paths> | git -C "$wt" apply -R
+(cd "$wt" && <runner> <named test>) > "$art/green-<test>.log" 2>&1; echo "exit $?" >> "$art/green-<test>.log"  # must exit 0
+git diff <base>...<head> -- <product paths> > "$art/fix.patch"  # edit down to the target fix's hunks
+git -C "$wt" apply -R "$art/fix.patch"
 (cd "$wt" && <runner> <named test>) > "$art/revert-<test>.log" 2>&1; echo "exit $?" >> "$art/revert-<test>.log"
 git worktree remove --force "$wt"
 ```
 
-- **Revert check:** reverse only the product fix (never the test paths); the log shows
-  the named test failing on its assertion.
+- **Revert check:** reverse only the target fix's hunks, never the test's (a test inline in
+  the reverted file keeps its hunk). The named test is unchanged and green at head first; the
+  revert log then shows its expected assertion failure, not a compile or import error.
 - **Before deleting a guard:** the same revert check on the replacement test.
 - **Scoped mutation:** `cargo mutants --file <src>`, mutmut on the module, Stryker
   `--mutate <glob>`, in the worktree; keep the report.

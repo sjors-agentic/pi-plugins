@@ -41,7 +41,7 @@ Where a check runs in CI, and how the tiers split, is in the `ci-github-actions`
 | Container files | hadolint | `hadolint Dockerfile`. Each repository keeps one baseline `.hadolint.yaml` (`failure-threshold`, `trustedRegistries`, the ignored rules with a reason). hadolint reads only the first config it finds; keep no sync machinery | pre-commit and CI | Tests that read the Dockerfile |
 | Markdown | markdownlint-cli2; marksman in the editor only | `markdownlint-cli2 '**/*.md'` with `.markdownlint-cli2.jsonc` | pre-commit and CI | Tests that check headings or list style |
 | Doc links and anchors | lychee | `lychee --offline '**/*.md'` on pull requests; online with `--cache` on a schedule | CI (offline on PRs, online nightly) | Link-walking tests; `file:line` citation tests |
-| Generated files | the generator and git | Regenerate, then `git diff --exit-code` | pre-commit and CI | Tests that compare generated output field by field |
+| Generated files | the generator and git | Regenerate, then `git diff --exit-code -- <paths>` and an empty `git status --porcelain -- <paths>` | pre-commit and CI | Tests that compare generated output field by field |
 | Release provenance | GitHub attestations | An `actions/attest-build-provenance` step with `subject-path: dist/*`; check with `gh attestation verify` | release job | A provenance script that polls the API |
 | Rust dependencies and licences | cargo-deny | `cargo deny check` with `[licenses]` and `[bans]` in `deny.toml` | CI | Tests that parse `Cargo.lock` |
 | Network isolation | pytest-socket | `pytest --disable-socket --allow-unix-socket`; mark the few tests that need a socket with `@pytest.mark.enable_socket` | every test run | `sys.addaudithook` detectors, user-namespace sandboxes |

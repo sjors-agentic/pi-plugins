@@ -411,7 +411,7 @@ the limit and one past it.
 
 Don't re-run the generator in each drift test: each took 100 to 164 s, about 19 min in
 total. Fix: one CI step runs the generator, then `git diff --exit-code -- <generated
-paths>`. Keep at most one test per generator for logic the diff can't show, on a
+paths>` and requires an empty `git status --porcelain -- <generated paths>`. Keep at most one test per generator for logic the diff can't show, on a
 session fixture that generates once.
 
 ### C4 A hand-rolled schema or contract checker
@@ -539,7 +539,7 @@ crash. Record the red output in the pull request or the commit.
 
 Don't keep a regression test that stays green with the fix reverted, or an optimisation
 test that stays green with the optimisation removed: one guard test passed without its
-guard and guarded nothing. Fix: reverse only the product fix once, in a disposable
+guard and guarded nothing. Fix: reverse only the target fix's hunks once, in a disposable
 worktree (the `test-challenger` agent does it), see the test fail on its assertion, and
 rewrite it until it does. A test of an optimisation asserts the work it skips.
 
@@ -565,7 +565,8 @@ the test stays green, choose inputs on which the two rules disagree.
 
 Don't change a source without its digest, binding or generated code: one spec edit broke
 a digest binding in 3 of 6 CI shards. Fix: regenerate in the same commit, and run the
-regenerate-and-diff (`<regenerate> && git diff --exit-code`) as a pre-commit hook.
+regenerate-and-diff (`<regenerate> && git diff --exit-code -- <paths>`, then an empty
+`git status --porcelain -- <paths>`) as a pre-commit hook.
 
 ## Patterns from the transcripts (B-204–B-207)
 

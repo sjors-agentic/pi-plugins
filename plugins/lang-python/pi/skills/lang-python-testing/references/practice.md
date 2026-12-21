@@ -118,7 +118,7 @@ Don't write the slow, wasteful, vacuous and unproven tests C1 to C27 (the
 
 - **C1 resource per test:** build once in a `@pytest.fixture(scope="session")` and give each test a copy: `copy.deepcopy(record)`, or a template database copied with `sqlite3.connect(template).backup(sqlite3.connect(tmp_path / "db.sqlite"))`. Compile regexes at module level.
 - **C2 real-size limit:** `monkeypatch.setattr(limits, "MAX_PARTS", 8)`, or pass `Limits(max_parts=8)`.
-- **C3 generator per test:** in CI, `uv run python -m tools.gen && git diff --exit-code -- src/generated`; at most one test, on a session fixture that generates into `tmp_path_factory.mktemp("gen")`.
+- **C3 generator per test:** in CI, `uv run python -m tools.gen && git diff --exit-code -- src/generated`, and `git status --porcelain -- src/generated` prints nothing; at most one test, on a session fixture that generates into `tmp_path_factory.mktemp("gen")`.
 - **C4 hand-rolled schema checks:** the `check-jsonschema --schemafile schema.json` pre-commit hook and `jsonschema validate` in CI, not `assert REQUIRED <= doc.keys()` per file.
 - **C5 engines cross-checked:** no test that runs `jsonschema` and `fastjsonschema` (or ajv) over every fixture and compares them.
 - **C6 wall clock:** pytest-timeout (`timeout = 60` under `[tool.pytest.ini_options]`) as the hang guard; no `time.monotonic()` asserts; speed goes to pytest-codspeed.
@@ -138,8 +138,8 @@ Don't write the slow, wasteful, vacuous and unproven tests C1 to C27 (the
 - **C20 profile first:** `py-spy record -o prof.svg -- pytest -k <name>`; `python -X importtime` for start-up.
 - **C21 uncaught mutation:** each survivor in `mutmut results` is a coverage gap: add one minimal case.
 - **C22 never seen failing:** run the new test before the code exists (`pytest <path>::<name>`) and paste the assertion failure into the PR.
-- **C23 passes without the fix:** the `test-challenger` revert check reverses only the product fix in a disposable worktree and runs `pytest <path>::<name>`: it fails on its assertion. Or mutmut on the fixed module.
+- **C23 passes without the fix:** the `test-challenger` revert check reverses only the target fix's hunks in a disposable worktree and runs `pytest <path>::<name>`: it fails on its assertion. Or mutmut on the fixed module.
 - **C24 stale marker:** `@pytest.mark.xfail(strict=True, reason="<bead>: <reason>")` only for a known bug with an open bead; set `xfail_strict = true` under `[tool.pytest.ini_options]`. Remove the marker in the fix.
 - **C25 optimisation by the clock:** count the work with `mocker.spy(engine, "match")` and `assert spy.call_count == 33` at a fixed limit.
 - **C26 wrong rule passes:** pick inputs the rules split on; flip the comparison once and see the test fail.
-- **C27 stale derived artefact:** a pre-commit hook (`language: system`) runs `uv run python -m tools.gen && git diff --exit-code`.
+- **C27 stale derived artefact:** a pre-commit hook (`language: system`) runs `uv run python -m tools.gen && git diff --exit-code -- <generated paths>`, then requires an empty `git status --porcelain -- <generated paths>`.

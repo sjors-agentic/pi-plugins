@@ -80,7 +80,7 @@ independent tests with `t.Parallel()`:
 
 - **C1 resource per test:** build once per package: in `TestMain`, or lazily behind a package-level `sync.Once` that every test calls. Copy a template database into each test's `t.TempDir()`. Compile regexes with a package-level `regexp.MustCompile`.
 - **C2 real-size limit:** pass `Limits{MaxParts: 8}`, or set an unexported `maxParts` from `export_test.go`.
-- **C3 generator per test:** in CI, `go generate ./... && git diff --exit-code`.
+- **C3 generator per test:** in CI, `go generate ./... && git diff --exit-code -- <generated paths>`, and `git status --porcelain -- <generated paths>` prints nothing.
 - **C4 hand-rolled schema checks:** Sourcemeta `jsonschema validate` in CI, not a test per file.
 - **C5 engines cross-checked:** no test that runs two validators over every fixture.
 - **C6 wall clock:** `go test -timeout 5m` as the hang guard; `testing/synctest` for time; no `time.Since` asserts; speed goes to `testing.B`, report-only.
@@ -91,7 +91,7 @@ independent tests with `t.Parallel()`:
 - **C11 vacuous after a flip:** start with the feature on; gremlins on the package shows the tests fail with the mapping broken.
 - **C12 copied pin:** read the version from its constant or `debug.ReadBuildInfo()`, never a literal.
 - **C13 static proofs:** no `go/parser` walk over the tree: `go vet`, staticcheck, golangci-lint `depguard`.
-- **C14 empty selection:** before the gated run, `go test -list '<regexp>' ./... | grep -E '^(Test|Fuzz|Example)'` must print test names.
+- **C14 empty selection:** before the gated run, `go test -list '<regexp>' ./... | grep -E '^(Test|Fuzz|Example)'` must print test names. `-list` covers top-level tests only: for a subtest filter (`-run 'TestGroup/case'`), require a matching `run` event for that test in the actual `go test -json` output.
 - **C15 subject never runs:** `f.Add` seeds that reach the function, and an assertion on its result in each `f.Fuzz` call; return early only for inputs the contract rejects, after asserting the rejection.
 - **C16 subprocess per test:** call `run(ctx, args, stdout)` in process, not `exec.Command(os.Args[0])` per test.
 - **C17 config diverges:** test with the release build tags and `CGO_ENABLED` (`go test -tags "$RELEASE_TAGS"`), or name the reason.
@@ -100,8 +100,8 @@ independent tests with `t.Parallel()`:
 - **C20 profile first:** `go test -run <name> -cpuprofile cpu.out`, then `go tool pprof -top cpu.out`.
 - **C21 uncaught mutation:** each LIVED mutant in the gremlins report is a coverage gap: add one minimal case.
 - **C22 never seen failing:** run the new test before the code exists (`go test -run '^TestName$' ./pkg`) and paste the assertion failure into the PR.
-- **C23 passes without the fix:** the `test-challenger` revert check reverses only the product fix in a disposable worktree and runs `go test -run '^TestName$' ./pkg`: it fails on its assertion. Or gremlins on the package.
+- **C23 passes without the fix:** the `test-challenger` revert check reverses only the target fix's hunks in a disposable worktree and runs `go test -run '^TestName$' ./pkg`: it fails on its assertion. Or gremlins on the package.
 - **C24 stale marker:** `t.Skip("<bead>: <reason>")` only with an open bead; remove it when the bead closes.
 - **C25 optimisation by the clock:** count the work through a counting fake (`calls++` in its method), then `if calls != 33 { t.Fatalf("calls = %d", calls) }` at a fixed limit.
 - **C26 wrong rule passes:** pick inputs the rules split on; flip the comparison once and see the test fail.
-- **C27 stale derived artefact:** a pre-commit hook runs `go generate ./... && git diff --exit-code`.
+- **C27 stale derived artefact:** a pre-commit hook runs `go generate ./... && git diff --exit-code -- <generated paths>`, then requires an empty `git status --porcelain -- <generated paths>`.
