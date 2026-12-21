@@ -41,6 +41,8 @@ jobs:
     permissions:
       contents: read
     with:
+      # The recipe linted TypeScript only. The Python scripts under plugins/ keep no ruff baseline here.
+      languages: '["js"]'
       # Only bun: the other tools in .mise.toml (just, bd, wt) are for the test and repo-checks jobs.
       install-args: bun
       cache: true
