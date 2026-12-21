@@ -69,5 +69,5 @@ description = "<...>"
   the goal, what done looks like, and the decision boundaries. Say what closes the step. When other
   work can cover the step, name that work.
 - Formulas live in `plugins/<name>/common/formulas/<name>.formula.toml`. A tool of the plugin copies
-  them into `.beads/formulas/` in the session's store. `tests/formulas.test.ts` checks every
-  formula's text against the steering rules and its agent names against the routing gate.
+  them into `.beads/formulas/` in the session's store. `just steering` checks every
+  formula's text against the steering rules.

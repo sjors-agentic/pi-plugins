@@ -3,7 +3,8 @@
  * Fail when shipped markdown still carries Oh My Pi steering: `skill://`, `rule://`,
  * `agent://`, `proc://` and the other omp URI schemes, omp tool names, TTSR wording, or
  * omp CLI and config paths. Shipped markdown is every `*.md` under a plugin's `skills/`
- * or `agents/` directory. A `SKILL.md` (or its OpenCode variant `SKILL.opencode.md`) must also open with YAML frontmatter that parses
+ * or `agents/` directory, plus every formula (`common/formulas/*.formula.toml`), which only the steering
+ * text rules apply to. A `SKILL.md` (or its OpenCode variant `SKILL.opencode.md`) must also open with YAML frontmatter that parses
  * and carries a `name` and a `description`: Claude Code and Codex read it strictly. Every
  * relative markdown link must name a file that exists; an OpenCode variant may name a file that
  * exists only as an OpenCode variant too, since both ship under their plain names. An OMP or pi variant (`<name>.omp.md`,
@@ -57,6 +58,17 @@ function walk(dir: string): string[] {
   return out
 }
 
+/** The shipped formulas (`common/formulas/*.formula.toml`) of every plugin under `pluginsDir`. */
+export function shippedFormulas(pluginsDir: string): string[] {
+  const files: string[] = []
+  for (const plugin of readdirSync(pluginsDir).sort()) {
+    const dir = path.join(pluginsDir, plugin, "common", "formulas")
+    if (!existsSync(dir) || !statSync(dir).isDirectory()) continue
+    for (const entry of readdirSync(dir).sort()) if (entry.endsWith(".formula.toml")) files.push(path.join(dir, entry))
+  }
+  return files
+}
+
 /** The shipped markdown of every plugin under `pluginsDir`. */
 export function shippedMarkdown(pluginsDir: string): string[] {
   const files: string[] = []
@@ -71,10 +83,13 @@ export function shippedMarkdown(pluginsDir: string): string[] {
 
 function main(argv: string[]): number {
   const root = path.resolve(import.meta.dir, "..")
-  const files = argv.length > 0 ? argv : shippedMarkdown(path.join(root, "plugins"))
+  const pluginsDir = path.join(root, "plugins")
+  const files = argv.length > 0 ? argv : [...shippedMarkdown(pluginsDir), ...shippedFormulas(pluginsDir)]
   const findings = files.flatMap((file) => {
     const name = path.relative(root, path.resolve(file))
     const text = readFileSync(file, "utf8")
+    // A formula is TOML: only the steering text rules apply to it.
+    if (file.endsWith(".formula.toml")) return checkText(name, text)
     return [
       ...(openCodeForms("SKILL.md").includes(path.basename(file)) ? checkSkillFrontmatter(name, text) : []),
       ...(HARNESS_VARIANT.test(file) ? [] : checkText(name, text)),

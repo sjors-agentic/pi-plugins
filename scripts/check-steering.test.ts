@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { checkLocalLinks, checkSkillFrontmatter, checkText, shippedMarkdown } from "./check-steering.ts"
+import { checkLocalLinks, checkSkillFrontmatter, checkText, shippedFormulas, shippedMarkdown } from "./check-steering.ts"
 
 const matches = (text: string) => checkText("x.md", text).map((finding) => finding.match)
 
@@ -108,6 +108,22 @@ describe("shippedMarkdown", () => {
         "a/common/skills/s/references/r.md",
         "a/common/agents/x.md",
       ])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe("shippedFormulas", () => {
+  test("collects the formula TOML under common/formulas/ only", () => {
+    const dir = mkdtempSync(join(tmpdir(), "steering-"))
+    try {
+      mkdirSync(join(dir, "a", "common", "formulas"), { recursive: true })
+      mkdirSync(join(dir, "b", "common", "skills"), { recursive: true })
+      writeFileSync(join(dir, "a", "common", "formulas", "f.formula.toml"), "")
+      writeFileSync(join(dir, "a", "common", "formulas", "notes.md"), "")
+      writeFileSync(join(dir, "b", "common", "skills", "g.formula.toml"), "")
+      expect(shippedFormulas(dir).map((file) => file.slice(dir.length + 1))).toEqual(["a/common/formulas/f.formula.toml"])
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
