@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process"
 import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, sep } from "node:path"
+import { requireTool } from "@srobroek/pi-lib/test-lane"
 import type { ResultRow } from "./engine/rows.ts"
 import { armsForRound, buildSchedule, dropStage, promoteStage, type RunnerConfig, recoverPromotions, runMeasurement, settleInflight } from "./runner.ts"
 import { checkoutCommit, commitAttempt, createRunWorkspace, type RunWorkspace, restoreBranch } from "./workspace.ts"
@@ -34,11 +35,6 @@ function pidScriptCall(shell: string, far: string, then = "sleep 30"): string {
 let counter = 0
 /** Independent of the code under test: a regression of `procAvailable()` on Linux must fail, not skip. */
 const hostHasProc = existsSync("/proc/self/stat") && existsSync("/proc/self/cwd")
-const hostHasSetsid = Bun.which("setsid") !== null
-/** Fail, not skip, in a test that detaches a helper with `setsid`: without it the helper never starts and the test would pass for the wrong reason. */
-function requireSetsid(): void {
-  if (!hostHasSetsid) throw new Error("this test needs `setsid` on PATH, and it is missing")
-}
 /** The pid a test recorded in `file`; a missing file or a value that is not a pid fails the test before any signal is sent. */
 function recordedPid(file: string): number {
   const pid = Number(readFileSync(file, "utf8").trim())
@@ -435,7 +431,7 @@ describe("process lifetime", () => {
 
   test("a descendant in another session that keeps the pipes open does not hold the measurement", async () => {
     const t = fresh()
-    requireSetsid()
+    requireTool("setsid") // fails, not skips: without setsid the helper never starts
     const command = `setsid sleep 60 & echo $! > "${t.dir}/far"; echo METRIC m=1`
     try {
       const res = await runMeasurement(config({ ...t, command, reps: 1 }))
@@ -470,7 +466,7 @@ describe("process lifetime", () => {
 
   test("a timeout with such a descendant also returns", async () => {
     const t = fresh()
-    requireSetsid()
+    requireTool("setsid") // fails, not skips: without setsid the helper never starts
     const command = `setsid sleep 60 & echo $! > "${t.dir}/far"; sleep 60`
     try {
       const res = await runMeasurement(config({ ...t, command, timeoutMs: 300, reps: 1 }))
@@ -1484,7 +1480,8 @@ describe("review round 10: path components, detached helpers", () => {
   ]
   for (const [name, spawnHelper] of helperCases) {
     // Linux only: finding a helper outside the group needs /proc, and macOS has no setsid (README.md, Runner).
-    test.skipIf(!hostHasProc || !hostHasSetsid)(`a daemonized helper with its cwd in RATCHET_OUT is stopped before the record goes (${name})`, async () => {
+    test.skipIf(!hostHasProc)(`a daemonized helper with its cwd in RATCHET_OUT is stopped before the record goes (${name})`, async () => {
+      requireTool("setsid") // util-linux; a host with /proc and no setsid fails here, it does not skip
       const t = fresh()
       const far = join(t.dir, "far")
       const command = `${spawnHelper(far)}; sleep 0.3; echo METRIC m=1`

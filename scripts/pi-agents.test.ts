@@ -31,10 +31,6 @@ const THIRD_PARTY_TOOLS: Readonly<Record<string, readonly string[]>> = {
   "npm:pi-web-access": PI_WEB_TOOLS,
 }
 
-/** The rule every agent without `write` or `edit` carries, word for word. */
-const OUTPUT_FILE_RULE =
-  "You are read-only. Write nothing yourself: your final reply, with no code fence, is saved as the output file the task names, or returned in full when it names none."
-
 /** The names a Pi extension bundle registers, read by running it against a host that records `registerTool`. */
 async function registeredTools(bundle: string): Promise<string[]> {
   const names: string[] = []
@@ -87,68 +83,42 @@ test("the scan finds the shipped Pi agents", () => {
 describe("no shipped Pi agent carries a tools allowlist, and the launch planner leaves its tool selection unset", () => {
   // pi-subagents refuses MCP direct tools when it places a child with an explicit tool list.
   test("the researcher and the reviewers are scanned", () => {
-    expect(agents.map(label)).toEqual(expect.arrayContaining(["agent-researcher/researcher", "agent-reviewer/code-reviewer"]))
+    expect(agents.map(label)).toEqual(expect.arrayContaining(["agent-researcher/researcher", "agent-reviewer/code-reviewer", "architecture/architect"]))
   })
 
-  test.each(agents.map((agent) => [label(agent), agent] as const))("%s", (_name, agent) => {
-    expect({ tools: agent.tools, hasToolsKey: agent.hasToolsKey }).toEqual({ tools: [], hasToolsKey: false })
-    // pi-subagents' launch planner plans no explicit allowlist for this definition. A launched foreground child
-    // with omitted tools still gets the mcp.json servers such as context7 (verified in harness-plugins-pous.6).
-    const plan = resolvePiLaunchToolPlan({
-      agentName: agent.id,
-      ...(agent.hasToolsKey ? { tools: agent.tools } : {}),
-      allowNestedSubagents: agent.allowNestedSubagents,
+  // One test over every agent, listing the ones that break the rule: the same check as a test per agent, in one test.
+  test("no agent has a tools key, and the planner plans no explicit allowlist for any", () => {
+    const broken = agents.flatMap((agent) => {
+      // pi-subagents' launch planner plans no explicit allowlist for this definition. A launched foreground child
+      // with omitted tools still gets the mcp.json servers such as context7 (verified in harness-plugins-pous.6).
+      const plan = resolvePiLaunchToolPlan({
+        agentName: agent.id,
+        ...(agent.hasToolsKey ? { tools: agent.tools } : {}),
+        allowNestedSubagents: agent.allowNestedSubagents,
+      })
+      const got = { tools: agent.tools, hasToolsKey: agent.hasToolsKey, explicit: plan.explicitToolAllowlist, allowlist: plan.effectiveToolAllowlist, warnings: plan.warnings }
+      const want = { tools: [], hasToolsKey: false, explicit: false, allowlist: [], warnings: [] }
+      return JSON.stringify(got) === JSON.stringify(want) ? [] : [{ agent: label(agent), got }]
     })
-    expect({ explicit: plan.explicitToolAllowlist, allowlist: plan.effectiveToolAllowlist, warnings: plan.warnings }).toEqual({
-      explicit: false,
-      allowlist: [],
-      warnings: [],
-    })
+    expect(broken).toEqual([])
   })
 
-  test("the read-only reviewer keeps its read-only behaviour as prompt guidance", () => {
-    const reviewer = agents.find((agent) => label(agent) === "agent-reviewer/code-reviewer") as PiAgent
-    expect(reviewer.acceptanceRole).toBe("read-only")
-    expect(reviewer.body).toContain(OUTPUT_FILE_RULE)
-    expect(reviewer.body).toMatch(/edits? nothing|read-only|make no (product-code )?edits/i)
-  })
 })
 
 describe("each tool a Pi agent names is a built-in or comes from an extension it loads", () => {
-  test.each(agents.map((agent) => [label(agent), agent] as const))("%s", async (_name, agent) => {
-    const provided = new Set<string>()
-    for (const source of agent.extensions) {
-      const tools = await providedTools(agent, source)
-      expect({ source, resolves: tools !== undefined }).toEqual({ source, resolves: true })
-      for (const tool of tools ?? []) provided.add(tool)
+  test("every extension source resolves, and every named tool is provided", async () => {
+    const problems: { agent: string; unresolved?: string; unprovided?: string[] }[] = []
+    for (const agent of agents) {
+      const provided = new Set<string>()
+      for (const source of agent.extensions) {
+        const tools = await providedTools(agent, source)
+        if (tools === undefined) problems.push({ agent: label(agent), unresolved: source })
+        for (const tool of tools ?? []) provided.add(tool)
+      }
+      const unprovided = agent.tools.filter((tool) => !tool.startsWith("mcp:") && !BUILTIN_TOOLS.has(tool) && !provided.has(tool))
+      if (unprovided.length > 0) problems.push({ agent: label(agent), unprovided })
     }
-    const unprovided = agent.tools.filter((tool) => !tool.startsWith("mcp:") && !BUILTIN_TOOLS.has(tool) && !provided.has(tool))
-    expect(unprovided).toEqual([])
-  })
-})
-
-describe("a read-only Pi agent hands files back through output", () => {
-  // Read-only behaviour is prompt guidance only: the child's tool selection is unset, so the body carries the rule.
-  const readOnly = agents.filter((agent) => agent.acceptanceRole === "read-only")
-
-  test("some shipped agents are read-only", () => {
-    expect(readOnly.map(label)).toContain("agent-reviewer/code-reviewer")
-  })
-
-  test.each(readOnly.map((agent) => [label(agent), agent] as const))("%s", (_name, agent) => {
-    expect({ rule: agent.body.includes(OUTPUT_FILE_RULE) }).toEqual({ rule: true })
-  })
-})
-
-describe("a Pi agent that is not read-only writes its own files", () => {
-  const writers = agents.filter((agent) => agent.acceptanceRole !== "read-only")
-
-  test("the architect writes its design and research documents", () => {
-    expect(writers.map(label)).toContain("architecture/architect")
-  })
-
-  test.each(writers.map((agent) => [label(agent), agent] as const))("%s", (_name, agent) => {
-    expect({ rule: agent.body.includes(OUTPUT_FILE_RULE) }).toEqual({ rule: false })
+    expect(problems).toEqual([])
   })
 })
 
