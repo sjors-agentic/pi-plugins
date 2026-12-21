@@ -5,11 +5,12 @@
  * dialog and no custom view. It covers the confirm text, the worker and the recovery after a reload.
  */
 
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
+import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test"
 import { execFileSync } from "node:child_process"
 import { cpSync, existsSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
+import { nightlyDescribe } from "@srobroek/pi-lib/test-lane"
 
 setDefaultTimeout(120_000)
 
@@ -26,7 +27,8 @@ beforeAll(() => {
 })
 afterAll(() => rmSync(tmp, { recursive: true, force: true }))
 
-describe("installed package", () => {
+// Nightly lane: 5 to 13 s, drives the packaged bundle and worker.
+nightlyDescribe("installed package", () => {
   test("the rpc confirm text holds the command and the digest, the packaged worker measures, and a reload needs a new approval", async () => {
     expect(existsSync(worker)).toBe(true)
     const bundle = (await import(bundlePath)) as { createRatchet: (pi: unknown, deps?: Record<string, unknown>) => void }

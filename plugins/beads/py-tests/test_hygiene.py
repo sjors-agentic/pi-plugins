@@ -955,14 +955,14 @@ class MergeRenderTests(unittest.TestCase):
             hygiene.commit_time("--output=/tmp/x")
 
 
-@unittest.skipUnless(
-    shutil.which("bd") and shutil.which("git"), "bd and git are needed"
-)
 class LedgerIntegrationTests(unittest.TestCase):
     """Runs scan against a real scratch ledger; about 10 s for bd init and import."""
 
     @classmethod
     def setUpClass(cls) -> None:
+        # A missing tool fails the class; a skip would let a host without bd prove nothing (.mise.toml installs it).
+        if not (shutil.which("bd") and shutil.which("git")):
+            raise AssertionError("bd and git are needed: run `mise install`")
         env = {
             k: v
             for k, v in os.environ.items()

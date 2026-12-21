@@ -19,6 +19,7 @@
     "build:check": "bun scripts/build.ts --check",
     "check": "harness-kit check",
     "test": "bun test",
+    "test:nightly": "TEST_LANE=nightly bun test",
     "typecheck": "tsc",
     "lint": "biome check --config-path biome.json --max-diagnostics=1000",
     "steering": "bun scripts/check-steering.ts",

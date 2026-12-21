@@ -141,7 +141,7 @@ jobs:
           # or was deleted, the push fails and the next run redoes both jobs.
           git push --force-with-lease="refs/heads/${BRANCH}:${BASE_SHA}" "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${BRANCH}"
 
-  # The heavy tier gates every publish: a failed `just verify` publishes nothing. The release PR already ran it
+  # The heavy tier gates every publish: a failed `just verify-heavy` publishes nothing. The release PR already ran it
   # (ci.yml, read by release/rc-gate); this run covers the merge commit itself. A failed run leaves the tag and the GitHub
   # release without an npm package: run the `republish` dispatch below once the cause is fixed.
   heavy:
