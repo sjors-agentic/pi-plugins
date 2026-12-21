@@ -2,26 +2,17 @@
 # Lanes for the shared plan workflow (sjors-agentic/ci-workflows plan.yml).
 # A lane name is the id of its job in ci.yml, and ci-gate expects
 # exactly these. No lane filters by path; `pr-title` filters by event
-# and is skipped everywhere but pull requests.
-# `class` picks the pool class a lane is routed to; hosted lanes never
-# touch the pool.
+# and is skipped everywhere but pull requests. Every job runs on a
+# GitHub-hosted runner, so no lane sets a class.
 lanes:
-  lint:
-    class: light
-  repo-checks:
-    class: light
-  test:
-    class: heavy
-  supply-chain:
-    class: hosted
-  security:
-    class: hosted
-  secrets-scan:
-    class: hosted
+  lint: {}
+  repo-checks: {}
+  test: {}
+  supply-chain: {}
+  security: {}
+  secrets-scan: {}
   pr-title:
-    class: hosted
     events: [pull_request]
-  # T3 (docs/test-tiers.md): the full verify, and the release gate. Hosted runner, so no pool jobs.
+  # T3 (docs/test-tiers.md): the full verify, and the release gate.
   heavy:
-    class: hosted
     tier: heavy
