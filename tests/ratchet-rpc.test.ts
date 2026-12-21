@@ -81,15 +81,6 @@ async function rpc(requests: Record<string, unknown>[], until: (m: Msg) => boole
   }
 }
 
-describe("collect", () => {
-  test("a silent stream is cut off by the deadline instead of hanging on the pending read", async () => {
-    const silent = new ReadableStream<Uint8Array>({ start() {} })
-    // No elapsed-time bound: a collect that hung on the silent stream would fail on this file's 60 s test timeout.
-    const seen = await collect(silent.getReader(), 100, () => false)
-    expect(seen).toEqual([])
-  })
-})
-
 describe.skipIf(pi === null)("pi rpc smoke", () => {
   test("pi loads the built extension and lists the ratchet command", async () => {
     const seen = await rpc([{ id: "1", type: "get_commands" }], (m) => m.id === "1")

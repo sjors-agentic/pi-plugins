@@ -35,6 +35,26 @@ let counter = 0
 /** Independent of the code under test: a regression of `procAvailable()` on Linux must fail, not skip. */
 const hostHasProc = existsSync("/proc/self/stat") && existsSync("/proc/self/cwd")
 const hostHasSetsid = Bun.which("setsid") !== null
+/** Fail, not skip, in a test that detaches a helper with `setsid`: without it the helper never starts and the test would pass for the wrong reason. */
+function requireSetsid(): void {
+  if (!hostHasSetsid) throw new Error("this test needs `setsid` on PATH, and it is missing")
+}
+/** The pid a test recorded in `file`; a missing file or a value that is not a pid fails the test before any signal is sent. */
+function recordedPid(file: string): number {
+  const pid = Number(readFileSync(file, "utf8").trim())
+  if (!Number.isInteger(pid) || pid <= 1) throw new Error(`${file} does not hold a pid: ${pid}`)
+  return pid
+}
+/** The process is gone: the signal-0 probe fails with ESRCH, not with another error. */
+function expectGone(pid: number): void {
+  let code: string | undefined
+  try {
+    process.kill(pid, 0)
+  } catch (e) {
+    code = (e as NodeJS.ErrnoException).code
+  }
+  expect(code).toBe("ESRCH")
+}
 /** Signal a group this test started; it may already be gone, which is the only error to ignore. */
 const killGroup = (pgid: number): void => {
   try {
@@ -415,6 +435,7 @@ describe("process lifetime", () => {
 
   test("a descendant in another session that keeps the pipes open does not hold the measurement", async () => {
     const t = fresh()
+    requireSetsid()
     const command = `setsid sleep 60 & echo $! > "${t.dir}/far"; echo METRIC m=1`
     try {
       const res = await runMeasurement(config({ ...t, command, reps: 1 }))
@@ -449,6 +470,7 @@ describe("process lifetime", () => {
 
   test("a timeout with such a descendant also returns", async () => {
     const t = fresh()
+    requireSetsid()
     const command = `setsid sleep 60 & echo $! > "${t.dir}/far"; sleep 60`
     try {
       const res = await runMeasurement(config({ ...t, command, timeoutMs: 300, reps: 1 }))
@@ -471,7 +493,7 @@ describe("process lifetime", () => {
     const res = await runMeasurement(config({ ...t, command, reps: 1, timeoutMs: 120_000, shouldStop: () => existsSync(join(t.dir, "pid")) && ++polls.n > 2 }))
     expect(res.stopped).toBe(true)
     expect(res.results.v1).toEqual([])
-    expect(() => process.kill(Number(readFileSync(join(t.dir, "pid"), "utf8").trim()), 0)).toThrow()
+    expectGone(recordedPid(join(t.dir, "pid")))
   })
 
   test("a stop seen by one worker cancels the executions running beside it", async () => {
@@ -490,7 +512,7 @@ describe("process lifetime", () => {
     )
     expect(res.stopped).toBe(true)
     // The sleeping execution was cancelled, not left to run out.
-    expect(() => process.kill(Number(readFileSync(join(t.dir, "pid"), "utf8").trim()), 0)).toThrow()
+    expectGone(recordedPid(join(t.dir, "pid")))
   })
 })
 
