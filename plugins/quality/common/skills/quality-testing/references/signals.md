@@ -23,8 +23,8 @@ the install command and ask permission before you install it. Idioms are in the
 
 ## Run cadence
 
-- Mutation: report-only on every pull request, with no gate. Scope it to the diff
-  (`base...head`) plus the source covered by changed or deleted tests. The full run
+- Mutation: report-only on every pull request, with no gate. Scope it to the combined
+  impact targets (`ci-github-actions` skill, `references/tests-in-ci.md`, "Impact targets"). The full run
   happens in the release-candidate gate only, never nightly or path-triggered. A gate on
   surviving mutants is a future owner decision and is not enabled.
 - Fuzzing: bounded in time or inputs on every pull request, or in a path-triggered job,

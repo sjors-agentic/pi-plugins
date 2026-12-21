@@ -79,8 +79,10 @@ mutation testing, coverage, a benchmark or a scan, read
 - Pull requests and the merge queue run affected tests only, selected from the
   three-dot diff `base...head`. The nightly runs the full suite. An empty selection
   where tests were expected fails (pytest exit code 5).
-- Pull requests and the merge queue keep deleted and renamed paths for impact mapping
-  (from the base revision) and filter to existing files only when they invoke the runner.
+- Pull requests and the merge queue build one combined impact target list (`tests-in-ci.md`,
+  "Impact targets"): old paths of deletes and renames come from the merge-base map, added
+  or modified tests from the head map. They filter to existing files only when they invoke
+  the runner.
 - Heavy tiers (end-to-end, fuzz, exhaustive matrices, deep scans) run nightly, before a
   release, or in a path-triggered job.
 - Mutation testing is report-only on pull requests, with no gate: scoped to the diff

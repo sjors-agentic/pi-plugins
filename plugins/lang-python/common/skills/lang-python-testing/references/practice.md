@@ -56,9 +56,9 @@ times and ordering. Never update snapshots automatically in CI.
 ## Mutation, fuzzing and coverage
 
 - Run `mutmut` on a pull request as a report-only check, never a gate, over a target list
-  built from the `base...head` diff plus the source covered by changed or deleted tests
-  (keep the deleted test paths, map them through the base revision, and give
-  `paths_to_mutate` only the files that still exist). The full run is in the
+  built from the combined impact targets (`ci-github-actions` skill,
+  `references/tests-in-ci.md`, "Impact targets"), with `paths_to_mutate` set to the files
+  that still exist at HEAD. The full run is in the
   release-candidate gate only. Investigate meaningful surviving mutants, not a universal score.
 - `Atheris` for hostile byte parsers and native-extension crash risks. Its PyPI wheels
   cover Linux x86_64 only; elsewhere use a source build, or `hypothesis` for pure-Python
@@ -102,6 +102,8 @@ diff-cover coverage.xml --compare-branch=origin/main
 - **CLI output:** call the command's `--json` mode and assert on `json.loads(stdout)`,
   or on a syrupy snapshot of the parsed document. Parsing human output needs a reason.
 - **Selection:** pytest exit code 5 (no tests collected) is a failure in a selection
-  script; build the list from `git diff --name-only base...HEAD`.
+  script; build the list from the combined impact targets
+  (`git diff --name-status -M`, old paths mapped at the merge base; `tests-in-ci.md`,
+  "Impact targets"), not from `--name-only`.
 - **Flake hunts:** `pytest --count=N` (pytest-repeat) nightly on changed and quarantined
   tests, never as a pull-request gate.

@@ -132,7 +132,7 @@ a suite.
    changes and re-measure before applying; drop the items that no longer hold. One kind of change in one area per batch, one commit per batch,
    removals and additions in separate batches. Apply it yourself or through the `coder`
    subagent. After each batch:
-   - the scoped suite passes in repeated random-order runs;
+   - the scoped suite passes once in random order (repeats are the nightly's, never a condition for a batch);
    - `quality_test_compare` against the baseline shows no lost protection for coverage
      and for mutants. Each entry it lists is either an equivalent or irrelevant mutant
      that the user approves, or a mutant that a named checker (type, lint rule, schema

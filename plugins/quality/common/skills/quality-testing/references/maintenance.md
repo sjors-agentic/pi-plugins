@@ -187,8 +187,11 @@ timeout.
   ([test-budget.md](test-budget.md), "Tests in proportion to the change"). Selection by
   file name alone misses tests that depend on the changed code: when a shared library
   changes, include its reverse dependencies, which hold its contract tests (nextest
-  `-E 'rdeps(<crate>)'`). Build the list from the three-dot diff `base...head`, keep only
-  files that exist, and treat pytest exit code 5 (no tests collected) as a failure.
+  `-E 'rdeps(<crate>)'`). Build the list from the combined impact targets
+  (`ci-github-actions` skill, `references/tests-in-ci.md`, "Impact targets": the
+  `--name-status -M` three-dot diff, old paths mapped at the merge base, filtered to
+  existing files only when the runner is invoked), and treat pytest exit code 5 (no
+  tests collected) as a failure.
 - A local green run is not CI green. Every lockfile in the repository is a gate: check
   each with its `--locked` command after a dependency change.
 - A check that runs only in the merge queue also runs on pull requests that touch its

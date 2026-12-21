@@ -44,8 +44,9 @@ expensive or pointless one in the same change.
   release-candidate gate only.
 - Locally, run the tests of the code you changed and of its dependents, not the whole
   suite, for a small fix.
-- Select from the three-dot diff `base...head`, and treat an empty selection where tests
-  were expected (pytest exit code 5) as a failure.
+- Select from the combined impact targets (`ci-github-actions` skill,
+  `references/tests-in-ci.md`, "Impact targets"), and treat an empty selection where
+  tests were expected (pytest exit code 5) as a failure.
 
 The CI side, with the events and the tools, is in the `ci-github-actions` skill's
 `references/tests-in-ci.md`.
@@ -88,10 +89,11 @@ Rules for every test author, human or agent:
    works, introduce a controlled fault and confirm that the test fails. Then restore the
    code and check the restore with a diff (the `quality-code-design` skill's
    `test-first.md`).
-3. Keep a test only when it protects a named behavior, passes on repeated runs and
-   fails for a plausible wrong implementation. The best evidence is a mutant that the
-   test kills and no other test kills. Added coverage supports a test; it is not the
-   reason to keep it.
+3. Keep a test only when it protects a named behavior, passes on the pull request run and
+   fails for a plausible wrong implementation. Repeat runs are never a condition for
+   keeping a test: the nightly repeat files a bead when a test fails. The best
+   evidence is a mutant that the test kills and no other test kills. Added coverage
+   supports a test; it is not the reason to keep it.
 4. A failing generated test is a question about the requirement. Check it against the
    requirement before you discard it or weaken it.
 5. Remove duplicates before hand-off. Report what each test protects, not how many tests

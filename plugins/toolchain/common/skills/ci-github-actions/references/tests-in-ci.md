@@ -28,13 +28,19 @@ Which tool covers which check is in the `quality-testing` skill's
 - **Diff base:** the three-dot diff `base...head` (the pull request's own changes),
   never a two-dot diff against a branch or a half-finished merge. In the merge queue the
   base is `merge_group.base_sha`.
-- **Keep deleted and renamed paths for impact mapping.** List changes with
-  `git diff --name-status -M base...head` and keep every path, including a deleted
-  file and the old path of a rename. Map each to the source it covered with the base
-  revision's coverage map or path map (`git show base:<map>`, or a base checkout), so a
-  pull request that deletes only a test still selects the source that test protected.
-  Filter to files that exist at head only when you pass paths to the runner, which
-  fails on a missing path.
+- **Impact targets.** One combined target list feeds affected-test selection and
+  mutation. Build it once per run, and every per-language recipe consumes it:
+  1. List changes with `git diff --name-status -M <merge-base>...HEAD`, where the
+     merge base is `git merge-base <base> HEAD`. Keep every path.
+  2. Look up the old path of each delete and rename in the **merge-base** coverage map
+     or path map (`git show <merge-base>:<map>`, or a merge-base checkout). A pull
+     request that deletes only a test still selects the source it protected, even when
+     the base branch moved or renamed that test after the branch point.
+  3. Look up each added or modified test path in the **head** coverage map, so a test
+     edited to cover a module it did not cover before selects that module.
+  4. Take the union of the changed source files and the mapped sources.
+  5. Filter to files that exist at HEAD only when you invoke the tool; it fails on a
+     missing path.
 - **An empty selection when tests were expected is a failure.** Treat pytest exit code 5
   ("no tests collected") as a failure in the selection step, not as a pass.
 - **Path filtering:** `dorny/paths-filter` is the managed mechanism behind the
@@ -71,19 +77,18 @@ Which tool covers which check is in the `quality-testing` skill's
   touches concurrency, processes, the filesystem, the network, time or randomness gets
   its flakiness check from that nightly or weekly repeat. A repeat failure files a bead
   and never blocks a pull request.
-- Codecov Test Analytics is optional, on public repositories only.
+- Codecov Test Analytics is deferred: do not adopt it.
 
 ## Mutation testing
 
-- **Pull requests: report-only, no gate.** Scope the run to the diff (`base...head`)
-  plus the source covered by changed or deleted tests. Build the target list from the
-  kept deleted and renamed paths, mapped through the base revision's coverage map, then
-  pass the existing source files to the runner: `cargo mutants --in-diff` for the diff
-  and `--file <glob>` for the covered source, `mutmut` with `paths_to_mutate`, Stryker
-  with `--mutate '<globs>'`. Without an explicit target list an incremental run has no
-  scope. A pull request that deletes its only test still gets mutants for the source it
-  covered.
-- **Full run: the release-candidate gate only.** Never nightly, never path-triggered.
+- **Pull requests: report-only, no gate.** Mutate the diff plus the mapped sources of
+  the combined impact targets (above). Pass the existing files to the runner:
+  `cargo mutants --in-diff git.diff`, then `--file <source>` for each mapped source
+  (a test-only diff selects no mutants through `--in-diff`); `mutmut` with
+  `paths_to_mutate`; Stryker with `--mutate '<globs>'`. Without an explicit target list
+  an incremental run has no scope.
+- **Full run: the release-candidate gate only, uncached.** No incremental or cached
+  results (Stryker without `--incremental`). Never nightly, never path-triggered.
 - **No gate on surviving mutants is enabled.** A pull request gate is a future owner
   decision; do not add one.
 
