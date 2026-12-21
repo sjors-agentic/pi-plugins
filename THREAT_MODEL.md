@@ -40,8 +40,8 @@ ledgers, git checkouts, landing receipts, review exports and ratchet run directo
   - a FIFO or a planted symlink in place of a file;
   - a swapped worktree marker, or a manifest rewritten to match a tampered file.
 
-  The tests that defended against those cases were deleted. A new test needs a reason here first. The defensive
-  code stays until someone removes it on its own merits.
+  A new test of those cases needs a reason here first. The defensive code stays until someone removes it on its
+  own merits. Most tests that defended against them left with the PR that introduced this file.
 - A deliberate attacker with local write access to the user's machine or repository.
 - A malicious maintainer.
 - A hostile local process that swaps a file between a check and its use (TOCTOU).

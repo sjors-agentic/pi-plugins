@@ -2870,7 +2870,6 @@ describe("delivery_cleanup host worktree registry", () => {
   }, 60_000)
 })
 
-/** The options every checkout-bound Git command must carry, spelled out and independent of the source constant. */
 
 describe("the Git start check", () => {
   // The containment the two "no Git ran in the target" checks below rely on.
@@ -3263,14 +3262,23 @@ describe("delivery_cleanup refuses a registered worktree whose path now holds an
     const f = await fixture("marker-target")
     const other = await fixture("marker-other")
     replace(f, other)
+    // Every Git start, not only those that go through the scripted runner: cleanup also reads identity with its own spawner.
+    const spawns = gitSpawnLog()
     const scripted = runner(f, {})
-    const result = await cleanupDelivery({ receipt: f.receiptPath }, f.main, {
-      run: scripted.run,
-      now: () => NOW + 10,
-      env: f.env,
-      bounds: HEAVY_FIXTURE_BOUNDS,
-    })
-    expect(refusal(result)).toContain("worktree.marker")
+    try {
+      const result = await cleanupDelivery({ receipt: f.receiptPath }, f.main, {
+        run: scripted.run,
+        now: () => NOW + 10,
+        env: f.env,
+        bounds: HEAVY_FIXTURE_BOUNDS,
+      })
+      expect(refusal(result)).toContain("worktree.marker")
+      const log = spawns.log()
+      expect(log.length).toBeGreaterThan(0)
+      expect(outside(log, f.main)).toEqual([])
+    } finally {
+      spawns.restore()
+    }
     expect(scripted.details.filter((call) => call.cwd === f.linked)).toEqual([])
     expect(mutationCalls(scripted.calls)).toEqual([])
     expect(existsSync(f.linked)).toBe(true)
