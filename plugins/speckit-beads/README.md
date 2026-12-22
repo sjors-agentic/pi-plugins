@@ -232,30 +232,12 @@ guard and the workflow section even where the parent session does not load the p
 - Questions go to the user through `contact_supervisor`. It ends with a report for its
   supervisor.
 
-#### Spec mode
-
-With `@srobroek/pi-agent-modes` installed, this package also offers `spec` as a main-session
-mode: `/mode spec`, or `Ctrl+Alt+M` (Ctrl+Option+M), where it comes after `concept` in the
-cycle. The mode appears only in sessions that load this package. The modes extension
-enforces its rules on every tool call:
-
-- Edits under `specs/` and `.specify/` run. Any other edit asks you first.
-- The shell allowlist and the branch and switch denials above apply. Any other command asks
-  you first. The guard refuses `git push` and `rm -rf`.
-- The tools are pi's file tools, bash, `subagent` and the three `speckit_*` tools.
-- The helpers are the subagent's.
-- The role is this agent's prompt. A note tells it to ask you directly instead of through
-  `contact_supervisor`.
-
-`/mode off` restores your tools. The mode guards only the main session. A `spec` subagent
-keeps the instruction-only boundary.
-
 ### Subagents
 
 | Agent | Spawn with |
 | --- | --- |
-| `speckit-sync` (steps 60) | `scope: drift` / `conflicts` / `both` |
-| `speckit-verify` (steps 60) | `mode: requirements` / `tasks` / `review` |
+| `speckit-sync` | `scope: drift` / `conflicts` / `both` |
+| `speckit-verify` | `mode: requirements` / `tasks` / `review` |
 
 Each has the file-reading tools and bash, from `common/agents/<id>.pi.md`, and no
 write tool. Both declare `acceptanceRole: read-only`, so pi-subagents asks them for no
