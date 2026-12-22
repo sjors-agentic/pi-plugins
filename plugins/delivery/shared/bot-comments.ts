@@ -217,7 +217,8 @@ function gitlabUnreadableState(notes: readonly unknown[]): Reason | null {
  * author is classified by the Users API alone.
  */
 function gitlabTokenBotAuthor(note: unknown): boolean {
-  return isBotAccount({ login: str(own(note, "author"), "username") })
+  const username = str(own(note, "author"), "username")
+  return typeof username === "string" && GITLAB_TOKEN_BOT_LOGIN.test(username)
 }
 
 /** The notes of every discussion, or a reason when one has no notes array. */
@@ -433,7 +434,9 @@ async function readGitlabBotComments(
   classified: Map<string, boolean>,
   options: { timeoutMs: number; env: BotBound["env"] },
 ): Promise<({ ok: true } & BotComments) | { ok: false; reason: string }> {
-  for (let round = 1; round <= GITLAB_MAX_ROUNDS; round++) {
+  // The initial read plus GITLAB_MAX_ROUNDS lookup-and-reread rounds: the last lookup is always
+  // followed by a fresh read, and only that fresh read is judged.
+  for (let read_n = 0; read_n <= GITLAB_MAX_ROUNDS; read_n++) {
     const read = await readGitlabDiscussions(run, bound, options)
     if (!read.ok) return read
     const ids = gitlabAuthorIdsToLookUp(read.discussions, classified)
@@ -442,10 +445,11 @@ async function readGitlabBotComments(
       const parsed = gitlabBotComments(read.discussions, bound.prUrl, classified)
       return "reason" in parsed ? { ok: false, reason: parsed.reason } : { ok: true, ...parsed }
     }
+    if (read_n === GITLAB_MAX_ROUNDS) break
     const looked = await lookUpGitlabAuthors(run, bound, ids, classified, options)
     if (!looked.ok) return looked
   }
-  return { ok: false, reason: `glab api (merge request discussions): observed new note authors in each of ${GITLAB_MAX_ROUNDS} reads, expected a read whose authors were all classified` }
+  return { ok: false, reason: `glab api (merge request discussions): observed new note authors after ${GITLAB_MAX_ROUNDS} lookup rounds, expected a read whose authors were all classified` }
 }
 
 /**

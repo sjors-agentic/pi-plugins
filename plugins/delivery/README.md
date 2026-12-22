@@ -50,7 +50,7 @@ Requires Git 2.38 or newer: the content proof compares the landed tree with
   token); a `bot` field inside the discussions is ignored. Each distinct author is looked up once
   per call, four at a time, and the discussions are read again after the lookups so the judged
   snapshot is current. When classification is unavailable (a failed lookup, a `bot` that is not a
-  boolean, an author without an id, authors still changing after three reads) the land refuses as
+  boolean, an author without an id, new authors still appearing after three lookup rounds) the land refuses as
   incomplete. System notes are never a bot's.
   - A review thread with a bot comment (the bot started it or replied in it) must be resolved; the refusal lists the unresolved ones by URL and names the bot comments.
   - A conversation comment or review body (a GitLab note) cannot be resolved, so the refusal

@@ -426,7 +426,7 @@ describe("readBotComments", () => {
       expect(await readBotComments(run, bound)).toMatchObject({ ok: true, items: [{ id: "1", body: "edited" }] })
     })
 
-    test("an author the fresh snapshot adds is looked up and the discussions read again, up to three rounds", async () => {
+    test("an author the fresh snapshot adds is looked up and the discussions read again, the initial read plus three lookup-and-reread rounds", async () => {
       let reads = 0
       const run: CliRunner = async (argv) => {
         if (argv[2]?.startsWith("users/")) return completed(JSON.stringify({ bot: false }))
@@ -435,15 +435,22 @@ describe("readBotComments", () => {
       }
       const read = await readBotComments(run, bound)
       expect(read).toMatchObject({ ok: false })
-      expect(reads).toBe(3)
+      expect(reads).toBe(4)
       let settled = 0
       const settles: CliRunner = async (argv) => {
         if (argv[2]?.startsWith("users/")) return completed(JSON.stringify({ bot: false }))
         settled++
-        return completed(JSON.stringify(Array.from({ length: Math.min(settled, 2) }, (_, index) => basic(index + 1, index + 100, `user${index}`))))
+        return completed(JSON.stringify(Array.from({ length: Math.min(settled, 3) }, (_, index) => basic(index + 1, index + 100, `user${index}`))))
       }
+      // A, then A+B, then A+B+C: C is looked up in the third round and the fourth read settles.
       expect(await readBotComments(settles, bound)).toMatchObject({ ok: true })
-      expect(settled).toBe(3)
+      expect(settled).toBe(4)
+    })
+
+    test("a GitHub-style [bot] suffix does not skip the Users API on GitLab", async () => {
+      const { run, asked } = runner([basic(1, 7, "review[bot]")], { "7": completed(JSON.stringify({ id: 7, bot: false })) })
+      expect(await readBotComments(run, bound)).toMatchObject({ ok: true, items: [] })
+      expect(asked.filter((line) => line.includes("users/7"))).toHaveLength(1)
     })
 
     test("a classification cache passed in is reused and filled", async () => {

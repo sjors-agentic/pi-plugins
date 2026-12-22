@@ -1658,7 +1658,8 @@ function gitlabUnreadableState(notes) {
   return { reason: `${GITLAB_LABEL}: observed note ${itemId(own(broken, "id")) ?? "(no id)"} with resolvable true and no boolean resolved, expected a boolean` };
 }
 function gitlabTokenBotAuthor(note) {
-  return isBotAccount({ login: str(own(note, "author"), "username") });
+  const username = str(own(note, "author"), "username");
+  return typeof username === "string" && GITLAB_TOKEN_BOT_LOGIN.test(username);
 }
 function gitlabNotes(discussions) {
   const all = [];
@@ -1822,7 +1823,7 @@ async function readGitlabDiscussions(run, bound, options) {
   return { ok: false, reason: `glab api (merge request discussions): observed more than ${GITLAB_MAX_PAGES * GITLAB_PAGE_SIZE} discussions, expected a complete read` };
 }
 async function readGitlabBotComments(run, bound, classified, options) {
-  for (let round = 1;round <= GITLAB_MAX_ROUNDS; round++) {
+  for (let read_n = 0;read_n <= GITLAB_MAX_ROUNDS; read_n++) {
     const read = await readGitlabDiscussions(run, bound, options);
     if (!read.ok)
       return read;
@@ -1833,11 +1834,13 @@ async function readGitlabBotComments(run, bound, classified, options) {
       const parsed = gitlabBotComments(read.discussions, bound.prUrl, classified);
       return "reason" in parsed ? { ok: false, reason: parsed.reason } : { ok: true, ...parsed };
     }
+    if (read_n === GITLAB_MAX_ROUNDS)
+      break;
     const looked = await lookUpGitlabAuthors(run, bound, ids, classified, options);
     if (!looked.ok)
       return looked;
   }
-  return { ok: false, reason: `glab api (merge request discussions): observed new note authors in each of ${GITLAB_MAX_ROUNDS} reads, expected a read whose authors were all classified` };
+  return { ok: false, reason: `glab api (merge request discussions): observed new note authors after ${GITLAB_MAX_ROUNDS} lookup rounds, expected a read whose authors were all classified` };
 }
 async function readBotComments(run, bound, classified = new Map) {
   const options = { timeoutMs: bound.timeoutMs, env: bound.env };
