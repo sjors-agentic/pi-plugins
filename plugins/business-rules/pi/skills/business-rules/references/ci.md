@@ -51,36 +51,33 @@ above), and the nightly runs them all.
 ```yaml
 version: '3'
 
-vars:
-  GENERATED: rules/generated
-
 tasks:
   rules-gen:
     desc: Regenerate the rules environment from the schemas.
     cmds:
-      - uv run python tools/rules_gen.py schemas/ rules/scopes.yaml --out {{.GENERATED}}
-      - buf build {{.GENERATED}}/proto --exclude-source-info -o {{.GENERATED}}/types.binpb
+      - uv run python tools/rules_gen.py schemas/ rules/scopes.yaml --out rules/generated
+      - buf build rules/generated/proto --exclude-source-info -o rules/generated/types.binpb
 
   rules-drift:
     desc: Fail when regenerating changes the committed output.
     cmds:
       - task: rules-gen
       - |
-        test -z "$(git status --porcelain -- {{.GENERATED}})" || { git status --porcelain -- {{.GENERATED}}; exit 1; }
+        test -z "$(git status --porcelain -- rules/generated)" || { git status --porcelain -- rules/generated; exit 1; }
 
   rules-check:
     desc: Check the rules against the generated environment.
     cmds:
-      - go run ./tools/celcheck check --generated {{.GENERATED}} rules/
+      - go run ./tools/celcheck check --generated rules/generated rules/
 
   rules-bundle:
     desc: Build and verify the rules bundle.
     cmds:
-      - go run ./tools/celcheck bundle --generated {{.GENERATED}} --out {{.GENERATED}}/bundle rules/
-      - go run ./tools/celcheck verify --generated {{.GENERATED}} --sources rules/ {{.GENERATED}}/bundle
+      - go run ./tools/celcheck bundle --generated rules/generated --out rules/generated/bundle rules/
+      - go run ./tools/celcheck verify --generated rules/generated --sources rules/ rules/generated/bundle
 ```
 
-The paths sit in the Taskfile's own `vars:`, which an inherited variable does not replace.
+The generated directory is written literally in each command, not in `vars:`: a `GENERATED=other` argument on the command line overrides a global variable, and would send both generation and the `git status` drift check away from the committed directory, so stale committed output could pass.
 
 `tools/rules_gen.py` and `tools/celcheck` stand for the project's own generator and
 reference checker.
