@@ -9,7 +9,7 @@ for projects doing AWS work.
 
 ## MCP servers
 
-The plugin adds the servers in [`common/.mcp.json`](common/.mcp.json), with pinned versions.
+The plugin adds the servers in [`common/.mcp.json`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/aws/common/.mcp.json), with pinned versions.
 harness-kit generates the pi MCP declaration (`pi/mcp-servers.ts`) from it, and the package
 registers the servers through that generated extension. It skips a name that another extension or
 `~/.pi/agent/mcp.json` already provides, so a server of that name in your own `mcp.json` wins.
