@@ -24,7 +24,10 @@ The `orchestrator` agent needs `pi-subagents`; its web tools need `pi-web-access
 | `delivery_cleanup` | Removes the receipt's worktree and local branch after proving the landing and the bead close-out, then writes a continuation receipt. |
 | `delivery_approve` | Approves one later merge ahead of time, for a run with no person at the terminal (see [Confirmation](#confirmation)). |
 
-Both land and cleanup honour cancellation: an interrupt ends the running `git`, `gh`
+Both tools take a JSON Schema input and declare an output schema. The pi adapter
+returns the full typed output in the result's `structuredContent` and the same
+fields without the full receipt (which lives on disk) in `details`. Both land and
+cleanup honour cancellation: an interrupt ends the running `git`, `gh`
 or `glab` command. `delivery_cleanup` stops honouring it once `git worktree remove`
 starts, so a removal is never left half done.
 
@@ -400,9 +403,9 @@ The package ships one agent, `orchestrator`, for pi-subagents. Its source is
 - It asks the lead for decisions through `contact_supervisor`.
 - It may launch these agents: `coder`, `mechanic`, `researcher`, `scout`, `debug`,
   `code-reviewer` and `pr-reviewer`. They come from other plugins
-  ([`agent-coder`](../agent-coder/README.md), [`agent-mechanic`](../agent-mechanic/README.md),
-  [`agent-researcher`](../agent-researcher/README.md), [`agent-reviewer`](../agent-reviewer/README.md)
-  and [`modes`](../modes/README.md)), and `scout` from pi-subagents.
+  ([`agent-coder`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/agent-coder/README.md), [`agent-mechanic`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/agent-mechanic/README.md),
+  [`agent-researcher`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/agent-researcher/README.md), [`agent-reviewer`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/agent-reviewer/README.md)
+  and [`modes`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/modes/README.md)), and `scout` from pi-subagents.
 - It has neither `delivery_land` nor `delivery_cleanup`. A subagent has no UI, and with
   `"delivery": {"confirm": false}` `delivery_land` would merge there unasked.
 - Before landing, it checks with read-only `gh` reads that the PR is ready:
