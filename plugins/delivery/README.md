@@ -35,7 +35,7 @@ starts, so a removal is never left half done.
 
 Inputs: `pr`, and when needed `merge_method` (`squash` by default, `merge`,
 `rebase`), `repo`, `repoPath`, `remote`, `expectHeadSha`, `worktree`, `beadId`,
-`setupAutoDelete`, `requireApproval`, `requireGreenChecks`, `queueWaitSeconds`.
+`setupAutoDelete`, `requireApproval`, `requireGreenChecks`, `botCommentsReviewed`, `queueWaitSeconds`.
 
 Requires Git 2.38 or newer: the content proof compares the landed tree with
 `git merge-tree --write-tree`. An older or unreadable Git refuses before any merge is issued.
@@ -43,6 +43,30 @@ Requires Git 2.38 or newer: the content proof compares the landed tree with
 - `expectHeadSha` is required whenever the call would merge. The merge is bound to
   that head (`gh pr merge --match-head-commit`, `glab mr merge --sha`), so a push
   between the read and the merge fails at the forge.
+- Before it merges or enqueues (never for an already MERGED request), the call reads every
+  comment a bot posted: conversation comments, non-empty review bodies and review threads.
+  A bot is a GitHub account with `user.type` `Bot` or a login ending `[bot]` (GraphQL
+  `__typename` `Bot`). A GitLab author is a bot when `GET /users/:id` says `bot: true`, or when
+  the username is `project_<id>_bot_<hash>` or `group_<id>_bot_<hash>` (a project or group access
+  token); a `bot` field inside the discussions is ignored. Each distinct author is looked up once
+  per call, four at a time, and the discussions are read again after the lookups so the judged
+  snapshot is current. When classification is unavailable (a failed lookup, a `bot` that is not a
+  boolean, an author without an id, new authors still appearing after three lookup rounds) the land refuses as
+  incomplete. System notes are never a bot's.
+  - A review thread with a bot comment (the bot started it or replied in it) must be resolved; the refusal lists the unresolved ones by URL and names the bot comments.
+  - A conversation comment or review body (a GitLab note) cannot be resolved, so the refusal
+    lists each with a token `<kind>:<id>:<digest>`, its author, URL, update time and the first
+    200 characters of its body. The digest is the first 12 hex characters of the SHA-256 of the
+    body as the forge returned it, so an edit in place (a sticky CodSpeed comment) needs a new
+    token. Read each comment in full, fix or reply to what is actionable, and pass the tokens
+    in `botCommentsReviewed`. Tokens for comments that no longer exist are ignored.
+  - The reads page through every result (GitHub REST `issues/<n>/comments` and
+    `pulls/<n>/reviews`, GraphQL `reviewThreads`; GitLab `merge_requests/<n>/discussions`). The
+    call reads them again right before the merge or the enqueue, after any confirmation, so a
+    comment that appears or changes in between blocks it. A read that fails or is incomplete
+    refuses. On GitLab a discussion is a resolvable thread when its notes carry `resolvable` and
+    `resolved`; a bot's note in any other discussion needs a token.
+  - This is a guard against landing without reading, not against a caller who passes tokens unread.
 - `worktree` is recorded for cleanup, and its HEAD must be the PR head. Without
   it, the linked worktree that has the PR's branch checked out at the PR head is
   recorded; if none does, no worktree is recorded.

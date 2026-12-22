@@ -23,7 +23,7 @@ import type { CliResult, CliRunner } from "./forge-adapter.ts"
 export { githubChecks, type Precondition }
 
 
-type Bound = {
+export type Bound = {
   forge: "github" | "gitlab"
   /** `HOST/PATH`, the `--repo` every forge command is given. */
   cliRepo: string
@@ -39,7 +39,7 @@ type Bound = {
 
 type Parsed = { ok: true; value: unknown } | { ok: false; reason: string }
 
-function parse(argv: readonly string[], result: CliResult, allowExit = false): Parsed {
+export function parse(argv: readonly string[], result: CliResult, allowExit = false): Parsed {
   const label = argv.join(" ")
   if (!result.ok || result.error !== undefined)
     return { ok: false, reason: `${label}: observed ${result.error ?? "no completion"}, expected exit 0` }

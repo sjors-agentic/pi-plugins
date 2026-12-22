@@ -43,7 +43,7 @@ jobs:
     with:
       # The recipe linted TypeScript only. The Python scripts under plugins/ keep no ruff baseline here.
       languages: '["js"]'
-      # Only bun: the other tools in .mise.toml (just, bd, wt) are for the test and repo-checks jobs.
+      # Only bun: the other tools in .mise.toml (task, bd, wt) are for the test and repo-checks jobs.
       install-args: bun
       cache: true
 
@@ -100,7 +100,7 @@ jobs:
           esac
 
   # Stays local: the repository's own generated-output and content checks, which no shared block
-  # covers. setup-ci installs bun and just from .mise.toml and runs the frozen install.
+  # covers. setup-ci installs bun and task from .mise.toml and runs the frozen install.
   repo-checks:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['repo-checks'] }}
@@ -118,18 +118,18 @@ jobs:
           package-manager-cache: false
       - uses: sjors-agentic/ci-workflows/actions/setup-ci@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
       # Generated files and manifests are current (the old harness-kit `check` workflow step).
-      - run: just check
+      - run: task check
       - name: Plugin bundles and composed agents are current
-        run: just build-check
-      - run: just steering
-      - run: just pitfalls
-      - run: just descriptions
-      - run: just concerns
-      - run: just mcp
-      - run: just no-kiro
-      - run: just test-executables
+        run: task build-check
+      - run: task steering
+      - run: task pitfalls
+      - run: task descriptions
+      - run: task concerns
+      - run: task mcp
+      - run: task no-kiro
+      - run: task test-executables
       - name: Python tests of the shipped scripts
-        run: just python-tests
+        run: task python-tests
 
   supply-chain:
     needs: plan

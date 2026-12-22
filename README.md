@@ -12,12 +12,12 @@ Pi records the package in `~/.pi/agent/settings.json` (user) or `.pi/settings.js
 
 ## Develop
 
-`mise install` provides `bun` and `just`. Then:
+`mise install` provides `bun` and `task`. Then:
 
 ```sh
-just install   # bun install --frozen-lockfile
-just build     # bundle the extensions, generate the pi/ packages
-just verify    # everything CI runs
+task install   # bun install --frozen-lockfile
+task build     # bundle the extensions, generate the pi/ packages
+task verify    # everything CI runs
 ```
 
 Install the git hooks once with `prek install --hook-type pre-commit --hook-type commit-msg`.
