@@ -43,16 +43,11 @@ function bashResult(command: string, isError = false, structuredContent?: ToolRe
 }
 
 describe("trunk-dev pi tool_call", () => {
-  test("a commit, push or merge is never refused", () => {
+  test("registers no tool_call handler, so a commit, push or merge is never refused", () => {
     const handlers = new Map<string, Handler>()
     const pi = { on: (name: string, handler: Handler) => handlers.set(name, handler) } as unknown as ExtensionAPI
     createExtension({ settingsPath: join(root, "missing", "settings.json") })(pi)
-    const ctx = { cwd: "/repo" } as ExtensionContext
-    const commands = ["git commit -m 'add feature'", "git push origin main", "git merge topic", "gh pr merge 3 --merge"]
-    for (const command of commands) {
-      const event = { type: "tool_call", toolCallId: "c1", toolName: "bash", input: { command } }
-      expect(handlers.get("tool_call")?.(event, ctx)).toBeUndefined()
-    }
+    expect(handlers.has("tool_call")).toBe(false)
   })
 })
 

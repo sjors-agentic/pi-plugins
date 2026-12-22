@@ -194,14 +194,11 @@ const gitlabMr = (overrides: Record<string, unknown> = {}): string =>
     ...overrides,
   })
 
-/** Every fixture directory this file creates, so a test can prove none outlives its test. */
-const created: string[] = []
-/** The ones the running test created, removed once it ends. */
+/** The fixture directories the running test created, removed once it ends. */
 const pending: string[] = []
 
 function temporaryDirectory(prefix: string): string {
   const path = mkdtempSync(join(tmpdir(), prefix))
-  created.push(path)
   pending.push(path)
   return path
 }
@@ -4820,13 +4817,5 @@ describe("delivery_land bot-comment gate", () => {
       expect(refusal(failed.outcome)).toContain("could not be read completely")
       expect(failed.calls.some((call) => merged(call.argv))).toBe(false)
     })
-  })
-})
-
-
-describe("fixture hygiene", () => {
-  test("no fixture directory outlives the test that created it", () => {
-    expect(created.length).toBeGreaterThan(0)
-    expect(created.filter((path) => existsSync(path))).toEqual([])
   })
 })

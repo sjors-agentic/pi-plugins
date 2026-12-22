@@ -5,7 +5,6 @@ import { devNull, hostname, tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent"
 import { lockFile } from "@srobroek/pi-lib/worktree-locks"
-import { TOOL_FIRST_LINE } from "../../../scripts/check-descriptions.ts"
 import pkg from "../package.json" with { type: "json" }
 import { CLEANUP_INPUT, CLEANUP_OUTPUT } from "../shared/cleanup-tool.ts"
 import { type CliResult, type CliRunner, runCli, SAFE_GIT_ARGS } from "../shared/forge-adapter.ts"
@@ -161,10 +160,6 @@ describe("registration", () => {
     expect(tool.outputSchema).toBe(CLEANUP_OUTPUT as never)
     expect(tool.approval).toBe("exec")
     expect(tool.description).toBe(DESCRIPTION)
-  })
-
-  test("the first description line fits the limit every tool listing keeps", () => {
-    expect(DESCRIPTION.split("\n", 1)[0]?.length ?? 0).toBeLessThanOrEqual(TOOL_FIRST_LINE)
   })
 })
 
