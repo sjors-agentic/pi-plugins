@@ -1,5 +1,4 @@
 {
-  "name": "@srobroek/pi-agent-coder",
   "version": "0.23.0",
   "description": "coder subagent for any code development task (implement, fix, debug, test, build, profile, upgrade deps) with only coding tools and skills.",
   "keywords": [
