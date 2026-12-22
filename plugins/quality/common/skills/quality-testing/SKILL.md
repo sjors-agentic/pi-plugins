@@ -31,8 +31,8 @@ fixes, load the `quality-test-audit` skill.
    it fails for the expected reason. Make it pass with the least code. Refactor, then
    repeat.
 6. Run the tests in proportion to the change: the tests of the code you changed and of
-   its dependents, not the whole suite, for a small fix. CI runs the affected selection
-   and the nightly runs the full suite (the `ci-github-actions` skill's
+   its dependents, not the whole suite, for a small fix. CI runs the affected selection on a
+   pull request, and the merge queue, nightly and release candidate run the full suite (the `ci-github-actions` skill's
    `references/tests-in-ci.md`). Report a test that did not run as not run.
 7. Before hand-off, read the test diff beside the code diff with
    [review-tests.md](references/review-tests.md).
