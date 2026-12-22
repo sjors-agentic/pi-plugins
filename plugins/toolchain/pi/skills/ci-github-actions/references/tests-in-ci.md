@@ -22,8 +22,11 @@ Which tool covers which check is in the `quality-testing` skill's
     (nextest `-E 'rdeps(<crate>)'`). A shared crate's dependents hold its contract tests:
     a local run that skipped them once passed 4,912 tests and missed three failures that
     CI's 15,361 found.
-  - TypeScript and JavaScript: `bun test --changed`, or vitest `--changed` and
-    `vitest related --run <files>`. In a monorepo the repository's own tool:
+  - TypeScript and JavaScript: pass the pull request's base, because a bare `--changed`
+    sees only staged and unstaged edits and selects nothing in a clean CI checkout:
+    `bun test --changed="$BASE_SHA"`, or `vitest run --changed "$BASE_SHA"` (the base
+    sha, or `git merge-base <base> HEAD`), or `vitest related --run <impact targets>`.
+    In a monorepo the repository's own tool:
     `turbo run test --affected`, `nx affected -t test` or
     `pnpm --filter "...[origin/main]" test`.
   - Python: the changed package plus its dependents (`uv tree --invert` lists them in a
@@ -57,8 +60,9 @@ Which tool covers which check is in the `quality-testing` skill's
 - **Required checks stay stable** through `ci-gate`: a job that the change does not
   need is skipped and passes the gate (SKILL.md, "One required gate").
 - **Heavy tiers** run nightly or before a release, or in a job triggered by the paths
-  that feed it: end-to-end and Playwright suites, fuzzing, exhaustive matrices and deep
-  scans. The full mutation run is not a heavy-tier job: it runs in the release-candidate
+  that feed it: end-to-end and Playwright suites, exhaustive matrices and deep scans.
+  Fuzzing is never a pull-request job: it runs nightly or in the release-candidate gate
+  (benchhand is the one exception). The full mutation run is not a heavy-tier job: it runs in the release-candidate
   gate only (see Mutation testing).
 - **A check that runs only in the merge queue** also runs on pull requests that touch its
   inputs, so its failure shows on the pull request and not as a queue ejection. A job

@@ -133,7 +133,7 @@ Where each quality check runs. A language's `quality.md` fills a `## Placement` 
 
 | Place | Rule |
 | --- | --- |
-| (a) pre-commit | Fast, takes a file list, runs no repository code, needs no compile and no network. The shared lint workflow runs the same hooks over the pull request's range, so a hook is also PR CI |
+| (a) pre-commit | Fast: all hooks together finish within about 10 to 15 s on a typical commit, and slower work moves to `pre-push`. Takes a file list, runs no repository code, needs no compile and no network. The shared lint workflow runs the same hooks over the pull request's range, so a hook is also PR CI |
 | (b) pull request | Cheap and affected-only. A whole-repository tool runs repository-wide and keeps the findings in changed files. A new check reports first and gates later, and a report-only check is never a required status |
 | (c) nightly or RC | Whole-repository, build-backed or slow runs, against a baseline so only new findings fail. The merge queue, nightly and RC run the full suite |
 | (d) skill only | Judgement tools, tools that need an owner's call, and tools that execute repository code on untrusted input. An agent or a person runs them on request, never CI |

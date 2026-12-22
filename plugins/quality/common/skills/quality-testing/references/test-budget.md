@@ -97,15 +97,18 @@ pre-step, or share it through a file lock, then have tests read it.
   nightly and the release candidate run the full suite. Select by language:
   - Rust: the changed workspace members and their reverse dependencies, nextest
     `-E 'rdeps(<crate>)'`.
-  - TypeScript and JavaScript: `bun test --changed`, or vitest `--changed` and
-    `vitest related --run <files>`; `turbo` or `nx` affected in a monorepo.
+  - TypeScript and JavaScript: pass the pull request's base (a bare `--changed` sees
+    only uncommitted edits and selects nothing in a clean CI checkout):
+    `bun test --changed="$BASE_SHA"`, `vitest run --changed "$BASE_SHA"` or
+    `vitest related --run <impact targets>`; `turbo` or `nx` affected in a monorepo.
   - Python: the changed package plus its dependents (`uv tree --invert` in a workspace),
     from a changed-path map or pytest-testmon.
   - Go: the changed packages plus their reverse dependencies (`gta`).
   - A change to root config, a lockfile or a workflow selects everything, and so does a
     path no mapping knows.
-- Heavy tiers (end-to-end and Playwright, fuzzing, exhaustive matrices, deep scans) run
-  nightly or before a release, or in a path-triggered job. The full mutation run is in the
+- Heavy tiers (end-to-end and Playwright, exhaustive matrices, deep scans) run nightly or
+  before a release, or in a path-triggered job. Fuzzing never runs on a pull request
+  (benchhand is the one exception). The full mutation run is in the
   release-candidate gate only.
 - Locally, run the tests of the code you changed and of its dependents, not the whole
   suite, for a small fix.
