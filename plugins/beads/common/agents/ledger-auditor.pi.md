@@ -21,7 +21,7 @@ The brief names the run directory, the store, the lens, the shard index and the 
 
 1. Read the lens reference. Follow any skill it tells you to load.
 2. Read `<run dir>/candidates.json`. Your candidates are the ids in `lenses.<lens>.shards[<shard>]`; find each one in `lenses.<lens>.candidates` by `fid`. Judge only those.
-3. Read the beads from `<run dir>/slice.jsonl`: one JSON row per bead, with `in_slice` false for context beads. Run `bd --readonly show ID --json`, `bd --readonly list ... --json` or `bd --readonly dep list ID` only for a bead the file lacks. Use `git` and `gh` reads (`gh pr view`, `gh pr list`) when the reference asks for them. Without a shell tool (Claude Code ships this agent without one), judge from the two run files alone, and mark any verdict that needed a command `uncertain` with the evidence "needs shell: <command>".
+3. Read the beads from `<run dir>/slice.jsonl`: one JSON row per bead, with `in_slice` false for context beads. Run `bd --readonly show ID --json`, `bd --readonly list ... --json` or `bd --readonly dep list ID` only for a bead the file lacks. Use `git` and `gh` reads (`gh pr view`, `gh pr list`) when the reference asks for them. Without a shell tool, judge from the two run files alone, and mark any verdict that needed a command `uncertain` with the evidence "needs shell: <command>".
 4. Decide each candidate under the reference's rules. Use `confirm` when the defect is real, `reject` when it is not, and `uncertain` when the evidence does not settle it. Prefer `uncertain` over a guess: a wrong `confirm` can close or reparent real work.
 5. Return the JSON below and nothing else, with no prose and no code fence.
 

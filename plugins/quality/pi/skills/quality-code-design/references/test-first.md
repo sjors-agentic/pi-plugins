@@ -16,7 +16,7 @@ implementation is understood, and stay green through real changes.
 ## Tools for the loop
 
 Take the tools from the language's table in the `toolchain-languages` skill's
-[concerns.md](https://github.com/sjors-agentic/harness-plugins/blob/main/plugins/toolchain/common/skills/toolchain-languages/references/concerns.md) registry:
+[concerns.md](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/toolchain/common/skills/toolchain-languages/references/concerns.md) registry:
 the `watch` row for the red-green loop and affected-test selection, and the `assertions` row for
 the matcher and diff helpers. Keep the project's existing tool unless the task is a migration.
 

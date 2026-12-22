@@ -21,7 +21,7 @@ then `BEADS_ACTOR`, then `BD_ACTOR`). A distinct actor per session matters becau
 `bd update --claim` is idempotent for the actor that already holds the bead, so two sessions that
 share an actor can both claim it.
 
-Dropped on pi (they remain in the harness-plugins history): the embedded-store write lock and its
+Not provided here (the earlier OpenCode plugin had them): the embedded-store write lock and its
 runner rewrite of `bd` writes, the `BEADS_DIR` store pin on bash calls, the actor advisory, the
 create-slice advisory, the binary Git hooks guard, claim tracking, the stop nudge, guarded claim
 release and lease heartbeats, and subagent routing. `bd-embedded-write-runner.js` still ships in the
@@ -38,8 +38,7 @@ Reopen guidance (not enforced):
 
 ## Skills
 
-The plugin ships one skill, `beads-guide`, registered on OpenCode through `ctx.skill.transform`
-from `skills/` (a user skill of the same name wins). Its body is a table that maps each situation
+The plugin ships one skill, `beads-guide`, from `skills/` (a user skill of the same name wins). Its body is a table that maps each situation
 to one reference beside it, so the per-request skills listing carries one entry:
 
 | Reference | Covers |
@@ -54,44 +53,36 @@ to one reference beside it, so the per-request skills listing carries one entry:
 
 ## Without a Beads store
 
-In a directory without a Beads store, OpenCode and pi leave out the Beads tools and skills.
+In a directory without a Beads store, the plugin leaves out the Beads tools and skills.
 There they would only add text to every request. A directory has a store when the session
 resolves one the way its shell pin does (`sessionStore` in `lib/src/beads-pin.ts`), in this
 order:
 
-1. On OpenCode, the plugin options name a store (`options.store`, see Project ledger store).
-2. The environment sets `BEADS_DIR`. A pin that this plugin set and the process inherited
+1. The environment sets `BEADS_DIR`. A pin that this plugin set and the process inherited
    from a pinned shell does not count.
-3. The checkout resolves a `.beads`: its own, or the primary checkout's from a subdirectory
+2. The checkout resolves a `.beads`: its own, or the primary checkout's from a subdirectory
    or a linked worktree.
-4. The environment sets `BEADS_DB`, and no `.beads` is found. The store is the `.beads`
+3. The environment sets `BEADS_DB`, and no `.beads` is found. The store is the `.beads`
    that `BEADS_DB` names or sits in.
 
-A store chosen in step 3 or 4 that holds a regular-file `RETIRED` marker hides the tools
+A store chosen in step 2 or 3 that holds a regular-file `RETIRED` marker hides the tools
 and the skill. A retired checkout store still wins over
-`BEADS_DB`. A store you name in `BEADS_DIR` or `options.store` is not checked for the marker.
+`BEADS_DB`. A store you name in `BEADS_DIR` is not checked for the marker.
 
 The actor prefix runs either way. `beadsSurfaceFor` in `shared/surface.ts` decides.
 
-- **OpenCode** registers tools and skills per plugin instance, not per session. The plugin
-  therefore decides once, at setup, for its directory (`ctx.location.directory`). Without a
-  store it registers no skills, no `beads_overview` or `beads_formulas` tool, and no
-  `/beads-overview` command, which exists only to call `beads_overview`. A store created
-  later shows after OpenCode restarts.
-- **pi** never changes the active tool list. Each Beads tool has a `prepareLoadout` hook.
-  pi runs it every time it prepares the tool declarations, which it does on every turn.
-  Without a store, the hook hides the three Beads tools' declarations. They stay in the
-  user's loadout and in the transcript, but requests leave them out. Before each run the
-  plugin looks the store up afresh, so a store made with `bd init` shows on the next
-  prompt. Inside a run, the hook does not trust a cached miss. It checks the `.beads`
-  paths of the last lookup again, with one `stat` each, so a store made mid-run shows on the
-  next turn. It also drops the package's own skills from that run's skill list.
-- **Claude Code** has no runtime API to hide a tool or a skill, so nothing changes there.
+pi never changes the active tool list. Each Beads tool has a `prepareLoadout` hook.
+pi runs it every time it prepares the tool declarations, which it does on every turn.
+Without a store, the hook hides the Beads tools' declarations. They stay in the
+user's loadout and in the transcript, but requests leave them out. Before each run the
+plugin looks the store up afresh, so a store made with `bd init` shows on the next
+prompt. Inside a run, the hook does not trust a cached miss. It checks the `.beads`
+paths of the last lookup again, with one `stat` each, so a store made mid-run shows on the
+next turn. It also drops the package's own skills from that run's skill list.
 
 The plugin hides `beads_preflight` as well, so a directory without Beads gets no Beads tool
-at all. Setup stays one step away. On pi the skills still load by hand (`/skill:<name>`),
-and the setup guidance is among them. On OpenCode, a restart after `bd init` brings them
-back. No session-start advisory points to setup, because each existing advisory needs a
+at all. Setup stays one step away. The skills still load by hand (`/skill:<name>`),
+and the setup guidance is among them. No session-start advisory points to setup, because each existing advisory needs a
 store. A new one in every directory without Beads would be the same noise that hiding
 removes.
 
@@ -115,17 +106,16 @@ Bond it under the epic with `bd mol bond beads-feature <epic> --type parallel --
 bd titles the root from `title`. The formula header and the HIERARCHY section of the `beads-guide`
 skill's `references/ledger.md` give the route; the `speckit-ledger` skill covers user stories under a SpecKit run.
 
-The `beads_formulas` tool, on OpenCode and pi, copies the formula into `.beads/formulas/`.
+The `beads_formulas` tool copies the formula into `.beads/formulas/`.
 It installs into the session's pinned store unless `workspace` names another root.
 It keeps an identical copy and refuses a divergent one unless `force` is true. It also
-refuses symlinked paths. OpenCode asks its `beads_formulas` permission for the workspace
-first. In Claude Code, copy `formulas/beads-feature.formula.toml` from the plugin directory.
+refuses symlinked paths.
 
 ## Release slices
 
 A ledger that runs `bd config set release.model rc` plans each release in slices, `rc.N`
-(the `beads-guide` skill's `references/release-slices.md`). The `beads_slice` tool, on
-OpenCode and pi, works on such a ledger and refuses any other:
+(the `beads-guide` skill's `references/release-slices.md`). The `beads_slice` tool
+works on such a ledger and refuses any other:
 
 - `check` lists every rule finding as `{ beadId, rule, message, fix }`. It writes nothing.
 - `move` with `id`, `to` (`rc.N` or `backlog`) and an optional `raiseEpic` relabels the bead
@@ -148,16 +138,15 @@ OpenCode and pi, works on such a ledger and refuses any other:
   tag and the release.
 
 The tool runs `bd` with the session's store and actor.
-On pi, `beads_slice` never opens a confirmation dialog and works the same with or without a UI;
-a `beads.sliceConfirm` key left in the user settings is ignored. OpenCode asks its `beads_slice`
-permission before a write. The `release-slices` check of the
-`beads-guide` skill's `preflight.py` runs the same rules on every host, Claude Code included.
+`beads_slice` never opens a confirmation dialog and works the same with or without a UI;
+a `beads.sliceConfirm` key left in the user settings is ignored. The `release-slices` check of the
+`beads-guide` skill's `preflight.py` runs the same rules.
 
 ## Ledger overview
 
-The `beads_overview` tool, on OpenCode and pi, returns a read-only overview of the ledger. By default it returns compact one-line JSON for the agent to summarise: no map, no empty fields, and at most 10 entries per list. A `more` field counts what it left out. `format: "markdown"` returns the rendered overview with Mermaid diagrams instead, and `format: "json"` returns the whole result.
+The `beads_overview` tool returns a read-only overview of the ledger. By default it returns compact one-line JSON for the agent to summarise: no map, no empty fields, and at most 10 entries per list. A `more` field counts what it left out. `format: "markdown"` returns the rendered overview with Mermaid diagrams instead, and `format: "json"` returns the whole result.
 
-The `/beads-overview` command runs it on OpenCode, pi and Claude Code, and the agent writes a short summary from the JSON. `--map` shows the Markdown with its diagrams. On Claude Code the command runs `skills/beads-guide/overview.py --compact` with `python3`.
+The `/beads-overview` command runs it, and the agent writes a short summary from the JSON. `--map` shows the Markdown with its diagrams.
 
 The Markdown overview has these sections, in this order. The compact JSON has the same sections without the map:
 
@@ -210,11 +199,7 @@ Install the Pi package from npm:
 pi install npm:@srobroek/pi-beads-enforcer
 ```
 
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/beads/opencode'
-```
-
-## pi
+## Extension
 
 `pi/extensions/beads.js` (source `pi-src/beads.ts`) is a pi extension. It prefixes every `bash` call with the session's actor, and it adds the subagent handoff check and the
 `beads_preflight`, `beads_formulas`, `beads_overview` and `beads_slice` tools and the `/beads-overview`
@@ -270,6 +255,6 @@ The launch receipt means pending, not verified. Before reporting successful comp
 
 This path requires fresh context and the local single-worker session layout used by pi-subagents 0.90.0. Custom session directories, separate agent contracts, workflows, remote execution and other hosts are outside this check. The enforcer does not parse completion notices or count a progress checkpoint as permission to close a bead. Unmarked calls keep their existing behavior.
 
-# Project ledger store
+## Project ledger store
 
 Run `bd` from the project checkout, or set `BEADS_DIR` to the ledger's `.beads` directory when the ledger lives outside it (`references/setup.md` of `beads-guide`). The plugin pins nothing on bash calls, so a stale `BEADS_DIR` in the environment chooses the ledger: check `bd where` before a first write.

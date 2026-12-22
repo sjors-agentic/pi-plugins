@@ -3,8 +3,6 @@
 Author, validate and maintain user journeys: documents that describe what a user
 does and observes end to end, validated against the running product.
 
-Ported from the omp-plugins `journeys` plugin.
-
 ## Install
 Install the Pi package from npm:
 
@@ -12,19 +10,12 @@ Install the Pi package from npm:
 pi install npm:@srobroek/pi-user-journeys
 ```
 
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/journeys/opencode'
-```
-
-The plugin is also in this repository's Claude Code marketplaces
-(`journeys@harness-plugins`). Both get the skills. Claude Code also gets the two
-subagents as `journeys:journey-scribe` and `journeys:journey-validator`. Without the
-tools, the skills run the copied `journeys.py` helper and copy the formulas by hand.
+The package ships the skills, the two subagents and two tools. The skills run the copied
+`journeys.py` helper and copy the formulas by hand when the tools are not loaded.
 
 ## Skills
 
-The plugin registers these skills from `skills/`, unless a skill with the same id
-already exists:
+The plugin ships these skills from `common/skills/`:
 
 - `journey-init`: scaffold a `user-journeys` directory. Ships the templates
   (`FORMAT.md`, `README.template.md`, `journey.template.md`, `run.template.md`)
@@ -45,39 +36,23 @@ describe the workflow. The tool for each surface is in the `e2e` row of `surface
 
 ## Agents
 
-The plugin adds two subagents from `agents/`, converted from the omp agents with
-`scripts/convert-agent.ts`:
+The plugin adds two pi-subagents agents (`common/agents/<id>.pi.md`):
 
-- `journey-scribe` (steps 100): writes and amends journey documents; never drives the product.
-  Its permissions are a tool allowlist: read, grep, glob, edit, shell, the `journey*`
-  skills, Code Mode, the `lsp_*` tools and the journeys tools. Everything else, including web
-  access and subagents, is denied and left out of its requests.
-- `journey-validator`: drives one journey end to end and records a run. Web fetch,
-  web search, skills and subagents are denied. It keeps a denylist rather than an
-  allowlist because it drives the product through whatever MCP server the
-  journey's profile names, and those tool names are not known in advance.
+- `journey-scribe`: writes and amends journey documents; never drives the product or edits
+  product code. It loads the `journey-init`, `journey-write`, `journey-verify` and
+  `journeys-guide` skills.
+- `journey-validator`: drives one journey end to end and records a run. It gets no skills: it
+  follows `FORMAT.md` and its own definition. `journey-verify` launches the validator, so the
+  validator does not load it.
 
-Both are hidden from the subagent catalog: the `journey-write` and `journey-verify`
-skills name them, so the parent spawns them by id.
+Both load this package's extension through `subagentOnlyExtensions`, for the journeys tools.
+The validator's prompt tells it that its pi tools include no MCP or browser tool. For a profile that drives the product
+through one, set the validator's `tools` in `subagents.agentOverrides` (an override replaces the
+whole list, so it must also name the tools the validator needs, such as `read`, `bash`, `edit`,
+`write`, `journeys_index` and `journey_install_formulas`) and add that tool (for example
+`mcp:<server>`). Without it, the validator reports those steps as `blocked`.
 
-Fields you configure for an agent with the same id win, and your permissions are
-added after the shipped ones, so they take precedence. `journey-scribe` declares the
-`standard` model tier and `journey-validator` the `reviewer` tier, in the
-`x-opencode-model-role` request header. With the model-roles plugin, the tier picks
-their model. Without it they inherit the caller's model. `journey-validator` runs at
-most 400 steps.
-
-On Pi, pi-subagents gives each agent only the tools its `tools` list names. Both agents
-get `read`, `grep`, `find`, `ls`, `edit`, `write`, `bash`, `journeys_index` and
-`journey_install_formulas`, and load this package's extension through
-`subagentOnlyExtensions` for the journeys tools. Pi has no denylist form, so
-`journey-validator` gets no MCP or browser tool. For a profile that drives the product
-through one, set the validator's `tools` in `subagents.agentOverrides` to the list above
-plus that tool (for example `mcp:<server>`); an override replaces the whole list. Without
-it, the validator reports those steps as `blocked`.
-
-As on OpenCode, the Pi validator gets no skills. It follows `FORMAT.md` and its own
-definition. `journey-verify` launches the validator, so the validator does not load it.
+The `journey-write` and `journey-verify` skills name the agents, so the parent spawns them by id.
 
 ## Tools
 
@@ -92,21 +67,12 @@ definition. `journey-verify` launches the validator, so the validator does not l
   paths and divergent destinations are refused. `force=true` overwrites divergent
   formula files only.
 
-Calls that write ask permission through `permission.assert` first: `journeys_index`
-for `index` and `prune` with `yes=true`, and every `journey_install_formulas` call.
-Lint and a dry-run prune do not. The action is the tool name; the resource is
-`index <dir>`, `prune <dir> <journey>` (`*all*` for a directory-wide prune) or the
-repository root. OpenCode's default policy allows unknown actions, so add a rule to
-be prompted:
-
-```jsonc
-{
-  "permissions": [
-    { "action": "journeys_index", "resource": "prune *", "effect": "ask" },
-    { "action": "journey_install_formulas", "resource": "*", "effect": "ask" }
-  ]
-}
-```
+Calls that write ask the user to confirm in pi's terminal UI first: `journeys_index` for `index` and
+`prune` (always, with `yes` or without), and every
+`journey_install_formulas` call. Only lint skips confirmation. `yes=true` decides whether a prune
+deletes, not whether it asks: every `prune` call is confirmed, dry run or not. A session without a UI
+refuses every `prune` call, and `journey_install_formulas`; `journeys_index` `index` still runs there, because it
+rewrites only the derived `INDEX.md`.
 
 Each validator records its journey's run and findings. The coordinator alone
 updates the shared `INDEX.md` and `TRACKER.md` and commits journeys-directory

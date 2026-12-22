@@ -3,27 +3,14 @@
 Go skills: the build, lint, test, tidy and vulnerability checks to run through the shell
 tool and in CI, how to report a step that could not run, testing and fuzzing idioms,
 module and package layout, and the profiler and benchmark tooling.
-Formatting is OpenCode's built-in formatter (`"formatter": true`); see
-[docs/formatters.md](../../docs/formatters.md).
-
-Replaces the Go half of the former `languages` plugin, which ported the omp-plugins `go`
-plugin (its `go_quality` tool is not ported).
+Formatter config per language is in the `project-scaffold` skill's `formatters.md`.
 
 ## Install
-Install the Pi package from npm:
+
+Install the pi package from npm:
 
 ```sh
 pi install npm:@srobroek/pi-lang-go
-```
-
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/lang-go/opencode'
-```
-
-Claude Code install the same skills from this repository's marketplace:
-
-```sh
-claude plugin install lang-go@harness-plugins
 ```
 
 ## Skills
@@ -31,8 +18,7 @@ claude plugin install lang-go@harness-plugins
 Each skill is listed to the model and loads from its own description; there is no router skill.
 The profiling skill is also reached through the `quality` plugin's `quality-profiling` skill.
 
-The plugin registers these skills from `skills/`, unless a skill with the same id
-already exists:
+The plugin ships these skills:
 
 - `lang-go-libraries`: compare standard-library defaults and conditional alternatives
   before writing web, data, messaging, AWS, AI, telemetry, CLI, testing or security code.

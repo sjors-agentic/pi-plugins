@@ -1,7 +1,7 @@
 {
   "name": "worktrunk",
   "version": "1.0.7",
-  "description": "Worktrunk (wt) worktree strategy and Worktrunk skills for OpenCode V2.",
+  "description": "Worktrunk (wt) skill: work in linked worktrees, with a longer timeout for wt switch.",
   "private": true,
   "type": "module",
   "agent-plugins": {

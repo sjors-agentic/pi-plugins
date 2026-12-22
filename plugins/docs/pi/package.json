@@ -1,7 +1,7 @@
 {
   "name": "@srobroek/pi-docs",
   "version": "0.5.4",
-  "description": "Library and API documentation MCP servers for OpenCode: Context7, plus the OpenAI developer docs server on request.",
+  "description": "Library and API documentation MCP server for pi: Context7.",
   "keywords": [
     "pi-package"
   ],

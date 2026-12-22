@@ -72,7 +72,7 @@ export function playwrightHeadless(env: Readonly<Record<string, string | undefin
 
 /**
  * What the package does with each tool that takes a local path, a file name or code, as recorded
- * in playwright-tools.json (`scripts/record-playwright-tools.ts`):
+ * in playwright-tools.json:
  * - `hidden`: it reads a local file into the page, or runs code outside the page.
  * - `writes-output`: its only file parameter is `filename`, which saves the tool's own output
  *   (a snapshot, a screenshot, console or network logs, a search or evaluate result). The server

@@ -50,7 +50,7 @@ When the `new-project` skill is installed, follow it for Pi project packages, sk
 ## 5. First commit and verify
 
 1. Run `just check` until green. A tool that cannot run is "not run", never a pass. Fixer hooks may rewrite files and fail the first run; review the diff and rerun.
-2. Validate the selected harnesses' config and confirm packages load.
+2. Validate the Pi config in `.pi/` (`settings.json`, `mcp.json`), when the scaffold wrote any, and confirm its packages load.
 3. Stage specific files, review, commit once: `chore: scaffold <name>`. Do not push or create the remote unless asked; offer it. On a new GitHub repository, set merge settings (`references/governance.md`). If the repository will publish GitHub releases, offer to enable immutable releases and wait for approval (same file).
 4. Report: what was created, versions chosen, commands to run, open decisions.
 
