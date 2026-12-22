@@ -6,6 +6,7 @@ import {
   bodyDigest,
   githubBotItems,
   githubBotThreads,
+  gitlabAuthorIdsToLookUp,
   gitlabBotComments,
   isBotAccount,
   judgeBotComments,
@@ -30,6 +31,9 @@ describe("isBotAccount", () => {
     ["an upper-case [BOT] suffix", { login: "Some-App[BOT]" }, true],
     ["GraphQL Bot without the suffix", { login: "coderabbitai", typename: "Bot" }, true],
     ["GitLab bot flag", { login: "project_12_bot_ab12", bot: true }, true],
+    ["GitLab project access token user", { login: "project_12_bot_9f8e7d6c5b4a" }, true],
+    ["GitLab group access token user", { login: "group_34_bot_9f8e7d6c5b4a" }, true],
+    ["a GitLab person named like a project", { login: "project_x_bot_y", bot: false }, false],
     ["REST person", { login: "octocat", type: "User" }, false],
     ["GraphQL person", { login: "octocat", typename: "User" }, false],
     ["GitLab person", { login: "dev", bot: false }, false],
@@ -104,7 +108,9 @@ describe("githubBotItems", () => {
 })
 
 describe("githubBotThreads", () => {
-  const page = (nodes: unknown[]) => ({ data: { repository: { pullRequest: { reviewThreads: { nodes } } } } })
+  const page = (nodes: unknown[], hasNextPage = false) => ({
+    data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage }, nodes } } } },
+  })
   const comment = (login: string, typename: string, url = `https://github.com/o/r/pull/1#discussion_${login}`) => ({
     url,
     author: { login, __typename: typename },
@@ -170,6 +176,21 @@ describe("githubBotThreads", () => {
     expect(githubBotThreads([page([{ isResolved: false, comments: { nodes: [comment("dev", "User")] } }])])).toHaveProperty("reason")
   })
 
+  test("a final page that says more threads follow, or has no page info, or no pages at all, is an incomplete read", () => {
+    expect(githubBotThreads([page([], true)])).toHaveProperty("reason")
+    expect(githubBotThreads([page([]), page([], true)])).toHaveProperty("reason")
+    expect(githubBotThreads([{ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } }])).toHaveProperty("reason")
+    expect(githubBotThreads([])).toHaveProperty("reason")
+    expect(githubBotThreads([page([], true), page([])])).toEqual([])
+  })
+
+  test("an unresolved thread without a comments.nodes array is an incomplete read; a resolved one is not", () => {
+    expect(githubBotThreads([page([{ isResolved: false, comments: { pageInfo: { hasNextPage: false } } }])])).toHaveProperty("reason")
+    expect(githubBotThreads([page([{ isResolved: false, comments: { pageInfo: { hasNextPage: false }, nodes: "x" } }])])).toHaveProperty("reason")
+    expect(githubBotThreads([page([{ isResolved: false }])])).toHaveProperty("reason")
+    expect(githubBotThreads([page([{ isResolved: true }])])).toEqual([])
+  })
+
   test("GraphQL errors, a missing thread list and a thread without isResolved are incomplete reads", () => {
     expect(githubBotThreads([{ errors: [{ message: "boom" }] }])).toHaveProperty("reason")
     expect(githubBotThreads([{ data: { repository: { pullRequest: null } } }])).toHaveProperty("reason")
@@ -179,6 +200,7 @@ describe("githubBotThreads", () => {
 })
 
 describe("gitlabBotComments", () => {
+  const nobody = new Map<string, boolean>()
   const url = "https://gitlab.com/g/p/-/merge_requests/3"
   const note = (id: number, bot: boolean, extra: Record<string, unknown> = {}) => ({
     id,
@@ -190,7 +212,7 @@ describe("gitlabBotComments", () => {
   })
 
   test("bot notes of plain discussions are items; system notes and people are not", () => {
-    const read = gitlabBotComments([{ notes: [note(1, true)] }, { notes: [note(2, false)] }, { notes: [note(3, true, { system: true })] }], url)
+    const read = gitlabBotComments([{ notes: [note(1, true)] }, { notes: [note(2, false)] }, { notes: [note(3, true, { system: true })] }], url, nobody)
     expect(read).toEqual({
       items: [{ kind: "note", id: "1", author: "review-bot", url: `${url}#note_1`, updatedAt: "2026-01-01T00:00:00Z", body: "note 1" }],
       threads: [],
@@ -206,6 +228,7 @@ describe("gitlabBotComments", () => {
         { notes: [resolvable(5, false, false), resolvable(6, true, false)] },
       ],
       url,
+      nobody,
     )
     expect(read).toEqual({
       items: [],
@@ -217,13 +240,64 @@ describe("gitlabBotComments", () => {
     })
   })
 
-  test("a note that claims resolvable without a resolved field is treated as a plain comment, so it needs a token", () => {
-    const read = gitlabBotComments([{ notes: [note(1, true, { resolvable: true })] }], url)
-    expect(read).toMatchObject({ items: [{ id: "1" }], threads: [] })
+  test("a note that claims resolvable without a boolean resolved is an incomplete read, not a plain comment", () => {
+    expect(gitlabBotComments([{ notes: [note(1, true, { resolvable: true })] }], url, nobody)).toHaveProperty("reason")
+    expect(gitlabBotComments([{ notes: [note(1, true, { resolvable: true, resolved: "false" })] }], url, nobody)).toHaveProperty("reason")
+    expect(gitlabBotComments([{ notes: [note(1, false, { resolvable: true, resolved: true }), note(2, false, { resolvable: true })] }], url, nobody)).toHaveProperty("reason")
+  })
+
+  describe("authors the discussions do not identify (the Discussions API carries no bot flag)", () => {
+    const basic = (id: number, authorId: number | null, username: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      body: `note ${id}`,
+      author: { id: authorId, username, name: username },
+      system: false,
+      updated_at: "2026-01-01T00:00:00Z",
+      ...extra,
+    })
+
+    test("only the distinct authors of non-system notes are looked up, once each", () => {
+      const ids = gitlabAuthorIdsToLookUp([
+        { notes: [basic(1, 7, "a"), basic(2, 7, "a"), basic(3, 8, "b")] },
+        { notes: [basic(4, 9, "sys", { system: true }), basic(5, 10, "project_12_bot_ab12"), note(6, false)] },
+      ])
+      expect(ids).toEqual(["7", "8"])
+    })
+
+    test("an author with no id and no bot flag is an incomplete read", () => {
+      expect(gitlabAuthorIdsToLookUp([{ notes: [basic(1, null, "a")] }])).toHaveProperty("reason")
+    })
+
+    test("a standalone note is a bot's when the Users API says so, a person's when it does not", () => {
+      const read = gitlabBotComments([{ notes: [basic(1, 7, "review")] }, { notes: [basic(2, 8, "dev")] }], url, new Map([["7", true], ["8", false]]))
+      expect(read).toMatchObject({ items: [{ kind: "note", id: "1", author: "review" }], threads: [] })
+    })
+
+    test("a bot reply in a discussion a person started makes it an unresolved bot thread", () => {
+      const resolvable = (id: number, authorId: number, username: string) => basic(id, authorId, username, { resolvable: true, resolved: false })
+      const read = gitlabBotComments(
+        [{ notes: [resolvable(1, 8, "dev"), resolvable(2, 7, "review")] }],
+        url,
+        new Map([["7", true], ["8", false]]),
+      )
+      expect(read).toEqual({
+        items: [],
+        threads: [{ url: `${url}#note_1`, resolved: false, botComments: [{ author: "review", url: `${url}#note_2` }] }],
+      })
+    })
+
+    test("a project or group bot username is a bot without a lookup", () => {
+      const read = gitlabBotComments([{ notes: [basic(1, 7, "project_12_bot_ab12")] }, { notes: [basic(2, 8, "group_34_bot_cd34")] }], url, nobody)
+      expect(read).toMatchObject({ items: [{ id: "1" }, { id: "2" }] })
+    })
+
+    test("an author whose lookup is missing is an incomplete read", () => {
+      expect(gitlabBotComments([{ notes: [basic(1, 7, "review")] }], url, nobody)).toHaveProperty("reason")
+    })
   })
 
   test("a discussion without notes is an incomplete read", () => {
-    expect(gitlabBotComments([{}], url)).toHaveProperty("reason")
+    expect(gitlabBotComments([{}], url, nobody)).toHaveProperty("reason")
   })
 })
 
@@ -251,6 +325,9 @@ describe("judgeBotComments", () => {
     expect(verdict.reason).toContain("botCommentsReviewed")
     expect(verdict.reason).toContain("gh pr merge")
     expect(verdict.reason).toContain("ask the user")
+    expect(verdict.reason).toContain("resolveReviewThread")
+    expect(verdict.reason).toContain("isResolved")
+    expect(verdict.reason).toContain("discussions/<discussion id>?resolved=true")
     expect(verdict.reason).toContain("a a a")
     expect(verdict.reason).not.toContain("a ".repeat(150))
     expect(verdict.reason.length).toBeLessThan(1500)
@@ -289,11 +366,43 @@ describe("readBotComments", () => {
     expect(read).toMatchObject({ ok: false })
   })
 
+  describe("GitLab users lookup", () => {
+    const basic = (id: number, authorId: number, username: string) => ({
+      notes: [{ id, body: `note ${id}`, author: { id: authorId, username }, system: false, updated_at: "t" }],
+    })
+    const runner = (discussions: unknown[], users: Record<string, CliResult>) => {
+      const asked: string[] = []
+      const run: CliRunner = async (argv) => {
+        asked.push(argv.slice(0, 3).join(" "))
+        if (argv[2]?.startsWith("users/")) return users[argv[2].slice(6)] ?? completed("", 1, "HTTP 404")
+        return completed(JSON.stringify(discussions))
+      }
+      return { run, asked }
+    }
+
+    test("each distinct author is looked up once through glab, and the bot field classifies the note", async () => {
+      const { run, asked } = runner([basic(1, 7, "review"), basic(2, 7, "review"), basic(3, 8, "dev")], {
+        "7": completed(JSON.stringify({ id: 7, bot: true })),
+        "8": completed(JSON.stringify({ id: 8, bot: false })),
+      })
+      const read = await readBotComments(run, bound)
+      expect(read).toMatchObject({ ok: true, items: [{ id: "1" }, { id: "2" }], threads: [] })
+      expect(asked.filter((line) => line.includes("users/"))).toEqual(["glab api users/7", "glab api users/8"])
+    })
+
+    test("a failed lookup, or one without a boolean bot, refuses as incomplete", async () => {
+      for (const answer of [completed("", 1, "HTTP 403"), completed(JSON.stringify({ id: 7 })), completed(JSON.stringify({ id: 7, bot: "true" })), completed("not json")]) {
+        const { run } = runner([basic(1, 7, "review")], { "7": answer })
+        expect(await readBotComments(run, bound)).toMatchObject({ ok: false })
+      }
+    })
+  })
+
   test("GitHub issues three read-only requests bound to the host and the pull request", async () => {
     const seen: string[][] = []
     const run: CliRunner = async (argv) => {
       seen.push([...argv])
-      return completed(argv[2] === "graphql" ? JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } }]) : "[[]]")
+      return completed(argv[2] === "graphql" ? JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [] } } } } }]) : "[[]]")
     }
     const read = await readBotComments(run, { ...bound, forge: "github", cliRepo: "github.com/o/r", nameWithOwner: "o/r", forgeHost: "github.com", number: "9" })
     expect(read).toMatchObject({ ok: true, items: [], threads: [] })

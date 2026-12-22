@@ -147,7 +147,7 @@ const thread = (
 
 /** A one-page `reviewThreads` answer. */
 const threads = (nodes: unknown[]): CliResult =>
-  completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { nodes } } } } }]))
+  completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: false }, nodes } } } } }]))
 
 /** A GitHub pull-request payload in `gh pr view --json` spelling. */
 const githubPr = (overrides: Record<string, unknown> = {}): string =>
@@ -297,6 +297,8 @@ type Answers = {
   botThreads?: CliResult[]
   /** What each GitLab `merge_requests/<n>/discussions` page read answers, in call order; the last repeats; no discussions when unset. */
   discussions?: CliResult[]
+  /** What GitLab's `users/<id>` answers, by user id; a 404 when unset. */
+  gitlabUsers?: Record<string, CliResult>
 }
 
 /** The next answer of a call-ordered list: each is used once, the last repeats. */
@@ -355,7 +357,11 @@ function runner(answers: Answers, canonical: string): { run: CliRunner; calls: C
     if (argv[1] === "api" && argv.some((part) => /\/issues\/\d+\/comments\?/.test(part))) return nextAnswer(botComments, completed("[[]]"))
     if (argv[1] === "api" && argv.some((part) => /\/pulls\/\d+\/reviews\?/.test(part))) return nextAnswer(botReviews, completed("[[]]"))
     if (argv[1] === "api" && argv[2] === "graphql" && argv.some((part) => part.includes("reviewThreads(")))
-      return nextAnswer(botThreads, completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } }])))
+      return nextAnswer(
+        botThreads,
+        completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [] } } } } }])),
+      )
+    if (argv[1] === "api" && /^users\/\d+$/.test(argv[2] ?? "")) return answers.gitlabUsers?.[argv[2]?.slice(6) ?? ""] ?? completed("", 1, "HTTP 404")
     if (argv[1] === "api" && argv.some((part) => part.includes("/discussions?"))) return nextAnswer(discussions, completed("[]"))
     const checkRuns = argv[1] === "api" ? argv.map((part) => /\/commits\/([0-9a-f]+)\/check-runs$/.exec(part)?.[1]).find(Boolean) : undefined
     if (checkRuns !== undefined) return answers.checksByCommit?.[checkRuns] ?? answers.checks ?? completed(JSON.stringify([{ total_count: 0, check_runs: [] }]))
@@ -3458,6 +3464,23 @@ describe("delivery_land through a GitHub merge queue", () => {
     expect(merges(calls)).toEqual([])
   })
 
+  test.each([
+    [
+      "the final thread page says more follow",
+      completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: true }, nodes: [] } } } } }])),
+    ],
+    ["an unresolved thread has no comments.nodes", completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [{ isResolved: false }] } } } } }]))],
+  ])("an incomplete thread read blocks the enqueue: %s", async (_name, read) => {
+    const { outcome, calls } = await inQueue({
+      prView: [completed(githubPr()), completed(mergedGithubPr())],
+      queueStates: [snapshot("OPEN", null), snapshot("OPEN", null), snapshot("OPEN", queued), snapshot("MERGED", null)],
+      botThreads: [read],
+    })
+    expect(reasonOf(outcome)).toContain("could not be read completely")
+    expect(enqueues(calls)).toEqual([])
+    expect(merges(calls)).toEqual([])
+  })
+
   test("a squash queue enqueues the reviewed head, waits, proves the commit is on base, and writes the receipt", async () => {
     const { outcome, calls, files } = await inQueue({
       prView: [completed(githubPr()), completed(mergedGithubPr())],
@@ -4429,7 +4452,8 @@ describe("delivery_land bot-comment gate", () => {
     const reason = refusal(unresolved.outcome)
     expect(reason).toContain(url)
     expect(reason).not.toContain("https://x/resolved")
-    expect(reason).toContain("resolve it (resolveReviewThread)")
+    expect(reason).toContain("the resolveReviewThread mutation")
+    expect(reason).toContain("read it back until isResolved is true")
     expect(unresolved.calls.some((call) => merged(call.argv))).toBe(false)
 
     const resolved = await land(
@@ -4480,8 +4504,8 @@ describe("delivery_land bot-comment gate", () => {
         botThreads: [
           completed(
             JSON.stringify([
-              { data: { repository: { pullRequest: { reviewThreads: { nodes: [thread(true, "coderabbitai", "Bot", "https://x/1")] } } } } },
-              { data: { repository: { pullRequest: { reviewThreads: { nodes: [thread(false, "coderabbitai", "Bot", url)] } } } } },
+              { data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: true }, nodes: [thread(true, "coderabbitai", "Bot", "https://x/1")] } } } } },
+              { data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [thread(false, "coderabbitai", "Bot", url)] } } } } },
             ]),
           ),
         ],
@@ -4504,6 +4528,32 @@ describe("delivery_land bot-comment gate", () => {
       { ...REVIEWED, botCommentsReviewed: [tokenOf(summary, "review")] },
     )
     expect(passed.outcome.ok).toBe(true)
+  })
+
+  /** Reads that look complete but are not: the thread list's final page has more, or an unresolved thread has no comment list. */
+  const partialThreadReads: Array<[string, CliResult, string]> = [
+    [
+      "the final thread page says more follow",
+      completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: true }, nodes: [] } } } } }])),
+      "hasNextPage",
+    ],
+    ["the thread list has no page info", completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } }])), "hasNextPage"],
+    [
+      "an unresolved thread has no comments.nodes",
+      threads([{ isResolved: false, comments: { pageInfo: { hasNextPage: false } } }]),
+      "without a comments.nodes array",
+    ],
+  ]
+
+  test.each(partialThreadReads)("an incomplete thread read refuses with the retry instruction and never merges: %s", async (_name, read, expected) => {
+    const { outcome, calls } = await land({ ...open(), botThreads: [read] }, REVIEWED)
+    const reason = refusal(outcome)
+    expect(reason).toContain("could not be read completely")
+    expect(reason).toContain(expected)
+    expect(reason).toContain("run delivery_land again")
+    expect(reason).toContain("Do not merge around this refusal with gh pr merge, glab, the forge API or another tool")
+    expect(reason).toContain("ask the user")
+    expect(calls.some((call) => merged(call.argv))).toBe(false)
   })
 
   test("an incomplete read refuses and never merges, whichever of the three reads failed", async () => {
@@ -4649,6 +4699,72 @@ describe("delivery_land bot-comment gate", () => {
       expect(refused.calls.some((call) => merged(call.argv))).toBe(false)
       const passed = await land(gitlab({ discussions: [completed(JSON.stringify([started(true)]))] }), { ...REVIEWED, pr: 12 })
       expect(passed.outcome.ok).toBe(true)
+    })
+
+    /** A note as the Discussions API returns it: the author has an id and a username but no `bot`. */
+    const basic = (id: number, authorId: number, username: string, body: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      body,
+      author: { id: authorId, username, name: username },
+      system: false,
+      resolvable: false,
+      updated_at: "2026-02-03T04:05:06Z",
+      ...extra,
+    })
+
+    test("a standalone note by a user the Users API calls a bot refuses with a token; a person's note passes", async () => {
+      const bot = basic(101, 7, "review-app", "Quality gate failed")
+      const discussions = [completed(JSON.stringify([discussion(basic(100, 8, "dev", "hi")), discussion(bot)]))]
+      const gitlabUsers = { "7": completed(JSON.stringify({ id: 7, bot: true })), "8": completed(JSON.stringify({ id: 8, bot: false })) }
+      const refused = await land(gitlab({ discussions, gitlabUsers }), { ...REVIEWED, pr: 12 })
+      expect(refusal(refused.outcome)).toContain(`note:101:${createHash("sha256").update(bot.body).digest("hex").slice(0, 12)}`)
+      expect(refused.calls.some((call) => merged(call.argv))).toBe(false)
+      expect(refused.calls.filter((call) => call.argv[2]?.startsWith("users/")).map((call) => call.argv[2])).toEqual(["users/8", "users/7"])
+      const passed = await land(gitlab({ discussions, gitlabUsers }), {
+        ...REVIEWED,
+        pr: 12,
+        botCommentsReviewed: [ackToken({ kind: "note", id: "101", body: bot.body })],
+      })
+      expect(passed.outcome.ok).toBe(true)
+    })
+
+    test("a project bot user's reply in a discussion a person started refuses until the discussion is resolved", async () => {
+      const started = (resolved: boolean) =>
+        discussion(
+          basic(110, 8, "dev", "please fix", { resolvable: true, resolved }),
+          basic(111, 9, "project_12_bot_ab12cd34", "suggestion", { resolvable: true, resolved }),
+        )
+      const gitlabUsers = { "8": completed(JSON.stringify({ id: 8, bot: false })) }
+      const refused = await land(gitlab({ discussions: [completed(JSON.stringify([started(false)]))], gitlabUsers }), { ...REVIEWED, pr: 12 })
+      const reason = refusal(refused.outcome)
+      expect(reason).toContain("#note_110")
+      expect(reason).toContain("#note_111")
+      expect(reason).toContain("discussions/<discussion id>?resolved=true")
+      expect(reason).toContain("read it back until resolved is true")
+      expect(refused.calls.some((call) => merged(call.argv))).toBe(false)
+      const passed = await land(gitlab({ discussions: [completed(JSON.stringify([started(true)]))], gitlabUsers }), { ...REVIEWED, pr: 12 })
+      expect(passed.outcome.ok).toBe(true)
+    })
+
+    test("a failed or flagless Users API lookup refuses as incomplete and never merges", async () => {
+      const discussions = [completed(JSON.stringify([discussion(basic(120, 7, "review-app", "finding"))]))]
+      for (const answer of [completed("", 1, "HTTP 403"), completed(JSON.stringify({ id: 7 })), completed(JSON.stringify({ id: 7, bot: null }))]) {
+        const { outcome, calls } = await land(gitlab({ discussions, gitlabUsers: { "7": answer } }), { ...REVIEWED, pr: 12 })
+        const reason = refusal(outcome)
+        expect(reason).toContain("could not be read completely")
+        expect(reason).toContain("users/7")
+        expect(reason).toContain("run delivery_land again")
+        expect(calls.some((call) => merged(call.argv))).toBe(false)
+      }
+    })
+
+    test("a note with resolvable true and no boolean resolved refuses as incomplete and never merges", async () => {
+      const broken = note(130, "dev", false, "hmm", { resolvable: true, resolved: null })
+      const { outcome, calls } = await land(gitlab({ discussions: [completed(JSON.stringify([discussion(broken)]))] }), { ...REVIEWED, pr: 12 })
+      const reason = refusal(outcome)
+      expect(reason).toContain("could not be read completely")
+      expect(reason).toContain("resolvable true and no boolean resolved")
+      expect(calls.some((call) => merged(call.argv))).toBe(false)
     })
 
     test("a bot note on the second page is seen, and a failed page read refuses", async () => {

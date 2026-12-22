@@ -18,7 +18,8 @@
  *
  * Reads: GitHub REST `issues/<n>/comments` and `pulls/<n>/reviews` (with `--paginate --slurp`) and
  * GraphQL `reviewThreads` (paginated the same way); GitLab `merge_requests/<n>/discussions`, paged
- * by hand. The judgments are pure functions of the payloads.
+ * by hand, plus `users/<id>` once per distinct note author, because the discussions carry no `bot`
+ * flag. The judgments are pure functions of the payloads.
  */
 
 import { createHash } from "node:crypto"
@@ -56,9 +57,12 @@ export type BotActor = {
   type?: string | null
   /** GitHub GraphQL `author.__typename`: `"Bot"` for a GitHub App, `"User"` for a person. */
   typename?: string | null
-  /** GitLab `author.bot`. */
+  /** GitLab `users/<id>` `bot`. */
   bot?: boolean | null
 }
+
+/** GitLab names the user of a project or group access token `project_<id>_bot_<hash>` or `group_<id>_bot_<hash>`. */
+const GITLAB_TOKEN_BOT_LOGIN = /^(project|group)_\d+_bot_/
 
 /**
  * Whether the author is a bot or app account rather than a person.
@@ -67,14 +71,16 @@ export type BotActor = {
  * `codspeed-hq[bot]`, `copilot-pull-request-reviewer[bot]`, `greptile-apps[bot]`,
  * `chatgpt-codex-connector[bot]`, `sonarqubecloud[bot]`, `github-actions[bot]`); Copilot's review
  * shows as login `Copilot` with `type: "Bot"`. GraphQL drops the `[bot]` suffix
- * (`login: "coderabbitai"`), so only `__typename: "Bot"` tells it apart there. GitLab says `bot: true`.
+ * (`login: "coderabbitai"`), so only `__typename: "Bot"` tells it apart there. GitLab's user object
+ * says `bot: true`; the discussions' author object does not, but a project or group access token's
+ * user is named `project_<id>_bot_<hash>` or `group_<id>_bot_<hash>`.
  */
 export function isBotAccount(actor: BotActor): boolean {
   return (
     actor.type === "Bot" ||
     actor.typename === "Bot" ||
     actor.bot === true ||
-    (typeof actor.login === "string" && /\[bot\]$/i.test(actor.login))
+    (typeof actor.login === "string" && (/\[bot\]$/i.test(actor.login) || GITLAB_TOKEN_BOT_LOGIN.test(actor.login)))
   )
 }
 
@@ -147,7 +153,7 @@ const THREADS_QUERY =
  */
 export function githubBotThreads(pages: unknown): BotThread[] | Reason {
   const label = "gh api graphql (review threads)"
-  if (!Array.isArray(pages)) return { reason: `${label}: observed ${typeof pages}, expected an array of pages` }
+  if (!Array.isArray(pages) || pages.length === 0) return { reason: `${label}: observed ${Array.isArray(pages) ? "no pages" : typeof pages}, expected an array of pages` }
   const threads: BotThread[] = []
   for (const page of pages) {
     const errors = own(page, "errors")
@@ -162,6 +168,10 @@ export function githubBotThreads(pages: unknown): BotThread[] | Reason {
       if (typeof resolved !== "boolean") return { reason: `${label}: observed a thread without isResolved, expected a boolean` }
       const commentList = own(node, "comments")
       const comments = own(commentList, "nodes")
+      const firstUrl = Array.isArray(comments) ? str(comments[0], "url") : null
+      if (!resolved && !Array.isArray(comments)) {
+        return { reason: `${label}: observed unresolved review thread ${firstUrl ?? "(no URL)"} without a comments.nodes array, expected every comment read; read and resolve that thread on GitHub` }
+      }
       const list = Array.isArray(comments) ? comments : []
       const botComments: BotThreadComment[] = []
       for (const comment of list) {
@@ -179,40 +189,99 @@ export function githubBotThreads(pages: unknown): BotThread[] | Reason {
       threads.push({ url: threadUrl, resolved, botComments })
     }
   }
+  const finalInfo = own(own(own(own(own(pages.at(-1), "data"), "repository"), "pullRequest"), "reviewThreads"), "pageInfo")
+  if (own(finalInfo, "hasNextPage") !== false) {
+    return { reason: `${label}: observed a final page of review threads whose pageInfo.hasNextPage is not false, expected every thread read` }
+  }
   return threads
 }
 
-/** GitLab note fields that matter here. A discussion's thread state is carried by its notes. */
+const GITLAB_LABEL = "glab api (merge request discussions)"
+
+/** Whether a note is a resolvable one: `resolvable` and a boolean `resolved`. */
 function gitlabResolvable(note: unknown): boolean {
   return own(note, "resolvable") === true && typeof own(note, "resolved") === "boolean"
 }
 
+/** A note that claims `resolvable` but has no boolean `resolved` leaves its thread's state unknown. */
+function gitlabUnreadableState(notes: readonly unknown[]): Reason | null {
+  const broken = notes.find((note) => own(note, "resolvable") === true && typeof own(note, "resolved") !== "boolean")
+  if (broken === undefined) return null
+  return { reason: `${GITLAB_LABEL}: observed note ${itemId(own(broken, "id")) ?? "(no id)"} with resolvable true and no boolean resolved, expected a boolean` }
+}
+
 /**
- * The bot items and threads of a list of GitLab discussions.
+ * Whether the note itself says its author is a bot: a project or group bot username, or a boolean
+ * `author.bot`. The discussions API carries no `bot`, so `null` means only the Users API can tell.
+ */
+function gitlabInlineBot(note: unknown): boolean | null {
+  const author = own(note, "author")
+  if (isBotAccount({ login: str(author, "username") })) return true
+  const bot = own(author, "bot")
+  return typeof bot === "boolean" ? bot : null
+}
+
+/** The notes of every discussion, or a reason when one has no notes array. */
+function gitlabNotes(discussions: readonly unknown[]): unknown[] | Reason {
+  const all: unknown[] = []
+  for (const discussion of discussions) {
+    const notes = own(discussion, "notes")
+    if (!Array.isArray(notes)) return { reason: `${GITLAB_LABEL}: observed a discussion without a notes array, expected one` }
+    all.push(...notes)
+  }
+  return all
+}
+
+/**
+ * The distinct ids of the note authors (system notes excluded) that the discussions do not identify
+ * as a bot or a person, for the Users API to classify. An author without an id cannot be looked up,
+ * so the read is incomplete.
+ */
+export function gitlabAuthorIdsToLookUp(discussions: readonly unknown[]): string[] | Reason {
+  const notes = gitlabNotes(discussions)
+  if (!Array.isArray(notes)) return notes
+  const ids = new Set<string>()
+  for (const note of notes) {
+    if (own(note, "system") === true || gitlabInlineBot(note) !== null) continue
+    const id = itemId(own(own(note, "author"), "id"))
+    if (id === null) return { reason: `${GITLAB_LABEL}: observed note ${itemId(own(note, "id")) ?? "(no id)"} whose author has no id and no bot flag, expected one of them` }
+    ids.add(id)
+  }
+  return [...ids]
+}
+
+/**
+ * The bot items and threads of a list of GitLab discussions. `authors` maps a note author's id to the
+ * `bot` field the Users API returned for it (see `gitlabAuthorIdsToLookUp`).
  *
  * A discussion whose first note is resolvable (`resolvable` and `resolved` both present) is a thread:
- * a bot's when any of its notes (not a system note) is a bot's, resolved when every resolvable note is. Any other
+ * a bot's when any of its notes (not a system note) is a bot's, resolved when every resolvable note is.
+ * A note with `resolvable: true` and no boolean `resolved` is an incomplete read. Any other
  * discussion's notes are plain comments, and each bot note is an item (`kind: "note"`). System notes
  * (merge, label and assignment events) are never a bot's. `mrUrl` builds the note links.
  */
-export function gitlabBotComments(discussions: readonly unknown[], mrUrl: string): BotComments | Reason {
-  const label = "glab api (merge request discussions)"
+export function gitlabBotComments(discussions: readonly unknown[], mrUrl: string, authors: ReadonlyMap<string, boolean>): BotComments | Reason {
   const items: BotItem[] = []
   const threads: BotThread[] = []
-  const botNote = (note: unknown): { login: string } | null => {
+  const notesRead = gitlabNotes(discussions)
+  if (!Array.isArray(notesRead)) return notesRead
+  const unreadable = gitlabUnreadableState(notesRead)
+  if (unreadable !== null) return unreadable
+  const botNote = (note: unknown): { login: string } | null | Reason => {
     if (own(note, "system") === true) return null
-    const author = own(note, "author")
-    const login = str(author, "username")
-    return isBotAccount({ login, bot: own(author, "bot") === true }) ? { login: login ?? "unknown" } : null
+    const login = str(own(note, "author"), "username")
+    const bot = gitlabInlineBot(note) ?? authors.get(itemId(own(own(note, "author"), "id")) ?? "")
+    if (bot === undefined) return { reason: `${GITLAB_LABEL}: observed note ${itemId(own(note, "id")) ?? "(no id)"} by ${login ?? "an unknown author"} whose bot status was not looked up, expected it` }
+    return bot ? { login: login ?? "unknown" } : null
   }
   for (const discussion of discussions) {
-    const notes = own(discussion, "notes")
-    if (!Array.isArray(notes)) return { reason: `${label}: observed a discussion without a notes array, expected one` }
+    const notes = own(discussion, "notes") as unknown[]
     const first = notes[0]
     if (gitlabResolvable(first)) {
       const botComments: BotThreadComment[] = []
       for (const note of notes) {
         const bot = botNote(note)
+        if (bot !== null && "reason" in bot) return bot
         if (bot !== null) botComments.push({ author: bot.login, url: `${mrUrl}#note_${itemId(own(note, "id")) ?? ""}` })
       }
       if (botComments.length === 0) continue
@@ -224,8 +293,9 @@ export function gitlabBotComments(discussions: readonly unknown[], mrUrl: string
     for (const note of notes) {
       const bot = botNote(note)
       if (bot === null) continue
+      if ("reason" in bot) return bot
       const id = itemId(own(note, "id"))
-      if (id === null) return { reason: `${label}: observed a bot note by ${bot.login} with no id, expected an id` }
+      if (id === null) return { reason: `${GITLAB_LABEL}: observed a bot note by ${bot.login} with no id, expected an id` }
       items.push({
         kind: "note",
         id,
@@ -264,7 +334,7 @@ export function judgeBotComments(
   const parts: string[] = []
   if (open.length > 0) {
     parts.push(
-      `${open.length} unresolved review thread(s) with a bot comment, expected every one resolved: ${open.map((thread) => `${thread.url} (bot comment(s): ${thread.botComments.map((comment) => `${comment.url} by ${comment.author}`).join(", ")})`).join("; ")}. Address each finding, reply in the thread if needed, and resolve it (resolveReviewThread)`,
+      `${open.length} unresolved review thread(s) with a bot comment, expected every one resolved: ${open.map((thread) => `${thread.url} (bot comment(s): ${thread.botComments.map((comment) => `${comment.url} by ${comment.author}`).join(", ")})`).join("; ")}. Address each finding, then resolve the thread. On GitHub: reply in the thread if needed, resolve it (the resolveReviewThread mutation), and read it back until isResolved is true. On GitLab: resolve the discussion (PUT projects/<project>/merge_requests/<n>/discussions/<discussion id>?resolved=true, or the merge request page) and read it back until resolved is true`,
     )
   }
   if (unread.length > 0) {
@@ -290,6 +360,27 @@ export type BotBound = Pick<Bound, "forge" | "cliRepo" | "nameWithOwner" | "forg
 const GITLAB_PAGE_SIZE = 100
 /** More pages than this is not a pull request anyone reviewed; the read refuses as incomplete. */
 const GITLAB_MAX_PAGES = 50
+
+/** The `bot` field of each note author the discussions leave unidentified, from one `users/<id>` read each; a failed or flagless read is incomplete. */
+async function readGitlabAuthors(
+  run: CliRunner,
+  bound: BotBound,
+  discussions: readonly unknown[],
+  options: { timeoutMs: number; env: BotBound["env"] },
+): Promise<{ ok: true; authors: Map<string, boolean> } | { ok: false; reason: string }> {
+  const ids = gitlabAuthorIdsToLookUp(discussions)
+  if (!Array.isArray(ids)) return { ok: false, reason: ids.reason }
+  const authors = new Map<string, boolean>()
+  for (const id of ids) {
+    const argv = ["glab", "api", `users/${encodeURIComponent(id)}`, "--hostname", bound.forgeHost]
+    const read = parse(argv, await run(argv, options))
+    if (!read.ok) return read
+    const bot = own(read.value, "bot")
+    if (typeof bot !== "boolean") return { ok: false, reason: `${argv.join(" ")}: observed ${bot === undefined ? "no bot field" : "a bot field that is not a boolean"}, expected a boolean` }
+    authors.set(id, bot)
+  }
+  return { ok: true, authors }
+}
 
 /** Read every bot comment, review body and thread with a bot comment of the pull request, with full pagination. */
 export async function readBotComments(run: CliRunner, bound: BotBound): Promise<({ ok: true } & BotComments) | { ok: false; reason: string }> {
@@ -350,7 +441,9 @@ export async function readBotComments(run: CliRunner, bound: BotBound): Promise<
     if (!Array.isArray(read.value)) return { ok: false, reason: `${argv.join(" ")}: observed ${typeof read.value}, expected an array of discussions` }
     discussions.push(...read.value)
     if (read.value.length < GITLAB_PAGE_SIZE) {
-      const parsed = gitlabBotComments(discussions, bound.prUrl)
+      const looked = await readGitlabAuthors(run, bound, discussions, options)
+      if (!looked.ok) return looked
+      const parsed = gitlabBotComments(discussions, bound.prUrl, looked.authors)
       return "reason" in parsed ? { ok: false, reason: parsed.reason } : { ok: true, ...parsed }
     }
   }
@@ -364,5 +457,8 @@ export async function checkBotComments(
   acknowledged: readonly string[],
 ): Promise<{ ok: true; evidence: { items: number; threads: number } } | { ok: false; reason: string }> {
   const read = await readBotComments(run, bound)
-  return read.ok ? judgeBotComments(read, acknowledged) : { ok: false, reason: `bot comments: could not be read completely, so none can be trusted: ${read.reason}` }
+  return read.ok ? judgeBotComments(read, acknowledged) : {
+        ok: false,
+        reason: `bot comments: could not be read completely, so none can be trusted: ${read.reason}. Restore the forge read (check authentication and network access), then run delivery_land again. Do not merge around this refusal with gh pr merge, glab, the forge API or another tool; if the read keeps failing, ask the user`,
+      }
 }
