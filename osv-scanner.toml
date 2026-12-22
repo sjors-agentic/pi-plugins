@@ -1,4 +1,7 @@
 # Known advisories in bun.lock, waived until the dependency bump lands. Give each waiver an `effectiveUntil`
 # date, so the scan fails again if the bump is forgotten. The shared supply-chain workflow reads this file.
-# No advisory is waived now: bun.lock holds neither the tar package nor the npm repomix package that the
-# earlier waivers named.
+
+[[IgnoredVulns]]
+id = "GHSA-9mm9-rqhj-j5mx"
+effectiveUntil = 2027-02-17T00:00:00Z
+reason = "false positive: osv-scanner matches the local workspace package plugins/repomix by name to the npm repomix advisory; bun.lock holds no npm repomix"
