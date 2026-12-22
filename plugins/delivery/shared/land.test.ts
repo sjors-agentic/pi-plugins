@@ -19,6 +19,7 @@ import { writeExecutable } from "@srobroek/pi-lib/executable-fixture"
 import pkg from "../package.json" with { type: "json" }
 import { ApprovalStore } from "../pi-src/approvals.ts"
 import { authorizer } from "../pi-src/delivery-land.ts"
+import { ackToken } from "./bot-comments.ts"
 import { parseWorktreeList } from "./cleanup.ts"
 import { type CliResult, type CliRunner, runCli, SAFE_GIT_ARGS } from "./forge-adapter.ts"
 import {
@@ -102,6 +103,51 @@ const TITLE = "fix(delivery): land the reviewed head"
 const REVIEWED = { expectHeadSha: HEAD_OID } as const
 
 const completed = (stdout: string, exitCode = 0, stderr = ""): CliResult => ({ ok: true, exitCode, stdout, stderr })
+
+/** A conversation comment in REST spelling (`issues/<n>/comments`); `type` is the author's `user.type`. */
+const botComment = (id: number, login: string, body: string, type = "Bot") => ({
+  id,
+  user: { login, type },
+  body,
+  html_url: `https://github.com/sjors-agentic/omp-plugins/pull/470#issuecomment-${id}`,
+  updated_at: "2026-02-03T04:05:06Z",
+})
+
+/** A review in REST spelling (`pulls/<n>/reviews`). */
+const botReview = (id: number, login: string, body: string, type = "Bot") => ({
+  id,
+  user: { login, type },
+  body,
+  state: "COMMENTED",
+  html_url: `https://github.com/sjors-agentic/omp-plugins/pull/470#pullrequestreview-${id}`,
+  submitted_at: "2026-02-03T04:05:06Z",
+})
+
+/** `gh api --paginate --slurp` output: one array per page. */
+const pages = (...list: unknown[][]): CliResult => completed(JSON.stringify(list.length === 0 ? [[]] : list))
+
+/** One review thread in GraphQL spelling, started by `login` of GraphQL type `typename`; `replies` follow its first comment. */
+const thread = (
+  resolved: boolean,
+  login: string,
+  typename: string,
+  url: string,
+  replies: Array<{ login: string; typename: string; url: string }> = [],
+  hasNextPage = false,
+) => ({
+  isResolved: resolved,
+  comments: {
+    pageInfo: { hasNextPage },
+    nodes: [
+      { url, author: { login, __typename: typename } },
+      ...replies.map((reply) => ({ url: reply.url, author: { login: reply.login, __typename: reply.typename } })),
+    ],
+  },
+})
+
+/** A one-page `reviewThreads` answer. */
+const threads = (nodes: unknown[]): CliResult =>
+  completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: false }, nodes } } } } }]))
 
 /** A GitHub pull-request payload in `gh pr view --json` spelling. */
 const githubPr = (overrides: Record<string, unknown> = {}): string =>
@@ -243,6 +289,22 @@ type Answers = {
   checksByCommit?: Record<string, CliResult>
   /** What GitHub's `commits/<sha>/status` answers; no statuses when unset. */
   statuses?: CliResult
+  /** What each bot-comment read of the conversation comments (`issues/<n>/comments`) answers, in call order; the last repeats; no comments when unset. */
+  botComments?: CliResult[]
+  /** What each read of the review bodies (`pulls/<n>/reviews`) answers, in call order; the last repeats; no reviews when unset. */
+  botReviews?: CliResult[]
+  /** What each GraphQL `reviewThreads` read answers, in call order; the last repeats; no threads when unset. */
+  botThreads?: CliResult[]
+  /** What each GitLab `merge_requests/<n>/discussions` page read answers, in call order; the last repeats; no discussions when unset. */
+  discussions?: CliResult[]
+  /** What GitLab's `users/<id>` answers, by user id; a 404 when unset. */
+  gitlabUsers?: Record<string, CliResult>
+}
+
+/** The next answer of a call-ordered list: each is used once, the last repeats. */
+function nextAnswer(list: CliResult[] | undefined, none: CliResult): CliResult {
+  if (list === undefined || list.length === 0) return none
+  return (list.length > 1 ? list.shift() : list[0]) ?? none
 }
 
 /**
@@ -257,6 +319,10 @@ function runner(answers: Answers, canonical: string): { run: CliRunner; calls: C
   const present = [...(answers.present ?? [])]
   const fetches = [...(answers.fetch ?? [])]
   const states = [...(answers.queueStates ?? [])]
+  const botComments = answers.botComments === undefined ? undefined : [...answers.botComments]
+  const botReviews = answers.botReviews === undefined ? undefined : [...answers.botReviews]
+  const botThreads = answers.botThreads === undefined ? undefined : [...answers.botThreads]
+  const discussions = answers.discussions === undefined ? undefined : [...answers.discussions]
   let stateReads = 0
   const calls: Call[] = []
   const run: CliRunner = (argv, options) => {
@@ -288,6 +354,15 @@ function runner(answers: Answers, canonical: string): { run: CliRunner; calls: C
     if (command === "git worktree list --porcelain") return completed(answers.worktrees ?? "")
     if (argv[1] === "pr" && argv[2] === "view" && argv.includes("author,reviews,comments"))
       return answers.approval ?? completed("{}")
+    if (argv[1] === "api" && argv.some((part) => /\/issues\/\d+\/comments\?/.test(part))) return nextAnswer(botComments, completed("[[]]"))
+    if (argv[1] === "api" && argv.some((part) => /\/pulls\/\d+\/reviews\?/.test(part))) return nextAnswer(botReviews, completed("[[]]"))
+    if (argv[1] === "api" && argv[2] === "graphql" && argv.some((part) => part.includes("reviewThreads(")))
+      return nextAnswer(
+        botThreads,
+        completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [] } } } } }])),
+      )
+    if (argv[1] === "api" && /^users\/\d+$/.test(argv[2] ?? "")) return answers.gitlabUsers?.[argv[2]?.slice(6) ?? ""] ?? completed("", 1, "HTTP 404")
+    if (argv[1] === "api" && argv.some((part) => part.includes("/discussions?"))) return nextAnswer(discussions, completed("[]"))
     const checkRuns = argv[1] === "api" ? argv.map((part) => /\/commits\/([0-9a-f]+)\/check-runs$/.exec(part)?.[1]).find(Boolean) : undefined
     if (checkRuns !== undefined) return answers.checksByCommit?.[checkRuns] ?? answers.checks ?? completed(JSON.stringify([{ total_count: 0, check_runs: [] }]))
     if (argv[1] === "api" && argv.some((part) => /\/commits\/[0-9a-f]+\/status$/.test(part))) return answers.statuses ?? completed(JSON.stringify([{ statuses: [] }]))
@@ -3034,7 +3109,9 @@ describe("delivery_land on gitlab.example.com", () => {
       expect(call.env?.GITLAB_HOST).toBe("gitlab.example.com")
       expect(call.env?.GITLAB_API_HOST).toBe("gitlab.example.com")
     }
-    expect(glab.filter((call) => call.argv[1] === "api").map((call) => call.argv.slice(0, 6))).toEqual([
+    // The bot-comment gate reads the discussions before the confirmation and again before the merge.
+    expect(glab.filter((call) => call.argv[2]?.includes("/merge_requests/12/discussions?"))).toHaveLength(2)
+    expect(glab.filter((call) => call.argv[1] === "api" && !call.argv[2]?.includes("/discussions?")).map((call) => call.argv.slice(0, 6))).toEqual([
       ["glab", "api", "projects/example-org%2Fexample-repo", "--hostname", "gitlab.example.com"],
       ["glab", "api", "-X", "PUT", "projects/example-org%2Fexample-repo", "--hostname"],
     ])
@@ -3233,9 +3310,11 @@ describe("delivery_land through a GitHub merge queue", () => {
       },
     }),
   )
-  // Queue traffic: every GraphQL call except the branch ref reads, which every GitHub landing makes.
+  // Queue traffic: every GraphQL call except the branch ref reads and the review-thread reads, which every GitHub landing makes.
   const isGraphql = (argv: string[]): boolean =>
-    argv[1] === "api" && argv[2] === "graphql" && !argv.some((part) => part.includes("ref(qualifiedName"))
+    argv[1] === "api" &&
+    argv[2] === "graphql" &&
+    !argv.some((part) => part.includes("ref(qualifiedName") || part.includes("reviewThreads("))
   const isEnqueue = (argv: string[]): boolean =>
     isGraphql(argv) && argv.some((part) => part.startsWith("query=mutation"))
   const merges = (calls: Call[]): Call[] => calls.filter((call) => call.argv[1] === "pr" && call.argv[2] === "merge")
@@ -3371,6 +3450,35 @@ describe("delivery_land through a GitHub merge queue", () => {
     expect(reasonOf(outcome)).toContain("rules: observed element 0")
     expect(merges(calls)).toEqual([])
     expect(enqueues(calls)).toEqual([])
+  })
+
+  test("a bot comment that appears before the enqueue blocks it, and nothing is enqueued", async () => {
+    const late = botComment(9, "codspeed-hq[bot]", "Performance regressed by 12%")
+    const { outcome, calls } = await inQueue({
+      prView: [completed(githubPr()), completed(mergedGithubPr())],
+      queueStates: [snapshot("OPEN", null), snapshot("OPEN", null), snapshot("OPEN", queued), snapshot("MERGED", null)],
+      botComments: [pages([]), pages([late])],
+    })
+    expect(reasonOf(outcome)).toContain(ackToken({ kind: "comment", id: "9", body: late.body }))
+    expect(enqueues(calls)).toEqual([])
+    expect(merges(calls)).toEqual([])
+  })
+
+  test.each([
+    [
+      "the final thread page says more follow",
+      completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: true }, nodes: [] } } } } }])),
+    ],
+    ["an unresolved thread has no comments.nodes", completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [{ isResolved: false }] } } } } }]))],
+  ])("an incomplete thread read blocks the enqueue: %s", async (_name, read) => {
+    const { outcome, calls } = await inQueue({
+      prView: [completed(githubPr()), completed(mergedGithubPr())],
+      queueStates: [snapshot("OPEN", null), snapshot("OPEN", null), snapshot("OPEN", queued), snapshot("MERGED", null)],
+      botThreads: [read],
+    })
+    expect(reasonOf(outcome)).toContain("could not be read completely")
+    expect(enqueues(calls)).toEqual([])
+    expect(merges(calls)).toEqual([])
   })
 
   test("a squash queue enqueues the reviewed head, waits, proves the commit is on base, and writes the receipt", async () => {
@@ -4244,6 +4352,477 @@ describe("delivery_land on a pull request of a repository other than the session
     expect(outcome.reason).toContain(realpathSync(target.canonical))
   })
 })
+
+describe("delivery_land bot-comment gate", () => {
+  const open = () => ({ prView: [completed(githubPr()), completed(mergedGithubPr())] })
+  const PR_URL = "https://github.com/sjors-agentic/omp-plugins/pull/470"
+  const tokenOf = (comment: { id: number; body: string }, kind: "comment" | "review" = "comment") =>
+    ackToken({ kind, id: String(comment.id), body: comment.body })
+  const refusal = (outcome: Awaited<ReturnType<typeof land>>["outcome"]): string => {
+    expect(outcome.ok).toBe(false)
+    return outcome.ok ? "" : outcome.reason
+  }
+
+  test("a bot comment with no token refuses with the token, author, URL, update time and start of the body, and never merges", async () => {
+    const codspeed = botComment(31, "codspeed-hq[bot]", `Merging this PR will degrade performance by 12%\n${"x".repeat(400)}`)
+    const { outcome, calls, files } = await land({ ...open(), botComments: [pages([codspeed])] }, REVIEWED)
+    const reason = refusal(outcome)
+    expect(reason).toContain(`comment:31:${createHash("sha256").update(codspeed.body).digest("hex").slice(0, 12)}`)
+    expect(reason).toContain("codspeed-hq[bot]")
+    expect(reason).toContain(`${PR_URL}#issuecomment-31`)
+    expect(reason).toContain("updated 2026-02-03T04:05:06Z")
+    expect(reason).toContain("Merging this PR will degrade performance by 12% xxx")
+    expect(reason).not.toContain("x".repeat(250))
+    expect(reason).toContain("Read each comment in full")
+    expect(reason).toContain("Do not work around this with gh pr merge")
+    expect(reason).toContain("no merge was issued and no receipt was written")
+    expect(calls.some((call) => merged(call.argv))).toBe(false)
+    expect(files()).toEqual([])
+  })
+
+  test("every token supplied merges; a token for an item that no longer exists is ignored", async () => {
+    const codecov = botComment(1, "codecov[bot]", "Codecov Report: coverage is 91%")
+    const rabbit = botComment(2, "coderabbitai[bot]", "Summary by CodeRabbit")
+    const { outcome, calls } = await land(
+      { ...open(), botComments: [pages([codecov, rabbit])] },
+      { ...REVIEWED, botCommentsReviewed: [tokenOf(codecov), tokenOf(rabbit), "comment:999:aaaaaaaaaaaa"] },
+    )
+    expect(outcome.ok).toBe(true)
+    expect(calls.filter((call) => merged(call.argv))).toHaveLength(1)
+  })
+
+  test("one token missing out of several still refuses, listing only the missing one", async () => {
+    const codecov = botComment(1, "codecov[bot]", "Codecov Report: coverage is 91%")
+    const rabbit = botComment(2, "coderabbitai[bot]", "Summary by CodeRabbit")
+    const { outcome, calls } = await land(
+      { ...open(), botComments: [pages([codecov, rabbit])] },
+      { ...REVIEWED, botCommentsReviewed: [tokenOf(codecov)] },
+    )
+    const reason = refusal(outcome)
+    expect(reason).toContain(tokenOf(rabbit))
+    expect(reason).not.toContain(tokenOf(codecov))
+    expect(calls.some((call) => merged(call.argv))).toBe(false)
+  })
+
+  test("a token is bound to the version read: the same comment edited in place refuses again", async () => {
+    const before = botComment(7, "codspeed-hq[bot]", "No performance changes detected")
+    const after = { ...before, body: "Merging this PR will degrade performance by 30%", updated_at: "2026-02-04T00:00:00Z" }
+    const { outcome, calls } = await land(
+      { ...open(), botComments: [pages([after])] },
+      { ...REVIEWED, botCommentsReviewed: [tokenOf(before)] },
+    )
+    const reason = refusal(outcome)
+    expect(tokenOf(after)).not.toBe(tokenOf(before))
+    expect(reason).toContain(tokenOf(after))
+    expect(reason).toContain("degrade performance by 30%")
+    expect(calls.some((call) => merged(call.argv))).toBe(false)
+  })
+
+  test("a bot comment on the second page is seen", async () => {
+    const human = Array.from({ length: 100 }, (_, index) => botComment(1000 + index, `person${index}`, "LGTM", "User"))
+    const late = botComment(2000, "greptile-apps[bot]", "Greptile found 2 issues")
+    const { outcome, calls } = await land({ ...open(), botComments: [pages(human, [late])] }, REVIEWED)
+    expect(refusal(outcome)).toContain(tokenOf(late))
+    expect(calls.some((call) => merged(call.argv))).toBe(false)
+    const read = calls.find((call) => call.argv[2]?.includes("/issues/470/comments"))
+    expect(read?.argv).toContain("--paginate")
+    expect(read?.argv).toContain("--slurp")
+  })
+
+  test("human comments, human reviews and human threads are ignored", async () => {
+    const { outcome, calls } = await land(
+      {
+        ...open(),
+        botComments: [pages([botComment(1, "reviewer", "please rename this", "User")])],
+        botReviews: [pages([botReview(2, "reviewer", "needs work", "User")])],
+        botThreads: [threads([thread(false, "reviewer", "User", "https://github.com/o/r/pull/470#discussion_r1")])],
+      },
+      REVIEWED,
+    )
+    expect(outcome.ok).toBe(true)
+    expect(calls.filter((call) => merged(call.argv))).toHaveLength(1)
+  })
+
+  test("an unresolved review thread a bot started refuses with its URL; a resolved one passes", async () => {
+    const url = "https://github.com/sjors-agentic/omp-plugins/pull/470#discussion_r77"
+    const unresolved = await land(
+      { ...open(), botThreads: [threads([thread(true, "copilot-pull-request-reviewer", "Bot", "https://x/resolved"), thread(false, "copilot-pull-request-reviewer", "Bot", url)])] },
+      REVIEWED,
+    )
+    const reason = refusal(unresolved.outcome)
+    expect(reason).toContain(url)
+    expect(reason).not.toContain("https://x/resolved")
+    expect(reason).toContain("the resolveReviewThread mutation")
+    expect(reason).toContain("read it back until isResolved is true")
+    expect(unresolved.calls.some((call) => merged(call.argv))).toBe(false)
+
+    const resolved = await land(
+      { ...open(), botThreads: [threads([thread(true, "copilot-pull-request-reviewer", "Bot", url)])] },
+      REVIEWED,
+    )
+    expect(resolved.outcome.ok).toBe(true)
+  })
+
+  test("a bot reply in a thread a person started refuses with the bot comment URL; the same thread resolved passes", async () => {
+    const started = "https://github.com/sjors-agentic/omp-plugins/pull/470#discussion_r10"
+    const reply = "https://github.com/sjors-agentic/omp-plugins/pull/470#discussion_r11"
+    const botReply = [{ login: "coderabbitai", typename: "Bot", url: reply }]
+    const unresolved = await land(
+      { ...open(), botThreads: [threads([thread(false, "reviewer", "User", started, botReply)])] },
+      REVIEWED,
+    )
+    const reason = refusal(unresolved.outcome)
+    expect(reason).toContain(started)
+    expect(reason).toContain(reply)
+    expect(unresolved.calls.some((call) => merged(call.argv))).toBe(false)
+
+    const resolved = await land(
+      { ...open(), botThreads: [threads([thread(true, "reviewer", "User", started, botReply)])] },
+      REVIEWED,
+    )
+    expect(resolved.outcome.ok).toBe(true)
+  })
+
+  test("an unresolved thread with more than 100 comments is an incomplete read that names the thread", async () => {
+    const url = "https://github.com/sjors-agentic/omp-plugins/pull/470#discussion_r12"
+    const { outcome, calls } = await land(
+      { ...open(), botThreads: [threads([thread(false, "reviewer", "User", url, [], true)])] },
+      REVIEWED,
+    )
+    const reason = refusal(outcome)
+    expect(reason).toContain("could not be read completely")
+    expect(reason).toContain(url)
+    expect(reason).toContain("on GitHub")
+    expect(calls.some((call) => merged(call.argv))).toBe(false)
+  })
+
+  test("a thread on the second page of the thread list is seen", async () => {
+    const url = "https://github.com/sjors-agentic/omp-plugins/pull/470#discussion_r88"
+    const { outcome } = await land(
+      {
+        ...open(),
+        botThreads: [
+          completed(
+            JSON.stringify([
+              { data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: true }, nodes: [thread(true, "coderabbitai", "Bot", "https://x/1")] } } } } },
+              { data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [thread(false, "coderabbitai", "Bot", url)] } } } } },
+            ]),
+          ),
+        ],
+      },
+      REVIEWED,
+    )
+    expect(refusal(outcome)).toContain(url)
+  })
+
+  test("a bot review body needs a token; an empty review body does not", async () => {
+    const summary = botReview(5, "copilot-pull-request-reviewer[bot]", "Copilot reviewed 4 files and generated 2 comments")
+    const empty = botReview(6, "codex[bot]", "  ")
+    const refused = await land({ ...open(), botReviews: [pages([summary, empty])] }, REVIEWED)
+    const reason = refusal(refused.outcome)
+    expect(reason).toContain(tokenOf(summary, "review"))
+    expect(reason).toContain("review:5:")
+    expect(reason).not.toContain("review:6:")
+    const passed = await land(
+      { ...open(), botReviews: [pages([summary, empty])] },
+      { ...REVIEWED, botCommentsReviewed: [tokenOf(summary, "review")] },
+    )
+    expect(passed.outcome.ok).toBe(true)
+  })
+
+  /** Reads that look complete but are not: the thread list's final page has more, or an unresolved thread has no comment list. */
+  const partialThreadReads: Array<[string, CliResult, string]> = [
+    [
+      "the final thread page says more follow",
+      completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: true }, nodes: [] } } } } }])),
+      "hasNextPage",
+    ],
+    ["the thread list has no page info", completed(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } }])), "hasNextPage"],
+    [
+      "an unresolved thread has no comments.nodes",
+      threads([{ isResolved: false, comments: { pageInfo: { hasNextPage: false } } }]),
+      "without a comments.nodes array",
+    ],
+  ]
+
+  test.each(partialThreadReads)("an incomplete thread read refuses with the retry instruction and never merges: %s", async (_name, read, expected) => {
+    const { outcome, calls } = await land({ ...open(), botThreads: [read] }, REVIEWED)
+    const reason = refusal(outcome)
+    expect(reason).toContain("could not be read completely")
+    expect(reason).toContain(expected)
+    expect(reason).toContain("run delivery_land again")
+    expect(reason).toContain("Do not merge around this refusal with gh pr merge, glab, the forge API or another tool")
+    expect(reason).toContain("ask the user")
+    expect(calls.some((call) => merged(call.argv))).toBe(false)
+  })
+
+  test("an incomplete read refuses and never merges, whichever of the three reads failed", async () => {
+    const failures: Array<[string, Answers]> = [
+      ["comments", { botComments: [completed("", 1, "HTTP 502")] }],
+      ["reviews", { botReviews: [completed("", 1, "HTTP 502")] }],
+      ["threads", { botThreads: [completed("", 1, "HTTP 502")] }],
+      ["unparseable", { botComments: [completed("not json")] }],
+      ["graphql errors", { botThreads: [completed(JSON.stringify([{ errors: [{ message: "rate limited" }] }]))] }],
+      ["no thread list", { botThreads: [completed(JSON.stringify([{ data: { repository: { pullRequest: null } } }]))] }],
+      ["a page that is not an array", { botComments: [completed(JSON.stringify([{ message: "Server Error" }]))] }],
+    ]
+    for (const [name, answers] of failures) {
+      const { outcome, calls, files } = await land({ ...open(), ...answers }, REVIEWED)
+      expect(refusal(outcome)).toContain("could not be read completely")
+      expect(calls.some((call) => merged(call.argv)), name).toBe(false)
+      expect(files()).toEqual([])
+    }
+  })
+
+  test("a comment that appears after the first check and before the merge blocks the merge", async () => {
+    const late = botComment(41, "codecov[bot]", "Coverage dropped by 5%")
+    let authorized = 0
+    const { outcome, calls } = await land(
+      { ...open(), botComments: [pages([]), pages([late])] },
+      REVIEWED,
+      {},
+      { authorize: async () => void authorized++ },
+    )
+    expect(refusal(outcome)).toContain(tokenOf(late))
+    expect(authorized).toBe(1)
+    expect(calls.some((call) => merged(call.argv))).toBe(false)
+    expect(calls.filter((call) => call.argv[2]?.includes("/issues/470/comments"))).toHaveLength(2)
+  })
+
+  test("a comment edited after the first check blocks the merge even when its first version had a token", async () => {
+    const before = botComment(42, "codspeed-hq[bot]", "No performance changes detected")
+    const after = { ...before, body: "Performance regressed by 40%" }
+    const { outcome, calls } = await land(
+      { ...open(), botComments: [pages([before]), pages([after])] },
+      { ...REVIEWED, botCommentsReviewed: [tokenOf(before)] },
+    )
+    expect(refusal(outcome)).toContain(tokenOf(after))
+    expect(calls.some((call) => merged(call.argv))).toBe(false)
+  })
+
+  test("the order holds: the gate runs after the head check and the approval and check guards, and before authorization", async () => {
+    const codecov = botComment(1, "codecov[bot]", "Codecov Report")
+    let authorized = 0
+    const wrongHead = await land({ ...open(), botComments: [pages([codecov])] }, { expectHeadSha: BASE_OID })
+    expect(refusal(wrongHead.outcome)).toContain("expectHeadSha")
+    expect(wrongHead.calls.some((call) => call.argv[2]?.includes("/issues/470/comments"))).toBe(false)
+    const unapproved = await land(
+      { ...open(), botComments: [pages([codecov])], approval: completed(JSON.stringify({ author: { login: "a" }, reviews: [], comments: [] })) },
+      { ...REVIEWED, requireApproval: true },
+    )
+    expect(refusal(unapproved.outcome)).toContain("approval:")
+    const gated = await land({ ...open(), botComments: [pages([codecov])] }, REVIEWED, {}, { authorize: async () => void authorized++ })
+    expect(refusal(gated.outcome)).toContain("bot comments:")
+    expect(authorized).toBe(0)
+  })
+
+  test("an already MERGED request is proved without reading bot comments", async () => {
+    const { outcome, calls } = await land(
+      {
+        prView: [completed(mergedGithubPr())],
+        botComments: [pages([botComment(1, "codspeed-hq[bot]", "regression")])],
+        botThreads: [completed("not json")],
+      },
+      {},
+    )
+    expect(outcome.ok).toBe(true)
+    expect(calls.some((call) => call.argv.some((part) => part.includes("/issues/470/comments") || part.includes("reviewThreads(")))).toBe(false)
+  })
+
+  test("botCommentsReviewed that is not an array of strings refuses", async () => {
+    const { outcome, calls } = await land(open(), { ...REVIEWED, botCommentsReviewed: "comment:1:abc" as unknown as string[] })
+    expect(refusal(outcome)).toContain("botCommentsReviewed")
+    expect(calls.some((call) => merged(call.argv))).toBe(false)
+  })
+
+  describe("on GitLab", () => {
+    const gitlab = (extra: Answers) => ({
+      remoteUrl: "https://gitlab.com/group/project.git",
+      prView: [completed(gitlabMr({ state: "opened", merge_commit_sha: null })), completed(gitlabMr())],
+      // `note` authors: user 7 is a bot and user 8 a person, as the Users API answers.
+      gitlabUsers: { "7": completed(JSON.stringify({ id: 7, bot: true })), "8": completed(JSON.stringify({ id: 8, bot: false })) },
+      ...extra,
+    })
+    const note = (id: number, username: string, bot: boolean, body: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      body,
+      author: { id: bot ? 7 : 8, username, bot },
+      system: false,
+      resolvable: false,
+      updated_at: "2026-02-03T04:05:06Z",
+      ...extra,
+    })
+    const discussion = (...notes: unknown[]) => ({ id: `d${Math.random()}`, individual_note: notes.length === 1, notes })
+
+    test("a bot note refuses with a token; the token lets the merge through", async () => {
+      const bot = note(81, "codecov-bot", true, "Codecov Report")
+      const answers = gitlab({ discussions: [completed(JSON.stringify([discussion(note(80, "dev", false, "hi")), discussion(bot)]))] })
+      const refused = await land(answers, { ...REVIEWED, pr: 12 })
+      const reason = refusal(refused.outcome)
+      expect(reason).toContain(`note:81:${createHash("sha256").update(bot.body).digest("hex").slice(0, 12)}`)
+      expect(reason).toContain("https://gitlab.com/group/project/-/merge_requests/12#note_81")
+      expect(refused.calls.some((call) => merged(call.argv))).toBe(false)
+      const passed = await land(gitlab({ discussions: answers.discussions }), {
+        ...REVIEWED,
+        pr: 12,
+        botCommentsReviewed: [ackToken({ kind: "note", id: "81", body: bot.body })],
+      })
+      expect(passed.outcome.ok).toBe(true)
+    })
+
+    test("an unresolved bot discussion refuses, a resolved one and a system note pass", async () => {
+      const thread = (id: number, resolved: boolean) => discussion(note(id, "review-bot", true, "finding", { resolvable: true, resolved }))
+      const system = note(90, "review-bot", true, "merged", { system: true })
+      const refused = await land(
+        gitlab({ discussions: [completed(JSON.stringify([thread(91, true), discussion(system), thread(92, false)]))] }),
+        { ...REVIEWED, pr: 12 },
+      )
+      const reason = refusal(refused.outcome)
+      expect(reason).toContain("#note_92")
+      expect(reason).not.toContain("#note_91")
+      expect(reason).not.toContain("#note_90")
+      const passed = await land(gitlab({ discussions: [completed(JSON.stringify([thread(91, true), discussion(system)]))] }), {
+        ...REVIEWED,
+        pr: 12,
+      })
+      expect(passed.outcome.ok).toBe(true)
+    })
+
+    test("a bot note in a discussion a person started refuses; resolved, it passes", async () => {
+      const started = (resolved: boolean) =>
+        discussion(
+          note(93, "dev", false, "please fix", { resolvable: true, resolved }),
+          note(94, "review-bot", true, "suggestion", { resolvable: true, resolved }),
+        )
+      const refused = await land(gitlab({ discussions: [completed(JSON.stringify([started(false)]))] }), { ...REVIEWED, pr: 12 })
+      const reason = refusal(refused.outcome)
+      expect(reason).toContain("#note_93")
+      expect(reason).toContain("#note_94")
+      expect(refused.calls.some((call) => merged(call.argv))).toBe(false)
+      const passed = await land(gitlab({ discussions: [completed(JSON.stringify([started(true)]))] }), { ...REVIEWED, pr: 12 })
+      expect(passed.outcome.ok).toBe(true)
+    })
+
+    /** A note as the Discussions API returns it: the author has an id and a username but no `bot`. */
+    const basic = (id: number, authorId: number, username: string, body: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      body,
+      author: { id: authorId, username, name: username },
+      system: false,
+      resolvable: false,
+      updated_at: "2026-02-03T04:05:06Z",
+      ...extra,
+    })
+
+    test("a standalone note by a user the Users API calls a bot refuses with a token; a person's note passes", async () => {
+      const bot = basic(101, 7, "review-app", "Quality gate failed")
+      const discussions = [completed(JSON.stringify([discussion(basic(100, 8, "dev", "hi")), discussion(bot)]))]
+      const gitlabUsers = { "7": completed(JSON.stringify({ id: 7, bot: true })), "8": completed(JSON.stringify({ id: 8, bot: false })) }
+      const refused = await land(gitlab({ discussions, gitlabUsers }), { ...REVIEWED, pr: 12 })
+      expect(refusal(refused.outcome)).toContain(`note:101:${createHash("sha256").update(bot.body).digest("hex").slice(0, 12)}`)
+      expect(refused.calls.some((call) => merged(call.argv))).toBe(false)
+      expect(refused.calls.filter((call) => call.argv[2]?.startsWith("users/")).map((call) => call.argv[2])).toEqual(["users/8", "users/7"])
+      const passed = await land(gitlab({ discussions, gitlabUsers }), {
+        ...REVIEWED,
+        pr: 12,
+        botCommentsReviewed: [ackToken({ kind: "note", id: "101", body: bot.body })],
+      })
+      expect(passed.outcome.ok).toBe(true)
+    })
+
+    test("an inline author.bot never classifies an author: the Users API wins when they disagree", async () => {
+      const claimsPerson = basic(140, 7, "review-app", "Quality gate failed", { author: { id: 7, username: "review-app", bot: false } })
+      const claimsBot = basic(141, 8, "dev", "looks good", { author: { id: 8, username: "dev", bot: true } })
+      const discussions = [completed(JSON.stringify([discussion(claimsPerson), discussion(claimsBot)]))]
+      const gitlabUsers = { "7": completed(JSON.stringify({ id: 7, bot: true })), "8": completed(JSON.stringify({ id: 8, bot: false })) }
+      const refused = await land(gitlab({ discussions, gitlabUsers }), { ...REVIEWED, pr: 12 })
+      const reason = refusal(refused.outcome)
+      expect(reason).toContain("note:140:")
+      expect(reason).not.toContain("note:141:")
+      expect(refused.calls.some((call) => merged(call.argv))).toBe(false)
+      const passed = await land(gitlab({ discussions, gitlabUsers }), {
+        ...REVIEWED,
+        pr: 12,
+        botCommentsReviewed: [ackToken({ kind: "note", id: "140", body: claimsPerson.body })],
+      })
+      expect(passed.outcome.ok).toBe(true)
+    })
+
+    test("a note edited while the author lookups run is judged at its new digest and never merges on the old token", async () => {
+      const posted = (body: string) => discussion(basic(150, 7, "review-app", body))
+      const first = completed(JSON.stringify([posted("Report v1")]))
+      const edited = completed(JSON.stringify([posted("Report v2")]))
+      const gitlabUsers = { "7": completed(JSON.stringify({ id: 7, bot: true })) }
+      const { outcome, calls } = await land(gitlab({ discussions: [first, edited], gitlabUsers }), {
+        ...REVIEWED,
+        pr: 12,
+        botCommentsReviewed: [ackToken({ kind: "note", id: "150", body: "Report v1" })],
+      })
+      const reason = refusal(outcome)
+      expect(reason).toContain(ackToken({ kind: "note", id: "150", body: "Report v2" }))
+      expect(calls.some((call) => merged(call.argv))).toBe(false)
+      expect(calls.filter((call) => call.argv[2]?.startsWith("users/"))).toHaveLength(1)
+    })
+
+    test("a project bot user's reply in a discussion a person started refuses until the discussion is resolved", async () => {
+      const started = (resolved: boolean) =>
+        discussion(
+          basic(110, 8, "dev", "please fix", { resolvable: true, resolved }),
+          basic(111, 9, "project_12_bot_ab12cd34", "suggestion", { resolvable: true, resolved }),
+        )
+      const gitlabUsers = { "8": completed(JSON.stringify({ id: 8, bot: false })) }
+      const refused = await land(gitlab({ discussions: [completed(JSON.stringify([started(false)]))], gitlabUsers }), { ...REVIEWED, pr: 12 })
+      const reason = refusal(refused.outcome)
+      expect(reason).toContain("#note_110")
+      expect(reason).toContain("#note_111")
+      expect(reason).toContain("discussions/<discussion id>?resolved=true")
+      expect(reason).toContain("read it back until resolved is true")
+      expect(refused.calls.some((call) => merged(call.argv))).toBe(false)
+      const passed = await land(gitlab({ discussions: [completed(JSON.stringify([started(true)]))], gitlabUsers }), { ...REVIEWED, pr: 12 })
+      expect(passed.outcome.ok).toBe(true)
+    })
+
+    test("a failed or flagless Users API lookup refuses as incomplete and never merges", async () => {
+      const discussions = [completed(JSON.stringify([discussion(basic(120, 7, "review-app", "finding"))]))]
+      for (const answer of [completed("", 1, "HTTP 403"), completed(JSON.stringify({ id: 7 })), completed(JSON.stringify({ id: 7, bot: null }))]) {
+        const { outcome, calls } = await land(gitlab({ discussions, gitlabUsers: { "7": answer } }), { ...REVIEWED, pr: 12 })
+        const reason = refusal(outcome)
+        expect(reason).toContain("could not be read completely")
+        expect(reason).toContain("users/7")
+        expect(reason).toContain("run delivery_land again")
+        expect(calls.some((call) => merged(call.argv))).toBe(false)
+      }
+    })
+
+    test("a note with resolvable true and no boolean resolved refuses as incomplete and never merges", async () => {
+      const broken = note(130, "dev", false, "hmm", { resolvable: true, resolved: null })
+      const { outcome, calls } = await land(gitlab({ discussions: [completed(JSON.stringify([discussion(broken)]))] }), { ...REVIEWED, pr: 12 })
+      const reason = refusal(outcome)
+      expect(reason).toContain("could not be read completely")
+      expect(reason).toContain("resolvable true and no boolean resolved")
+      expect(calls.some((call) => merged(call.argv))).toBe(false)
+    })
+
+    test("a bot note on the second page is seen, and a failed page read refuses", async () => {
+      const full = Array.from({ length: 100 }, (_, index) => discussion(note(1000 + index, "dev", false, "hi")))
+      const late = note(2000, "sonar-bot", true, "Quality gate failed")
+      const refused = await land(
+        gitlab({
+          discussions: [completed(JSON.stringify(full)), completed(JSON.stringify([discussion(late)])), completed(JSON.stringify(full)), completed(JSON.stringify([discussion(late)]))],
+        }),
+        { ...REVIEWED, pr: 12 },
+      )
+      expect(refusal(refused.outcome)).toContain("note:2000:")
+      const failed = await land(gitlab({ discussions: [completed(JSON.stringify(full)), completed("", 1, "HTTP 500")] }), {
+        ...REVIEWED,
+        pr: 12,
+      })
+      expect(refusal(failed.outcome)).toContain("could not be read completely")
+      expect(failed.calls.some((call) => merged(call.argv))).toBe(false)
+    })
+  })
+})
+
 
 describe("fixture hygiene", () => {
   test("no fixture directory outlives the test that created it", () => {

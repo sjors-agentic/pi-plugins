@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs"
 import { isAbsolute, resolve } from "node:path"
 import type { ToolCall, ToolOutcome } from "../tool-call.ts"
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, type PageRequest, pageCandidates } from "./page.ts"
-import { runScan, type ScanDeps, validRunId } from "./run.ts"
+import { ALLOW_CODE_ENV, runScan, type ScanDeps, validRunId } from "./run.ts"
 import { DEPTHS, LANGUAGES, LENSES, type Lens, type ScanInput, type ScanReport } from "./types.ts"
 
 export { spawnTool } from "./exec.ts"
@@ -10,7 +10,7 @@ export * from "./page.ts"
 export { parseOutput } from "./parsers.ts"
 export { RECIPES } from "./recipes.ts"
 export type { Exec, ScanDeps } from "./run.ts"
-export { detectLanguages, expandFiles, resolveTool, runScan } from "./run.ts"
+export { ALLOW_CODE_ENV, detectLanguages, expandFiles, resolveTool, runScan } from "./run.ts"
 export * from "./types.ts"
 
 export const SCAN_TOOL = "challenge_scan"
@@ -18,7 +18,7 @@ export const SCAN_TOOL = "challenge_scan"
 export const SCAN_DESCRIPTION =
   "Run existing static analyzers in a lens profile and return normalised code-challenge candidates.\n" +
   "By default only analyzers that execute no repository or downloaded code run; the others are coverage gaps. " +
-  "allowCode=true also runs them (builds, repo config code, downloaded packages): only for a repository the user trusts. " +
+  "allowCode=true also runs them (builds, repo config code, downloaded packages), but only when the operator started the session with CODE_CHALLENGE_ALLOW_CODE=1; the argument alone grants nothing. " +
   "Returns languages, totals and one page of up to 500 candidates (lens, rule, path narrow it; page, pageSize walk it; every call re-runs the analyzers). " +
   "A coverage gap with recipe \"*\" means language detection was partial: pass languages."
 
@@ -31,8 +31,8 @@ export const SCAN_INPUT = {
     lenses: { type: "array", items: { enum: [...LENSES] }, description: "Default: all" },
     depth: { enum: [...DEPTHS], description: "quick skips build-needing analyzers" },
     timeoutSeconds: { type: "number", maximum: 900, description: "Per analyzer; default 120" },
-    runId: { type: "string", description: "Outputs go to <git-dir>/code-challenge/<runId>/scan/" },
-    allowCode: { type: "boolean", description: "Trusted repo only" },
+    runId: { type: "string", description: "Outputs go to <git-dir>/code-challenge/<runId>/scan/; one call at a time per runId" },
+    allowCode: { type: "boolean", description: "Needs the operator's CODE_CHALLENGE_ALLOW_CODE=1" },
     lens: { enum: [...LENSES] },
     rule: { type: "string" },
     path: { type: "string", description: "Root-relative file or dir" },
@@ -111,12 +111,19 @@ export function formatScan(report: ScanReport, view: PageRequest = { page: 1, pa
   return JSON.stringify({ root, languages, depth, selection, totals, candidates, candidateCount, truncated, coverage, timings, rawDir }, null, 1)
 }
 
+/** Whether the operator's environment grants `allowCode`: only `CODE_CHALLENGE_ALLOW_CODE=1`. A host calls this once, when it loads. */
+export function operatorAllowsCode(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
+  return env[ALLOW_CODE_ENV] === "1"
+}
+
 /**
  * `challenge_scan` for any host. Without allowCode, a recipe that executes repository or downloaded code
- * is a coverage gap; with it, every planned recipe runs. Nothing is asked: the host's own approval of the
- * tool call is the only gate.
+ * is a coverage gap; with it, every planned recipe runs. The model never grants that itself: `allowCode: true`
+ * counts only when `operatorGrant` is true, which the host fixes once at load from `CODE_CHALLENGE_ALLOW_CODE=1`
+ * (see `operatorAllowsCode`), so changing the environment later in the session grants nothing.
+ * Nothing is asked: the host's own approval of the tool call is the other gate.
  */
-export async function runScanTool(raw: unknown, call: ToolCall, deps: ScanDeps = {}): Promise<ToolOutcome> {
+export async function runScanTool(raw: unknown, call: ToolCall, operatorGrant: boolean, deps: ScanDeps = {}): Promise<ToolOutcome> {
   // The session's directory, not the plugin's: a default or relative root means the project being worked on.
   const base = await call.directory()
   const parsed = readScanInput(raw, base)
@@ -124,7 +131,11 @@ export async function runScanTool(raw: unknown, call: ToolCall, deps: ScanDeps =
   const view = readScanView(raw)
   if (typeof view === "string") return { content: `${SCAN_TOOL}: ${view}`, metadata: { ok: false } }
   try {
-    const report = await runScan({ ...parsed, root: realpathSync(parsed.root ?? base) }, deps, call.signal)
+    const report = await runScan(
+      { ...parsed, root: realpathSync(parsed.root ?? base), allowCode: parsed.allowCode === true && operatorGrant ? true : undefined },
+      deps,
+      call.signal,
+    )
     return { content: formatScan(report, view), metadata: { ok: true, candidates: report.candidates.length, coverage: report.coverage } }
   } catch (error) {
     return { content: `${SCAN_TOOL}: ${(error as Error).message}`, metadata: { ok: false } }

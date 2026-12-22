@@ -1,15 +1,15 @@
 import { accessSync, constants, existsSync, mkdtempSync, realpathSync, rmSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { delimiter, extname, join, resolve } from "node:path"
-import { type Exec, MAX_STDERR_BYTES, MAX_STDOUT_BYTES, spawnTool } from "./exec.ts"
+import { type Exec, type ExecRun, MAX_STDERR_BYTES, MAX_STDOUT_BYTES, spawnTool } from "./exec.ts"
 import { detectLanguages, expandFiles, lstatOrNull, missingMarker, type Sample, sampleFiles } from "./files.ts"
 import { type GitState, gitListing, gitState, type Listing } from "./git.ts"
 import { OutputError, parseOutput } from "./parsers.ts"
 import { pinOf } from "./pins.ts"
 import { probeFor } from "./probes.ts"
 import { readText } from "./read.ts"
-import { RECIPES } from "./recipes.ts"
-import { ensureDir, writeFileNoFollow } from "./safe.ts"
+import { RAN_SUFFIX, RECIPES, ranMarker, recipeSlug } from "./recipes.ts"
+import { acquireRunLock, ensureDir, writeFileNoFollow } from "./safe.ts"
 import {
   type Candidate,
   type CoverageEntry,
@@ -49,7 +49,17 @@ export type ScanDeps = {
   /** Directory holding the `tool-dir` recipes' node_modules. */
   toolsDir?: string
   now?: () => number
+  /** The environment the host reads the operator's allowCode grant from, once when it loads; default `process.env`. */
+  env?: Readonly<Record<string, string | undefined>>
 }
+
+/**
+ * The environment variable only the operator sets (in the shell that starts the session) to let `challenge_scan`
+ * run recipes that execute repository or downloaded code. A tool argument cannot grant it.
+ */
+export const ALLOW_CODE_ENV = "CODE_CHALLENGE_ALLOW_CODE"
+
+const ALLOW_CODE_HINT = `it runs only when the operator started the session with ${ALLOW_CODE_ENV}=1 and the call passes allowCode: true`
 
 const DEFAULT_TIMEOUT_SECONDS = 120
 /** No caller can hold an analyzer longer than this. */
@@ -105,11 +115,11 @@ function risksOf(recipe: Recipe, resolved: { prefix: string[]; oneOff: boolean }
   return risks
 }
 
-function expandArgs(recipe: Recipe, cfg: string, out: string, files: readonly string[], root: string): string[] {
+function expandArgs(recipe: Recipe, cfg: string, out: string, scratch: string, files: readonly string[], root: string): string[] {
   return recipe.args.flatMap((arg) => {
     // Absolute paths never start with "-", so a file name cannot pass for an option.
     if (arg === "{files}") return files.length > 0 ? files.map((f) => join(root, f)) : ["."]
-    return [arg.replaceAll("{cfg}", cfg).replaceAll("{out}", out)]
+    return [arg.replaceAll("{cfg}", cfg).replaceAll("{out}", out).replaceAll("{scratch}", scratch)]
   })
 }
 
@@ -119,7 +129,6 @@ function lensOf(recipe: Recipe, rule: string): Lens {
 }
 
 const firstLine = (text: string): string => text.trim().split("\n")[0]?.slice(0, 200) ?? ""
-const slug = (id: string): string => id.replace(/[^\w.-]/g, "_")
 
 type Prepared = {
   root: string
@@ -289,10 +298,21 @@ export async function runScan(input: ScanInput, deps: ScanDeps = {}, signal?: Ab
   if (input.runId !== undefined && p.git.kind !== "repo") {
     throw new Error(`challenge_scan: runId needs a git repository for the output directory${p.git.kind === "error" ? ` (${p.git.reason})` : ""}`)
   }
-  const base =
-    input.runId !== undefined && p.git.kind === "repo"
-      ? ensureDir(p.git.dir, "code-challenge", input.runId, "scan")
-      : mkdtempSync(join(tmpdir(), "code-challenge-scan-"))
+  let releaseLock = (): void => {}
+  let base: string
+  if (input.runId !== undefined && p.git.kind === "repo") {
+    // One call at a time per run directory: the markers and raw output under scan/ must belong to a single invocation.
+    const runDir = ensureDir(p.git.dir, "code-challenge", input.runId)
+    releaseLock = acquireRunLock(runDir, input.runId)
+    try {
+      base = ensureDir(runDir, "scan")
+    } catch (error) {
+      releaseLock()
+      throw error
+    }
+  } else {
+    base = mkdtempSync(join(tmpdir(), "code-challenge-scan-"))
+  }
   const rawDir = input.runId !== undefined && p.git.kind === "repo" ? base : null
   const fileSet = new Set(p.files)
 
@@ -313,15 +333,24 @@ export async function runScan(input: ScanInput, deps: ScanDeps = {}, signal?: Ab
   try {
     for (const item of plan(p)) {
       const { recipe } = item
+      // A reused runId keeps the previous invocation's marker; only this invocation's success may leave one.
+      rmSync(join(base, `${recipeSlug(recipe.id)}${RAN_SUFFIX}`), { force: true })
       const entry = (status: CoverageEntry["status"], reason?: string): void => {
-        coverage.push({ recipe: recipe.id, tool: recipe.tool, language: recipe.language, status, ...(reason ? { reason } : {}) })
+        coverage.push({
+          recipe: recipe.id,
+          tool: recipe.tool,
+          language: recipe.language,
+          analysisClass: recipe.analysisClass,
+          status,
+          ...(reason ? { reason } : {}),
+        })
       }
       if (item.status !== "ready") {
         entry(item.status, item.reason)
         continue
       }
       if (item.risks.length > 0 && input.allowCode !== true) {
-        entry("gap", `not run without allowCode: ${item.risks.join("; ")}; pass allowCode: true to run it`)
+        entry("gap", `not run without allowCode: ${item.risks.join("; ")}; ${ALLOW_CODE_HINT}`)
         continue
       }
       if (signal?.aborted) {
@@ -329,7 +358,7 @@ export async function runScan(input: ScanInput, deps: ScanDeps = {}, signal?: Ab
         continue
       }
 
-      const name = slug(recipe.id)
+      const name = recipeSlug(recipe.id)
       // A repo config that overrides --config-path means running from the config directory on explicit files.
       const fromConfigDir = (recipe.repoConfigNames ?? []).some((n) => lstatOrNull(join(root, n)) !== null)
       let files = item.scoped
@@ -370,9 +399,22 @@ export async function runScan(input: ScanInput, deps: ScanDeps = {}, signal?: Ab
         entry("gap", `could not prepare the recipe's directories: ${error instanceof Error ? error.message : String(error)}`)
         continue
       }
-      const argv = [...item.resolved.prefix, ...expandArgs(recipe, cfg, out, files, root)]
+      // A build directory of its own for this invocation: no warm cache can hide hits, and no concurrent call shares it.
+      let scratch = ""
+      try {
+        if (recipe.scratch) scratch = mkdtempSync(join(tmpdir(), "code-challenge-scratch-"))
+      } catch (error) {
+        entry("gap", `could not create the scratch directory: ${error instanceof Error ? error.message : String(error)}`)
+        continue
+      }
+      const argv = [...item.resolved.prefix, ...expandArgs(recipe, cfg, out, scratch, files, root)]
       const started = p.now()
-      const run = await exec(argv, { cwd: fromConfigDir ? cfg : root, timeoutMs: p.timeoutMs, signal })
+      let run: ExecRun
+      try {
+        run = await exec(argv, { cwd: fromConfigDir ? cfg : root, timeoutMs: p.timeoutMs, signal })
+      } finally {
+        if (scratch !== "") rmSync(scratch, { recursive: true, force: true })
+      }
       timings.push({ recipe: recipe.id, tool: recipe.tool, ms: p.now() - started, exitCode: run.kind === "exited" ? run.exitCode : null })
       try {
         writeFileNoFollow(join(base, `${name}.stdout`), run.stdout)
@@ -426,10 +468,13 @@ export async function runScan(input: ScanInput, deps: ScanDeps = {}, signal?: Ab
         hits = parseOutput(recipe.parser, text, { root, cwd: root })
       } catch (error) {
         if (!(error instanceof OutputError)) throw error
-        entry("gap", `unparseable output: ${error.message}`)
+        entry("gap", `unusable output: ${error.message}`)
         continue
       }
-      if (fileSet.size > 0 && recipe.scope === "repo") hits = hits.filter((h) => h.file !== null && fileSet.has(h.file))
+      // A whole-repo run is cut back to the scoped files; a hit that names the scope only as its other side (a clone) stays.
+      if (fileSet.size > 0 && recipe.scope === "repo") {
+        hits = hits.filter((h) => (h.file !== null && fileSet.has(h.file)) || (h.related ?? []).some((f) => fileSet.has(f)))
+      }
       const probe = hits.length > 0 ? probeFor(recipe, { root, prefix: item.resolved.prefix, exec, timeoutMs: p.timeoutMs, signal }) : null
       const enabled = probe ? await probe(hits) : null
       for (const hit of hits) {
@@ -442,13 +487,21 @@ export async function runScan(input: ScanInput, deps: ScanDeps = {}, signal?: Ab
           file: hit.file,
           line: hit.line,
           message: hit.message,
+          ...(hit.related && hit.related.length > 0 ? { related: hit.related } : {}),
           ruleEnabledInRepo: enabled ? enabled(hit) : null,
         })
+      }
+      try {
+        writeFileNoFollow(join(base, `${name}${RAN_SUFFIX}`), ranMarker(run.stdout))
+      } catch (error) {
+        entry("gap", `outcome not recorded: ${error instanceof Error ? error.message : String(error)}`)
+        continue
       }
       entry("ran")
     }
   } finally {
     if (rawDir === null) rmSync(base, { recursive: true, force: true })
+    releaseLock()
   }
 
   const byFile = (a: Candidate, b: Candidate): number =>

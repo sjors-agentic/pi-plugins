@@ -34,7 +34,6 @@ jobs:
       PLUGIN: ${{ inputs.plugin }}
       TAG: ${{ inputs.tag }}
       EXPECT_SHA: ${{ inputs.expect-sha }}
-      NPM_REGISTRY: https://registry.npmjs.org
     steps:
       - name: Validate inputs
         id: validate
@@ -60,31 +59,21 @@ jobs:
         with:
           node-version: "26"
           package-manager-cache: false
-          registry-url: ${{ env.NPM_REGISTRY }}
+          registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install --global npm@^11.5.1
-      # The shared composite passes an explicit --tag latest, which drops the downgrade guard npm applies only to an
-      # implicit tag. Refuse to move latest backward here. The script comes from the commit this workflow runs at, not
-      # from the release tag, so a republish of an older tag has it too.
-      # Interim: switch to ci-workflows' publish-npm protect-latest input (ci-workflows #67) once a release ships it,
-      # and delete this step, the second checkout and scripts/protect-latest.sh.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          path: .release-guard
-          sparse-checkout: scripts/protect-latest.sh
-          persist-credentials: false
-      - name: The version does not move latest backward
-        env:
-          TAG_PLUGIN: ${{ steps.validate.outputs.plugin }}
-        run: bash .release-guard/scripts/protect-latest.sh "plugins/$TAG_PLUGIN/pi" "$NPM_REGISTRY"
       # The shared composite checks the tag against .github/release-families.yml and the package version
       # against the tag, skips a version npm already has, and runs npm publish --provenance --access public
-      # --tag latest. The trusted publishers keep naming release.yml (the caller) and no environment.
-      - uses: sjors-agentic/ci-workflows/actions/publish-npm@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
+      # --tag latest. protect-latest makes it refuse a version below npm's latest first: the explicit --tag latest
+      # drops the guard npm applies only to an implicit tag, so a republish of an older release could move latest
+      # back. first-publish stays off: a package's first publish is by hand (docs/engineering.md), because npm
+      # attaches a trusted publisher only to an existing package. The trusted publishers keep naming release.yml
+      # (the caller) and no environment.
+      - uses: sjors-agentic/ci-workflows/actions/publish-npm@25d8aec6dc9fdab0413ba24679f1ca0122bd7589 # v3.3.0
         with:
           packages: plugins/${{ steps.validate.outputs.plugin }}/pi
           tag: ${{ inputs.tag }}
           component: ${{ steps.validate.outputs.plugin }}
           provenance: "true"
+          protect-latest: "true"
           environment: none

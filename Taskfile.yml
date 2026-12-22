@@ -1,0 +1,137 @@
+# Task runner. Each task wraps a package.json script, so `bun run <script>` and `task <name>` agree.
+# `task verify` runs what CI runs.
+version: "3.55"
+
+tasks:
+  default:
+    desc: List the tasks.
+    silent: true
+    cmds:
+      - task --list
+
+  install:
+    desc: Install from the lockfile.
+    cmds:
+      - bun install --frozen-lockfile
+
+  build:
+    desc: Bundle the extensions and generate the pi/ packages.
+    cmds:
+      - bun run build
+
+  build-check:
+    desc: Fail when the plugin bundles and composed agents are stale.
+    cmds:
+      - bun run build:check
+
+  check:
+    desc: Fail when the generated files and manifests are stale (harness-kit check).
+    cmds:
+      - bun run check
+
+  test:
+    desc: The PR lane of the suite (bun test).
+    cmds:
+      - bun run test
+
+  test-timings:
+    desc: Rewrite the per-file durations that balance the CI shards (.github/test-timings.json).
+    cmds:
+      - bun test --parallel=4 --update-timings --timings=.github/test-timings.json
+
+  test-nightly:
+    desc: The nightly lane, the suite plus the slow tests and the ones that need the real `pi` (lib/src/test-lane.ts).
+    cmds:
+      - bun run test:nightly
+
+  typecheck:
+    desc: Type-check with tsc.
+    cmds:
+      - bun run typecheck
+
+  lint:
+    desc: Lint with biome.
+    cmds:
+      - bun run lint
+
+  lint-ci:
+    desc: The frozen install, biome, then tsc.
+    cmds:
+      - task: install
+      - task: lint
+      - task: typecheck
+
+  steering:
+    desc: Fail when shipped markdown carries Oh My Pi steering.
+    cmds:
+      - bun run steering
+
+  pitfalls:
+    desc: Check every skill's references/pitfalls.md.
+    cmds:
+      - bun run pitfalls
+
+  descriptions:
+    desc: Keep the per-request tool and skill descriptions small.
+    cmds:
+      - bun run descriptions
+
+  concerns:
+    desc: Check the toolchain concerns framework.
+    cmds:
+      - bun run concerns
+
+  no-kiro:
+    desc: Fail when a tracked file mentions the retired harness names (scripts/check-no-kiro.ts).
+    cmds:
+      - bun run no-kiro
+
+  mcp:
+    desc: Fail when a skill or agent relies on an MCP server no plugin registers.
+    cmds:
+      - bun run mcp
+
+  test-executables:
+    desc: Fail when a test writes an executable without writeExecutable.
+    cmds:
+      - bun scripts/check-test-executables.ts
+
+  python-tests:
+    desc: Python unit tests of the shipped scripts.
+    cmds:
+      - for: [plugins/beads/py-tests]
+        cmd: python3 -B -m unittest discover -s "{{.ITEM}}" -p 'test_*.py' -v
+
+  verify:
+    desc: Everything CI runs, the `lint`, `test` and `repo-checks` jobs (supply-chain, security, secrets-scan and pr-title need no task).
+    cmds:
+      - task: typecheck
+      - task: lint
+      - task: test
+      - task: build-check
+      - task: check
+      - task: steering
+      - task: pitfalls
+      - task: descriptions
+      - task: concerns
+      - task: mcp
+      - task: no-kiro
+      - task: test-executables
+      - task: python-tests
+
+  verify-heavy:
+    desc: The heavy tier (heavy.yml), `verify` with the nightly lane, a superset of `test`, in its place, so the suite runs once.
+    cmds:
+      - task: typecheck
+      - task: lint
+      - task: test-nightly
+      - task: build-check
+      - task: check
+      - task: steering
+      - task: pitfalls
+      - task: descriptions
+      - task: concerns
+      - task: mcp
+      - task: no-kiro
+      - task: test-executables
+      - task: python-tests

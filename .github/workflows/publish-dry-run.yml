@@ -4,8 +4,9 @@
 # nothing, holds no id-token and is not a required check. Each leg runs the shared publish-npm action with
 # dry-run on one plugin's current tag, <plugin>--v<version from plugins/<plugin>/pi/package.json>:
 # - a plugin whose pi/package.json the PR changes and keeps (a release PR bumps them), so npm packs the new version;
-# - agent-coder when the PR changes none (or only removes some), where npm already has the version and the action skips it with a
-#   notice after the guard, channel and version checks.
+# - otherwise agent-coder, or the first plugin that still has a manifest when agent-coder has none, and no leg at all
+#   when no plugin has one. For a published version the action skips it with a notice after the guard, channel and
+#   version checks.
 # The legs stay on ubuntu-latest: publish-npm refuses any other runner.
 name: publish-dry-run
 
@@ -45,11 +46,20 @@ jobs:
           set -euo pipefail
           # A removed plugin has no manifest at HEAD to pack: keep only the plugins whose pi/package.json still exists.
           changed=$(git diff --name-only --diff-filter=d "$BASE" HEAD -- 'plugins/*/pi/package.json' | cut -d/ -f2 | sort -u)
-          [ -n "$changed" ] || changed=agent-coder
+          if [ -z "$changed" ]; then
+            # Nothing the PR changes survives: take agent-coder when it still has a manifest at HEAD, else the
+            # first plugin that does. With no manifest at all there is nothing to dry-run, and the job skips.
+            if [ -f plugins/agent-coder/pi/package.json ]; then
+              changed=agent-coder
+            else
+              changed=$(git ls-files 'plugins/*/pi/package.json' | cut -d/ -f2 | sort -u | head -n 1)
+            fi
+          fi
           echo "plugins=$(printf '%s\n' "$changed" | jq -Rnc '[inputs | select(length > 0)]')" | tee -a "$GITHUB_OUTPUT"
 
   publish-dry-run:
     needs: plugins
+    if: ${{ needs.plugins.outputs.plugins != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -76,7 +86,7 @@ jobs:
           set -euo pipefail
           version=$(jq -er .version "plugins/$PLUGIN/pi/package.json")
           echo "tag=${PLUGIN}--v${version}" >> "$GITHUB_OUTPUT"
-      - uses: sjors-agentic/ci-workflows/actions/publish-npm@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
+      - uses: sjors-agentic/ci-workflows/actions/publish-npm@25d8aec6dc9fdab0413ba24679f1ca0122bd7589 # v3.3.0
         with:
           packages: plugins/${{ matrix.plugin }}/pi
           tag: ${{ steps.tag.outputs.tag }}
