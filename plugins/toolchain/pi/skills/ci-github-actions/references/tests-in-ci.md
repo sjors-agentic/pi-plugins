@@ -9,22 +9,29 @@ Which tool covers which check is in the `quality-testing` skill's
 
 | Event | Runs |
 | --- | --- |
-| Pull request | Affected tests only, plus the fast static checks; scoped mutation and CodSpeed simulation, both report-only |
-| Merge queue | Affected tests only, plus the fast static checks. No mutation, no CodSpeed |
+| Pull request | Affected tests only, in every language, plus the fast static checks; scoped mutation and CodSpeed simulation, both report-only |
+| Merge queue | The full suite, plus the fast static checks. No mutation, no CodSpeed |
 | Push to the default branch | CodSpeed simulation, which records the baseline pull requests compare against |
 | Nightly (`schedule`) | The full suite, the heavy tiers, a repeat of the changed and new tests, CodSpeed simulation |
 | Release-candidate gate | The full suite, the full mutation run, the heavy tiers, CodSpeed simulation |
 | Weekly (`schedule`) | Wider repeat runs, CodSpeed walltime |
 
-- **Affected selection:** from the changed files, per package or per crate.
-  - Python: a changed-path map per package, or pytest-testmon where its data file can be
-    kept per base branch.
-  - JS: `turbo run test --affected`, `nx affected -t test` or
-    `pnpm --filter "...[origin/main]" test`, where the repository already uses that tool.
-  - Cargo: the workspace members that changed, plus their reverse dependencies
+- **Affected selection** (pull requests only; the merge queue, nightly and release
+  candidate run the full suite): from the changed files, per package or per crate.
+  - Rust: the workspace members that changed, plus their reverse dependencies
     (nextest `-E 'rdeps(<crate>)'`). A shared crate's dependents hold its contract tests:
     a local run that skipped them once passed 4,912 tests and missed three failures that
     CI's 15,361 found.
+  - TypeScript and JavaScript: `bun test --changed`, or vitest `--changed` and
+    `vitest related --run <files>`. In a monorepo the repository's own tool:
+    `turbo run test --affected`, `nx affected -t test` or
+    `pnpm --filter "...[origin/main]" test`.
+  - Python: the changed package plus its dependents (`uv tree --invert` lists them in a
+    workspace), from a changed-path map, or pytest-testmon where its data file can be
+    kept per base branch.
+  - Go: the changed packages plus their reverse dependencies (`gta`).
+  - A change to root config, a lockfile or a workflow selects everything, and so does a
+    path that no mapping knows: an unknown path never skips tests.
 - **Diff base:** the three-dot diff `base...head` (the pull request's own changes),
   never a two-dot diff against a branch or a half-finished merge. In the merge queue the
   base is `merge_group.base_sha`.
@@ -59,7 +66,7 @@ Which tool covers which check is in the `quality-testing` skill's
   that a new random-order plugin exposed: the pull request was green and the queue
   ejected it.
 - **Local runs follow the same rule:** run the tests of the code you changed and its
-  dependents. The queue runs the full selection on the merge group; say no more than
+  dependents. The queue runs the full suite on the merge group; say no more than
   that in an approval.
 
 ## Flakes, retries and stress runs

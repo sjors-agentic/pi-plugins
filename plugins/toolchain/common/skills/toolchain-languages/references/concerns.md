@@ -127,6 +127,49 @@ enabled (a future owner decision). For `mutation`, `diff-pr` is report-only and 
 diff plus the source covered by changed or deleted tests, and `scheduled` means the
 release-candidate gate's full run, never nightly or path-triggered.
 
+## Placement
+
+Where each quality check runs. A language's `quality.md` fills a `## Placement` table with its tools, one row per concern, in these four columns. The Run cell of the concern says when the check must run; placement says where it lives.
+
+| Place | Rule |
+| --- | --- |
+| (a) pre-commit | Fast, takes a file list, runs no repository code, needs no compile and no network. The shared lint workflow runs the same hooks over the pull request's range, so a hook is also PR CI |
+| (b) pull request | Cheap and affected-only. A whole-repository tool runs repository-wide and keeps the findings in changed files. A new check reports first and gates later, and a report-only check is never a required status |
+| (c) nightly or RC | Whole-repository, build-backed or slow runs, against a baseline so only new findings fail. The merge queue, nightly and RC run the full suite |
+| (d) skill only | Judgement tools, tools that need an owner's call, and tools that execute repository code on untrusted input. An agent or a person runs them on request, never CI |
+
+A tool that executes repository code (a build, a config file, a plugin) runs only on trusted events, never on a fork pull request.
+
+## Analysis class
+
+How much of the repository a tool must see to judge the files you changed. It decides how a scoped run works.
+
+| Class | Meaning | Scoped run | Examples |
+| --- | --- | --- | --- |
+| `local` | Judges each file alone | Pass the changed files | Ruff, Biome, Oxlint, Vulture on one file, Lizard |
+| `relational` | Compares the changed files with the rest of the repository | Read the whole repository, keep a finding that touches a changed file on either side | `jscpd` |
+| `global` | Builds or graphs the whole program | Run on the whole repository, keep the findings in changed files; name the blind spot: code made dead by a caller removed outside the scope | Knip, `deadcode`, Clippy, `cargo-shear`, golangci-lint, dependency-cruiser, import-linter |
+
+A baseline (a stored finding list that only new findings fail) is a policy for any class, not a fourth class.
+
+## Overlap map
+
+One owner per question. Do not run the tool in the right column beside the owner.
+
+| Question | Owner | Redundant beside it |
+| --- | --- | --- |
+| Python cyclomatic complexity | Ruff `C901` | Lizard for Python (Lizard stays for Rust and other languages) |
+| Python cognitive complexity | `complexipy` with a snapshot baseline | Radon and Xenon (stale) |
+| Python dead code | Vulture: 100% confidence is the gate, 80% is a review lead | - |
+| Python security rules | Ruff `S` | Bandit |
+| TypeScript lint and cognitive complexity | Biome | ESLint with sonarjs, except for a named gap |
+| TypeScript dead files, exports and dependencies | Knip | `ts-prune`, `depcheck`, `unimported` |
+| TypeScript import cycles | dependency-cruiser (only with a repository config) | Madge (stale) |
+| Rust unused dependencies | `cargo-shear` | `cargo-machete` as a second gate; `cargo-udeps` only settles a dispute |
+| Go lint, complexity and security | golangci-lint with `gocognit`, `gocyclo` and `gosec` | The same linters run standalone |
+| Go dead code | `go tool deadcode -test` (executables) | golangci-lint `unused` covers unexported symbols: keep both |
+| Duplication, every language | `jscpd`, as a report | Pylint `R0801`, a second duplicate finder |
+
 ## Surface file format
 
 `surfaces.md` has a `Checked YYYY-MM-DD.` line, then one `## <surface-id>` section per row of

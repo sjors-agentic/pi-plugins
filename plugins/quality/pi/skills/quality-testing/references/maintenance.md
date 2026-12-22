@@ -201,7 +201,7 @@ timeout.
 
 - Keep tests next to the code they test, or in the layout that the language and the
   project use.
-- Run the affected tests for a change, and the full suite nightly
+- Run the affected tests for a change on a pull request, and the full suite in the merge queue, nightly and at the release candidate
   ([test-budget.md](test-budget.md), "Tests in proportion to the change"). Selection by
   file name alone misses tests that depend on the changed code: when a shared library
   changes, include its reverse dependencies, which hold its contract tests (nextest
