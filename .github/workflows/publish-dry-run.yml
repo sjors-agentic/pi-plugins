@@ -3,8 +3,8 @@
 # Dry-runs the npm publish of publish-pi.yml on pull requests that touch the release path. It publishes
 # nothing, holds no id-token and is not a required check. Each leg runs the shared publish-npm action with
 # dry-run on one plugin's current tag, <plugin>--v<version from plugins/<plugin>/pi/package.json>:
-# - a plugin whose pi/package.json the PR changes (a release PR bumps them), so npm packs the new version;
-# - agent-coder when the PR changes none, where npm already has the version and the action skips it with a
+# - a plugin whose pi/package.json the PR changes and keeps (a release PR bumps them), so npm packs the new version;
+# - agent-coder when the PR changes none (or only removes some), where npm already has the version and the action skips it with a
 #   notice after the guard, channel and version checks.
 # The legs stay on ubuntu-latest: publish-npm refuses any other runner.
 name: publish-dry-run
@@ -43,7 +43,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          changed=$(git diff --name-only "$BASE" HEAD -- 'plugins/*/pi/package.json' | cut -d/ -f2 | sort -u)
+          # A removed plugin has no manifest at HEAD to pack: keep only the plugins whose pi/package.json still exists.
+          changed=$(git diff --name-only --diff-filter=d "$BASE" HEAD -- 'plugins/*/pi/package.json' | cut -d/ -f2 | sort -u)
           [ -n "$changed" ] || changed=agent-coder
           echo "plugins=$(printf '%s\n' "$changed" | jq -Rnc '[inputs | select(length > 0)]')" | tee -a "$GITHUB_OUTPUT"
 
