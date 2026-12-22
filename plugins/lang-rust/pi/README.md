@@ -1,36 +1,23 @@
 # lang-rust
 
-Rust guidance for OpenCode as skills: the format, lint and test commands, testing
+Rust guidance as skills: the format, lint and test commands, testing
 idioms, crate and workspace layout, CI, sqlx persistence and Tauri defaults, and
 profiling. Language-neutral design (error enums and newtypes, generated bindings and
 wire casing, plan/approve/apply flows) is in the `quality` plugin's `quality-code-design`
 skill and its `rust.md`, `contracts.md` and `safe-mutation.md` references.
 The plugin ships no hooks.
 
-Replaces the former `rust` plugin, ported from the omp-plugins `rust` plugin. The omp
-`rust_quality` tool is not ported: `rustfmt` runs as OpenCode's built-in formatter
-(`"formatter": true`, see [docs/formatters.md](../../docs/formatters.md)), and the
 `lang-rust-quality` lists the `cargo fmt`, `cargo clippy` and configured test-runner checks;
 when the project adopts nextest, it also runs `cargo test --doc` separately. The `cargo install`
-and `RUSTFLAGS` linker advice is in `lang-rust-ci`;
-`ops-no-global-cargo-target` skill covers a global target directory (the advisory's
-per-worktree advice contradicted its repository-scoped target).
+and `RUSTFLAGS` linker advice is in `lang-rust-ci`. The `ops-no-global-cargo-target` skill (in the
+`toolchain` plugin) covers a global target directory.
 
 ## Install
-Install the Pi package from npm:
+
+Install the pi package from npm:
 
 ```sh
 pi install npm:@srobroek/pi-lang-rust
-```
-
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/lang-rust/opencode'
-```
-
-Claude Code install the same skills from this repository's marketplace:
-
-```sh
-claude plugin install lang-rust@harness-plugins
 ```
 
 ## Skills
@@ -38,8 +25,7 @@ claude plugin install lang-rust@harness-plugins
 Each skill is listed to the model and loads from its own description; there is no router skill.
 The profiling skill is also reached through the `quality` plugin's `quality-profiling` skill.
 
-The plugin registers these skills from `skills/`, unless a skill with the same id
-already exists:
+The plugin ships these skills:
 
 - `lang-rust-libraries`: compare preferred libraries before writing code for common concerns; versioned picks and sources.
 - `lang-rust-quality`: format, lint and test commands.
