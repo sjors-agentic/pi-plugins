@@ -1,6 +1,6 @@
 # docs
 
-Documentation MCP server for pi. The source is [`common/.mcp.json`](common/.mcp.json);
+Documentation MCP server for pi. The source is [`common/.mcp.json`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/docs/common/.mcp.json);
 harness-kit generates the pi MCP declaration (`pi/mcp-servers.ts`) from it.
 
 | Server | What it serves |
