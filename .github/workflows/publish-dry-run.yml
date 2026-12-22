@@ -64,21 +64,30 @@ jobs:
               changed=$(git ls-files ':(glob)plugins/*/pi/package.json' | cut -d/ -f2 | sort -u | head -n 1)
             fi
           fi
-          echo "plugins=$(printf '%s\n' "$changed" | grep -v '^$' | paste -sd' ' - || true)" | tee -a "$GITHUB_OUTPUT"
+          echo "plugins=$(printf '%s\n' "$changed" | jq -Rnc '[inputs | select(length > 0)]')" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: ${{ steps.list.outputs.plugins != '' }}
+        if: ${{ steps.list.outputs.plugins != '[]' }}
         with:
           node-version: "26"
           package-manager-cache: false
       # Trusted publishing needs npm 11.5.1 or later; publish-npm checks it.
       - run: npm install --global npm@^11.5.1 # zizmor: ignore[adhoc-packages] (publish-npm needs npm 11.5.1 or later)
-        if: ${{ steps.list.outputs.plugins != '' }}
+        if: ${{ steps.list.outputs.plugins != '[]' }}
       - name: Dry-run the publish of each plugin
-        if: ${{ steps.list.outputs.plugins != '' }}
+        if: ${{ steps.list.outputs.plugins != '[]' }}
         env:
           PLUGINS: ${{ steps.list.outputs.plugins }}
         run: |
           set -uo pipefail
+          # PLUGINS is a JSON array of directory names. Each name is read into a quoted array and must be a plain
+          # directory name, so a changed directory like "a b" fails its own row instead of being split into two
+          # plugins that exist.
+          names=$(jq -r '.[]' <<<"$PLUGINS") || exit 1
+          mapfile -t plugins <<<"$names"
+          if [ "${#plugins[@]}" -eq 0 ] || [ -z "${plugins[0]}" ]; then
+            echo "::error::no plugin to dry-run"
+            exit 1
+          fi
           ciwf_run="$GITHUB_WORKSPACE/.ciwf/scripts/ciwf-run"
           # The inputs of the publish-npm action at its defaults, except for the ones this workflow sets.
           export CIWF_REGISTRY=npm CIWF_FAMILIES_FILE=.github/release-families.yml CIWF_DIST_TAG=auto \
@@ -91,27 +100,35 @@ jobs:
           summary="$GITHUB_STEP_SUMMARY"
           printf '### publish-dry-run\n\n| plugin | tag | result |\n| --- | --- | --- |\n' >> "$summary"
           failed=""
-          for plugin in $PLUGINS; do
+          for plugin in "${plugins[@]}"; do
             echo "::group::$plugin"
-            tag=$(jq -er .version "plugins/$plugin/pi/package.json" 2>/dev/null) && tag="${plugin}--v${tag}" || tag="(no version)"
-            if (
-              set -euo pipefail
-              export CIWF_TAG="$tag" CIWF_COMPONENT="$plugin" CIWF_PACKAGES="plugins/$plugin/pi"
-              export GITHUB_OUTPUT="$work/$plugin.out" GITHUB_STEP_SUMMARY="$work/$plugin.md"
-              bash "$ciwf_run" registry channel
-              bash "$ciwf_run" registry npm-publish
-            ); then
-              result=passed
-            else
+            if [[ ! $plugin =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+              tag="(invalid name)"
               result=FAILED
-              failed="$failed $plugin"
-              echo "::error title=publish-dry-run::$plugin failed its publish dry-run"
+              failed="$failed [$plugin]"
+              echo "::error title=publish-dry-run::the changed plugin directory '$plugin' is not a plain directory name"
+            else
+              tag=$(jq -er .version "plugins/$plugin/pi/package.json" 2>/dev/null) && tag="${plugin}--v${tag}" || tag="(no version)"
+              # && between the two commands: the subshell is an `if` condition, where `set -e` does not apply, so a
+              # failed channel check must stop the chain itself and never reach npm-publish.
+              if (
+                export CIWF_TAG="$tag" CIWF_COMPONENT="$plugin" CIWF_PACKAGES="plugins/$plugin/pi"
+                export GITHUB_OUTPUT="$work/$plugin.out" GITHUB_STEP_SUMMARY="$work/$plugin.md"
+                bash "$ciwf_run" registry channel && bash "$ciwf_run" registry npm-publish
+              ); then
+                result=passed
+              else
+                result=FAILED
+                failed="$failed $plugin"
+                echo "::error title=publish-dry-run::$plugin failed its publish dry-run"
+              fi
             fi
             echo "::endgroup::"
             echo "| $plugin | \`$tag\` | $result |" >> "$summary"
           done
-          for plugin in $PLUGINS; do
-            { echo; echo "**$plugin**"; cat "$work/$plugin.md" 2>/dev/null || true; } >> "$summary"
+          for plugin in "${plugins[@]}"; do
+            [ -f "$work/$plugin.md" ] || continue
+            { echo; echo "**$plugin**"; cat "$work/$plugin.md"; } >> "$summary"
           done
           if [ -n "$failed" ]; then
             echo "publish dry-run failed for:$failed"
