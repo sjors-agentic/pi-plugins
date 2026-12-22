@@ -105,22 +105,69 @@ describe("githubBotItems", () => {
 
 describe("githubBotThreads", () => {
   const page = (nodes: unknown[]) => ({ data: { repository: { pullRequest: { reviewThreads: { nodes } } } } })
-  const node = (isResolved: boolean, login: string, typename: string) => ({
-    isResolved,
-    comments: { nodes: [{ url: `https://github.com/o/r/pull/1#discussion_${login}`, author: { login, __typename: typename } }] },
+  const comment = (login: string, typename: string, url = `https://github.com/o/r/pull/1#discussion_${login}`) => ({
+    url,
+    author: { login, __typename: typename },
+  })
+  const node = (isResolved: boolean, ...nodes: unknown[]) => ({ isResolved, comments: { pageInfo: { hasNextPage: false }, nodes } })
+
+  test("keeps threads with a bot comment, with their resolution, across pages; human-only threads are dropped", () => {
+    expect(
+      githubBotThreads([
+        page([node(true, comment("coderabbitai", "Bot")), node(false, comment("dev", "User"))]),
+        page([node(false, comment("copilot-pull-request-reviewer", "Bot"))]),
+      ]),
+    ).toEqual([
+      {
+        url: "https://github.com/o/r/pull/1#discussion_coderabbitai",
+        resolved: true,
+        botComments: [{ author: "coderabbitai", url: "https://github.com/o/r/pull/1#discussion_coderabbitai" }],
+      },
+      {
+        url: "https://github.com/o/r/pull/1#discussion_copilot-pull-request-reviewer",
+        resolved: false,
+        botComments: [
+          { author: "copilot-pull-request-reviewer", url: "https://github.com/o/r/pull/1#discussion_copilot-pull-request-reviewer" },
+        ],
+      },
+    ])
   })
 
-  test("keeps threads a bot started, with their resolution, across pages", () => {
+  test("a bot reply in a thread a person started, and a later bot reply, make the thread a bot thread", () => {
     expect(
-      githubBotThreads([page([node(true, "coderabbitai", "Bot"), node(false, "dev", "User")]), page([node(false, "copilot-pull-request-reviewer", "Bot")])]),
+      githubBotThreads([
+        page([node(false, comment("dev", "User", "https://x/first"), comment("coderabbitai", "Bot", "https://x/reply"), comment("dev", "User", "https://x/third"), comment("codecov", "Bot", "https://x/later"))]),
+      ]),
     ).toEqual([
-      { url: "https://github.com/o/r/pull/1#discussion_coderabbitai", author: "coderabbitai", resolved: true },
-      { url: "https://github.com/o/r/pull/1#discussion_copilot-pull-request-reviewer", author: "copilot-pull-request-reviewer", resolved: false },
+      {
+        url: "https://x/first",
+        resolved: false,
+        botComments: [
+          { author: "coderabbitai", url: "https://x/reply" },
+          { author: "codecov", url: "https://x/later" },
+        ],
+      },
     ])
   })
 
   test("a thread with no author (a deleted account) is not a bot's", () => {
-    expect(githubBotThreads([page([{ isResolved: false, comments: { nodes: [{ url: "u", author: null }] } }])])).toEqual([])
+    expect(githubBotThreads([page([node(false, { url: "u", author: null })])])).toEqual([])
+  })
+
+  test("an unresolved thread with more comments than were read is an incomplete read naming the thread; a resolved one is not", () => {
+    const long = (isResolved: boolean) => ({
+      isResolved,
+      comments: { pageInfo: { hasNextPage: true }, nodes: [comment("dev", "User", "https://x/long")] },
+    })
+    const verdict = githubBotThreads([page([long(false)])])
+    expect(verdict).toHaveProperty("reason")
+    expect((verdict as { reason: string }).reason).toContain("https://x/long")
+    expect((verdict as { reason: string }).reason).toContain("on GitHub")
+    expect(githubBotThreads([page([long(true)])])).toEqual([])
+  })
+
+  test("an unresolved thread without page info is an incomplete read", () => {
+    expect(githubBotThreads([page([{ isResolved: false, comments: { nodes: [comment("dev", "User")] } }])])).toHaveProperty("reason")
   })
 
   test("GraphQL errors, a missing thread list and a thread without isResolved are incomplete reads", () => {
@@ -150,7 +197,7 @@ describe("gitlabBotComments", () => {
     })
   })
 
-  test("a resolvable discussion a bot started is a thread, resolved only when every resolvable note is", () => {
+  test("a resolvable discussion with a bot note, whoever started it, is a thread, resolved only when every resolvable note is", () => {
     const resolvable = (id: number, bot: boolean, resolved: boolean) => note(id, bot, { resolvable: true, resolved })
     const read = gitlabBotComments(
       [
@@ -163,8 +210,9 @@ describe("gitlabBotComments", () => {
     expect(read).toEqual({
       items: [],
       threads: [
-        { url: `${url}#note_1`, author: "review-bot", resolved: true },
-        { url: `${url}#note_3`, author: "review-bot", resolved: false },
+        { url: `${url}#note_1`, resolved: true, botComments: [{ author: "review-bot", url: `${url}#note_1` }] },
+        { url: `${url}#note_3`, resolved: false, botComments: [{ author: "review-bot", url: `${url}#note_3` }] },
+        { url: `${url}#note_5`, resolved: false, botComments: [{ author: "review-bot", url: `${url}#note_6` }] },
       ],
     })
   })
@@ -183,7 +231,7 @@ describe("judgeBotComments", () => {
   const item = (id: string, body: string) => ({ kind: "comment" as const, id, author: "codecov[bot]", url: `https://x/${id}`, updatedAt: "t", body })
 
   test("nothing from bots passes; resolved threads pass", () => {
-    expect(judgeBotComments({ items: [], threads: [{ url: "u", author: "a", resolved: true }] }, [])).toMatchObject({ ok: true })
+    expect(judgeBotComments({ items: [], threads: [{ url: "u", resolved: true, botComments: [{ author: "a", url: "u" }] }] }, [])).toMatchObject({ ok: true })
   })
 
   test("an item passes only with the token of its current body, and surrounding whitespace in the token is ignored", () => {
@@ -195,10 +243,11 @@ describe("judgeBotComments", () => {
 
   test("the refusal names the safe next step and forbids working around it", () => {
     const one = item("1", "a ".repeat(300))
-    const verdict = judgeBotComments({ items: [one], threads: [{ url: "https://x/t", author: "b", resolved: false }] }, [])
+    const verdict = judgeBotComments({ items: [one], threads: [{ url: "https://x/t", resolved: false, botComments: [{ author: "b", url: "https://x/t#reply" }] }] }, [])
     if (verdict.ok) throw new Error("expected a refusal")
     expect(verdict.reason).toContain(ackToken(one))
     expect(verdict.reason).toContain("https://x/t")
+    expect(verdict.reason).toContain("https://x/t#reply")
     expect(verdict.reason).toContain("botCommentsReviewed")
     expect(verdict.reason).toContain("gh pr merge")
     expect(verdict.reason).toContain("ask the user")

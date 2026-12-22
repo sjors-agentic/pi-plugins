@@ -1,13 +1,14 @@
 /**
  * The bot-comment gate of `delivery_land`: before a pull request is merged or enqueued, every
- * comment a bot posted on it has been read, and every review thread a bot started is resolved.
+ * comment a bot posted on it has been read, and every review thread a bot commented in is resolved.
  *
  * Bots (CodSpeed, Codecov, CodeRabbit, Copilot review, Greptile, Codex, Sonar, dependency-review,
  * any GitHub App or bot account) report regressions and findings in places a green check does not
  * show. The gate guards against an honest mistake, an agent that lands without looking; it does not
  * stop a caller who passes tokens unread.
  *
- * - A review thread a bot started is resolvable, so it must be resolved. A resolved one passes.
+ * - A review thread with a comment by a bot, whoever started it, is resolvable, so it must be resolved.
+ *   A resolved one passes; a thread of people only is not this gate's business.
  * - A conversation comment or a review body cannot be resolved, so the caller acknowledges it with a
  *   token `<kind>:<id>:<digest>` that the refusal prints. The digest is the first 12 hex characters
  *   of the SHA-256 of the body as the forge returned it: a bot such as CodSpeed edits one sticky
@@ -39,8 +40,11 @@ export type BotItem = {
   body: string
 }
 
-/** A review thread or discussion a bot started. */
-export type BotThread = { url: string; author: string; resolved: boolean }
+/** One comment a bot posted in a review thread or discussion. */
+type BotThreadComment = { author: string; url: string }
+
+/** A review thread or discussion with at least one comment by a bot, whoever started it. `url` is the thread's first comment. */
+export type BotThread = { url: string; resolved: boolean; botComments: BotThreadComment[] }
 
 export type BotComments = { items: BotItem[]; threads: BotThread[] }
 
@@ -133,12 +137,13 @@ export function githubBotItems(kind: "comment" | "review", pages: unknown, label
 }
 
 const THREADS_QUERY =
-  "query($owner:String!,$name:String!,$number:Int!,$endCursor:String){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}nodes{isResolved comments(first:1){nodes{url author{login __typename}}}}}}}}"
+  "query($owner:String!,$name:String!,$number:Int!,$endCursor:String){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}nodes{isResolved comments(first:100){pageInfo{hasNextPage}nodes{url author{login __typename}}}}}}}}"
 
 /**
- * The review threads a bot started (its first comment is the bot's) in a `--slurp`ed GraphQL
- * `reviewThreads` read, resolved or not. A page with GraphQL errors or without the thread list is
- * an incomplete read.
+ * The review threads with a comment by a bot (any of its comments, not only the first) in a
+ * `--slurp`ed GraphQL `reviewThreads` read, resolved or not. A page with GraphQL errors or without
+ * the thread list is an incomplete read, and so is an unresolved thread whose comments run past the
+ * first 100 (`hasNextPage` is not `false`): a bot comment may sit beyond what was read.
  */
 export function githubBotThreads(pages: unknown): BotThread[] | Reason {
   const label = "gh api graphql (review threads)"
@@ -155,12 +160,23 @@ export function githubBotThreads(pages: unknown): BotThread[] | Reason {
     for (const node of nodes) {
       const resolved = own(node, "isResolved")
       if (typeof resolved !== "boolean") return { reason: `${label}: observed a thread without isResolved, expected a boolean` }
-      const comments = own(own(node, "comments"), "nodes")
-      const first = Array.isArray(comments) ? comments[0] : undefined
-      const author = own(first, "author")
-      const login = str(author, "login")
-      if (!isBotAccount({ login, typename: str(author, "__typename") })) continue
-      threads.push({ url: str(first, "url") ?? "", author: login ?? "unknown", resolved })
+      const commentList = own(node, "comments")
+      const comments = own(commentList, "nodes")
+      const list = Array.isArray(comments) ? comments : []
+      const botComments: BotThreadComment[] = []
+      for (const comment of list) {
+        const author = own(comment, "author")
+        const login = str(author, "login")
+        if (isBotAccount({ login, typename: str(author, "__typename") })) botComments.push({ author: login ?? "unknown", url: str(comment, "url") ?? "" })
+      }
+      const threadUrl = str(list[0], "url") ?? botComments[0]?.url ?? ""
+      if (!resolved && own(own(commentList, "pageInfo"), "hasNextPage") !== false) {
+        return {
+          reason: `${label}: observed unresolved review thread ${threadUrl === "" ? "(no URL)" : threadUrl} with more than 100 comments or no page info, expected every comment read; read and resolve that thread on GitHub`,
+        }
+      }
+      if (botComments.length === 0) continue
+      threads.push({ url: threadUrl, resolved, botComments })
     }
   }
   return threads
@@ -175,7 +191,7 @@ function gitlabResolvable(note: unknown): boolean {
  * The bot items and threads of a list of GitLab discussions.
  *
  * A discussion whose first note is resolvable (`resolvable` and `resolved` both present) is a thread:
- * a bot's when its first note is a bot's, resolved when every resolvable note is. Any other
+ * a bot's when any of its notes (not a system note) is a bot's, resolved when every resolvable note is. Any other
  * discussion's notes are plain comments, and each bot note is an item (`kind: "note"`). System notes
  * (merge, label and assignment events) are never a bot's. `mrUrl` builds the note links.
  */
@@ -194,11 +210,15 @@ export function gitlabBotComments(discussions: readonly unknown[], mrUrl: string
     if (!Array.isArray(notes)) return { reason: `${label}: observed a discussion without a notes array, expected one` }
     const first = notes[0]
     if (gitlabResolvable(first)) {
-      const started = botNote(first)
-      if (started === null) continue
+      const botComments: BotThreadComment[] = []
+      for (const note of notes) {
+        const bot = botNote(note)
+        if (bot !== null) botComments.push({ author: bot.login, url: `${mrUrl}#note_${itemId(own(note, "id")) ?? ""}` })
+      }
+      if (botComments.length === 0) continue
       const link = `${mrUrl}#note_${itemId(own(first, "id")) ?? ""}`
       const resolved = notes.filter(gitlabResolvable).every((note) => own(note, "resolved") === true)
-      threads.push({ url: link, author: started.login, resolved })
+      threads.push({ url: link, resolved, botComments })
       continue
     }
     for (const note of notes) {
@@ -244,7 +264,7 @@ export function judgeBotComments(
   const parts: string[] = []
   if (open.length > 0) {
     parts.push(
-      `${open.length} unresolved review thread(s) started by a bot, expected every one resolved: ${open.map((thread) => `${thread.url} (${thread.author})`).join(", ")}. Address each finding, reply in the thread if needed, and resolve it (resolveReviewThread)`,
+      `${open.length} unresolved review thread(s) with a bot comment, expected every one resolved: ${open.map((thread) => `${thread.url} (bot comment(s): ${thread.botComments.map((comment) => `${comment.url} by ${comment.author}`).join(", ")})`).join("; ")}. Address each finding, reply in the thread if needed, and resolve it (resolveReviewThread)`,
     )
   }
   if (unread.length > 0) {
@@ -271,7 +291,7 @@ const GITLAB_PAGE_SIZE = 100
 /** More pages than this is not a pull request anyone reviewed; the read refuses as incomplete. */
 const GITLAB_MAX_PAGES = 50
 
-/** Read every bot comment, review body and bot-started thread of the pull request, with full pagination. */
+/** Read every bot comment, review body and thread with a bot comment of the pull request, with full pagination. */
 export async function readBotComments(run: CliRunner, bound: BotBound): Promise<({ ok: true } & BotComments) | { ok: false; reason: string }> {
   const options = { timeoutMs: bound.timeoutMs, env: bound.env }
   if (bound.forge === "github") {

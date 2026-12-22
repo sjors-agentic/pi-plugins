@@ -1530,7 +1530,7 @@ export async function landPullRequest(params: LandParams, deps: LandDeps = {}): 
     }
   }
 
-  // Every comment a bot posted has been read, and every thread a bot started is resolved. The
+  // Every comment a bot posted has been read, and every thread with a bot comment is resolved. The
   // same check runs again right before the merge or the enqueue, after any user confirmation,
   // so a comment that appears or is edited in between blocks the attempt.
   const reviewed: unknown = params.botCommentsReviewed

@@ -126,10 +126,23 @@ const botReview = (id: number, login: string, body: string, type = "Bot") => ({
 /** `gh api --paginate --slurp` output: one array per page. */
 const pages = (...list: unknown[][]): CliResult => completed(JSON.stringify(list.length === 0 ? [[]] : list))
 
-/** One review thread in GraphQL spelling, started by `login` of GraphQL type `typename`. */
-const thread = (resolved: boolean, login: string, typename: string, url: string) => ({
+/** One review thread in GraphQL spelling, started by `login` of GraphQL type `typename`; `replies` follow its first comment. */
+const thread = (
+  resolved: boolean,
+  login: string,
+  typename: string,
+  url: string,
+  replies: Array<{ login: string; typename: string; url: string }> = [],
+  hasNextPage = false,
+) => ({
   isResolved: resolved,
-  comments: { nodes: [{ url, author: { login, __typename: typename } }] },
+  comments: {
+    pageInfo: { hasNextPage },
+    nodes: [
+      { url, author: { login, __typename: typename } },
+      ...replies.map((reply) => ({ url: reply.url, author: { login: reply.login, __typename: reply.typename } })),
+    ],
+  },
 })
 
 /** A one-page `reviewThreads` answer. */
@@ -4426,6 +4439,39 @@ describe("delivery_land bot-comment gate", () => {
     expect(resolved.outcome.ok).toBe(true)
   })
 
+  test("a bot reply in a thread a person started refuses with the bot comment URL; the same thread resolved passes", async () => {
+    const started = "https://github.com/sjors-agentic/omp-plugins/pull/470#discussion_r10"
+    const reply = "https://github.com/sjors-agentic/omp-plugins/pull/470#discussion_r11"
+    const botReply = [{ login: "coderabbitai", typename: "Bot", url: reply }]
+    const unresolved = await land(
+      { ...open(), botThreads: [threads([thread(false, "reviewer", "User", started, botReply)])] },
+      REVIEWED,
+    )
+    const reason = refusal(unresolved.outcome)
+    expect(reason).toContain(started)
+    expect(reason).toContain(reply)
+    expect(unresolved.calls.some((call) => merged(call.argv))).toBe(false)
+
+    const resolved = await land(
+      { ...open(), botThreads: [threads([thread(true, "reviewer", "User", started, botReply)])] },
+      REVIEWED,
+    )
+    expect(resolved.outcome.ok).toBe(true)
+  })
+
+  test("an unresolved thread with more than 100 comments is an incomplete read that names the thread", async () => {
+    const url = "https://github.com/sjors-agentic/omp-plugins/pull/470#discussion_r12"
+    const { outcome, calls } = await land(
+      { ...open(), botThreads: [threads([thread(false, "reviewer", "User", url, [], true)])] },
+      REVIEWED,
+    )
+    const reason = refusal(outcome)
+    expect(reason).toContain("could not be read completely")
+    expect(reason).toContain(url)
+    expect(reason).toContain("on GitHub")
+    expect(calls.some((call) => merged(call.argv))).toBe(false)
+  })
+
   test("a thread on the second page of the thread list is seen", async () => {
     const url = "https://github.com/sjors-agentic/omp-plugins/pull/470#discussion_r88"
     const { outcome } = await land(
@@ -4587,6 +4633,21 @@ describe("delivery_land bot-comment gate", () => {
         ...REVIEWED,
         pr: 12,
       })
+      expect(passed.outcome.ok).toBe(true)
+    })
+
+    test("a bot note in a discussion a person started refuses; resolved, it passes", async () => {
+      const started = (resolved: boolean) =>
+        discussion(
+          note(93, "dev", false, "please fix", { resolvable: true, resolved }),
+          note(94, "review-bot", true, "suggestion", { resolvable: true, resolved }),
+        )
+      const refused = await land(gitlab({ discussions: [completed(JSON.stringify([started(false)]))] }), { ...REVIEWED, pr: 12 })
+      const reason = refusal(refused.outcome)
+      expect(reason).toContain("#note_93")
+      expect(reason).toContain("#note_94")
+      expect(refused.calls.some((call) => merged(call.argv))).toBe(false)
+      const passed = await land(gitlab({ discussions: [completed(JSON.stringify([started(true)]))] }), { ...REVIEWED, pr: 12 })
       expect(passed.outcome.ok).toBe(true)
     })
 

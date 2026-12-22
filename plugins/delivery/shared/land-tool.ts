@@ -64,7 +64,7 @@ export const LAND_OUTPUT = {
 const LAND_CONTRACT =
   "Merge a reviewed pull request at most once, prove it landed, and write one landing receipt.\n" +
   "Refuses unless expectHeadSha names the PR head (required to merge). With requireApproval/requireGreenChecks it also needs an approval for that head and green checks. " +
-  "It also refuses while a bot-started review thread is unresolved or a bot comment has no token in botCommentsReviewed. A repo other than the session's needs worktree or repoPath. An already MERGED request is proved, not re-merged. " +
+  "It also refuses while a review thread with a bot comment is unresolved or a bot comment has no token in botCommentsReviewed. A repo other than the session's needs worktree or repoPath. An already MERGED request is proved, not re-merged. " +
   "Writes no Beads ledger: when beads.ledgerActive, run the returned next steps child-before-parent, then delivery_cleanup. "
 
 /** What the description says last: the merge queue and the safe re-run. */

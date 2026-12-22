@@ -1596,7 +1596,7 @@ function githubBotItems(kind, pages, label) {
   }
   return items;
 }
-var THREADS_QUERY = "query($owner:String!,$name:String!,$number:Int!,$endCursor:String){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}nodes{isResolved comments(first:1){nodes{url author{login __typename}}}}}}}}";
+var THREADS_QUERY = "query($owner:String!,$name:String!,$number:Int!,$endCursor:String){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}nodes{isResolved comments(first:100){pageInfo{hasNextPage}nodes{url author{login __typename}}}}}}}}";
 function githubBotThreads(pages) {
   const label = "gh api graphql (review threads)";
   if (!Array.isArray(pages))
@@ -1615,13 +1615,25 @@ function githubBotThreads(pages) {
       const resolved = own(node, "isResolved");
       if (typeof resolved !== "boolean")
         return { reason: `${label}: observed a thread without isResolved, expected a boolean` };
-      const comments = own(own(node, "comments"), "nodes");
-      const first = Array.isArray(comments) ? comments[0] : undefined;
-      const author = own(first, "author");
-      const login = str(author, "login");
-      if (!isBotAccount({ login, typename: str(author, "__typename") }))
+      const commentList = own(node, "comments");
+      const comments = own(commentList, "nodes");
+      const list = Array.isArray(comments) ? comments : [];
+      const botComments = [];
+      for (const comment of list) {
+        const author = own(comment, "author");
+        const login = str(author, "login");
+        if (isBotAccount({ login, typename: str(author, "__typename") }))
+          botComments.push({ author: login ?? "unknown", url: str(comment, "url") ?? "" });
+      }
+      const threadUrl = str(list[0], "url") ?? botComments[0]?.url ?? "";
+      if (!resolved && own(own(commentList, "pageInfo"), "hasNextPage") !== false) {
+        return {
+          reason: `${label}: observed unresolved review thread ${threadUrl === "" ? "(no URL)" : threadUrl} with more than 100 comments or no page info, expected every comment read; read and resolve that thread on GitHub`
+        };
+      }
+      if (botComments.length === 0)
         continue;
-      threads.push({ url: str(first, "url") ?? "", author: login ?? "unknown", resolved });
+      threads.push({ url: threadUrl, resolved, botComments });
     }
   }
   return threads;
@@ -1646,12 +1658,17 @@ function gitlabBotComments(discussions, mrUrl) {
       return { reason: `${label}: observed a discussion without a notes array, expected one` };
     const first = notes[0];
     if (gitlabResolvable(first)) {
-      const started = botNote(first);
-      if (started === null)
+      const botComments = [];
+      for (const note of notes) {
+        const bot = botNote(note);
+        if (bot !== null)
+          botComments.push({ author: bot.login, url: `${mrUrl}#note_${itemId(own(note, "id")) ?? ""}` });
+      }
+      if (botComments.length === 0)
         continue;
       const link = `${mrUrl}#note_${itemId(own(first, "id")) ?? ""}`;
       const resolved = notes.filter(gitlabResolvable).every((note) => own(note, "resolved") === true);
-      threads.push({ url: link, author: started.login, resolved });
+      threads.push({ url: link, resolved, botComments });
       continue;
     }
     for (const note of notes) {
@@ -1687,7 +1704,7 @@ function judgeBotComments(read, acknowledged) {
   }
   const parts = [];
   if (open.length > 0) {
-    parts.push(`${open.length} unresolved review thread(s) started by a bot, expected every one resolved: ${open.map((thread) => `${thread.url} (${thread.author})`).join(", ")}. Address each finding, reply in the thread if needed, and resolve it (resolveReviewThread)`);
+    parts.push(`${open.length} unresolved review thread(s) with a bot comment, expected every one resolved: ${open.map((thread) => `${thread.url} (bot comment(s): ${thread.botComments.map((comment) => `${comment.url} by ${comment.author}`).join(", ")})`).join("; ")}. Address each finding, reply in the thread if needed, and resolve it (resolveReviewThread)`);
   }
   if (unread.length > 0) {
     const lines = unread.map((item) => `- ${ackToken(item)} | ${item.author} | ${item.url} | updated ${item.updatedAt} | ${snippet(item.body)}`);
@@ -4311,7 +4328,7 @@ var LAND_OUTPUT = {
   required: ["ok"]
 };
 var LAND_CONTRACT = `Merge a reviewed pull request at most once, prove it landed, and write one landing receipt.
-` + "Refuses unless expectHeadSha names the PR head (required to merge). With requireApproval/requireGreenChecks it also needs an approval for that head and green checks. " + "It also refuses while a bot-started review thread is unresolved or a bot comment has no token in botCommentsReviewed. A repo other than the session's needs worktree or repoPath. An already MERGED request is proved, not re-merged. " + "Writes no Beads ledger: when beads.ledgerActive, run the returned next steps child-before-parent, then delivery_cleanup. ";
+` + "Refuses unless expectHeadSha names the PR head (required to merge). With requireApproval/requireGreenChecks it also needs an approval for that head and green checks. " + "It also refuses while a review thread with a bot comment is unresolved or a bot comment has no token in botCommentsReviewed. A repo other than the session's needs worktree or repoPath. An already MERGED request is proved, not re-merged. " + "Writes no Beads ledger: when beads.ledgerActive, run the returned next steps child-before-parent, then delivery_cleanup. ";
 var LAND_RERUNS = "On a merge queue the head is enqueued (never --auto): queued true means call again. mergeIssued true means merged: re-run with the same pr and expectHeadSha to write the receipt.";
 function landDescription(host) {
   return `${LAND_CONTRACT}${host} ${LAND_RERUNS}`;
