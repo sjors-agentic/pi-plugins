@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { ranMarker } from "./scan/recipes.ts"
 import { MAX_RUN_FILE_BYTES, validateRun } from "./validate.ts"
 
 // git init + rev-parse measured at ~60 ms each on a loaded machine; 30 s leaves ample headroom.
@@ -115,24 +116,51 @@ describe("validateRun", () => {
     const withCoverage = (coverage: unknown[]) => ({ ...good, "report.json": JSON.stringify({ ...report, coverage }) })
     const ran = { recipe: "ruff:lenses", tool: "ruff", language: "python", analysisClass: "local", status: "ran" }
 
-    test("a ran row with its success marker in scan/ passes, and a gap with a reason passes", () => {
+    /** Write scan/<stem>.stdout and, unless `marker` is null, scan/<stem>.ran (default: the success marker for that stdout). */
+    const scanFiles = (dir: string, stdout: string | null, marker: string | null | undefined = undefined) => {
+      mkdirSync(join(dir, "scan"), { recursive: true })
+      if (stdout !== null) writeFileSync(join(dir, "scan", "ruff_lenses.stdout"), stdout)
+      const content = marker === undefined ? ranMarker(stdout ?? "") : marker
+      if (content !== null) writeFileSync(join(dir, "scan", "ruff_lenses.ran"), content)
+    }
+
+    test("a ran row with its stdout and the success marker for it passes, and a gap with a reason passes", () => {
       const dir = runDir("cov-ok", withCoverage([ran, { ...ran, recipe: "clippy:lenses", tool: "clippy", status: "gap", reason: "not installed" }]))
-      mkdirSync(join(dir, "scan"))
-      writeFileSync(join(dir, "scan", "ruff_lenses.ran"), "exit 0\n")
+      scanFiles(dir, "[]")
       expect(validateRun(dir)).toEqual([])
     })
 
-    test("a ran row without a success marker is an error that tells how to keep it", () => {
+    test("a ran row with no scan output is an error that tells how to keep it", () => {
       const errors = validateRun(runDir("cov-no-raw", withCoverage([ran])))
       expect(errors).toHaveLength(1)
-      expect(errors[0]).toStartWith("report.json $.coverage[0]: status ran, but scan/ruff_lenses.ran is missing")
+      expect(errors[0]).toStartWith("report.json $.coverage[0]: status ran, but scan/ruff_lenses.stdout is missing")
+      expect(errors[0]).toContain("pass runId to challenge_scan")
+    })
+
+    test("a marker without the raw stdout does not validate a ran row", () => {
+      const dir = runDir("cov-marker-only", withCoverage([ran]))
+      scanFiles(dir, null, ranMarker("[]"))
+      expect(validateRun(dir)).toEqual([expect.stringContaining("scan/ruff_lenses.stdout is missing")])
     })
 
     test("raw stdout alone, left by a failed or timed-out analyzer, does not validate a ran row", () => {
       const dir = runDir("cov-stdout-only", withCoverage([ran]))
-      mkdirSync(join(dir, "scan"))
-      writeFileSync(join(dir, "scan", "ruff_lenses.stdout"), "partial")
-      expect(validateRun(dir)).toHaveLength(1)
+      scanFiles(dir, "partial", null)
+      expect(validateRun(dir)).toEqual([expect.stringContaining("scan/ruff_lenses.ran is missing")])
+    })
+
+    test("a marker for other output, as a timed-out call sharing the runId leaves it, does not validate a ran row", () => {
+      const dir = runDir("cov-other-output", withCoverage([ran]))
+      scanFiles(dir, "partial from the call that timed out", ranMarker("[]"))
+      expect(validateRun(dir)).toEqual([expect.stringContaining("does not match scan/ruff_lenses.stdout")])
+    })
+
+    test("a symlinked stdout is refused, never followed", () => {
+      const dir = runDir("cov-stdout-link", withCoverage([ran]))
+      scanFiles(dir, null, ranMarker("[]"))
+      writeFileSync(join(base, "outside.stdout"), "[]")
+      symlinkSync(join(base, "outside.stdout"), join(dir, "scan", "ruff_lenses.stdout"))
+      expect(validateRun(dir)).toEqual([expect.stringContaining("scan/ruff_lenses.stdout is unusable")])
     })
 
     test.each(["skipped", "gap", "not-applicable"])("a %s row without a reason is an error", (status) => {

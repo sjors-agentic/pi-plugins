@@ -8,7 +8,7 @@ import { OutputError, parseOutput } from "./parsers.ts"
 import { pinOf } from "./pins.ts"
 import { probeFor } from "./probes.ts"
 import { readText } from "./read.ts"
-import { RAN_SUFFIX, RECIPES, recipeSlug } from "./recipes.ts"
+import { RAN_SUFFIX, RECIPES, ranMarker, recipeSlug } from "./recipes.ts"
 import { ensureDir, writeFileNoFollow } from "./safe.ts"
 import {
   type Candidate,
@@ -481,7 +481,7 @@ export async function runScan(input: ScanInput, deps: ScanDeps = {}, signal?: Ab
         })
       }
       try {
-        writeFileNoFollow(join(base, `${name}${RAN_SUFFIX}`), `exit ${run.exitCode}\n`)
+        writeFileNoFollow(join(base, `${name}${RAN_SUFFIX}`), ranMarker(run.stdout))
       } catch (error) {
         entry("gap", `outcome not recorded: ${error instanceof Error ? error.message : String(error)}`)
         continue

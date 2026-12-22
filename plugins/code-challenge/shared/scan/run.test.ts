@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { writeExecutable } from "@srobroek/pi-lib/executable-fixture"
 import { cleanup, exited, fakeExec, pythonRepo, RUFF_HIT, temp, withTools } from "./fixtures.ts"
 import { readScanInput, SCAN_DESCRIPTION, SCAN_TOOL, select } from "./index.ts"
-import { RECIPES } from "./recipes.ts"
+import { RECIPES, ranMarker } from "./recipes.ts"
 import { type Exec, runScan } from "./run.ts"
 
 // Real-process case: a /bin/sh fixture that prints and one that outlives a 2 s deadline.
@@ -164,7 +164,7 @@ describe("runScan", () => {
       { exec: fakeExec({ ...git, "check --isolated": exited(RUFF_HIT, 1) }), which },
     )
     const raw = ok.rawDir as string
-    expect(existsSync(join(raw, "ruff_lenses.ran"))).toBe(true)
+    expect(readFileSync(join(raw, "ruff_lenses.ran"), "utf8")).toBe(ranMarker(RUFF_HIT))
 
     const slow: Exec = async (argv, options) =>
       argv.includes("--isolated") ? { kind: "timeout", stdout: "partial output", stderr: "" } : fakeExec(git)(argv, options)
@@ -172,6 +172,39 @@ describe("runScan", () => {
     expect(failed.coverage.find((c) => c.recipe === "ruff:lenses")).toMatchObject({ status: "gap" })
     expect(readFileSync(join(raw, "ruff_lenses.stdout"), "utf8")).toBe("partial output")
     expect(existsSync(join(raw, "ruff_lenses.ran"))).toBe(false)
+  })
+
+  test("a call that times out after another call with the same runId succeeded leaves a marker that does not match its stdout", async () => {
+    const root = pythonRepo()
+    const gitDir = join(temp(), ".git")
+    mkdirSync(gitDir)
+    const git = { "rev-parse": exited(`${gitDir}\n`), "--show-settings": exited("") }
+    const which = withTools("ruff", "git")
+    let release = (): void => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let timingOut = false
+    const slow: Exec = async (argv, options) => {
+      if (!argv.includes("--isolated")) return fakeExec(git)(argv, options)
+      timingOut = true
+      await held
+      return { kind: "timeout", stdout: "partial output", stderr: "" }
+    }
+    // The call that will time out starts first and clears the marker; the other call then succeeds; only then does the first one finish.
+    const failing = runScan({ root, languages: ["python"], runId: "shared" }, { exec: slow, which })
+    while (!timingOut) await new Promise((resolve) => setTimeout(resolve, 1))
+    const ok = await runScan(
+      { root, languages: ["python"], runId: "shared" },
+      { exec: fakeExec({ ...git, "check --isolated": exited(RUFF_HIT, 1) }), which },
+    )
+    const raw = ok.rawDir as string
+    expect(readFileSync(join(raw, "ruff_lenses.ran"), "utf8")).toBe(ranMarker(RUFF_HIT))
+    release()
+    const failed = await failing
+    expect(failed.coverage.find((c) => c.recipe === "ruff:lenses")).toMatchObject({ status: "gap" })
+    expect(readFileSync(join(raw, "ruff_lenses.stdout"), "utf8")).toBe("partial output")
+    expect(readFileSync(join(raw, "ruff_lenses.ran"), "utf8")).not.toBe(ranMarker("partial output"))
   })
 
   test("without a run id rawDir is null", async () => {

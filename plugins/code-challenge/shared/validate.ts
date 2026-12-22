@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process"
-import { existsSync, lstatSync, realpathSync } from "node:fs"
+import { existsSync, realpathSync } from "node:fs"
 import { dirname, isAbsolute, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { type BoundedBytes, readBoundedBytes } from "@srobroek/pi-lib/bounded-read"
 import { type Schema, validate } from "./json-schema.ts"
-import { RAN_SUFFIX, recipeSlug } from "./scan/recipes.ts"
+import { MAX_STDOUT_BYTES } from "./scan/exec.ts"
+import { RAN_SUFFIX, ranMarker, recipeSlug } from "./scan/recipes.ts"
 import type { ToolCall, ToolOutcome } from "./tool-call.ts"
 
 export const VALIDATE_TOOL = "challenge_validate"
@@ -49,6 +50,21 @@ function readBoundedText(path: string): string {
 const reason = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
 /**
+ * Why `scan/<stem>.stdout` and `scan/<stem>.ran` do not prove a recipe ran, or null when they do: both must be regular
+ * files, and the marker must hold the digest of that stdout, so output a later call wrote over the run's own does not count.
+ */
+function ranEvidenceProblem(scanDir: string, stem: string): string | null {
+  const stdout = readBoundedBytes(join(scanDir, `${stem}.stdout`), MAX_STDOUT_BYTES)
+  if (stdout.kind !== "bytes") return `scan/${stem}.stdout is ${stdout.kind === "absent" ? "missing" : `unusable (${failure(stdout)})`}`
+  const marker = readBoundedBytes(join(scanDir, `${stem}${RAN_SUFFIX}`), MAX_RUN_FILE_BYTES)
+  if (marker.kind !== "bytes") return `scan/${stem}${RAN_SUFFIX} is ${marker.kind === "absent" ? "missing" : `unusable (${failure(marker)})`}`
+  if (marker.bytes.toString("utf8") !== ranMarker(stdout.bytes)) {
+    return `scan/${stem}${RAN_SUFFIX} does not match scan/${stem}.stdout, so the output is not from the run that succeeded`
+  }
+  return null
+}
+
+/**
  * Errors of a report's `coverage` rows that the schema cannot express: a `ran` row needs the success marker of its
  * recipe in `scan/` (so the claim can be checked; a recipe that failed leaves raw output but no marker), and any other status needs the reason.
  */
@@ -60,10 +76,9 @@ function coverageErrors(runDir: string, report: unknown): string[] {
     if (typeof row !== "object" || row === null || typeof row.recipe !== "string") return
     const at = `report.json $.coverage[${index}]`
     if (row.status === "ran") {
-      const marker = `${recipeSlug(row.recipe)}${RAN_SUFFIX}`
-      if (!lstatSync(join(runDir, "scan", marker), { throwIfNoEntry: false })?.isFile()) {
-        errors.push(`${at}: status ran, but scan/${marker} is missing, so no invocation of that recipe is recorded as having run; pass runId to challenge_scan so the outcome is kept`)
-      }
+      const stem = recipeSlug(row.recipe)
+      const problem = ranEvidenceProblem(join(runDir, "scan"), stem)
+      if (problem !== null) errors.push(`${at}: status ran, but ${problem}; pass runId to challenge_scan so the outcome is kept`)
     } else if (typeof row.reason !== "string" || row.reason === "") {
       errors.push(`${at}: status ${String(row.status)} needs a reason`)
     }

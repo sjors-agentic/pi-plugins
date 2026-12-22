@@ -3231,6 +3231,7 @@ function probeFor(recipe, env) {
 }
 
 // plugins/code-challenge/shared/scan/recipes.ts
+import { createHash as createHash2 } from "crypto";
 var TS_EXT = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"];
 var LIZARD_EXT = [
   ...TS_EXT,
@@ -3248,6 +3249,8 @@ var LIZARD_EXT = [
   ".swift"
 ];
 var RAN_SUFFIX = ".ran";
+var ranMarker = (stdout) => `sha256:${createHash2("sha256").update(stdout).digest("hex")}
+`;
 var recipeSlug = (id) => id.replace(/[^\w.-]/g, "_");
 var OXLINT_CONFIG = `{}
 `;
@@ -3987,8 +3990,7 @@ async function runScan(input, deps = {}, signal) {
         });
       }
       try {
-        writeFileNoFollow(join9(base, `${name}${RAN_SUFFIX}`), `exit ${run.exitCode}
-`);
+        writeFileNoFollow(join9(base, `${name}${RAN_SUFFIX}`), ranMarker(run.stdout));
       } catch (error) {
         entry("gap", `outcome not recorded: ${error instanceof Error ? error.message : String(error)}`);
         continue;
@@ -4117,7 +4119,7 @@ async function runScanTool(raw, call, operatorGrant, deps = {}) {
 
 // plugins/code-challenge/shared/validate.ts
 import { execFileSync } from "child_process";
-import { existsSync as existsSync3, lstatSync as lstatSync7, realpathSync as realpathSync4 } from "fs";
+import { existsSync as existsSync3, realpathSync as realpathSync4 } from "fs";
 import { dirname as dirname3, isAbsolute as isAbsolute5, join as join10, relative as relative3, sep as sep2 } from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 
@@ -4216,6 +4218,18 @@ function readBoundedText(path) {
   return read.bytes.toString("utf8");
 }
 var reason = (cause) => cause instanceof Error ? cause.message : String(cause);
+function ranEvidenceProblem(scanDir, stem) {
+  const stdout = readBoundedBytes(join10(scanDir, `${stem}.stdout`), MAX_STDOUT_BYTES);
+  if (stdout.kind !== "bytes")
+    return `scan/${stem}.stdout is ${stdout.kind === "absent" ? "missing" : `unusable (${failure(stdout)})`}`;
+  const marker = readBoundedBytes(join10(scanDir, `${stem}${RAN_SUFFIX}`), MAX_RUN_FILE_BYTES);
+  if (marker.kind !== "bytes")
+    return `scan/${stem}${RAN_SUFFIX} is ${marker.kind === "absent" ? "missing" : `unusable (${failure(marker)})`}`;
+  if (marker.bytes.toString("utf8") !== ranMarker(stdout.bytes)) {
+    return `scan/${stem}${RAN_SUFFIX} does not match scan/${stem}.stdout, so the output is not from the run that succeeded`;
+  }
+  return null;
+}
 function coverageErrors(runDir, report) {
   const rows = report?.coverage;
   if (!Array.isArray(rows))
@@ -4226,10 +4240,10 @@ function coverageErrors(runDir, report) {
       return;
     const at = `report.json $.coverage[${index}]`;
     if (row.status === "ran") {
-      const marker = `${recipeSlug(row.recipe)}${RAN_SUFFIX}`;
-      if (!lstatSync7(join10(runDir, "scan", marker), { throwIfNoEntry: false })?.isFile()) {
-        errors.push(`${at}: status ran, but scan/${marker} is missing, so no invocation of that recipe is recorded as having run; pass runId to challenge_scan so the outcome is kept`);
-      }
+      const stem = recipeSlug(row.recipe);
+      const problem = ranEvidenceProblem(join10(runDir, "scan"), stem);
+      if (problem !== null)
+        errors.push(`${at}: status ran, but ${problem}; pass runId to challenge_scan so the outcome is kept`);
     } else if (typeof row.reason !== "string" || row.reason === "") {
       errors.push(`${at}: status ${String(row.status)} needs a reason`);
     }

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import type { Recipe } from "./types.ts"
 
 const TS_EXT = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"] as const
@@ -18,10 +19,15 @@ const LIZARD_EXT = [
 ] as const
 
 /**
- * The file `<stem>.ran` in the scan directory records that this invocation's recipe ran to a usable result; the raw
- * `<stem>.stdout` is kept for diagnosis even when the run failed, so only this marker proves a `ran` coverage row.
+ * The file `<stem>.ran` in the scan directory records that a recipe ran to a usable result. It holds the digest of the
+ * `<stem>.stdout` that invocation wrote, so a later invocation sharing the run directory (a timed-out call that
+ * overwrites the stdout) no longer matches it. The raw stdout is kept for diagnosis even when the run failed, so only
+ * a stdout that matches its marker proves a `ran` coverage row.
  */
 export const RAN_SUFFIX = ".ran"
+
+/** The content of `<stem>.ran` for the stdout bytes an invocation wrote. */
+export const ranMarker = (stdout: Uint8Array | string): string => `sha256:${createHash("sha256").update(stdout).digest("hex")}\n`
 
 /** The file stem of a recipe's raw output in the scan directory (`<stem>.stdout`). */
 export const recipeSlug = (id: string): string => id.replace(/[^\w.-]/g, "_")

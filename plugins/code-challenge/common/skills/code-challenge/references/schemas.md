@@ -39,7 +39,7 @@ A finding is one root cause. When the same cause recurs, report it once: `locati
 | `reason` | required unless `status` is `ran`: why it did not run |
 | `version` | the analyzer version, when known |
 
-`challenge_validate` checks every `ran` row against the success marker of its recipe in `scan/` (recipe `ruff:lenses` is `scan/ruff_lenses.ran`: each character other than a letter, digit, underscore, dot or dash becomes an underscore), which `challenge_scan` writes only when that invocation's analyzer ran to a usable result, and every other row for its reason. The raw `ruff_lenses.stdout` is kept for diagnosis even after a failed run and proves nothing. Pass `runId` to `challenge_scan` so the markers and raw output are kept.
+`challenge_validate` checks every `ran` row against the success marker of its recipe in `scan/` (recipe `ruff:lenses` is `scan/ruff_lenses.ran`: each character other than a letter, digit, underscore, dot or dash becomes an underscore), which `challenge_scan` writes only when that invocation's analyzer ran to a usable result and which holds the digest of that invocation's `scan/ruff_lenses.stdout`. Both files must be regular files and the digest must match the stdout, so output a failed or timed-out call wrote over the run directory does not count. Every other row is checked for its reason. Pass `runId` to `challenge_scan` so the markers and raw output are kept.
 
 ## Decisions line
 
