@@ -142,15 +142,15 @@ tags or the version-to-tag mapping is ambiguous, report the unresolved span
 and incomplete coverage rather than guessing. Record prerelease policy.
 
 Keep this temporary repository through all C1 diffs and Step D migration reads.
-For a GitHub-hosted file, use native `github` `file_read` with the exact tag as
-`branch` and the file's repo-relative `path`; do not fetch file bytes with curl.
+Read a file at the exact tag with `$G show "<tag>:<repo-relative path>"`; do not
+fetch file bytes with curl.
 
 ```sh
 FROM=<resolved-current-full-tag>; TO=<resolved-target-full-tag>
 $G rev-parse --verify "refs/tags/$FROM^{commit}"
 $G rev-parse --verify "refs/tags/$TO^{commit}"
 
-# Non-GitHub hosts: read the target changelog. GitHub files use file_read above.
+# Read the target changelog at the target tag.
 for f in CHANGELOG.md CHANGELOG CHANGES.md HISTORY.md NEWS.md docs/CHANGELOG.md; do
   $G cat-file -e "$TO:$f" 2>/dev/null && { echo "== $f =="; $G show "$TO:$f"; break; }
 done
