@@ -1,3 +1,7 @@
 [tools]
 bun = "1.4.5"
-just = "1.59.0"
+task = "3.55.0"
+# Real-bd tests (formula pours, bd where) run on this bd; a missing bd fails them (lib/src/test-lane.ts).
+"aqua:gastownhall/beads" = "1.4.0"
+# Worktrunk: the ratchet workspace test creates a run worktree through `wt`.
+"aqua:max-sixty/worktrunk" = "0.85.1"

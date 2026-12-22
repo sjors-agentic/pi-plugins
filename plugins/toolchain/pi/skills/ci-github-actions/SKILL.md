@@ -76,10 +76,10 @@ Before you choose which tests run on which event, or add a retry, a stress run,
 mutation testing, coverage, a benchmark or a scan, read
 [references/tests-in-ci.md](references/tests-in-ci.md). In short:
 
-- Pull requests and the merge queue run affected tests only, selected from the
-  three-dot diff `base...head`. The nightly runs the full suite. An empty selection
-  where tests were expected fails (pytest exit code 5).
-- Pull requests and the merge queue build one combined impact target list (`tests-in-ci.md`,
+- Pull requests run affected tests only, in every language, selected from the
+  three-dot diff `base...head`. The merge queue, nightly and release candidate run the
+  full suite. An empty selection where tests were expected fails (pytest exit code 5).
+- Pull requests build one combined impact target list (`tests-in-ci.md`,
   "Impact targets"): old paths of deletes and renames come from the merge-base map, added
   or modified tests from the head map. They filter to existing files only when they invoke
   the runner.
@@ -93,7 +93,8 @@ mutation testing, coverage, a benchmark or a scan, read
   request runs its tests normally and never waits on a repeat; a failure files a bead.
 - CodSpeed (simulation) is report-only and runs on push to main (the baseline), pull
   requests, nightly and the release-candidate gate, never in `merge_group`. Walltime
-  runs on a schedule only. A `ci-gate` wait on the CodSpeed check is deferred.
+  is allowed in any repository, with no spend guard; a one-line comment on why a benchmark
+  needs walltime is optional. A `ci-gate` wait on the CodSpeed check is deferred.
 - CodeQL runs nightly and on main releases, never per pull request or in the merge
   queue. semgrep and opengrep run nightly or pre-release.
 - Golden-path static checks run in pre-commit and on every pull request: actionlint plus

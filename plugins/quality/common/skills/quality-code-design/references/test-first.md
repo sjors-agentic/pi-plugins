@@ -16,7 +16,7 @@ implementation is understood, and stay green through real changes.
 ## Tools for the loop
 
 Take the tools from the language's table in the `toolchain-languages` skill's
-[concerns.md](https://github.com/sjors-agentic/harness-plugins/blob/main/plugins/toolchain/common/skills/toolchain-languages/references/concerns.md) registry:
+[concerns.md](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/toolchain/common/skills/toolchain-languages/references/concerns.md) registry:
 the `watch` row for the red-green loop and affected-test selection, and the `assertions` row for
 the matcher and diff helpers. Keep the project's existing tool unless the task is a migration.
 
@@ -31,14 +31,26 @@ first; otherwise proceed and report them.
 
 ## Red, green, refactor
 
-1. **Red:** write the failing test first and watch it fail for the expected reason. A test
-   that passes before the change proves nothing about it. Each cycle tests one behavior,
+1. **Red:** write the failing test first and watch it fail for the right reason: the
+   assertion fails, not an import error, a typo or a fixture crash. Record the red
+   failure message in the pull request or the commit. A test that passes before the
+   change proves nothing about it. Each cycle tests one behavior,
    with one logical assertion, through the public interface: check a write through the
-   code's own read operation, not by querying the store behind it.
-2. **Green:** write only enough code to pass it. No anticipated future tests, no
-   speculative features.
-3. **Refactor:** with the tests green, simplify the code this cycle touched, within the
-   change's scope. Re-run the tests after each step.
+   code's own read operation, not by querying the store behind it. One red test per
+   behavior: never write many red tests, then one big green step.
+2. **Green:** write only the smallest code that makes that same test pass. No
+   anticipated future tests, no speculative features. Never edit the test to pass; when
+   it changes between red and green, the pull request says why.
+3. **Refactor:** only on green, simplify the code this cycle touched, within the
+   change's scope. The test set stays unchanged, or is only renamed. Re-run the tests
+   after each step.
+
+Commit so a reviewer can check the cycle: the test red at its own commit and green at the
+fix commit, or the red output in the pull request. A test never seen failing is unproven.
+A bug fix starts red: a regression test that reproduces the bug, or a named earlier check
+(type, lint rule, schema) recorded failing on the unfixed code that keeps exercising the
+reproducing input after merge; otherwise keep the test. The rules are in the
+`quality-testing` skill's `references/maintenance.md`, "Bug fixes and regression tests".
 
 When the behavior already exists and the test passes at once, force the red: break the
 code or the fixture on purpose, watch the test fail, then restore it. Diff the file

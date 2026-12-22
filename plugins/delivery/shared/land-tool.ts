@@ -24,6 +24,11 @@ export const LAND_INPUT = {
       description: "Require an approval for the exact head",
     },
     requireGreenChecks: { type: "boolean", description: "Require every check on the head to pass" },
+    botCommentsReviewed: {
+      type: "array",
+      items: { type: "string" },
+      description: "Tokens from a bot-comment refusal, passed only after reading each comment",
+    },
     queueWaitSeconds: { type: "integer", description: "Queue wait, 0-3600; default 600" },
     setupAutoDelete: { type: "boolean", description: "Enable deletion-on-merge after landing" },
     worktree: { type: "string", description: "Worktree at the PR head; inferred" },
@@ -59,7 +64,7 @@ export const LAND_OUTPUT = {
 const LAND_CONTRACT =
   "Merge a reviewed pull request at most once, prove it landed, and write one landing receipt.\n" +
   "Refuses unless expectHeadSha names the PR head (required to merge). With requireApproval/requireGreenChecks it also needs an approval for that head and green checks. " +
-  "A repo other than the session's needs worktree or repoPath. An already MERGED request is proved, not re-merged. " +
+  "It also refuses while a review thread with a bot comment is unresolved or a bot comment has no token in botCommentsReviewed. A repo other than the session's needs worktree or repoPath. An already MERGED request is proved, not re-merged. " +
   "Writes no Beads ledger: when beads.ledgerActive, run the returned next steps child-before-parent, then delivery_cleanup. "
 
 /** What the description says last: the merge queue and the safe re-run. */

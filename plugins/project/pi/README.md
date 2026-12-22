@@ -11,26 +11,24 @@ picking a license.
 ## `/new-project`
 
 `/new-project [language or project name]` submits a prompt that loads the
-`project-scaffold` skill with your arguments. The plugin registers it with
-`ctx.command.transform`; the prompt text is the pure function `scaffoldPrompt`.
+`project-scaffold` skill with your arguments. It is the prompt template `commands/new-project.md`.
 
 `project-scaffold` is instructions, not a generator. It interviews you (purpose,
 languages, single package or monorepo, app/library/CLI/service, license, hosting and CI,
 release flow, beads, speckit, secrets), then sets the project up with each language's own
 tools: `references/rust.md`, `python.md`, `go.md`, `typescript.md` (apps and monorepos
 through Better-T-Stack), `monorepo.md`. The standard layout (`layout.md`: baseline tree,
-`.editorconfig`, `.gitattributes`, per-type sketches), suggested shapes from the old presets
-(`shapes.md`), the governance, forge and defaults round (`governance.md`), optional capabilities
+`.editorconfig`, `.gitattributes`, per-type sketches), the governance, forge and defaults round (`governance.md`), optional capabilities
 (`capabilities.md`: OpenAPI, i18n, accessibility, AWS CDK), the `justfile` surface, CI, hook
 and release options (`justfile.md`, `ci-hooks.md`), Worktrunk setup (`worktrees.md`) and
 existing-repository handling (`brownfield.md`) each have their own reference. It points at the `toolchain-*`, `lang-*`,
 `architecture-guide` and `trunk-dev-*` skills for preferences instead of copying
 them, and asks where those are silent. It also covers mise pinning, a `just check` gate,
-`docs/` and `AGENTS.md`, project `opencode.jsonc`, hooks, a first commit and a
+`docs/` and `AGENTS.md`, hooks, a first commit and a
 verification checklist. `references/plugins.md` shows how to list every plugin in this
-repository (`find_tools_scan`, the GitHub API, the marketplace file) and add the relevant
+repository (`find_tools_scan`, the GitHub API, this repository's generated `inventory.json`) and add the relevant
 ones to the project. The secrets step loads the `project-secrets` skill, which ships in its own
-[project-secrets](https://github.com/sjors-agentic/harness-plugins/tree/main/plugins/project-secrets)
+[project-secrets](https://github.com/sjors-agentic/pi-plugins/tree/main/plugins/project-secrets)
 plugin. Install that plugin next to this one for the step to find it.
 
 ## `license-picker`
@@ -42,22 +40,11 @@ field and headers. Its references live beside it in `references/`.
 
 
 ## Install
-Install the Pi package from npm:
+
+Install the pi package from npm:
 
 ```sh
 pi install npm:@srobroek/pi-project
-```
-
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/project/opencode'
-```
-
-Claude Code install the same skill from this repository's marketplace:
-
-```sh
-claude plugin marketplace add sjors-agentic/harness-plugins
-claude plugin install project@harness-plugins
-
 ```
 
 A skill you already have with the same name wins over the plugin's copy.

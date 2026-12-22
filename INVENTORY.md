@@ -6,7 +6,7 @@
 | agent-coder | 0.23.0 | development | global | pi |
 | agent-mechanic | 0.14.0 | development | global | pi |
 | agent-researcher | 0.18.0 | development | global | pi |
-| agent-reviewer | 0.23.2 | development | global | pi |
+| agent-reviewer | 0.23.3 | development | global | pi |
 | agent-seance | 1.1.0 | development | global | pi |
 | architecture | 0.16.2 | development | global | pi |
 | authoring | 1.0.5 | development | global | pi |
@@ -15,7 +15,7 @@
 | beads | 2.11.2 | development | project | pi |
 | business-rules | 1.2.1 | development | global | pi |
 | chezmoi | 1.0.1 | development | global | pi |
-| code-challenge | 2.11.2 | development | global | pi |
+| code-challenge | 2.11.3 | development | global | pi |
 | debate | 1.6.0 | productivity | global | pi |
 | delivery | 1.7.2 | development | global | pi |
 | dep-update | 1.0.6 | development | global | pi |
@@ -25,26 +25,22 @@
 | find-tools | 1.0.6 | development | global | pi |
 | herdr-core | 1.1.3 | development | global | pi |
 | journeys | 0.8.4 | development | project | pi |
-| lang-go | 0.14.1 | development | global | pi |
-| lang-python | 0.14.1 | development | global | pi |
-| lang-rust | 0.16.3 | development | global | pi |
-| lang-typescript | 0.15.1 | development | global | pi |
+| lang-go | 0.14.2 | development | global | pi |
+| lang-python | 0.14.2 | development | global | pi |
+| lang-rust | 0.16.4 | development | global | pi |
+| lang-typescript | 0.15.2 | development | global | pi |
 | modes | 2.5.0 | development | global | pi |
 | parley | 0.6.0 | development | global | pi |
 | project | 2.6.1 | productivity | global | pi |
 | project-secrets | 1.3.2 | productivity | global | pi |
-| quality | 0.25.5 | development | global | pi |
+| quality | 0.25.6 | development | global | pi |
 | ratchet | 1.6.1 | development | global | pi |
 | repomix | 0.9.0 | development | global | pi |
 | secret-store | 2.0.7 | development | global | pi |
 | speckit-beads | 3.6.1 | development | project | pi |
-| toolchain | 0.15.4 | development | global | pi |
+| toolchain | 0.15.5 | development | global | pi |
 | trunk-dev | 2.2.4 | development | global | pi |
 | whats-new | 1.2.1 | development | global | pi |
 | worktrunk | 1.0.7 | development | project | pi |
 
 Each plugin's own `INVENTORY.md` lists what it ships per harness.
-
-## Harness discrepancies
-
-- delivery: pi (and OMP, which loads the pi bundles) gets delivery_land, delivery_approve (a one-merge grant held in the pi process, for a run with no person at the terminal), an explicit delivery_cleanup for the session's repository, the delivery-git-workflow skill, and the orchestrator agent: a merge asks the user first and is refused without a UI or in RPC mode unless a delivery_approve grant covers it. The agent has neither tool: the orchestrator checks read-only that a PR is ready to land, and the interactive lead runs delivery_land and then delivery_cleanup in the target clone. No cleanup runs after a land, and there is no retry or clone registry. The other five agents and delivery-fan-out are OpenCode only.

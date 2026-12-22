@@ -5,6 +5,30 @@ hand off your own change. Review the test diff against the code diff, not each o
 alone. A reviewer agent loads this file whenever the diff touches tests, fixtures, test
 configuration or CI test jobs, and reports a "Tests" section.
 
+## Challenge, in every review
+
+Every review, whatever the diff, applies the baseline of the `quality-test-audit` skill's
+`references/challenger.md` to the diff and recorded evidence, running nothing, and ends with a mandatory
+"Challenge" section beside Tests:
+
+- the pattern hunt (C1 to C27) over the diff, and the budget check, with each reason
+  recorded as accepted or rejected;
+- for changed code with unchanged tests: the tests that exercise it;
+- always: hand-rolled tooling where a standard tool exists, CI or test-config changes
+  that add cost, and any per-test build, migration, spawn or parse of a shareable
+  resource;
+- a verdict row (`keep` included) and a `red seen / revert check` row, from recorded
+  evidence, for every new or changed test;
+- typed coverage rows (`ran` with an artifact, `gap`, `skipped`, each with a reason).
+
+Record the independent pass before reading prior comments or reviews.
+
+Missing durations, red or revert evidence are a `gap`; never run the tests yourself. Call
+the `test-challenger` agent, or name it as required when you can't, when the change
+deletes or weakens tests, adds a test of 1 s or more or one over budget without an
+accepted reason, changes an optimisation guard or a regression test, lacks recorded red
+or revert evidence, or touches flaky-marked tests. The verdict cites its artifact.
+
 ## Stance and bounds
 
 - Read the repository's `THREAT_MODEL.md` first (fallbacks and baseline: the
@@ -40,7 +64,7 @@ Classify each code hunk, then look for the matching test change.
 | Code change | Expect in the test diff | Flag |
 | --- | --- | --- |
 | New behavior | A test for each behavior, at the lowest level that catches the fault; or, when the gate says no test, its stated reason: a named earlier check (type, lint rule, schema, boundary assertion) that fails on the fault, an unrealistic failure, a test that would prove nothing, or the "do not test" list | A behavior with no test that would fail without it, no named earlier check that fails on the fault, and no stated gate reason |
-| Bug fix | A regression test that reproduces the bug; or a named earlier check that now rejects the fault | No regression test and no such check, or a test that passes without the fix |
+| Bug fix | A regression test that reproduces the bug; or a named earlier check that now rejects the fault and keeps exercising the reproducing input after merge | No regression test and no such check, or a test that passes without the fix |
 | Changed requirement | Updated expected values, and a stated requirement in the commit, pull request or spec | Expected values changed with no stated reason |
 | Refactor that keeps behavior | No assertion changes; mechanical edits only | Rewritten assertions: the behavior changed, or the tests were coupled to structure |
 | Removed behavior | Its tests, fixtures, helpers and snapshots deleted | Tests or fixtures left behind; a new test that only checks that the code is gone |
@@ -118,7 +142,9 @@ still runs the test are correct changes ([maintenance.md](maintenance.md)).
 | Changed behavior with no test that fails without it, no named earlier check that fails on the fault and no stated gate reason (unrealistic failure, proves nothing, "do not test" list), or a bug fix with neither a regression test nor a named earlier check that fails on the same fault, in code that has tests | Blocking |
 | A retry on a whole job, without a bead, or around a product check | Blocking |
 | A new test that only checks that removed code, an export or a file is gone | Blocking |
-| Elapsed-time asserts, line-by-line stdout parsing, `file:line` citations, hand-kept expectation tables, pinned totals, tests of tests, leftover temp files | Non-blocking, unless it already failed CI |
+| Line-by-line stdout parsing, `file:line` citations, hand-kept expectation tables, pinned totals, tests of tests, leftover temp files | Non-blocking, unless it already failed CI |
+| A wall-clock assertion or in-test ceiling, a silent skip, a regression test that stays green with the fix reverted, or a new test of 5 s or more in the PR tier without an accepted strong reason in both the PR body and the review | P1 |
+| A test over 100 ms or of 1 s or more on PRs (`PR-justified:`) whose reason the reviewer has not accepted ([test-budget.md](test-budget.md)); record accepted or rejected | P2 |
 | A flake risk in test code (a sleep, an mtime order, cleanup that leans on the code under test) | Non-blocking (P2), unless it already failed CI |
 | A missing or failing repeat run of a new test | Never blocking: the repeat is a nightly or weekly job, and a failure files a bead |
 | A test or finding that needs an attacker the threat model excludes | Out of scope; report once |

@@ -2,15 +2,15 @@
 
 The carrier inventory in the skill is the audit. StyleSeed is an optional second opinion,
 taken only when the user asks for it or approves it, and it installs from its author's
-marketplace through the `design-upstream-preflight` skill. Nothing here arrives as a
-dependency of `@srobroek/design`.
+repository through the `design-upstream-preflight` skill. Nothing here arrives as a
+dependency of `@srobroek/pi-design`.
 
 The table routes by TASK, because StyleSeed splits generating a system from auditing one
 and says so itself.
 
 | Upstream skill | Task it owns | Repo | Install |
 |---|---|---|---|
-| `ss-lint` | Fast automated detection of design-system violations in existing code | `bitjaru/styleseed` | `styleseed@styleseed`, via the `design-upstream-preflight` skill |
+| `ss-lint` | Fast automated detection of design-system violations in existing code | `bitjaru/styleseed` | via the `design-upstream-preflight` skill |
 | `ss-review` | Reviewing UI code for design-system compliance | `bitjaru/styleseed` | same entry |
 | `ss-tokens` | Generating an accessible semantic palette from a key color; viewing, adding, and modifying tokens | `bitjaru/styleseed` | same entry |
 | `ss-score` | Validating the StyleSeed artifact contract, with file and line evidence | `bitjaru/styleseed` | same entry |

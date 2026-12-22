@@ -25,15 +25,16 @@ export function targetOf(file: string | null): string {
   return directory.length === 0 ? "." : directory.join("/")
 }
 
-function insidePath(file: string | null, path: string): boolean {
+function insidePath(candidate: Candidate, path: string): boolean {
   const wanted = path.replace(/^(\.\/)+/, "").replace(/\/+$/, "")
   if (wanted === "" || wanted === ".") return true
-  return file !== null && (file === wanted || file.startsWith(`${wanted}/`))
+  const within = (file: string): boolean => file === wanted || file.startsWith(`${wanted}/`)
+  return (candidate.file !== null && within(candidate.file)) || (candidate.related ?? []).some(within)
 }
 
 export function select(candidates: readonly Candidate[], by: Selection): Candidate[] {
   return candidates.filter(
-    (c) => (by.lens === undefined || c.lens === by.lens) && (by.rule === undefined || c.rule === by.rule) && (by.path === undefined || insidePath(c.file, by.path)),
+    (c) => (by.lens === undefined || c.lens === by.lens) && (by.rule === undefined || c.rule === by.rule) && (by.path === undefined || insidePath(c, by.path)),
   )
 }
 

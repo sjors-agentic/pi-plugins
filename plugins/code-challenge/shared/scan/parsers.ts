@@ -132,6 +132,7 @@ function jscpd(text: string): Hit[] {
       file: str(first.name),
       line: num(first.start),
       message: `${lines} duplicated lines also in ${str(second.name)}:${num(second.start) ?? "?"}`,
+      related: [str(second.name)],
     }
   })
 }
@@ -225,11 +226,18 @@ function deadcode(text: string): Hit[] {
   )
 }
 
+/**
+ * Hits from `cargo clippy --message-format=json`. A run that compiled no crate (every `compiler-artifact` record
+ * is `fresh`, or there is none) lints nothing new, so zero hits from it prove nothing: an OutputError. Hits it
+ * replays from the cache are real and kept.
+ */
 function clippy(text: string): Hit[] {
   const hits: Hit[] = []
+  let compiled = false
   for (const line of text.split("\n")) {
     if (!line.startsWith("{")) continue
     const event = obj(parseJson(line))
+    if (event.reason === "compiler-artifact" && event.fresh === false) compiled = true
     if (event.reason !== "compiler-message") continue
     const message = obj(event.message)
     const code = str(obj(message.code).code)
@@ -240,6 +248,7 @@ function clippy(text: string): Hit[] {
     if (!span) continue
     hits.push({ rule: code, file: str(span.file_name), line: num(span.line_start), message: str(message.message) })
   }
+  if (!compiled && hits.length === 0) throw new OutputError("clippy compiled no crate (no compiler-artifact record with fresh=false), so its zero hits are not a clean result")
   return hits
 }
 
@@ -315,5 +324,9 @@ const PARSERS: Record<ParserId, (text: string, ctx: Ctx) => Hit[]> = {
 
 /** Parse one analyzer's output into hits with root-relative files. */
 export function parseOutput(parser: ParserId, text: string, ctx: Ctx): Hit[] {
-  return PARSERS[parser](text, ctx).map((hit) => ({ ...hit, file: hit.file === null ? null : relativeTo(ctx.root, hit.file, ctx.cwd) }))
+  return PARSERS[parser](text, ctx).map((hit) => ({
+    ...hit,
+    file: hit.file === null ? null : relativeTo(ctx.root, hit.file, ctx.cwd),
+    ...(hit.related ? { related: hit.related.map((file) => relativeTo(ctx.root, file, ctx.cwd)) } : {}),
+  }))
 }

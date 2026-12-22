@@ -7,10 +7,10 @@ remember to do. Use one also when prose would walk the model through steps a pro
 tool does the work, and the skill keeps the judgment: when to call it and what to do with the result.
 
 - Name it `<plugin>_<verb>`: `authoring_lint`, `dep_scan`.
-- The first line of the description says what the tool does, in at most 120 characters. Code Mode
-  lists only that line, and every request carries it. Further lines hold the detail.
-- Keep the input schema small, with one short description per parameter. The harness-plugins cap
-  is 1500 characters, or 3000 for a Code Mode tool (`bun run descriptions`).
+- The first line of the description says what the tool does, in at most 120 characters. Every
+  request carries it, and further lines hold the detail.
+- Keep the input schema small, with one short description per parameter. pi-plugins caps
+  the input schema at 1500 characters (`bun run descriptions`).
 - Return compact text with the summary or verdict on the first line, then the details. Put data a
   script needs in `details` or `structuredContent`.
 - Report a failure as an error result: on pi, throw from `execute` or return `isError: true`. A
@@ -69,5 +69,5 @@ description = "<...>"
   the goal, what done looks like, and the decision boundaries. Say what closes the step. When other
   work can cover the step, name that work.
 - Formulas live in `plugins/<name>/common/formulas/<name>.formula.toml`. A tool of the plugin copies
-  them into `.beads/formulas/` in the session's store. `tests/formulas.test.ts` checks every
-  formula's text against the steering rules and its agent names against the routing gate.
+  them into `.beads/formulas/` in the session's store. `task steering` checks the text of every
+  formula in a plugin's `common/formulas/` against the steering rules.

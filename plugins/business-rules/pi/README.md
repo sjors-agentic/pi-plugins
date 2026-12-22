@@ -6,22 +6,10 @@ host-code guards and adapters, rule tests, the rules CI gate, the CEL gotchas a 
 
 ## Install
 
-Install the Pi package from npm:
+Install the pi package from npm:
 
 ```sh
 pi install npm:@srobroek/pi-business-rules
-```
-
-OpenCode:
-
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/business-rules/opencode'
-```
-
-Claude Code installs the same skill from this repository's marketplace:
-
-```sh
-claude plugin install business-rules@harness-plugins
 ```
 
 ## Skill

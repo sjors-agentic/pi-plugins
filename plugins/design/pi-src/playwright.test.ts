@@ -28,7 +28,7 @@ const recording = JSON.parse(readFileSync(new URL("./playwright-tools.json", imp
   args: string[]
   tools: RecordedTool[]
 }
-const RERECORD = "run `bun scripts/record-playwright-tools.ts` and review TOOL_REVIEW"
+const RERECORD = "re-record pi-src/playwright-tools.json from the pinned release and review TOOL_REVIEW"
 const reviews: Readonly<Record<string, { kind: string }>> = TOOL_REVIEW
 
 const parameters = (tool: RecordedTool) => Object.entries(tool.inputSchema?.properties ?? {})

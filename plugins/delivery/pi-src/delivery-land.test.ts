@@ -158,6 +158,11 @@ function forge(f: Fixture, options: { open?: boolean; host?: string; approval?: 
 /** The approval and check reads `requireApproval` and `requireGreenChecks` make, or undefined for any other argv; "unreadable" fails the read. */
 function preconditionRead(f: Fixture, argv: readonly string[], options: { approval?: "approved" | "unreadable"; checks?: "green" | "unreadable" }): CliResult | undefined {
   if (argv[0] !== "gh") return undefined
+  // The bot-comment gate's reads: this fixture's pull request has no bot comment, review or thread.
+  if (argv[1] === "api" && /^repos\/owner\/repo\/(issues|pulls)\/\d+\/(comments|reviews)\?/.test(argv[2] ?? "")) return ok("[[]]")
+  if (argv[1] === "api" && argv[2] === "graphql" && argv.some((word) => word.includes("reviewThreads("))) {
+    return ok(JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [] } } } } }]))
+  }
   if (argv[1] === "api" && options.checks !== undefined) {
     const commit = /^repos\/owner\/repo\/commits\/([0-9a-f]{40})\/(check-runs|status)$/.exec(argv[2] ?? "")
     if (commit !== null) {

@@ -1,7 +1,6 @@
 # secret-store
 
-One tool, `safety_secret_store`, that stores a new secret without a shell. It ships for OpenCode and
-pi. Use it instead of a shell command that carries a secret value into `op item create|edit` or
+One tool, `safety_secret_store`, that stores a new secret without a shell. Use it instead of a shell command that carries a secret value into `op item create|edit` or
 `fnox set`. The
 [project-secrets](https://github.com/sjors-agentic/pi-plugins/tree/main/plugins/project-secrets)
 skill's `references/store.md` says when to use it.
@@ -16,12 +15,7 @@ Install the Pi package from npm:
 pi install npm:@srobroek/pi-secret-store
 ```
 
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/secret-store/opencode'
-```
-
-On pi, the plugin directory's `pi/` tree is a pi package, and `pi/extensions/secret-store.js` (built
-from `pi-src/secret-store.ts`) registers the tool.
+The package's `pi/extensions/secret-store.js` (built from `pi-src/secret-store.ts`) registers the tool.
 
 The tool supports two backends: a 1Password item that fnox references, and an fnox provider that
 stores values. The 1Password target needs `op` on `PATH`, and both need `fnox`. A project on
@@ -42,9 +36,8 @@ The inputs:
 - `generate: { charset, bytes | length }` draws from the CSPRNG. `ascii-printable` runs from `!` to
   `~`, with no space; the other charsets are `hex`, `base64url` and `alnum`. `bytes` asks for that much
   entropy, and `length` asks for that many characters. A request under 128 bits fails.
-- `command: { argv, cwd? }` runs argv with no shell. Every run asks for the `safety_secret_command`
-  permission and shows argv and cwd, never output. An `allow` rule becomes an `ask`, and a `deny`
-  still refuses. The value is stdout with one trailing newline trimmed. More than 64 KiB stops the
+- `command: { argv, cwd? }` runs argv with no shell. Every run asks for confirmation
+  (`safety_secret_command`) and shows argv and cwd, never output. The value is stdout with one trailing newline trimmed. More than 64 KiB stops the
   command. A non-zero exit fails with the exit code only. The tool discards stderr.
 - `target: { kind: "1password", vault, item, field?, tags?, provider? }` pipes the item JSON on stdin
   to `op item create --vault=<vault> -`. The item is an API Credential with a concealed `credential`
@@ -63,12 +56,11 @@ The inputs:
 
 The config file pins where the value goes:
 
-1. A file outside the session directory and its repository asks for the `external_directory`
-   permission, the same way the host's file tools ask. A symlink inside the project that points
+1. A file outside the session directory and its repository asks for confirmation (`external_directory`). A symlink inside the project that points
    outside counts as outside.
 2. The tool reads the config file and the global config once and checks the provider against those
    bytes.
-3. It asks for the `safety_secret_store` permission. The resource and the metadata name the secret,
+3. It asks for confirmation (`safety_secret_store`). The resource and the metadata name the secret,
    the target, the provider and the canonical config path.
 4. It obtains the value. A command's process group is killed once the command exits.
 5. It reads the config again with no cached data. When the digest of the files (paths, symlink
@@ -84,13 +76,10 @@ buffers. Copies inside the runtime's pipe buffers stay out of its reach.
 
 ## Asks
 
-On OpenCode each step asks through `ctx.permission.assert`: `external_directory` for a config
-outside the session, `safety_secret_store` for the store, and `safety_secret_command` for each
-command run. A `permission.hook("evaluate")` hook turns an `allow` for `safety_secret_command` into an
-`ask`, so every run asks. In a subagent session the host decides such an ask.
-
-On pi the same three steps open `ctx.ui.confirm`. A session without a dialog (print mode, JSON mode,
-a child session without a UI) stops the call before anything is stored, as does a declined step.
+Three steps open `ctx.ui.confirm`: a config outside the session directory (`external_directory`),
+the store (`safety_secret_store`), and each command run (`safety_secret_command`; every run asks).
+A session without a dialog (print mode, JSON mode, a child session without a UI) stops the call
+before anything is stored, as does a declined step.
 
 ## Limits
 

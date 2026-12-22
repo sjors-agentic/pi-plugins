@@ -1,16 +1,16 @@
 # Upstream routes for design-prototype
 
-Each upstream installs from its author's marketplace through
+Each upstream installs from its author's repository through
 the `design-upstream-preflight` skill, when the chosen row needs it. Nothing here arrives
-as a dependency of `@srobroek/design`.
+as a dependency of `@srobroek/pi-design`.
 
 | Upstream skill | Repo | Install |
 |---|---|---|
-| `html-wireframe` | `plannotator/effective-html` | `plannotator-effective-html@effective-html`, via the `design-upstream-preflight` skill |
+| `html-wireframe` | `plannotator/effective-html` | via the `design-upstream-preflight` skill |
 | `html-prototype` | `plannotator/effective-html` | same entry |
-| `frontend-slides` | `zarazhangrui/frontend-slides` | `frontend-slides@frontend-slides`, via the `design-upstream-preflight` skill |
-| `web-asset-generator` | `alonw0/web-asset-generator` | `web-asset-generator@web-asset-generator-marketplace`, via the `design-upstream-preflight` skill |
-| `superdesign` | `superdesigndev/superdesign-skill` | `superdesign@superdesign`, via the `design-upstream-preflight` skill |
+| `frontend-slides` | `zarazhangrui/frontend-slides` | via the `design-upstream-preflight` skill |
+| `web-asset-generator` | `alonw0/web-asset-generator` | via the `design-upstream-preflight` skill |
+| `superdesign` | `superdesigndev/superdesign-skill` | via the `design-upstream-preflight` skill |
 
 All five are MIT with a LICENSE file. Skill granularity is the whole plugin, so
 `effective-html` also installs `html`, `design-artifact`, `html-diagram`, and `html-plan`.

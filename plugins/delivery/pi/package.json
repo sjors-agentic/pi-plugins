@@ -1,7 +1,7 @@
 {
   "name": "@srobroek/pi-delivery",
   "version": "1.7.2",
-  "description": "Pull-request landing with merge proof and receipts, receipt-driven worktree cleanup, delivery agents and fan-out instructions for OpenCode V2.",
+  "description": "Pull-request landing with merge proof and receipts, receipt-driven worktree cleanup, the orchestrator agent and the delivery-git-workflow skill for pi.",
   "keywords": [
     "pi-package"
   ],

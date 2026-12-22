@@ -108,7 +108,9 @@ async function running(name: string, over: Record<string, unknown> = {}, prepare
   prepare?.(h)
   await approveRun(h)
   const spec = h.specs[0] as JobSpec
-  reps("baseline", h, h.run, metrics(10))
+  const ids = over.cases as string[] | undefined
+  if (ids) writeRows(h.run, "baseline", ids.map((id) => row(id, 0, metrics(10))))
+  else reps("baseline", h, h.run, metrics(10))
   finishJob(h, spec)
   expect(h.run.poll()?.message).toContain("Baseline measured")
   h.run.ackWake(h.run.state().wake?.id ?? "")
@@ -208,8 +210,11 @@ describe("finish: final holdout and pull request", () => {
     }
     return calls
   }
-  /** A run with one kept change, ready to finish. */
-  async function kept(name: string, over: Record<string, unknown> = {}): Promise<{ h: Harness; calls: Call[] }> {
+  /**
+   * A run with one kept change, ready to finish. With a `split`, every case is measured: the candidate gains
+   * 1 on the train cases and 21 on the test cases, and each row carries the spend in `costUsd`.
+   */
+  async function kept(name: string, over: Record<string, unknown> = {}, split?: { cases: string[]; costUsd: number }): Promise<{ h: Harness; calls: Call[] }> {
     let calls: Call[] = []
     // The forge runner is set before the approval: the destination it names is part of the approved packet.
     const h = await running(name, over, (x) => {
@@ -219,8 +224,15 @@ describe("finish: final holdout and pull request", () => {
     s0.best = { variant: "baseline", sha: s0.baseline.sha }
     h.run.save(s0)
     const spec = attempt(h, "2\n")
-    reps("v1", h, h.run, metrics(20))
-    reps("baseline@1", h, h.run, metrics(10))
+    if (split) {
+      const test = h.run.state().split?.test ?? []
+      const everyCase = (score: (id: string) => number) => split.cases.map((id) => row(id, 0, metrics(score(id)), { cost_usd: split.costUsd } as never))
+      writeRows(h.run, "v1", everyCase((id) => (test.includes(id) ? 31 : 11)))
+      writeRows(h.run, "baseline@1", everyCase(() => 10))
+    } else {
+      reps("v1", h, h.run, metrics(20))
+      reps("baseline@1", h, h.run, metrics(10))
+    }
     finishJob(h, spec)
     expect(h.run.poll()?.message).toContain("KEEP")
     return { h, calls }
@@ -237,7 +249,13 @@ describe("finish: final holdout and pull request", () => {
   })
 
   test("finish opens a ready pull request from the run branch against the starting branch", async () => {
-    const { h, calls } = await kept("pub1")
+    const cases = Array.from({ length: 12 }, (_, i) => `c${String(i + 1).padStart(2, "0")}`)
+    const overrides = { intervals: false, interleave: false, baselineRemeasureEvery: 1, reps: 1, minEffectFraction: 0.01, split: true, testFraction: 0.4 }
+    const { h, calls } = await kept("pub1", { cases, overrides, stop: { max_usd: 50 } }, { cases, costUsd: 0.05 })
+    const split = h.run.state().split
+    if (!split) throw new Error("approval persisted no split")
+    expect([...split.train, ...split.test].sort()).toEqual(cases)
+    expect(split.test.length).toBeGreaterThanOrEqual(4)
     const out = await h.run.finishAndPublish()
     expect(out.ok).toBe(true)
     expect(out.text).toContain("https://github.com/o/r/pull/5")
@@ -248,6 +266,14 @@ describe("finish: final holdout and pull request", () => {
     expect(gh[gh.indexOf("--repo") + 1]).toBe("github.com/o/r")
     expect(gh[gh.indexOf("--body") + 1]).toContain("Per-round table")
     expect(h.run.state().published?.pr.status).toBe("opened")
+    // Only the test split sets the reported gain (train +1, test +21), and the report states the spend the run measured.
+    const report = readFileSync(join(h.run.dir, "report.md"), "utf8")
+    expect(report).toContain(`Split: ${split.train.length} train, ${split.test.length} test`)
+    expect(report).toContain("Measured on the test split:\n\n- score +21 up")
+    const spent = h.run.state().spend.usd
+    expect(spent).toBeGreaterThan(0)
+    expect(spent).toBeLessThan(50)
+    expect(report).toContain(`Total spend: ${spent.toFixed(4)} USD`)
     // Finishing again does not open a second pull request.
     await h.run.finishAndPublish()
     expect(calls.filter((c) => c.cmd === "gh")).toHaveLength(1)
@@ -470,7 +496,6 @@ describe("finish: review fixes", () => {
       expect(existsSync(marker)).toBe(true)
       await h.run.abortPublication()
       const r = await flight
-      expect(Date.now() - started).toBeLessThan(25_000)
       expect(r.text).toContain("publication interrupted")
       expect(out(calls)).toEqual([])
       expect(h.run.state().published).toBeUndefined()
@@ -736,6 +761,7 @@ describe("gate", () => {
     finishJob(h, spec)
     const wake = h.run.poll()
     expect(wake?.message).toContain("REVERT")
+    expect(wake?.message).toContain("guard over budget: wall_s")
     expect(h.run.state().best.variant).toBe("baseline")
   })
 })

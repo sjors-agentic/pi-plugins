@@ -20,6 +20,9 @@ const CLIPPY_LINE = JSON.stringify({
   },
 })
 
+/** What a clippy run that compiled a crate prints; a fully cached run prints `"fresh":true` or nothing. */
+const COMPILED = '{"reason":"compiler-artifact","fresh":false}'
+
 const CASES: Array<{ name: string; parser: ParserId; text: string; expected: Hit[] }> = [
   {
     name: "biome keeps lint diagnostics and strips the lint/ prefix",
@@ -71,7 +74,7 @@ const CASES: Array<{ name: string; parser: ParserId; text: string; expected: Hit
     name: "jscpd names the other side of a clone",
     parser: "jscpd-json",
     text: JSON.stringify({ duplicates: [{ lines: 25, firstFile: { name: "d1.ts", start: 1 }, secondFile: { name: "d2.ts", start: 3 } }] }),
-    expected: [{ rule: "duplication", file: "d1.ts", line: 1, message: "25 duplicated lines also in d2.ts:3" }],
+    expected: [{ rule: "duplication", file: "d1.ts", line: 1, message: "25 duplicated lines also in d2.ts:3", related: ["d2.ts"] }],
   },
   {
     name: "dependency-cruiser renders a cycle as a path",
@@ -108,7 +111,7 @@ const CASES: Array<{ name: string; parser: ParserId; text: string; expected: Hit
   {
     name: "clippy takes the primary span and skips messages without a code",
     parser: "clippy-json",
-    text: `${CLIPPY_LINE}\n${JSON.stringify({ reason: "compiler-message", message: { message: "aborting", spans: [] } })}\n{"reason":"build-finished"}\n`,
+    text: `${COMPILED}\n${CLIPPY_LINE}\n${JSON.stringify({ reason: "compiler-message", message: { message: "aborting", spans: [] } })}\n{"reason":"build-finished"}\n`,
     expected: [{ rule: "clippy::needless_range_loop", file: "src/main.rs", line: 4, message: "the loop variable `i` is used to index `v`" }],
   },
   {
@@ -165,6 +168,26 @@ describe("parseOutput", () => {
     expect(() => parseOutput(parser, "{}", ctx)).toThrow(OutputError)
     expect(() => parseOutput(parser, JSON.stringify({ [key]: "none" }), ctx)).toThrow(OutputError)
     expect(() => parseOutput(parser, JSON.stringify({ [key]: { 0: {} } }), ctx)).toThrow(OutputError)
+  })
+
+  test.each([
+    ["no records", ""],
+    ["only cached artifacts", '{"reason":"compiler-artifact","fresh":true}\n{"reason":"build-finished","success":true}'],
+  ])("clippy output with %s compiled no crate, so zero hits are an error, not a clean run", (_name, text) => {
+    expect(() => parseOutput("clippy-json", text, ctx)).toThrow(OutputError)
+  })
+
+  test("clippy hits replayed from a cached build are kept", () => {
+    expect(parseOutput("clippy-json", `{"reason":"compiler-artifact","fresh":true}\n${CLIPPY_LINE}`, ctx)).toHaveLength(1)
+  })
+
+  test("clippy with a compiled crate and no messages is zero findings", () => {
+    expect(parseOutput("clippy-json", `${COMPILED}\n{"reason":"build-finished","success":true}`, ctx)).toEqual([])
+  })
+
+  test("a related file is resolved like the hit's own file", () => {
+    const text = JSON.stringify({ duplicates: [{ lines: 6, firstFile: { name: "svc/a.ts", start: 1 }, secondFile: { name: "/r/b.ts", start: 2 } }] })
+    expect(parseOutput("jscpd-json", text, ctx)[0]?.related).toEqual(["b.ts"])
   })
 
   test("depcruise needs summary.violations to be a list", () => {

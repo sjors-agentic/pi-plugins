@@ -4,6 +4,8 @@ import { dirname, isAbsolute, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { type BoundedBytes, readBoundedBytes } from "@srobroek/pi-lib/bounded-read"
 import { type Schema, validate } from "./json-schema.ts"
+import { MAX_STDOUT_BYTES } from "./scan/exec.ts"
+import { RAN_SUFFIX, ranMarker, recipeSlug } from "./scan/recipes.ts"
 import type { ToolCall, ToolOutcome } from "./tool-call.ts"
 
 export const VALIDATE_TOOL = "challenge_validate"
@@ -47,6 +49,43 @@ function readBoundedText(path: string): string {
 
 const reason = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
+/**
+ * Why `scan/<stem>.stdout` and `scan/<stem>.ran` do not prove a recipe ran, or null when they do: both must be regular
+ * files, and the marker must hold the digest of that stdout, so output a later call wrote over the run's own does not count.
+ */
+function ranEvidenceProblem(scanDir: string, stem: string): string | null {
+  const stdout = readBoundedBytes(join(scanDir, `${stem}.stdout`), MAX_STDOUT_BYTES)
+  if (stdout.kind !== "bytes") return `scan/${stem}.stdout is ${stdout.kind === "absent" ? "missing" : `unusable (${failure(stdout)})`}`
+  const marker = readBoundedBytes(join(scanDir, `${stem}${RAN_SUFFIX}`), MAX_RUN_FILE_BYTES)
+  if (marker.kind !== "bytes") return `scan/${stem}${RAN_SUFFIX} is ${marker.kind === "absent" ? "missing" : `unusable (${failure(marker)})`}`
+  if (marker.bytes.toString("utf8") !== ranMarker(stdout.bytes)) {
+    return `scan/${stem}${RAN_SUFFIX} does not match scan/${stem}.stdout, so the output is not from the run that succeeded`
+  }
+  return null
+}
+
+/**
+ * Errors of a report's `coverage` rows that the schema cannot express: a `ran` row needs the success marker of its
+ * recipe in `scan/` (so the claim can be checked; a recipe that failed leaves raw output but no marker), and any other status needs the reason.
+ */
+function coverageErrors(runDir: string, report: unknown): string[] {
+  const rows = (report as { coverage?: unknown } | null)?.coverage
+  if (!Array.isArray(rows)) return []
+  const errors: string[] = []
+  rows.forEach((row: { recipe?: unknown; status?: unknown; reason?: unknown }, index) => {
+    if (typeof row !== "object" || row === null || typeof row.recipe !== "string") return
+    const at = `report.json $.coverage[${index}]`
+    if (row.status === "ran") {
+      const stem = recipeSlug(row.recipe)
+      const problem = ranEvidenceProblem(join(runDir, "scan"), stem)
+      if (problem !== null) errors.push(`${at}: status ran, but ${problem}; pass runId to challenge_scan so the outcome is kept`)
+    } else if (typeof row.reason !== "string" || row.reason === "") {
+      errors.push(`${at}: status ${String(row.status)} needs a reason`)
+    }
+  })
+  return errors
+}
+
 /** Errors of one run directory, each prefixed with its file (and line, for decisions.jsonl). Empty when valid. */
 export function validateRun(runDir: string): string[] {
   const errors: string[] = []
@@ -59,7 +98,9 @@ export function validateRun(runDir: string): string[] {
   const report = read("report.json")
   if (report !== undefined) {
     try {
-      for (const error of validate(load("report.schema.json"), JSON.parse(report))) errors.push(`report.json ${error}`)
+      const parsed: unknown = JSON.parse(report)
+      for (const error of validate(load("report.schema.json"), parsed)) errors.push(`report.json ${error}`)
+      errors.push(...coverageErrors(runDir, parsed))
     } catch (cause) {
       errors.push(`report.json: ${reason(cause)}`)
     }

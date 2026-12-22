@@ -1,11 +1,12 @@
 # autopilot
 
-Runs an OpenCode or pi session unattended. `/autopilot` asks its setup
+Runs a pi session unattended. `/autopilot` asks its setup
 questions in one round and then arms the session. After that, the session asks
 no more questions. The session records decisions and blockers in a journal. A
 4-minute tick keeps the session moving. The run stops on an explicit or an
-implicit condition and leaves a debrief and a handoff bead. The sections below
-describe OpenCode; [pi](#pi) lists what differs there.
+implicit condition and leaves a debrief and a handoff bead. It needs
+[pi-subagents](https://www.npmjs.com/package/pi-subagents): the run's write lanes and
+reviewers are its `subagent` children.
 
 ## Commands
 
@@ -19,13 +20,10 @@ describe OpenCode; [pi](#pi) lists what differs there.
 Flags:
 
 - `--full` or `--no-full`
-- `--allow merge,deploy,self-review` or `--allow none`
+- `--allow merge,deploy` or `--allow none`
 - `--lanes N`
 - `--for 3h` or `--until-time 18:00`
 - `--until "<condition>"`, or `--until ""` for no condition
-
-`--allow self-review` (default off, recommended no) lets a merge rest on the
-plugin-run review instead of a GitHub approval; see "Plugin-run review" below.
 
 The setup round asks for each value that the command-line flags leave out.
 `--allow merge`, `--allow deploy` and `--full` govern what the agent decides to
@@ -35,13 +33,12 @@ number of parallel write lanes has no upper limit. The setup round recommends 3
 lanes, and `--lanes N` skips that question. Read-only subagents, such as
 `scout` and the reviewers, take no lane.
 
-Only the user starts a run. OpenCode does not load the `autopilot` skill on its
-own, and only the command arms the hooks.
+Only the user starts a run: only the command arms the hooks.
 
 ## Rules while a run is armed
 
-The plugin enforces these rules for the lead session and every subagent under
-it:
+The extension enforces these rules for the lead session and every subagent child
+that loads it (see [Install](#install)):
 
 - The plugin denies these tools:
   - `question`
@@ -49,38 +46,13 @@ it:
   - `parley_wait`
   - `parley_end`
 - When a turn ends with a question to the user, the plugin re-prompts the
-  session to decide, log the decision and continue. After two re-prompts in a
+  session to decide, log the decision and continue. A turn the user aborted is not re-prompted. After two re-prompts in a
   row, the plugin logs an issue and waits for the next tick.
-- The plugin denies every permission `ask` and journals it as a blocker, with
-  its permission kind and the command or pattern it asked about. Your own
-  OpenCode permission rules already allow what you trust, and an `ask` is what
-  you wanted to be asked about. Nobody is there to answer it. Two asks are
-  exceptions, and only an `ask` is ever changed:
-  - An `external_directory` ask for exactly `<root>/*`. At a tick, the plugin
-    records the directory of each writer lane (not `explore`, the reviewers,
-    `debug` or another read-only agent) when it is a linked, non-primary
-    worktree that `worktree.list` shows for this project. It stores the real
-    path with the device and inode. When the ask arrives, the plugin checks
-    that the path is still a plain directory, not a symlink, with the same
-    device, inode and real path, and that the project still lists it. No
-    wildcard may appear in `<root>`. A symlink alias of the root matches. A
-    sibling, a subdirectory, a symlink leading elsewhere, or a root that was
-    removed and recreated does not. A lane is recorded at the first tick after
-    it starts.
-  - An `external_directory` ask for `<dir>/*`, where `<dir>` is the one export
-    directory the run made last (`review/<head>/<manifest hash>/`, see
-    "Plugin-run review") or a directory under it. The plugin records
-    that export in its storage, compares real paths, and requires the
-    directory to be a plain directory, not a symlink. A wildcard, a `..`
-    climb, a sibling, `review/` itself, an older export and a symlink leading
-    outside do not match. The allow is for the directory, not for reads: the
-    ask carries no read/write distinction, and where the user's rules allow
-    `edit` for a path, this ask is the only prompt in the way. The directory
-    is model-writable. What a reviewer reads is trusted only through the
-    export's manifest hash, not through this permission.
-  Shell, edit, MCP and deploy asks stay denied.
-- After compaction, the plugin queues a notice with the rules and a fresh
-  status.
+- pi has no permission rules. A dialog that another extension opens while a run is
+  armed is journaled as a blocker; the plugin cannot answer or close it. The plugin
+  answers `delivery_land`'s merge dialog itself, as described under [Merge](#merge).
+- After compaction, the plugin sends a notice with the rules and a fresh
+  status, after the current turn.
 
 The plugin keeps armed runs in its storage, so a run survives a server restart.
 Every state change holds a lease file in the run directory, so two plugin
@@ -116,7 +88,6 @@ sources:
 
 - `bd`
 - git
-- child sessions
 - the journal
 
 The tool then evaluates the stop conditions. It returns JSON, the ping line and
@@ -144,7 +115,7 @@ fixed fields are:
 
 A budget change needs the run to belong to the caller's lineage: its lead, or a
 session under it. A change through `autopilot_status` drops the in-memory
-`delivery_land` merge grant, which the pi table in this file describes. Autopilot
+`delivery_land` merge grant, which [Merge](#merge) describes. Autopilot
 journals the drop. To keep the grant, the user types the change in the lead
 session's terminal UI. The command takes one budget flag and nothing else:
 
@@ -168,72 +139,7 @@ these types:
 
 Without `--full`, `autopilot_log` also labels a blocked bead `human`.
 
-A review round is exported into `<run dir>/review/<head-sha>/<manifest-hash>/` for reviewers that cannot run git while the run is armed. Only the plugin-run review writes it; there is no export tool. The export holds `round.diff`, `diffstat.txt`, `files/<path>` and `manifest.json`, and `verifyExport(dir, storedManifestHash)` refuses unless every file matches its recorded SHA-256 and size and there is no extra file, symlink or non-regular file. The allowed path is model-writable, so the manifest hash is the integrity anchor; the permission is not.
-
-A merge goes through `delivery_land`; the plugin has no merge tool.
-
-## Plugin-run review
-
-`autopilot_review({ pr, sha })` starts a review that a merge can rest on without
-a GitHub approval, because the model that asks for the merge cannot write the
-verdict. It refuses unless a run is armed, the PR is open at `sha`, and the
-`code-reviewer` agent exists. It then exports the round, verifies the export against its stored manifest hash, and creates a child
-of the lead session with agent `code-reviewer`, metadata
-`{ source, pr, sha, nonce }` and permissions that deny `edit`, `shell`,
-`subagent` and `autopilot_*`. It verifies the export once more right before it
-sends the one prompt: the diff (at most 256 KiB, else the call refuses) between
-lines with a random delimiter, marked as untrusted, and the closing line
-`VERDICT: APPROVE <sha>` or `VERDICT: REQUEST_CHANGES <sha>`. The call returns
-at once. Plugin storage keeps only a pointer (`pr`, `sha`, session, nonce,
-prompt hash, manifest hash, start time), never a verdict.
-
-`autopilot_status` resolves each review from the host:
-the session's parent, agent and metadata match; the transcript holds exactly
-one user message and its hash is the prompt's; there is no synthetic message,
-agent switch or later activity; the last idle and the session outcome are
-`succeeded`; and the reviewer's final assistant text, outside any code fence,
-ends in a verdict line naming `sha`. A follow-up message, a failed or
-interrupted turn or a verdict for another SHA voids it. A reviewer that is not
-done 30 minutes after the start is interrupted and voided, and so is a reviewer
-whose transcript shows it finished later than that. The verdict line must be the
-last non-blank line of the reply. The base of the export is the base commit SHA
-GitHub reports for the PR, fetched if needed; the call refuses when it is
-missing or the export is empty while GitHub reports changed files.
-
-A head is reviewed at most once, however the review ends. Plugin storage backs
-the claim files: a start is also refused when storage holds a pointer for the
-head under any PR number or lead, and a storage read that fails refuses the
-start, is journaled as a blocker and appears as `storageErrors` in
-`autopilot_status`, labelled by operation and resource and cleared only by the
-same operation on the same resource succeeding (a sweep cursor that cannot be
-read stops the sweep, and a merge under the grant refuses when the review record
-cannot be read); it is never read as "no record". The export is also refused
-when its diff is empty or its changed-file count differs from the `changed_files`
-that GitHub reports (a rename counts once, as `git diff --name-status -M`
-lists it). Each status call resolves the newest 20 reviews and the next 25
-pointers after a cursor kept in plugin storage, so every deadline is enforced
-over successive calls. A stop, or a resume under another session, interrupts
-the reviewers that are still running, since nothing polls their deadline after
-that. Before any reviewer
-exists the call creates claim files (`pr-<pr>@<sha>` and `head-<sha>`) in
-`<git common dir>/agent-scratch/autopilot/review-claims/`, with the same
-create-exclusive link the run state uses. They are released only when the start
-is refused, never after a verdict, void, deleted session or follow-up, so a
-verdict cannot be re-rolled.
-
-Residual risks:
-
-- Prompt injection through the diff can talk the reviewer into `APPROVE`. The
-  delimiter and the fence-aware parse stop a forged verdict line, not a
-  persuaded reviewer.
-- Same-user writes are out of scope: a process running as you can edit the
-  scratch area (claim files, run state), the host database
-  (`~/.local/share/opencode/opencode.db`) and call the OpenCode server API, and
-  so can create or edit sessions and forge a record the plugin accepts.
-- `--allow self-review` is weaker than a second GitHub account. The reviewer is
-  a model the same installation runs, with the same user and the same host.
-- Branch protection that requires approving reviews still refuses the merge:
-  GitHub does not know about the plugin's review.
+A merge goes through `delivery_land`; the plugin has no merge tool. See [Merge](#merge).
 
 ## Tick
 
@@ -249,8 +155,10 @@ nothing while the session is busy. Otherwise, the tick sends a ping:
 The plugin unrefs the timer and shares it across the process, so two plugin
 instances never tick one run twice. Each timer carries the token and session
 the run is bound to. A resume elsewhere makes the old timer's ticks stale, and
-it stops. `pi -p` exits after its prompt, so a print-mode run gets no ticks.
-Run files from an older version may name an automation; the plugin reads them
+it stops. The tick skips while the session is busy, and `pi -p` exits after its
+prompt, so a print-mode run gets no ticks. pi lists no child sessions to an extension, so the ping counts 0 busy lanes. The stall ladder
+(nudge, restart, park) and "a finished subagent" as progress do not apply, and
+"everything left is blocked or parked" never stops a run. Run files from an older version may name an automation; the plugin reads them
 and ignores that field.
 
 ## Stop conditions
@@ -268,15 +176,13 @@ Implicit conditions:
   - a closed bead
   - a commit
   - a logged progress entry
-  - a finished subagent
-- For a bead or queue scope, every remaining bead is blocked or parked.
+
+The stop condition "every remaining bead is blocked or parked" does not apply on pi.
 
 Some failures park an item and the run goes on:
 
 - A bead that the agents attempt 3 times without closing.
 - An item that hits the same error signature twice in a row.
-- A lane that stays silent for 12 minutes. The plugin first asks the lead to
-  nudge it, then to restart it once, and then parks it.
 
 ## Run directory
 
@@ -295,13 +201,7 @@ bead with the label `autopilot-handoff`. That bead links the run directory and
 lists the items that need input. The plugin's own `bd` writes take the embedded
 store's write lock, as the beads plugin's writes do.
 
-## pi
-
-`pi/extensions/autopilot.js` is the same run as a pi extension, built from
-`pi-src/autopilot.ts` over the run code in `shared/`, which the OpenCode plugin
-also runs. The run directory, the journal, the state files, the stop
-conditions and the handoff bead are the same, so `/autopilot review` reads a
-run that either host wrote.
+## Install
 
 Install the pi package from npm:
 
@@ -309,10 +209,8 @@ Install the pi package from npm:
 pi install npm:@srobroek/pi-autopilot
 ```
 
-Or load the file with `pi -e plugins/autopilot/pi/extensions/autopilot.js`. It needs
-[pi-subagents](https://www.npmjs.com/package/pi-subagents): the run's write
-lanes and reviewers are its `subagent` children. parley's pi package
-(`npm:@srobroek/pi-parley-rounds`) asks the setup round in one panel, and the
+Or load the file with `pi -e plugins/autopilot/pi/extensions/autopilot.js`.
+parley's pi package (`npm:@srobroek/pi-parley-rounds`) asks the setup round in one panel, and the
 beads pi package (`npm:@srobroek/pi-beads-enforcer`) gates the lanes' `bd`
 calls. Both are optional.
 
@@ -328,25 +226,26 @@ gates to cover the lanes, list this extension for every child in pi's
 }
 ```
 
-### What pi has and what it lacks
+## Merge
 
-| OpenCode | pi |
-| --- | --- |
-| `autopilot_status`, `autopilot_log` | Ported with the same names and input schemas. |
-| `autopilot_review` and `--allow self-review` | Not ported. See below. |
-| `/autopilot [scope] [flags] \| resume \| review \| stop` | Ported. The command sends its prompt as a user message. |
-| `question` and `parley_*` denied while armed | Ported as a `tool_call` block, for the lead and for each child that loads the extension. |
-| Every permission `ask` denied and journaled | pi has no permission rules. A dialog that another extension opens while a run is armed is journaled as a blocker. The plugin cannot answer or close it. |
-| `external_directory` allowed for lane worktrees and the review export | Not needed: pi has no directory permission. |
-| No OpenCode counterpart: `delivery_land`'s merge dialog | `delivery_land` asks a running run on the pi process's event bus before it opens the dialog. The run allows the merge only when the user typed `--allow merge` on the `/autopilot` command line in this session's terminal UI. The grant is held in memory, never read from a file. It allows only while the run is running and within its budget. It allows only a land that names one full head and needs an approval and green checks for it. Any other land in a run is denied without a dialog and journaled. A resumed run, or a merge grant given only in the setup answers, does not cover it. |
-| Re-prompt after a turn that ends in a question | Ported on `agent_settled`, as a plugin message that starts a turn. A turn the user aborted is not re-prompted. |
-| Notice after compaction | Ported on `session_compact`, delivered after the current turn. |
-| Tick | Arming and `/autopilot resume` start the plugin's in-process timer for the lead session. It ticks every 4 minutes and skips while the session is busy. `pi -p` exits after its prompt, so a print-mode run gets no ticks. |
-| Child sessions in the tick | pi lists no child sessions to an extension. The ping counts 0 busy lanes. The stall ladder (nudge, restart, park) and "a finished subagent" as progress do not apply. "Everything left is blocked or parked" never stops a run. The other stop conditions apply. |
-| Plugin storage | One JSON file per key under `$PI_CODING_AGENT_DIR/autopilot/storage/` (default `~/.pi/agent`), which every pi process reads. |
+`delivery_land` asks a running run on the pi process's event bus before it opens its merge
+dialog. The run allows the merge only when the user typed `--allow merge` on the `/autopilot`
+command line in this session's terminal UI. The grant is held in memory, never read from a file.
+It allows only while the run is running and within its budget. It allows only a land that names one
+full head and needs an approval and green checks for it. Any other land in a run is denied without
+a dialog and journaled. A resumed run, or a merge grant given only in the setup answers, does not
+cover it.
 
-Every pi session runs in its own extension runtime. A subagent child finds its
-run through its session headers: each child's `parentSession` names its
+A merge rests on one of two records: a GitHub review from another account, or the PR author's
+`VERDICT: APPROVE <sha>` comment. There is no plugin-run review: a verdict that a merge rests on
+would have to come from a reviewer session that the host keeps, and pi gives an extension no such
+session API. `/autopilot --allow self-review` and an arm with `self-review` are refused.
+
+## Runs across sessions
+
+Every pi session runs in its own extension runtime. Plugin storage is one JSON file per key under
+`$PI_CODING_AGENT_DIR/autopilot/storage/` (default `~/.pi/agent`), which every pi process reads. A
+subagent child finds its run through its session headers: each child's `parentSession` names its
 parent's session file, up to the armed lead. Each `question` or `parley_*` call
 reads the armed runs from storage again, so a child sees a run that its lead
 armed after the child started. The gate fails closed in two cases:
@@ -355,20 +254,8 @@ armed after the child started. The gate fails closed in two cases:
   are blocked while any run is armed.
 - Storage that cannot be read blocks every ask.
 
-`autopilot_review` is not ported. On OpenCode, the verdict that a merge rests
-on comes from a reviewer session that the host keeps. The plugin creates that
-session with fixed permissions and re-reads its record on every status call:
-parent, agent, metadata, a single prompt with a known hash, and the outcome.
-It also interrupts a reviewer that runs past its deadline. pi has no host
-session API for any of that. A pi-subagents reviewer's answer would live only
-in the extension's memory and in files that the model can write. On pi,
-`/autopilot --allow self-review` and an arm with `self-review` are refused.
-
-On pi, a merge rests on one of two records: a GitHub review from another
-account, or the PR author's `VERDICT: APPROVE <sha>` comment.
-
-The pi tree ships `SKILL.pi.md` as its skill. It describes the timer tick, the
-missing child view and the merge rules above.
+The skill ships as `SKILL.md`. It describes the timer tick, the missing child view and the merge
+rules above.
 
 ## Works with
 

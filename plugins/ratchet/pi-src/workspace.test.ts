@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { requireTool } from "@srobroek/pi-lib/test-lane"
 import { isInside, runDir } from "./paths.ts"
 import {
   assertRunWorktree,
@@ -166,15 +167,6 @@ describe("frozen path hashes", () => {
   })
 })
 
-const wtAvailable = (() => {
-  try {
-    execFileSync("wt", ["--version"], { stdio: "ignore" })
-    return true
-  } catch {
-    return false
-  }
-})()
-
 describe("worktree identity and git environment", () => {
   test("refuses a clone that merely has a branch with the run's name", () => {
     const repo = makeRepo()
@@ -249,7 +241,8 @@ describe("registered worktree paths", () => {
     expect(worktreePathFor(repo, "ratchet/odd")).toBe(path)
     expect(() => assertRunWorktree(ws, { requireBranch: true })).not.toThrow()
   })
-  test.skipIf(!wtAvailable)("Worktrunk creates the run worktree and its path is found", () => {
+  test("Worktrunk creates the run worktree and its path is found", () => {
+    requireTool("wt") // .mise.toml installs it; a missing wt fails the test
     const repo = makeRepo()
     const ws = createRunWorkspace({ repo, run: "wt1", base: git(repo, "rev-parse", "HEAD"), useWt: true })
     try {

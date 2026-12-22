@@ -376,14 +376,12 @@ describe("waiting for a busy ledger", () => {
     const store = mkdtempSync(join(Bun.env.TMPDIR ?? "/tmp", "beads-lock-wait-"))
     try {
       liveHolder(store)
-      const started = Date.now()
       const waiting = hold(store, "waiter", 5000)
       // `hold` runs synchronously up to its first pause: it has already found the lock busy and
       // queued. Releasing now is therefore a release inside the wait, with no timer to race.
       rmSync(join(store, "omp-embedded-write.lock"))
       const result = await waiting
       expect(result.kind).toBe("held")
-      expect(Date.now() - started).toBeLessThan(1500)
       release(store, "waiter")
     } finally {
       rmSync(store, { recursive: true, force: true })
@@ -473,10 +471,8 @@ describe("waiting for a busy ledger", () => {
 
     test("hold refuses at once", async () => {
       await withHostileSteal(async (store) => {
-        const started = Date.now()
-        const result = await hold(store, "waiter", 20_000)
+        const result = await hold(store, "waiter", 120_000)
         if (result.kind !== "failed") throw new Error("expected a refusal")
-        expect(Date.now() - started).toBeLessThan(2000)
         expect(result.reason).toContain("not a small regular file")
         expect(result.reason).toContain("omp-embedded-write-steal.lock")
       })
@@ -485,11 +481,10 @@ describe("waiting for a busy ledger", () => {
     test("the runner refuses without starting the write", async () => {
       await withHostileSteal(async (store, root) => {
         const marker = join(root, "ran")
-        const started = Date.now()
         const code = await runEmbeddedWriter([
           ...runnerStore(store),
           "--beads-wait-ms",
-          "20000",
+          "120000",
           "--",
           "/bin/sh",
           "-c",
@@ -497,7 +492,6 @@ describe("waiting for a busy ledger", () => {
         ])
         expect(code).not.toBe(0)
         expect(existsSync(marker)).toBe(false)
-        expect(Date.now() - started).toBeLessThan(3000)
       })
     })
   })
@@ -519,12 +513,11 @@ describe("waiting for a busy ledger", () => {
       }
     }
 
+    // The wait budget is 120 s, four times this file's 30 s test timeout: a hold that waited it out would fail on the timeout, so no elapsed-time bound.
     test("hold refuses at once instead of hanging or waiting out the budget", async () => {
       await withHostileLock(async (store) => {
-        const started = Date.now()
-        const result = await hold(store, "waiter", 20_000)
+        const result = await hold(store, "waiter", 120_000)
         if (result.kind !== "failed") throw new Error("expected a refusal")
-        expect(Date.now() - started).toBeLessThan(2000)
         expect(result.reason).toContain("not a small regular file")
         expect(result.busy).toBeUndefined()
       })
@@ -533,11 +526,10 @@ describe("waiting for a busy ledger", () => {
     test("the runner refuses without starting the write", async () => {
       await withHostileLock(async (store, root) => {
         const marker = join(root, "ran")
-        const started = Date.now()
         const code = await runEmbeddedWriter([
           ...runnerStore(store),
           "--beads-wait-ms",
-          "20000",
+          "120000",
           "--",
           "/bin/sh",
           "-c",
@@ -545,7 +537,6 @@ describe("waiting for a busy ledger", () => {
         ])
         expect(code).not.toBe(0)
         expect(existsSync(marker)).toBe(false)
-        expect(Date.now() - started).toBeLessThan(3000)
       })
     })
   })

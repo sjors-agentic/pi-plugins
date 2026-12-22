@@ -36,7 +36,7 @@ jobs:
   # Off until the repository variable RELEASE_ENABLED is "true".
   please:
     if: ${{ inputs.plugin == '' && vars.RELEASE_ENABLED == 'true' }}
-    uses: sjors-agentic/ci-workflows/.github/workflows/release-please.yml@8aeb68ea667aff69bbf8be6d42bab298a31d6041 # v1.9.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/release-please.yml@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
     permissions:
       contents: write
       pull-requests: write
@@ -48,8 +48,8 @@ jobs:
 
   # release-please bumps plugins/<name>/package.json and writes the changelog; it cannot regenerate what derives from
   # them (pi/package.json, pi/CHANGELOG.md, INVENTORY.md, inventory.json, the bundles that embed the version). Two jobs
-  # fix that on the release branch so `just check` and `just build-check` pass on the release PR:
-  #   build  runs `just build` with a read-only token and hands the result over as a patch;
+  # fix that on the release branch so `task check` and `task build-check` pass on the release PR:
+  #   build  runs `task build` with a read-only token and hands the result over as a patch;
   #   push   applies the patch to a fresh checkout of the same commit and pushes it as the App.
   # The build executes repository code and never sees the App token. The push runs no repository code. The App's push
   # starts CI on the new head. release-please rewrites the branch whenever main moves (always-update), and both jobs run again.
@@ -76,9 +76,9 @@ jobs:
         with:
           node-version: "26"
           package-manager-cache: false
-      # setup-ci installs bun and just from .mise.toml and runs the frozen install.
-      - uses: sjors-agentic/ci-workflows/actions/setup-ci@8aeb68ea667aff69bbf8be6d42bab298a31d6041 # v1.9.0
-      - run: just build
+      # setup-ci installs bun and task from .mise.toml and runs the frozen install.
+      - uses: sjors-agentic/ci-workflows/actions/setup-ci@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
+      - run: task build
       - id: diff
         run: |
           set -euo pipefail
@@ -129,7 +129,7 @@ jobs:
           set -euo pipefail
           patch="$RUNNER_TEMP/regenerate.patch"
           git apply --index "$patch"
-          # Only generated files. A patch that touches workflows, the justfile or any other CI input is refused.
+          # Only generated files. A patch that touches workflows, the Taskfile or any other CI input is refused.
           git diff --cached --name-only -z --no-renames > "$RUNNER_TEMP/staged.list"
           while IFS= read -r -d '' file; do
             [[ "$file" =~ ^(INVENTORY\.md|inventory\.json|plugins/[^/]+/(INVENTORY\.md|pi/.+))$ ]] || { echo "::error::the regenerate patch changes $file, which is not a generated file; refusing to push it"; exit 1; }
@@ -141,7 +141,7 @@ jobs:
           # or was deleted, the push fails and the next run redoes both jobs.
           git push --force-with-lease="refs/heads/${BRANCH}:${BASE_SHA}" "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${BRANCH}"
 
-  # The heavy tier gates every publish: a failed `just verify` publishes nothing. The release PR already ran it
+  # The heavy tier gates every publish: a failed `task verify-heavy` publishes nothing. The release PR already ran it
   # (ci.yml, read by release/rc-gate); this run covers the merge commit itself. A failed run leaves the tag and the GitHub
   # release without an npm package: run the `republish` dispatch below once the cause is fixed.
   heavy:

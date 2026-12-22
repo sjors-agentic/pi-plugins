@@ -1,6 +1,7 @@
 # Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 #
-# T3, the heavy tier: `just verify`, every check CI runs, on one runner. This repository has no suite
+# T3, the heavy tier: `task verify-heavy`, every check CI runs with the nightly test lane (the PR suite plus the
+# slow and real-`pi` tests) in place of the PR suite, on one runner. This repository has no suite
 # that is too heavy for a PR, so the tier is the release gate: ci.yml runs it on every release-please
 # PR (release/rc-gate reads the result), and release.yml runs it again on the merge commit before it
 # publishes, so a failure publishes nothing. ci.yml also calls it on dispatch and the ci:heavy label,
@@ -33,9 +34,9 @@ jobs:
         with:
           node-version: "26"
           package-manager-cache: false
-      # setup-ci installs bun and just from .mise.toml and runs the frozen install.
-      - uses: sjors-agentic/ci-workflows/actions/setup-ci@8aeb68ea667aff69bbf8be6d42bab298a31d6041 # v1.9.0
-      - run: just verify
+      # setup-ci installs bun and task from .mise.toml and runs the frozen install.
+      - uses: sjors-agentic/ci-workflows/actions/setup-ci@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
+      - run: task verify-heavy
 
   heavy-gate:
     if: ${{ always() }}

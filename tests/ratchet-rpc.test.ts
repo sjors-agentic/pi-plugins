@@ -2,18 +2,21 @@
  * Smoke test of the built extension in a real `pi --mode rpc` process: no real config (a temporary agent
  * directory), no extensions or skills except the built one, no model calls. It proves that pi loads the
  * bundle and that its command runs in the extension host. A full run needs a model, so the tool path is
- * covered by `ratchet-e2e.test.ts` with stubbed hooks. The test skips when `pi` is not on PATH.
+ * covered by `ratchet-e2e.test.ts` with stubbed hooks. The smoke tests run in the nightly lane (`bun run test:nightly`) and
+ * fail there when `pi` is missing; the PR lane skips them.
  */
 
-import { describe, expect, setDefaultTimeout, test } from "bun:test"
+import { beforeAll, expect, setDefaultTimeout, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
+import { nightlyDescribe, requireTool } from "@srobroek/pi-lib/test-lane"
 
 setDefaultTimeout(60_000)
 
 const extension = resolve(import.meta.dir, "..", "plugins", "ratchet", "pi", "extensions", "ratchet.js")
-const pi = Bun.which("pi")
+const root = resolve(import.meta.dir, "..")
+let pi = ""
 
 type Msg = { id?: string; type: string; command?: string; success?: boolean; data?: { commands?: { name: string }[] }; method?: string; message?: string }
 
@@ -54,7 +57,7 @@ async function collect(reader: { read(): Promise<{ done: boolean; value?: Uint8A
 
 async function rpc(requests: Record<string, unknown>[], until: (m: Msg) => boolean): Promise<Msg[]> {
   const home = mkdtempSync(join(tmpdir(), "ratchet-rpc-"))
-  const proc = Bun.spawn([pi as string, "--mode", "rpc", "--no-extensions", "--no-skills", "--no-session", "-e", extension], {
+  const proc = Bun.spawn([pi, "--mode", "rpc", "--no-extensions", "--no-skills", "--no-session", "-e", extension], {
     cwd: home,
     env: { ...process.env, PI_CODING_AGENT_DIR: join(home, "agent"), PI_OFFLINE: "1" },
     stdin: "pipe",
@@ -81,7 +84,10 @@ async function rpc(requests: Record<string, unknown>[], until: (m: Msg) => boole
   }
 }
 
-describe.skipIf(pi === null)("pi rpc smoke", () => {
+nightlyDescribe("pi rpc smoke", () => {
+  beforeAll(() => {
+    pi = requireTool("pi", root)
+  })
   test("pi loads the built extension and lists the ratchet command", async () => {
     const seen = await rpc([{ id: "1", type: "get_commands" }], (m) => m.id === "1")
     const reply = seen.find((m) => m.id === "1")

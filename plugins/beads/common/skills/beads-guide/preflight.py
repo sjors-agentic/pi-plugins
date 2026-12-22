@@ -71,16 +71,23 @@ def timeout_detail(command: CommandResult) -> str:
     return f"{command_text(command)} timed out after {rendered} seconds"
 
 
-def timeout_result(command: CommandResult, *, store_reachable: bool = False, note: str | None = None) -> dict[str, Any]:
+def timeout_result(
+    command: CommandResult, *, store_reachable: bool = False, note: str | None = None
+) -> dict[str, Any]:
     detail = timeout_detail(command)
     if note:
         detail = f"{detail}; {note}"
     status = "fail" if store_reachable else "warn"
-    return result(status, detail, "rerun with --timeout SECONDS or inspect the .beads store")
+    return result(
+        status, detail, "rerun with --timeout SECONDS or inspect the .beads store"
+    )
 
 
 def run_command(
-    command: tuple[str, ...], timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS, *, env: dict[str, str] | None = None
+    command: tuple[str, ...],
+    timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+    *,
+    env: dict[str, str] | None = None,
 ) -> CommandResult:
     command_env = os.environ.copy() if env is None else env
     try:
@@ -94,9 +101,22 @@ def run_command(
             check=False,
         )
     except FileNotFoundError:
-        return CommandResult(127, "", f"{command[0]} was not found on PATH", command=command, timeout_seconds=timeout_seconds)
+        return CommandResult(
+            127,
+            "",
+            f"{command[0]} was not found on PATH",
+            command=command,
+            timeout_seconds=timeout_seconds,
+        )
     except subprocess.TimeoutExpired:
-        return CommandResult(124, "", "", command=command, timeout_seconds=timeout_seconds, timed_out=True)
+        return CommandResult(
+            124,
+            "",
+            "",
+            command=command,
+            timeout_seconds=timeout_seconds,
+            timed_out=True,
+        )
     return CommandResult(
         result.returncode,
         result.stdout,
@@ -106,7 +126,9 @@ def run_command(
     )
 
 
-def run_bd(args: list[str], timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS) -> CommandResult:
+def run_bd(
+    args: list[str], timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
+) -> CommandResult:
     env = os.environ.copy()
     env.setdefault("BD_NO_PAGER", "1")
     env.setdefault("BD_NON_INTERACTIVE", "1")
@@ -115,8 +137,11 @@ def run_bd(args: list[str], timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS) ->
     return run_command(("bd", *args), timeout_seconds, env=env)
 
 
-def run_git(args: list[str], timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS) -> CommandResult:
+def run_git(
+    args: list[str], timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
+) -> CommandResult:
     return run_command(("git", *args), timeout_seconds)
+
 
 def detail_error(result: CommandResult) -> str:
     if result.timed_out:
@@ -125,7 +150,6 @@ def detail_error(result: CommandResult) -> str:
         if isinstance(stream, str) and stream.strip():
             return stream.strip().replace("\n", " ")
     return f"command exited {result.returncode}"
-
 
 
 def result(status: str, detail: str, fix: str | None = None) -> dict[str, Any]:
@@ -163,7 +187,9 @@ def rows_from(value: Any) -> list[dict[str, Any]] | None:
     for key in ("items", "issues", "ready", "results", "data"):
         candidate = value.get(key)
         if isinstance(candidate, list):
-            return candidate if all(isinstance(row, dict) for row in candidate) else None
+            return (
+                candidate if all(isinstance(row, dict) for row in candidate) else None
+            )
     if "id" in value:
         return [value]
     if not value:
@@ -249,8 +275,6 @@ def parse_timestamp(value: Any) -> dt.datetime | None:
     return parsed.astimezone(dt.UTC)
 
 
-
-
 def path_remedy(directory: str) -> str:
     return f'export PATH={shlex.quote(directory)}":$PATH"'
 
@@ -271,13 +295,18 @@ def check_bd_available(state: dict[str, Any]) -> dict[str, Any]:
         return timeout_result(command)
     if command.returncode != 0:
         state["bd_available"] = False
-        return result("fail", f"bd resolves to {path}, but bd --version failed: {detail_error(command)}")
+        return result(
+            "fail",
+            f"bd resolves to {path}, but bd --version failed: {detail_error(command)}",
+        )
     state["bd_available"] = True
     version = version_from(command.stdout)
     state["version"] = version
     if version is None:
         state["bd_available"] = False
-        return result("fail", "bd --version did not contain a parseable semantic version")
+        return result(
+            "fail", "bd --version did not contain a parseable semantic version"
+        )
     state["bd_available"] = True
     rendered = command.stdout.strip().splitlines()[0]
     return result("pass", f"bd resolves to {path}; {rendered}")
@@ -293,7 +322,9 @@ def check_bd_version_supported(state: dict[str, Any]) -> dict[str, Any]:
         return result("skip", "bd is unavailable, so its version cannot be checked")
     version = state.get("version")
     if version is None:
-        return result("fail", "bd --version did not contain a parseable semantic version")
+        return result(
+            "fail", "bd --version did not contain a parseable semantic version"
+        )
     major, minor, patch, prerelease = version
     rendered = f"{major}.{minor}.{patch}"
     if prerelease:
@@ -343,11 +374,17 @@ def origin_has_dolt_data(state: dict[str, Any]) -> bool:
     )
 
 
-def missing_database_result(state: dict[str, Any], command: CommandResult) -> dict[str, Any]:
+def missing_database_result(
+    state: dict[str, Any], command: CommandResult
+) -> dict[str, Any]:
     detail = f"bd info --json failed: {detail_error(command)}; {SETUP_RULE}"
     if origin_has_dolt_data(state):
         return result("fail", f"{detail}; git origin has refs/dolt/data", BOOTSTRAP_FIX)
-    return result("fail", f"{detail}; confirm the git origin first, then initialize the local store", INIT_FIX)
+    return result(
+        "fail",
+        f"{detail}; confirm the git origin first, then initialize the local store",
+        INIT_FIX,
+    )
 
 
 def check_store_reachable(state: dict[str, Any]) -> dict[str, Any]:
@@ -359,7 +396,9 @@ def check_store_reachable(state: dict[str, Any]) -> dict[str, Any]:
             return missing_database_result(state, command)
         return result("fail", f"bd info --json failed: {detail_error(command)}", None)
     if not isinstance(value, dict):
-        return result("fail", "bd info --json returned JSON that is not an object", None)
+        return result(
+            "fail", "bd info --json returned JSON that is not an object", None
+        )
     config = value.get("config")
     prefix = config.get("issue_prefix") if isinstance(config, dict) else None
     if not isinstance(prefix, str) or not prefix.strip():
@@ -372,7 +411,10 @@ def check_store_embedded(state: dict[str, Any]) -> dict[str, Any]:
     if command.timed_out:
         return timeout_result(command)
     if command.returncode != 0 or not isinstance(value, dict):
-        return result("skip", "bd info --json was not available, so store mode cannot be determined")
+        return result(
+            "skip",
+            "bd info --json was not available, so store mode cannot be determined",
+        )
     mode = str(value.get("mode", "")).strip().lower()
     database_path = value.get("database_path")
     path_text = str(database_path).strip() if database_path is not None else ""
@@ -380,14 +422,28 @@ def check_store_embedded(state: dict[str, Any]) -> dict[str, Any]:
     config = value.get("config")
     config = config if isinstance(config, dict) else {}
     server_modes = {"server", "shared", "proxied", "proxy", "sql-server", "global"}
-    server_configured = mode in server_modes or any("server" in str(key).lower() for key in config)
+    server_configured = mode in server_modes or any(
+        "server" in str(key).lower() for key in config
+    )
     if server_configured:
-        return result("warn", f"server configuration detected (mode={mode or 'unspecified'}); an embedded .beads store is expected")
+        return result(
+            "warn",
+            f"server configuration detected (mode={mode or 'unspecified'}); an embedded .beads store is expected",
+        )
     if ".beads" in path_parts and mode in {"", "direct", "embedded", "local"}:
-        return result("pass", f"embedded .beads store: yes (mode={mode or 'unspecified'}, database_path={path_text})")
+        return result(
+            "pass",
+            f"embedded .beads store: yes (mode={mode or 'unspecified'}, database_path={path_text})",
+        )
     if path_text or mode:
-        return result("warn", f"embedded .beads store: no or unconfirmed (mode={mode or 'unspecified'}, database_path={path_text or 'unspecified'}); an embedded .beads store is expected")
-    return result("skip", "bd info --json omitted mode and database_path, so store mode cannot be determined")
+        return result(
+            "warn",
+            f"embedded .beads store: no or unconfirmed (mode={mode or 'unspecified'}, database_path={path_text or 'unspecified'}); an embedded .beads store is expected",
+        )
+    return result(
+        "skip",
+        "bd info --json omitted mode and database_path, so store mode cannot be determined",
+    )
 
 
 def check_actor_identity(_: dict[str, Any]) -> dict[str, Any]:
@@ -395,7 +451,11 @@ def check_actor_identity(_: dict[str, Any]) -> dict[str, Any]:
         value = os.environ.get(name, "")
         if value.strip():
             return result("pass", f"{name} is set")
-    return result("fail", "BEADS_ACTOR and BD_ACTOR are both unset or blank", "in a main session, export BEADS_ACTOR='your-name'; subagent shells get BD_ACTOR from the beads plugin")
+    return result(
+        "fail",
+        "BEADS_ACTOR and BD_ACTOR are both unset or blank",
+        "in a main session, export BEADS_ACTOR='your-name'; subagent shells get BD_ACTOR from the beads plugin",
+    )
 
 
 def check_ready_work(state: dict[str, Any]) -> dict[str, Any]:
@@ -404,15 +464,25 @@ def check_ready_work(state: dict[str, Any]) -> dict[str, Any]:
     if command.timed_out:
         return timeout_result(command)
     if command.returncode != 0:
-        fix = f"see store-reachable remedy ({SETUP_RULE})" if missing_database(command) else "bd ready --json"
+        fix = (
+            f"see store-reachable remedy ({SETUP_RULE})"
+            if missing_database(command)
+            else "bd ready --json"
+        )
         return result("fail", f"bd ready --json failed: {detail_error(command)}", fix)
     try:
         value = parse_json(command.stdout)
     except (TypeError, json.JSONDecodeError):
-        return result("fail", "bd ready --json returned unparseable JSON", "bd ready --json")
+        return result(
+            "fail", "bd ready --json returned unparseable JSON", "bd ready --json"
+        )
     count = item_count(value)
     if count is None:
-        return result("fail", "bd ready --json returned an unrecognized JSON shape", "bd ready --json")
+        return result(
+            "fail",
+            "bd ready --json returned an unrecognized JSON shape",
+            "bd ready --json",
+        )
     return result("pass", f"bd ready --json is readable; {count} ready items returned")
 
 
@@ -426,10 +496,16 @@ def check_stale_leases(state: dict[str, Any]) -> dict[str, Any]:
     if help_command.timed_out:
         return timeout_result(help_command)
     if help_command.returncode != 0:
-        return result("skip", f"bd list --help failed, so --json and a result bound cannot be verified: {detail_error(help_command)}")
+        return result(
+            "skip",
+            f"bd list --help failed, so --json and a result bound cannot be verified: {detail_error(help_command)}",
+        )
     help_text = f"{help_command.stdout}\n{help_command.stderr}"
     if "--json" not in help_text:
-        return result("skip", "bd list --help does not advertise --json; stale leases cannot be inspected and no result bound can be verified")
+        return result(
+            "skip",
+            "bd list --help does not advertise --json; stale leases cannot be inspected and no result bound can be verified",
+        )
     has_limit = "--limit" in help_text
     if has_limit:
         limit_note = f"capped at {STALE_LEASE_LIMIT} rows with --limit"
@@ -445,14 +521,26 @@ def check_stale_leases(state: dict[str, Any]) -> dict[str, Any]:
     if command.timed_out:
         return timeout_result(command, note=limit_note)
     if command.returncode != 0:
-        return result("fail", f"{command_name} failed: {detail_error(command)}; {limit_note}", command_name)
+        return result(
+            "fail",
+            f"{command_name} failed: {detail_error(command)}; {limit_note}",
+            command_name,
+        )
     try:
         value = parse_json(command.stdout)
     except (TypeError, json.JSONDecodeError):
-        return result("fail", f"{command_name} returned unparseable JSON; {limit_note}", command_name)
+        return result(
+            "fail",
+            f"{command_name} returned unparseable JSON; {limit_note}",
+            command_name,
+        )
     rows = rows_from(value)
     if rows is None:
-        return result("fail", f"{command_name} returned an unrecognized JSON shape; {limit_note}", command_name)
+        return result(
+            "fail",
+            f"{command_name} returned an unrecognized JSON shape; {limit_note}",
+            command_name,
+        )
     now = dt.datetime.now(dt.UTC)
     stale: list[tuple[str, Any]] = []
     for row in rows:
@@ -463,10 +551,12 @@ def check_stale_leases(state: dict[str, Any]) -> dict[str, Any]:
             stale.append((str(row.get("id", "unknown")), expiry[0]))
     if stale:
         labels = ", ".join(f"{issue} (expired {when})" for issue, when in stale)
-        return result("warn", f"stale assigned leases: {labels}; {limit_note}", "bd unclaim <id>")
-    return result("pass", f"no expired leases among {len(rows)} open beads; {limit_note}")
-
-
+        return result(
+            "warn", f"stale assigned leases: {labels}; {limit_note}", "bd unclaim <id>"
+        )
+    return result(
+        "pass", f"no expired leases among {len(rows)} open beads; {limit_note}"
+    )
 
 
 def is_ssh_remote(url: str) -> bool:
@@ -478,7 +568,10 @@ def is_ssh_remote(url: str) -> bool:
 
 REMOTE_HOST = r"(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])"
 REMOTE_PATH = r"[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*"
-SSH_SCHEME = re.compile(rf"(?:git\+ssh|ssh)://(?:[A-Za-z0-9._~-]+@)?({REMOTE_HOST})/({REMOTE_PATH})", re.IGNORECASE)
+SSH_SCHEME = re.compile(
+    rf"(?:git\+ssh|ssh)://(?:[A-Za-z0-9._~-]+@)?({REMOTE_HOST})/({REMOTE_PATH})",
+    re.IGNORECASE,
+)
 SSH_SCP = re.compile(rf"[A-Za-z0-9._~-]+@({REMOTE_HOST}):({REMOTE_PATH})")
 
 
@@ -500,7 +593,10 @@ def remote_rewrite(remotes: list[tuple[str, str]]) -> str | None:
         https = https_remote(url)
         if https is None:
             return None
-        steps += [f"bd dolt remote remove {shlex.quote(name)}", f"bd dolt remote add {shlex.quote(name)} {shlex.quote(https)}"]
+        steps += [
+            f"bd dolt remote remove {shlex.quote(name)}",
+            f"bd dolt remote add {shlex.quote(name)} {shlex.quote(https)}",
+        ]
     return " && ".join(steps)
 
 
@@ -509,12 +605,21 @@ def check_remote_sync(state: dict[str, Any]) -> dict[str, Any]:
     if command.timed_out:
         return timeout_result(command)
     if command.returncode != 0:
-        return result("skip", f"bd dolt remote list failed; remote configuration cannot be determined read-only: {detail_error(command)}")
+        return result(
+            "skip",
+            f"bd dolt remote list failed; remote configuration cannot be determined read-only: {detail_error(command)}",
+        )
     if not isinstance(command.stdout, str):
-        return result("skip", "bd dolt remote list returned non-text output; remote configuration cannot be determined")
+        return result(
+            "skip",
+            "bd dolt remote list returned non-text output; remote configuration cannot be determined",
+        )
     text = command.stdout.strip()
     if not text:
-        return result("skip", "bd dolt remote list returned no output; remote configuration cannot be determined")
+        return result(
+            "skip",
+            "bd dolt remote list returned no output; remote configuration cannot be determined",
+        )
     if text.lower().rstrip(".") == "no remotes configured":
         return result(
             "warn",
@@ -522,29 +627,52 @@ def check_remote_sync(state: dict[str, Any]) -> dict[str, Any]:
             "bd dolt remote add origin git+https://github.com/OWNER/REPO.git",
         )
     lines = [line for line in text.splitlines() if line.strip()]
-    valid_prefixes = ("http://", "https://", "ssh://", "git://", "git@", "file://", "git+ssh://", "git+https://", "git+http://", "git+file://")
+    valid_prefixes = (
+        "http://",
+        "https://",
+        "ssh://",
+        "git://",
+        "git@",
+        "file://",
+        "git+ssh://",
+        "git+https://",
+        "git+http://",
+        "git+file://",
+    )
     ssh: list[tuple[str, str]] = []
     for line in lines:
         fields = line.split()
         if len(fields) != 2:
-            return result("skip", "bd dolt remote list returned an unrecognized remote list")
+            return result(
+                "skip", "bd dolt remote list returned an unrecognized remote list"
+            )
         remote_name, remote_url = fields
         valid_name = bool(re.fullmatch(r"[A-Za-z0-9._-]+", remote_name))
         ssh_url = is_ssh_remote(remote_url)
         valid_url = ssh_url or remote_url.startswith(valid_prefixes)
         if not valid_name or not valid_url:
-            return result("skip", "bd dolt remote list returned an unrecognized remote list")
+            return result(
+                "skip", "bd dolt remote list returned an unrecognized remote list"
+            )
         if ssh_url:
             ssh.append((remote_name, remote_url))
     if ssh:
         named = ", ".join(f"{name} ({url})" for name, url in ssh)
         fix = remote_rewrite(ssh)
-        ambiguous = "" if fix is not None else "; its https URL is ambiguous, so rewrite it by hand with bd dolt remote remove and bd dolt remote add"
-        return result("warn", f"Dolt remote {named} uses ssh; a ledger shared across hosts needs a git+https remote{ambiguous}", fix)
+        ambiguous = (
+            ""
+            if fix is not None
+            else "; its https URL is ambiguous, so rewrite it by hand with bd dolt remote remove and bd dolt remote add"
+        )
+        return result(
+            "warn",
+            f"Dolt remote {named} uses ssh; a ledger shared across hosts needs a git+https remote{ambiguous}",
+            fix,
+        )
     return result("pass", "Dolt remote configured: yes")
 
 
-# Release slices: the Python twin of shared/release-slices.ts and opencode/src/release-labels.ts.
+# Release slices: the Python twin of shared/release-slices.ts and shared/release-labels.ts.
 # Both run rules (a)-(e) of the beads-guide release-slices reference over the same bd JSON and are
 # tested on one fixture (plugins/beads/shared/fixtures/release-slices.json); keep them in parity.
 
@@ -581,7 +709,9 @@ def release_version(label: str) -> str | None:
 
 
 def is_deprecated_slice_label(label: str) -> bool:
-    return label.endswith("-blocker") or any(pattern.fullmatch(label) for pattern in DEPRECATED_LABELS)
+    return label.endswith("-blocker") or any(
+        pattern.fullmatch(label) for pattern in DEPRECATED_LABELS
+    )
 
 
 def is_release_label(label: str) -> bool:
@@ -597,7 +727,11 @@ def is_release_label(label: str) -> bool:
 def label_problem(label: str) -> str | None:
     if is_deprecated_slice_label(label):
         return f"deprecated label {label}"
-    if label.startswith("release:") and label != BACKLOG_LABEL and release_version(label) is None:
+    if (
+        label.startswith("release:")
+        and label != BACKLOG_LABEL
+        and release_version(label) is None
+    ):
         return f"malformed release label {label}"
     if label.startswith("rc.") and slice_number(label) is None:
         return f"malformed slice label {label}"
@@ -614,9 +748,13 @@ def compare_versions(a: str, b: str) -> int:
     return 0
 
 
-def read_slice(labels: list[str], is_cut: bool = False) -> tuple[dict[str, Any], list[str]]:
+def read_slice(
+    labels: list[str], is_cut: bool = False
+) -> tuple[dict[str, Any], list[str]]:
     """A bead's slice state ({kind, slice?, release?}) and every grammar problem of its labels."""
-    problems = [problem for problem in (label_problem(label) for label in labels) if problem]
+    problems = [
+        problem for problem in (label_problem(label) for label in labels) if problem
+    ]
     slices = [label for label in labels if slice_number(label) is not None]
     releases = [label for label in labels if release_version(label) is not None]
     backlog = BACKLOG_LABEL in labels
@@ -637,7 +775,9 @@ def read_slice(labels: list[str], is_cut: bool = False) -> tuple[dict[str, Any],
         return {"kind": "cut", "release": release}, problems
     if backlog:
         if number is not None or release is not None:
-            problems.append(f"{BACKLOG_LABEL} stands alone, without rc.N or release:X.Y.Z")
+            problems.append(
+                f"{BACKLOG_LABEL} stands alone, without rc.N or release:X.Y.Z"
+            )
         return {"kind": "backlog"}, problems
     if number is not None and release is None:
         problems.append(f"rc.{number} needs a release:X.Y.Z label")
@@ -677,11 +817,19 @@ def snapshot_from(value: Any, current: str | None = None) -> dict[str, Any] | st
     for row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("id"), str):
             continue
-        parent = row.get("parent") if isinstance(row.get("parent"), str) and row.get("parent") else None
+        parent = (
+            row.get("parent")
+            if isinstance(row.get("parent"), str) and row.get("parent")
+            else None
+        )
         for dep in row.get("dependencies") or []:
-            if not isinstance(dep, dict) or not isinstance(dep.get("depends_on_id"), str):
+            if not isinstance(dep, dict) or not isinstance(
+                dep.get("depends_on_id"), str
+            ):
                 continue
-            source = dep["issue_id"] if isinstance(dep.get("issue_id"), str) else row["id"]
+            source = (
+                dep["issue_id"] if isinstance(dep.get("issue_id"), str) else row["id"]
+            )
             kind = dep["type"] if isinstance(dep.get("type"), str) else "blocks"
             edges.append({"from": source, "to": dep["depends_on_id"], "type": kind})
             if kind == "parent-child" and source == row["id"] and parent is None:
@@ -692,13 +840,19 @@ def snapshot_from(value: Any, current: str | None = None) -> dict[str, Any] | st
                 metadata = json.loads(metadata) if metadata.strip() else {}
             except json.JSONDecodeError:
                 metadata = {}
-        issue_type = row.get("issue_type") if isinstance(row.get("issue_type"), str) else row.get("type")
+        issue_type = (
+            row.get("issue_type")
+            if isinstance(row.get("issue_type"), str)
+            else row.get("type")
+        )
         issues.append(
             {
                 "id": row["id"],
                 "type": issue_type if isinstance(issue_type, str) else "",
                 "status": row["status"] if isinstance(row.get("status"), str) else "",
-                "labels": [label for label in row.get("labels") or [] if isinstance(label, str)],
+                "labels": [
+                    label for label in row.get("labels") or [] if isinstance(label, str)
+                ],
                 "metadata": metadata if isinstance(metadata, dict) else {},
                 "parent": parent,
             }
@@ -724,7 +878,9 @@ def cut_problems(issue: dict[str, Any]) -> list[str]:
         return []
     problems: list[str] = []
     if issue["type"] != "task":
-        problems.append(f"a cut bead is a task, not {issue['type'] or 'an untyped bead'}")
+        problems.append(
+            f"a cut bead is a task, not {issue['type'] or 'an untyped bead'}"
+        )
     if value == "invalid":
         problems.append(f"{CUT_METADATA_KEY} must be rc.N or {FINAL_CUT}")
     return problems + read_slice(issue["labels"], True)[1]
@@ -761,32 +917,55 @@ class SliceLedger:
         return found
 
     def feature_root_above(self, issue_id: str) -> dict[str, Any] | None:
-        return next((issue for issue in self.ancestors(issue_id) if issue["type"] in FEATURE_ROOT_TYPES), None)
+        return next(
+            (
+                issue
+                for issue in self.ancestors(issue_id)
+                if issue["type"] in FEATURE_ROOT_TYPES
+            ),
+            None,
+        )
 
     def nearest_epic(self, issue_id: str) -> dict[str, Any] | None:
-        return next((issue for issue in self.ancestors(issue_id) if issue["type"] == "epic"), None)
+        return next(
+            (issue for issue in self.ancestors(issue_id) if issue["type"] == "epic"),
+            None,
+        )
 
     def cut_of(self, issue: dict[str, Any]) -> int | str | None:
         """The slice a valid cut bead cuts; a bead inside a feature root is never a cut."""
-        return valid_cut(issue) if self.feature_root_above(issue["id"]) is None else None
+        return (
+            valid_cut(issue) if self.feature_root_above(issue["id"]) is None else None
+        )
 
     def cuts(self, number: int | str, release: str) -> list[dict[str, Any]]:
-        return [issue for issue in self.snapshot["issues"] if self.cut_of(issue) == number and f"release:{release}" in issue["labels"]]
+        return [
+            issue
+            for issue in self.snapshot["issues"]
+            if self.cut_of(issue) == number and f"release:{release}" in issue["labels"]
+        ]
 
     def released_cut(self, number: int, release: str) -> str | None:
         """The closed cut bead of rc.N of release, when that slice is released."""
         cuts = self.cuts(number, release)
-        return cuts[0]["id"] if len(cuts) == 1 and cuts[0]["status"] == "closed" else None
+        return (
+            cuts[0]["id"] if len(cuts) == 1 and cuts[0]["status"] == "closed" else None
+        )
 
     def blocks(self, source: str) -> list[str]:
-        return [edge["to"] for edge in self.snapshot["edges"] if edge["from"] == source and edge["type"] == "blocks"]
+        return [
+            edge["to"]
+            for edge in self.snapshot["edges"]
+            if edge["from"] == source and edge["type"] == "blocks"
+        ]
 
     def labelled(self, number: int, release: str) -> list[str]:
         """Beads whose labels literally include rc.N and release:<release>; cut metadata plays no part."""
         return [
             issue["id"]
             for issue in self.snapshot["issues"]
-            if f"rc.{number}" in issue["labels"] and f"release:{release}" in issue["labels"]
+            if f"rc.{number}" in issue["labels"]
+            and f"release:{release}" in issue["labels"]
         ]
 
     def release_only(self, release: str) -> list[str]:
@@ -807,7 +986,11 @@ class SliceLedger:
                 used.add(cut)
             if f"release:{release}" not in issue["labels"]:
                 continue
-            used.update(number for label in issue["labels"] if (number := slice_number(label)) is not None)
+            used.update(
+                number
+                for label in issue["labels"]
+                if (number := slice_number(label)) is not None
+            )
         return sorted(used)
 
     def previous(self, number: int | str, release: str) -> int | None:
@@ -823,9 +1006,24 @@ class SliceLedger:
         previous = self.previous(number, release)
         before = self.cuts(previous, release) if previous is not None else []
         predecessor = before[0]["id"] if len(before) == 1 else None
-        scope = [target for target in self.blocks(cut) if target != predecessor] if cut else []
-        labelled = self.labelled(number, release) if isinstance(number, int) else self.release_only(release)
-        return {"cuts": cuts, "cut": cut, "predecessor": predecessor, "previous": previous, "scope": scope, "labelled": labelled}
+        scope = (
+            [target for target in self.blocks(cut) if target != predecessor]
+            if cut
+            else []
+        )
+        labelled = (
+            self.labelled(number, release)
+            if isinstance(number, int)
+            else self.release_only(release)
+        )
+        return {
+            "cuts": cuts,
+            "cut": cut,
+            "predecessor": predecessor,
+            "previous": previous,
+            "scope": scope,
+            "labelled": labelled,
+        }
 
 
 def later_than(child: dict[str, Any], epic: dict[str, Any]) -> bool:
@@ -843,7 +1041,12 @@ def finding(bead_id: str, rule: str, message: str, fix: str) -> dict[str, str]:
     return {"beadId": bead_id, "rule": rule, "message": message, "fix": fix}
 
 
-def bead_findings(ledger: SliceLedger, issue: dict[str, Any], current: str | None, out: list[dict[str, str]]) -> None:
+def bead_findings(
+    ledger: SliceLedger,
+    issue: dict[str, Any],
+    current: str | None,
+    out: list[dict[str, str]],
+) -> None:
     issue_id = issue["id"]
     grammar: set[str] = set()
     for label in issue["labels"]:
@@ -851,24 +1054,53 @@ def bead_findings(ledger: SliceLedger, issue: dict[str, Any], current: str | Non
         if problem is None:
             continue
         grammar.add(problem)
-        out.append(finding(issue_id, "label-grammar", problem, f"bd label remove {issue_id} {label}"))
+        out.append(
+            finding(
+                issue_id,
+                "label-grammar",
+                problem,
+                f"bd label remove {issue_id} {label}",
+            )
+        )
     is_open = issue["status"] != "closed"
     # Every open bead, cut beads included, belongs to release.current; checked before any cut-specific return.
-    versions = [version for label in issue["labels"] if (version := release_version(label)) is not None]
-    stale = next((version for version in versions if version != current), None) if current is not None else None
+    versions = [
+        version
+        for label in issue["labels"]
+        if (version := release_version(label)) is not None
+    ]
+    stale = (
+        next((version for version in versions if version != current), None)
+        if current is not None
+        else None
+    )
     if is_open and stale is not None:
-        slice_label = next((label for label in issue["labels"] if slice_number(label) is not None), None)
+        slice_label = next(
+            (label for label in issue["labels"] if slice_number(label) is not None),
+            None,
+        )
         fix = (
             f"close the stale cut bead {issue_id}, or relabel it release:{current} (bd label remove {issue_id} release:{stale}; bd label add {issue_id} release:{current})"
             if cut_value(issue) is not None
             else f"move it to a slice of {current} (bd label remove {issue_id} {f'{slice_label},' if slice_label else ''}release:{stale}; bd label add {issue_id} rc.N,release:{current}; fix its cut edges) or close it"
         )
-        out.append(finding(issue_id, "release-current", f"open bead in release {stale}, not release.current {current}", fix))
+        out.append(
+            finding(
+                issue_id,
+                "release-current",
+                f"open bead in release {stale}, not release.current {current}",
+                fix,
+            )
+        )
     cut = cut_value(issue)
     # Ancestry first: a bead inside a feature root carries no release label and is never a cut.
     root = ledger.feature_root_above(issue_id)
     if root is not None:
-        labels = [label for label in issue["labels"] if is_release_label(label) and label_problem(label) is None]
+        labels = [
+            label
+            for label in issue["labels"]
+            if is_release_label(label) and label_problem(label) is None
+        ]
         if labels:
             out.append(
                 finding(
@@ -922,7 +1154,9 @@ def bead_findings(ledger: SliceLedger, issue: dict[str, Any], current: str | Non
         )
     if state["kind"] != "sliced":
         return
-    released = ledger.released_cut(state["slice"], state["release"]) if is_open else None
+    released = (
+        ledger.released_cut(state["slice"], state["release"]) if is_open else None
+    )
     if released is not None:
         out.append(
             finding(
@@ -937,7 +1171,11 @@ def bead_findings(ledger: SliceLedger, issue: dict[str, Any], current: str | Non
         return
     epic_state, _ = read_slice(epic["labels"])
     if later_than(state, epic_state):
-        epic_slice = f"rc.{epic_state['slice']}, {epic_state['release']}" if epic_state["kind"] == "sliced" else BACKLOG_LABEL
+        epic_slice = (
+            f"rc.{epic_state['slice']}, {epic_state['release']}"
+            if epic_state["kind"] == "sliced"
+            else BACKLOG_LABEL
+        )
         fix = (
             f"beads_slice move {issue_id} to rc.{epic_state['slice']}, or move the epic first (raiseEpic)"
             if epic_state["kind"] == "sliced"
@@ -965,7 +1203,14 @@ def cut_findings(ledger: SliceLedger, current: str, out: list[dict[str, str]]) -
         found = ledger.scope(number)
         name = slice_name(number)
         if not found["cuts"]:
-            out.append(finding(f"cut:{name}", "cut", f"no cut bead for {name} of {current}", cut_create(number, current)))
+            out.append(
+                finding(
+                    f"cut:{name}",
+                    "cut",
+                    f"no cut bead for {name} of {current}",
+                    cut_create(number, current),
+                )
+            )
             continue
         cut = found["cut"]
         if cut is None:
@@ -982,7 +1227,14 @@ def cut_findings(ledger: SliceLedger, current: str, out: list[dict[str, str]]) -
         labels = set(found["labelled"])
         for bead in found["labelled"]:
             if bead not in edges:
-                out.append(finding(bead, "cut-scope", f"labelled {name} but cut {cut} has no edge to it", f"bd dep add {cut} {bead}"))
+                out.append(
+                    finding(
+                        bead,
+                        "cut-scope",
+                        f"labelled {name} but cut {cut} has no edge to it",
+                        f"bd dep add {cut} {bead}",
+                    )
+                )
         for bead in found["scope"]:
             if bead not in labels:
                 final = number == FINAL_CUT
@@ -993,7 +1245,9 @@ def cut_findings(ledger: SliceLedger, current: str, out: list[dict[str, str]]) -
                         f"final cut {cut} blocks on it but it belongs to an rc slice or to no part of {current}"
                         if final
                         else f"cut {cut} of {name} blocks on it but it is not labelled {name},release:{current}",
-                        f"bd dep remove {cut} {bead}" if final else f"bd dep remove {cut} {bead}, or label it {name},release:{current}",
+                        f"bd dep remove {cut} {bead}"
+                        if final
+                        else f"bd dep remove {cut} {bead}, or label it {name},release:{current}",
                     )
                 )
         previous = found["previous"]
@@ -1061,7 +1315,11 @@ def release_config(key: str, state: dict[str, Any]) -> str | None | dict[str, An
     except (TypeError, json.JSONDecodeError):
         return result(status, f"{name} returned unparseable JSON", name)
     if kind == "invalid":
-        return result(status, f"{name} returned an unrecognized JSON shape, without a string value", name)
+        return result(
+            status,
+            f"{name} returned an unrecognized JSON shape, without a string value",
+            name,
+        )
     return text
 
 
@@ -1070,7 +1328,10 @@ def check_release_slices(state: dict[str, Any]) -> dict[str, Any]:
     if isinstance(model, dict):
         return model
     if model != RC_MODEL:
-        return result("skip", f"release.model is {model or 'unset'}; this ledger does not use release slices")
+        return result(
+            "skip",
+            f"release.model is {model or 'unset'}; this ledger does not use release slices",
+        )
     current = release_config("release.current", state)
     if isinstance(current, dict):
         return current
@@ -1089,9 +1350,18 @@ def check_release_slices(state: dict[str, Any]) -> dict[str, Any]:
         return result("fail", snapshot, name)
     findings = analyze_slices(snapshot)
     if not findings:
-        return result("pass", f"no release-slice findings among {len(snapshot['issues'])} beads")
-    shown = "; ".join(f"{item['beadId']} [{item['rule']}] {item['message']}" for item in findings[:RELEASE_FINDINGS_SHOWN])
-    return result("fail", f"{len(findings)} release-slice finding(s); first: {shown}", findings[0]["fix"])
+        return result(
+            "pass", f"no release-slice findings among {len(snapshot['issues'])} beads"
+        )
+    shown = "; ".join(
+        f"{item['beadId']} [{item['rule']}] {item['message']}"
+        for item in findings[:RELEASE_FINDINGS_SHOWN]
+    )
+    return result(
+        "fail",
+        f"{len(findings)} release-slice finding(s); first: {shown}",
+        findings[0]["fix"],
+    )
 
 
 CHECKS = {
@@ -1107,11 +1377,17 @@ CHECKS = {
 }
 
 
-def summary(check_results: list[dict[str, Any]], elapsed_seconds: float | None = None) -> str:
+def summary(
+    check_results: list[dict[str, Any]], elapsed_seconds: float | None = None
+) -> str:
     counts = dict.fromkeys(("pass", "warn", "fail", "skip"), 0)
     for check in check_results:
         counts[check["status"]] += 1
-    parts = [f"{counts['pass']} pass", f"{counts['warn']} warn", f"{counts['fail']} fail"]
+    parts = [
+        f"{counts['pass']} pass",
+        f"{counts['warn']} warn",
+        f"{counts['fail']} fail",
+    ]
     if counts["skip"]:
         parts.append(f"{counts['skip']} skip")
     rendered = ", ".join(parts)
@@ -1125,7 +1401,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run read-only Beads preflight checks")
     parser.add_argument("--json", action="store_true", dest="as_json")
     parser.add_argument("--only", help="comma-separated check ids")
-    parser.add_argument("--include-slow", action="store_true", help="run the opt-in open-bead lease scan")
+    parser.add_argument(
+        "--include-slow",
+        action="store_true",
+        help="run the opt-in open-bead lease scan",
+    )
     parser.add_argument(
         "--timeout",
         type=float,
@@ -1133,7 +1413,9 @@ def main() -> int:
         metavar="SECONDS",
         help=f"per-command timeout (default: {DEFAULT_TIMEOUT_SECONDS:g})",
     )
-    parser.add_argument("--apply", action="store_true", help="report that no safe automatic fix exists")
+    parser.add_argument(
+        "--apply", action="store_true", help="report that no safe automatic fix exists"
+    )
     args = parser.parse_args()
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("--timeout must be a finite number greater than zero")
@@ -1161,14 +1443,21 @@ def main() -> int:
     if args.as_json:
         print(json.dumps(report, separators=(",", ":")))
         if args.apply:
-            print("No beads check has a safe automatic fix; --apply performed no mutation.", file=sys.stderr)
+            print(
+                "No beads check has a safe automatic fix; --apply performed no mutation.",
+                file=sys.stderr,
+            )
     else:
         for check in checks:
             fix = f"; fix: {check['fix']}" if check["fix"] else ""
-            print(f"{check['id']:<30} {check['status'].upper():<5} {check['detail']}{fix}")
+            print(
+                f"{check['id']:<30} {check['status'].upper():<5} {check['detail']}{fix}"
+            )
         print(f"Summary: {report['summary']}")
         if args.apply:
-            print("No beads check has a safe automatic fix; --apply performed no mutation.")
+            print(
+                "No beads check has a safe automatic fix; --apply performed no mutation."
+            )
     return 0 if report["ok"] else 1
 
 

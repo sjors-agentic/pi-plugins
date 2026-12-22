@@ -35,18 +35,21 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from pydantic.alias_generators import to_camel
 
+
 class Wire(BaseModel):
     model_config = ConfigDict(
-        alias_generator=to_camel,       # sku_code <-> "skuCode" on the wire
-        validate_by_name=True,          # Python code may still pass sku_code=...
-        serialize_by_alias=True,        # model_dump() emits camelCase
-        extra="forbid",                 # unknown keys are an error
+        alias_generator=to_camel,  # sku_code <-> "skuCode" on the wire
+        validate_by_name=True,  # Python code may still pass sku_code=...
+        serialize_by_alias=True,  # model_dump() emits camelCase
+        extra="forbid",  # unknown keys are an error
         frozen=True,
     )
+
 
 class LineItem(Wire):
     sku_code: str
     quantity: Annotated[int, Field(gt=0)]
+
 
 items = TypeAdapter(list[LineItem]).validate_json(body)
 ```

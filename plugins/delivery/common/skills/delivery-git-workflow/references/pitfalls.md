@@ -46,13 +46,7 @@
 
 - **Symptom:** `worktree.owner: observed "a receipt or worktree of a repository other than this session's"` or `worktree.marker: observed`
 - **Cause:** The receipt or worktree belongs to a different repository and no `repo` named it, or the registered worktree's `.git` is now a symlink, FIFO or a file naming another repository. No Git ran in it.
-- **Fix:** Pass `repo` and `repoPath` (the receipt's `repo.canonicalRoot`) so cleanup runs in that clone; this works in OpenCode and pi. You can also run `delivery_cleanup` from a session there. For `worktree.marker`, inspect the worktree's `.git` by hand and do not run Git in it until it names this repository's `worktrees/` directory.
-
-## `delivery_cleanup` in another repository refuses on its project
-
-- **Symptom:** `host worktree.list failed (the sessions name ..., expected exactly one OpenCode project for <root>`
-- **Cause:** OpenCode tracks a worktree per project. For another repository, delivery reads the project from the sessions in that clone and in the worktree. It removes nothing unless they name exactly one project, because a git removal could strand the host's entry.
-- **Fix:** With no session there, open one in the clone. With two projects, move or delete the sessions of the wrong one. Then call `delivery_cleanup` again with the same `repo` and `repoPath`.
+- **Fix:** Pass `repo` and `repoPath` (the receipt's `repo.canonicalRoot`) so cleanup runs in that clone. You can also run `delivery_cleanup` from a session there. For `worktree.marker`, inspect the worktree's `.git` by hand and do not run Git in it until it names this repository's `worktrees/` directory.
 
 ## `gh pr checks --watch` finds no checks right after a push
 
@@ -77,18 +71,6 @@
 - **Symptom:** A direct merge fails with `Repository rule violations found`, often followed by a line like "Changes must be made through the merge queue" (approximate text, not an exact diagnostic)
 - **Cause:** The base branch requires a GitHub merge queue. `delivery_land` enqueues on such a branch itself (see the `queued: true` entry); an installed delivery plugin older than merge-queue support merges directly and fails. `gh pr merge` on a queue branch is not safe: with checks still pending it silently enables auto-merge without `--auto`, and that stays armed across pushes.
 - **Fix:** Land with `delivery_land`; update the delivery plugin if it does not enqueue. Only when the tool cannot be used, wait until the required checks are green on the reviewed head and enqueue with GraphQL, which refuses a different head: `gh api graphql -f query='mutation($id:ID!,$oid:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$oid}){mergeQueueEntry{state}}}' -f id="$(gh pr view <n> --json id -q .id)" -f oid=<reviewed-sha>`, watch `gh pr view <n> --json state,mergeCommit,headRefOid` until MERGED with `headRefOid` equal to the reviewed SHA, and close the bead by hand with the PR number and merge SHA. Never pass `--auto`.
-
-## An OpenCode restart did not pick up a merged plugin fix
-
-- **Symptom:** `opencode plugin check` lists a plugin as `(update available)` after OpenCode restarted
-- **Cause:** Server startup only checks unpinned npm and git plugins for updates; it does not change the installed package.
-- **Fix:** Run `opencode plugin update`, and run it again with the project directory as `workdir` for plugins a project's `.opencode/opencode.json` loads. If the update times out, update one plugin at a time with `opencode plugin update <id>`. Then confirm `opencode plugin check` shows `(current)`. A running server keeps the plugin code it loaded until a reload.
-
-## Two sessions editing one worktree after an OpenCode restart
-
-- **Symptom:** `already has a live writer session ses_` from subagent-worktree, or two writers committing to the same branch and worktree after OpenCode restarted
-- **Cause:** After a restart OpenCode resumes interrupted subagents on its own, and they show as running. Re-spawning a writer for the same branch then adds a second live session to that worktree. A writer whose server died and that never ran again also shows as running, so the guard refuses every new writer in its worktree.
-- **Fix:** After a restart, list your background work first. Re-spawn only sessions that are gone, never two writers per worktree. Send a follow-up (pass its `sessionID`) to the surviving session, or stop it before you spawn a new one. A dead writer blocks its worktree until you free it. First stop that session, including any shell or terminal it left running, and check that its worktree is clean and pushed. Then delete the session in OpenCode. To hand its lane to the new writer, call `subagent_worktree_merge` with `method: "release"` and its `sessionID`; the release refuses while the session still exists. Then spawn the new writer into that worktree. The guard has three limits. It coordinates spawns within one OpenCode server instance only, so spawns from separate server instances are not coordinated: keep one orchestrator per worktree. A session lookup that fails or times out lets the spawn through with a warning. It checks only a writer spawned into a worktree named by `worktree`, not a writer that runs in place.
 
 ## Each push to main cancels the main run
 

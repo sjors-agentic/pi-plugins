@@ -26,7 +26,12 @@ def op_matches(op: dict | None, check: dict | None) -> bool:
         return True
     if not isinstance(op, dict):
         return False
-    return all(str(op.get(k)) in [str(x) for x in v] if isinstance(v, list) else str(op.get(k)) == str(v) for k, v in check.items())
+    return all(
+        str(op.get(k)) in [str(x) for x in v]
+        if isinstance(v, list)
+        else str(op.get(k)) == str(v)
+        for k, v in check.items()
+    )
 
 
 def load(path: Path) -> dict:
@@ -39,7 +44,12 @@ def load(path: Path) -> dict:
 def score(run_dir: Path, scope: str) -> dict:
     key = load(HERE / "answer-key.json")["scopes"][scope]
     cand = load(run_dir / "candidates.json")
-    decided = {c["fid"] for d in cand["lenses"].values() for c in d["candidates"] if c["decided"]}
+    decided = {
+        c["fid"]
+        for d in cand["lenses"].values()
+        for c in d["candidates"]
+        if c["decided"]
+    }
     proposal = load(run_dir / "proposed.json")
     by_fid = {f["fid"]: f for f in proposal["findings"]}
     parse_errors = [e for e in proposal.get("errors", []) if "no findings JSON" in e]
@@ -57,7 +67,9 @@ def score(run_dir: Path, scope: str) -> dict:
                 row["tp"] += 1
             else:
                 row["fn"] += 1
-                misses.append(f"FN {fid}: got {got.get('verdict')} op={json.dumps(got.get('op'))}")
+                misses.append(
+                    f"FN {fid}: got {got.get('verdict')} op={json.dumps(got.get('op'))}"
+                )
         elif confirmed:
             row["fp"] += 1
             misses.append(f"FP {fid}: {got.get('evidence', '')[:120]}")
@@ -68,10 +80,16 @@ def score(run_dir: Path, scope: str) -> dict:
     fn = sum(r["fn"] for r in per_lens.values())
     spec_text = json.dumps([f for f in proposal["findings"] if f["lens"] == "spec"])
     spec_hits = {m: (m in spec_text) for m in key.get("spec_mentions", [])}
-    missing_files = [p for p in {s.get("findings_file") for s in cand.get("spawn", [])} if p and not (run_dir / p).exists()]
+    missing_files = [
+        p
+        for p in {s.get("findings_file") for s in cand.get("spawn", [])}
+        if p and not (run_dir / p).exists()
+    ]
     expected_decided = set(key["decided"])
     return {
-        "decided_recall": len(decided & expected_decided) / len(expected_decided) if expected_decided else 1.0,
+        "decided_recall": len(decided & expected_decided) / len(expected_decided)
+        if expected_decided
+        else 1.0,
         "decided_missing": sorted(expected_decided - decided),
         "decided_extra": sorted(decided - expected_decided),
         "judgment_recall": tp / (tp + fn) if tp + fn else 1.0,
@@ -95,7 +113,10 @@ def main() -> int:
     args = parser.parse_args()
     result = score(Path(args.run_dir), args.scope)
     if args.export_before and args.export_after:
-        result["ledger_unchanged"] = Path(args.export_before).read_bytes() == Path(args.export_after).read_bytes()
+        result["ledger_unchanged"] = (
+            Path(args.export_before).read_bytes()
+            == Path(args.export_after).read_bytes()
+        )
     result["pass"] = (
         result["decided_recall"] == 1.0
         and result["judgment_recall"] >= 0.80

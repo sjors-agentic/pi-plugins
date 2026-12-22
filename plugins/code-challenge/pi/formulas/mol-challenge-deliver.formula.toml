@@ -42,8 +42,10 @@ labels = ["code-challenge", "sub:deliver", "phase:deliver"]
 description = """
 Run the code-challenge skill, phase DELIVER, from run {{run_id}}. Write report.json and validate it
 against references/report.schema.json; validate every decisions.jsonl line against
-references/decisions.schema.json. Print report.md in chat with the run directory path. List every
-gap: missing analyzers, benchmarks not run, areas not read.
+references/decisions.schema.json. Write the scan's coverage entries to report.json as typed
+coverage rows: each ran row needs its raw output under scan/, and every other row a reason. Print
+report.md in chat with the run directory path. List every gap: missing analyzers, benchmarks not
+run, areas not read.
 """
 
 [[steps]]
