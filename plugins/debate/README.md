@@ -16,29 +16,14 @@ directory carries the license text and a NOTICE listing the changes.
 The skills ask their question rounds through your preferred question tool, or as a
 numbered markdown round in chat when no question tool is available.
 
-[parley](../parley/README.md) is one such tool for OpenCode: it shows the whole round in one
-TUI panel. Install it beside this plugin to get the panel:
-
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/parley/opencode'
-```
+[parley](../parley/README.md) is one such tool: it shows the whole round in one
+TUI panel. Install `npm:@srobroek/pi-parley-rounds` beside this plugin to get the panel.
 
 ## Install
 
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/debate/opencode'
-```
-
-Claude Code installs the same skills from this repository's marketplace:
-
-```sh
-claude plugin marketplace add sjors-agentic/harness-plugins
-claude plugin install debate@harness-plugins
-```
-
 A skill you already have with the same name wins over the plugin's copy.
 
-## pi
+## Council
 
 ```sh
 pi install npm:@srobroek/pi-debate
