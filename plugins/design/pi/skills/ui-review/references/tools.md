@@ -45,7 +45,6 @@ plugin's README.
 The design skills name browser steps by what they measure. Run each step in one of these
 browsers:
 
-- the OpenCode desktop browser tools
 - the Playwright MCP server, which is the browser of the design package on pi
 - a Playwright script: run `npx --yes playwright install chromium` one time, then run the
   script with `node`
@@ -53,21 +52,21 @@ browsers:
 Probe snippets elsewhere in this package are page-side functions: pass them to the
 evaluate step unchanged.
 
-| step | OpenCode desktop browser | Playwright MCP | Playwright |
-|---|---|---|---|
-| open a route | `browser.tabs.open`, `browser.navigate` | `browser_navigate` | `page.goto(url)` |
-| ARIA snapshot | `browser.snapshot` | `browser_snapshot` | `page.locator("body").ariaSnapshot()` |
-| computed style, any page-side probe | `browser.evaluate` | `browser_evaluate` | `page.evaluate(fn)` |
-| keyboard | `browser.press` | `browser_press_key` | `page.keyboard.press("Tab")` |
-| click, fill, select | `browser.click`, `browser.fill`, `browser.select` | `browser_click`, `browser_type`, `browser_select_option` | `page.click`, `page.fill`, `page.selectOption` |
-| wait for an element or text | `browser.wait` | `browser_wait_for` | `page.waitForSelector`, `page.waitForFunction` |
-| viewport width | none; use Playwright | `browser_resize`, one width per call | `page.setViewportSize({ width, height })` |
-| device emulation | none; use Playwright | none | a context from `devices["iPhone 8"]` |
-| reduced motion | none; use Playwright | `browser_emulate_media` | `page.emulateMedia({ reducedMotion: "reduce" })` |
-| console and page errors | `browser.console` | `browser_console_messages` | `page.on("console")`, `page.on("pageerror")` |
-| failed requests | `browser.network.list` | `browser_network_requests` | `page.on("requestfailed")`, `page.on("response")` |
-| screenshot | `browser.screenshot` | `browser_take_screenshot` | `page.screenshot({ fullPage })`, `locator.screenshot()` |
-| screenshot diff | none | none | `expect(page).toHaveScreenshot()` in `@playwright/test`, with its threshold |
+| step | Playwright MCP | Playwright |
+|---|---|---|
+| open a route | `browser_navigate` | `page.goto(url)` |
+| ARIA snapshot | `browser_snapshot` | `page.locator("body").ariaSnapshot()` |
+| computed style, any page-side probe | `browser_evaluate` | `page.evaluate(fn)` |
+| keyboard | `browser_press_key` | `page.keyboard.press("Tab")` |
+| click, fill, select | `browser_click`, `browser_type`, `browser_select_option` | `page.click`, `page.fill`, `page.selectOption` |
+| wait for an element or text | `browser_wait_for` | `page.waitForSelector`, `page.waitForFunction` |
+| viewport width | `browser_resize`, one width per call | `page.setViewportSize({ width, height })` |
+| device emulation | none | a context from `devices["iPhone 8"]` |
+| reduced motion | `browser_emulate_media` | `page.emulateMedia({ reducedMotion: "reduce" })` |
+| console and page errors | `browser_console_messages` | `page.on("console")`, `page.on("pageerror")` |
+| failed requests | `browser_network_requests` | `page.on("requestfailed")`, `page.on("response")` |
+| screenshot | `browser_take_screenshot` | `page.screenshot({ fullPage })`, `locator.screenshot()` |
+| screenshot diff | none | `expect(page).toHaveScreenshot()` in `@playwright/test`, with its threshold |
 
 With Playwright MCP, do one width at a time: resize, measure, then go to the next width.
 A probe that runs in parallel with a resize can read the old width.
@@ -223,8 +222,7 @@ None of these is fetched.
 
 | bin | source | invocation | what it is for | when to use it rather than the alternative |
 |---|---|---|---|---|
-| `claude` | Claude Code | `claude plugin marketplace add "<owner>/<repo>"`, then `claude plugin install "<name>@<marketplace>"` | installs an upstream design skill in Claude Code | the `design-upstream-preflight` skill names each address and the OpenCode route (a clone listed under `skills` in the config) |
-| `git` | preinstalled | `git clone --depth 1 "https://github.com/<owner>/<repo>" "$HOME/.local/share/design-upstream/<repo>"` | fetches an upstream skill repo for OpenCode | then add its skills directory to the `skills` config array |
+| `git` | preinstalled | `git clone --depth 1 "https://github.com/<owner>/<repo>" "$HOME/.local/share/design-upstream/<repo>"` | fetches an upstream skill repo | then add its skills directory to the `skills` array of `~/.pi/agent/settings.json` |
 | `curl` | preinstalled | `curl -sS -o /dev/null -w '%{http_code}' "<url>"` | proves a route serves: a story index, a manifest, a prototype URL | for reachability and status only. It returns transferred bytes, never a rendered surface, so a claim about what a page LOOKS like still needs a browser |
 
 ## Never trust an exit code alone
@@ -263,6 +261,6 @@ real installed directory FIRST, then substitute it.
 <installed-ss-score>/scripts/styleseed-check.mjs
 ```
 
-`${CLAUDE_PLUGIN_ROOT}` is substituted only into MCP `command`, `cwd`, `args`, and `env`,
-never into skill body text and never into the shell. The two StyleSeed forms are literal
-prose placeholders and were never variables at all.
+`${CLAUDE_PLUGIN_ROOT}` is a Claude Code variable; pi substitutes it nowhere, neither in skill
+body text nor in the shell. The two StyleSeed forms are literal prose placeholders and were never
+variables at all.

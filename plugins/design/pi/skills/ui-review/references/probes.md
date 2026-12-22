@@ -421,8 +421,8 @@ by reading the surface, not by this probe.
 
 These run in the driver, not inside the page. Start collecting before the first
 navigation and scope the count to one surface: a tab that was already open carries
-diagnostics from earlier pages. With the OpenCode desktop browser read `browser.console`
-and `browser.network.list` for the tab. With Playwright, listen before `goto`:
+diagnostics from earlier pages. With Playwright MCP read `browser_console_messages`
+and `browser_network_requests`. With a Playwright script, listen before `goto`:
 
 ```js
 const errors = [];
