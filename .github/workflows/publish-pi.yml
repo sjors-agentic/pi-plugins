@@ -36,6 +36,7 @@ jobs:
       EXPECT_SHA: ${{ inputs.expect-sha }}
     steps:
       - name: Validate inputs
+        id: validate
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^([a-z0-9][a-z0-9-]*)--v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must be <plugin>--vX.Y.Z, got: $TAG"; exit 1; }
@@ -45,6 +46,7 @@ jobs:
             exit 1
           fi
           echo "PLUGIN=$from_tag" >> "$GITHUB_ENV"
+          echo "plugin=$from_tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ inputs.tag }}
@@ -60,16 +62,18 @@ jobs:
           registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install --global npm@^11.5.1
-      - name: Publish the tagged pi package
-        run: |
-          set -euo pipefail
-          dir="plugins/$PLUGIN/pi"
-          [ -f "$dir/package.json" ] || { echo "$dir/package.json does not exist at $TAG"; exit 1; }
-          name=$(node -p "require('./$dir/package.json').name")
-          version=$(node -p "require('./$dir/package.json').version")
-          [ "$TAG" = "${PLUGIN}--v${version}" ] || { echo "$dir/package.json is $version, tag is $TAG"; exit 1; }
-          if npm view "$name@$version" version >/dev/null 2>&1; then
-            echo "$name@$version is already on npm, nothing to do"
-            exit 0
-          fi
-          npm publish "./$dir" --provenance --access public
+      # The shared composite checks the tag against .github/release-families.yml and the package version
+      # against the tag, skips a version npm already has, and runs npm publish --provenance --access public
+      # --tag latest. protect-latest makes it refuse a version below npm's latest first: the explicit --tag latest
+      # drops the guard npm applies only to an implicit tag, so a republish of an older release could move latest
+      # back. first-publish stays off: a package's first publish is by hand (docs/engineering.md), because npm
+      # attaches a trusted publisher only to an existing package. The trusted publishers keep naming release.yml
+      # (the caller) and no environment.
+      - uses: sjors-agentic/ci-workflows/actions/publish-npm@25d8aec6dc9fdab0413ba24679f1ca0122bd7589 # v3.3.0
+        with:
+          packages: plugins/${{ steps.validate.outputs.plugin }}/pi
+          tag: ${{ inputs.tag }}
+          component: ${{ steps.validate.outputs.plugin }}
+          provenance: "true"
+          protect-latest: "true"
+          environment: none

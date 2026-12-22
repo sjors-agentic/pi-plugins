@@ -1,0 +1,97 @@
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
+#
+# Dry-runs the npm publish of publish-pi.yml on pull requests that touch the release path. It publishes
+# nothing, holds no id-token and is not a required check. Each leg runs the shared publish-npm action with
+# dry-run on one plugin's current tag, <plugin>--v<version from plugins/<plugin>/pi/package.json>:
+# - a plugin whose pi/package.json the PR changes and keeps (a release PR bumps them), so npm packs the new version;
+# - otherwise agent-coder, or the first plugin that still has a manifest when agent-coder has none, and no leg at all
+#   when no plugin has one. For a published version the action skips it with a notice after the guard, channel and
+#   version checks.
+# The legs stay on ubuntu-latest: publish-npm refuses any other runner.
+name: publish-dry-run
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/publish-pi.yml"
+      - ".github/workflows/publish-dry-run.yml"
+      - ".github/workflows/release.yml"
+      - ".github/release-families.yml"
+      - "plugins/*/pi/package.json"
+
+permissions: {}
+
+concurrency:
+  group: publish-dry-run-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plugins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      plugins: ${{ steps.list.outputs.plugins }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Plugins whose pi package the PR changes
+        id: list
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          # A removed plugin has no manifest at HEAD to pack: keep only the plugins whose pi/package.json still exists.
+          # :(glob) makes * stop at /, so plugins/x/fixtures/pi/package.json is not taken for plugins/x/pi/package.json.
+          changed=$(git diff --name-only --diff-filter=d "$BASE" HEAD -- ':(glob)plugins/*/pi/package.json' | cut -d/ -f2 | sort -u)
+          if [ -z "$changed" ]; then
+            # Nothing the PR changes survives: take agent-coder when it still has a manifest at HEAD, else the
+            # first plugin that does. With no manifest at all there is nothing to dry-run, and the job skips.
+            if [ -f plugins/agent-coder/pi/package.json ]; then
+              changed=agent-coder
+            else
+              changed=$(git ls-files ':(glob)plugins/*/pi/package.json' | cut -d/ -f2 | sort -u | head -n 1)
+            fi
+          fi
+          echo "plugins=$(printf '%s\n' "$changed" | jq -Rnc '[inputs | select(length > 0)]')" | tee -a "$GITHUB_OUTPUT"
+
+  publish-dry-run:
+    needs: plugins
+    if: ${{ needs.plugins.outputs.plugins != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJSON(needs.plugins.outputs.plugins) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      # Trusted publishing needs npm 11.5.1 or later; publish-npm checks it.
+      - run: npm install --global npm@^11.5.1 # zizmor: ignore[adhoc-packages] (publish-npm needs npm 11.5.1 or later)
+      - name: The tag a release of this version gets
+        id: tag
+        env:
+          PLUGIN: ${{ matrix.plugin }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version "plugins/$PLUGIN/pi/package.json")
+          echo "tag=${PLUGIN}--v${version}" >> "$GITHUB_OUTPUT"
+      - uses: sjors-agentic/ci-workflows/actions/publish-npm@25d8aec6dc9fdab0413ba24679f1ca0122bd7589 # v3.3.0
+        with:
+          packages: plugins/${{ matrix.plugin }}/pi
+          tag: ${{ steps.tag.outputs.tag }}
+          component: ${{ matrix.plugin }}
+          provenance: "true"
+          environment: none
+          dry-run: "true"
