@@ -2,12 +2,16 @@
 #
 # Dry-runs the npm publish of publish-pi.yml on pull requests that touch the release path. It publishes
 # nothing, holds no id-token and is not a required check. Each leg runs the shared publish-npm action with
-# dry-run on one plugin's current tag, <plugin>--v<version from plugins/<plugin>/pi/package.json>:
+# dry-run on one plugin's current tag, <plugin>--v<version from plugins/<plugin>/pi/package.json>. One job
+# loops over the plugins, so a release PR that bumps every plugin costs one runner, not one per plugin:
 # - a plugin whose pi/package.json the PR changes and keeps (a release PR bumps them), so npm packs the new version;
 # - otherwise agent-coder, or the first plugin that still has a manifest when agent-coder has none, and no leg at all
 #   when no plugin has one. For a published version the action skips it with a notice after the guard, channel and
 #   version checks.
-# The legs stay on ubuntu-latest: publish-npm refuses any other runner.
+# The loop runs the steps of the publish-npm action (guard, channel, npm-check, publish) with its inputs as
+# CIWF_* variables from a checkout of the same ci-workflows commit, because a composite action cannot be
+# called in a loop. Each plugin gets a row in the job summary and the job fails when any plugin fails.
+# The job stays on ubuntu-latest: publish-npm refuses any other runner.
 name: publish-dry-run
 
 on:
@@ -26,17 +30,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  plugins:
+  publish-dry-run:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
-    outputs:
-      plugins: ${{ steps.list.outputs.plugins }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sjors-agentic/ci-workflows
+          ref: 25d8aec6dc9fdab0413ba24679f1ca0122bd7589 # v3.3.0
+          path: .ciwf
           persist-credentials: false
       - name: Plugins whose pi package the PR changes
         id: list
@@ -57,41 +65,72 @@ jobs:
             fi
           fi
           echo "plugins=$(printf '%s\n' "$changed" | jq -Rnc '[inputs | select(length > 0)]')" | tee -a "$GITHUB_OUTPUT"
-
-  publish-dry-run:
-    needs: plugins
-    if: ${{ needs.plugins.outputs.plugins != '[]' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        plugin: ${{ fromJSON(needs.plugins.outputs.plugins) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ steps.list.outputs.plugins != '[]' }}
         with:
           node-version: "26"
           package-manager-cache: false
       # Trusted publishing needs npm 11.5.1 or later; publish-npm checks it.
       - run: npm install --global npm@^11.5.1 # zizmor: ignore[adhoc-packages] (publish-npm needs npm 11.5.1 or later)
-      - name: The tag a release of this version gets
-        id: tag
+        if: ${{ steps.list.outputs.plugins != '[]' }}
+      - name: Dry-run the publish of each plugin
+        if: ${{ steps.list.outputs.plugins != '[]' }}
         env:
-          PLUGIN: ${{ matrix.plugin }}
+          PLUGINS: ${{ steps.list.outputs.plugins }}
         run: |
-          set -euo pipefail
-          version=$(jq -er .version "plugins/$PLUGIN/pi/package.json")
-          echo "tag=${PLUGIN}--v${version}" >> "$GITHUB_OUTPUT"
-      - uses: sjors-agentic/ci-workflows/actions/publish-npm@25d8aec6dc9fdab0413ba24679f1ca0122bd7589 # v3.3.0
-        with:
-          packages: plugins/${{ matrix.plugin }}/pi
-          tag: ${{ steps.tag.outputs.tag }}
-          component: ${{ matrix.plugin }}
-          provenance: "true"
-          environment: none
-          dry-run: "true"
+          set -uo pipefail
+          # PLUGINS is a JSON array of directory names. Each name is read into a quoted array and must be a plain
+          # directory name, so a changed directory like "a b" fails its own row instead of being split into two
+          # plugins that exist.
+          names=$(jq -r '.[]' <<<"$PLUGINS") || exit 1
+          mapfile -t plugins <<<"$names"
+          if [ "${#plugins[@]}" -eq 0 ] || [ -z "${plugins[0]}" ]; then
+            echo "::error::no plugin to dry-run"
+            exit 1
+          fi
+          ciwf_run="$GITHUB_WORKSPACE/.ciwf/scripts/ciwf-run"
+          # The inputs of the publish-npm action at its defaults, except for the ones this workflow sets.
+          export CIWF_REGISTRY=npm CIWF_FAMILIES_FILE=.github/release-families.yml CIWF_DIST_TAG=auto \
+            CIWF_ENVIRONMENT=none CIWF_DRY_RUN=true CIWF_ACCESS=public CIWF_PROVENANCE=true \
+            CIWF_PROTECT_LATEST=false CIWF_FIRST_PUBLISH=false
+          bash "$ciwf_run" registry guard || exit 1
+          bash "$ciwf_run" registry npm-check || exit 1
+          # ciwf writes its own lines to the job summary: collect them per plugin and print them under the table.
+          work=$(mktemp -d)
+          summary="$GITHUB_STEP_SUMMARY"
+          printf '### publish-dry-run\n\n| plugin | tag | result |\n| --- | --- | --- |\n' >> "$summary"
+          failed=""
+          for plugin in "${plugins[@]}"; do
+            echo "::group::$plugin"
+            if [[ ! $plugin =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+              tag="(invalid name)"
+              result=FAILED
+              failed="$failed [$plugin]"
+              echo "::error title=publish-dry-run::the changed plugin directory '$plugin' is not a plain directory name"
+            else
+              tag=$(jq -er .version "plugins/$plugin/pi/package.json" 2>/dev/null) && tag="${plugin}--v${tag}" || tag="(no version)"
+              # && between the two commands: the subshell is an `if` condition, where `set -e` does not apply, so a
+              # failed channel check must stop the chain itself and never reach npm-publish.
+              if (
+                export CIWF_TAG="$tag" CIWF_COMPONENT="$plugin" CIWF_PACKAGES="plugins/$plugin/pi"
+                export GITHUB_OUTPUT="$work/$plugin.out" GITHUB_STEP_SUMMARY="$work/$plugin.md"
+                bash "$ciwf_run" registry channel && bash "$ciwf_run" registry npm-publish
+              ); then
+                result=passed
+              else
+                result=FAILED
+                failed="$failed $plugin"
+                echo "::error title=publish-dry-run::$plugin failed its publish dry-run"
+              fi
+            fi
+            echo "::endgroup::"
+            echo "| $plugin | \`$tag\` | $result |" >> "$summary"
+          done
+          for plugin in "${plugins[@]}"; do
+            [ -f "$work/$plugin.md" ] || continue
+            { echo; echo "**$plugin**"; cat "$work/$plugin.md"; } >> "$summary"
+          done
+          if [ -n "$failed" ]; then
+            echo "publish dry-run failed for:$failed"
+            exit 1
+          fi
