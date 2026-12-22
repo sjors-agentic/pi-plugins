@@ -672,7 +672,7 @@ def check_remote_sync(state: dict[str, Any]) -> dict[str, Any]:
     return result("pass", "Dolt remote configured: yes")
 
 
-# Release slices: the Python twin of shared/release-slices.ts and opencode/src/release-labels.ts.
+# Release slices: the Python twin of shared/release-slices.ts and shared/release-labels.ts.
 # Both run rules (a)-(e) of the beads-guide release-slices reference over the same bd JSON and are
 # tested on one fixture (plugins/beads/shared/fixtures/release-slices.json); keep them in parity.
 
