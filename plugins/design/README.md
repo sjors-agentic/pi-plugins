@@ -76,7 +76,7 @@ against `scripts/impeccable-pins.json`), and read the vendored diff before you m
 The vendored text stays as upstream wrote it, apart from the install paths, the listing
 description and the launchers' download guard. Changes to the skill's behavior go in an overrides page instead:
 
-- [`impeccable-overrides.md`](common/skills/design-guide/references/impeccable-overrides.md)
+- [`impeccable-overrides.md`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/design/common/skills/design-guide/references/impeccable-overrides.md)
   in `design-guide`, for example a smaller harden pass and no sign-in prompt.
 - `design-guide` and the agents that use `impeccable` load it after the skill.
 
@@ -154,7 +154,7 @@ admits a spawn of that agent and blocks a spawn of any other.
 ## MCP servers
 
 The plugin ships the pinned accessibility and wireframe servers in
-[`common/.mcp.json`](common/.mcp.json). Both start in every session that loads the package,
+[`common/.mcp.json`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/design/common/.mcp.json). Both start in every session that loads the package,
 with no frontend detection.
 
 | Server | Command | Used by |
