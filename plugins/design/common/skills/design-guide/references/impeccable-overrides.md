@@ -36,12 +36,11 @@ Never run `npx impeccable update`, `impeccable update` or `impeccable install` f
 
 ## hooks
 
-On pi and OpenCode the design plugin installs no detector hook. Do not run
-`/impeccable hooks on`, `off` or `reset` there. When the user asks for a scan, run the
+The design plugin installs no detector hook. Do not run
+`/impeccable hooks on`, `off` or `reset`. When the user asks for a scan, run the
 `design_impeccable_scan` tool on the changed files or the served URL instead. The
 `status` action and the `ignore-rule`, `ignore-file` and `ignore-value` actions still work.
-They read and edit `.impeccable/config.json`, and the tool reads that file too. On Claude Code, the skill's hooks
-page applies as written.
+They read and edit `.impeccable/config.json`, and the tool reads that file too.
 
 ## Agents the plugin does not ship
 

@@ -5,22 +5,17 @@ project uses and the latest one: breaking changes, deprecations, new features an
 notable fixes. It reports and changes nothing.
 
 ## Install
-Install the Pi package from npm:
+Install the pi package from npm:
 
 ```sh
 pi install npm:@srobroek/pi-whats-new
 ```
 
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/whats-new/opencode'
-```
-
-The plugin has OpenCode and pi extensions. It is not exported to Claude Code. The
-Pi package declares `version_gap_scan` and the report-only `whats-new` agent.
+The package declares `version_gap_scan` and the report-only `whats-new` agent.
 
 ## Agent
 
-The `whats-new` agent is a subagent. Ask Pi to use it by name. The `whats-new` skill
+The `whats-new` agent is a subagent. Ask pi to use it by name. The `whats-new` skill
 also works in any session.
 
 Besides `whats-new`, the agent may load the `lang-*` and `toolchain-*` skills, only to
@@ -28,11 +23,9 @@ find where an ecosystem records its installed version or toolchain pin. On Pi it
 `whats-new`, the `lang-*` routers and `toolchain-guide`, and inherits no other skill.
 
 Report-only policy denies dependency manifest and lockfile edits, installers and
-upgrade commands, and `dep_apply`. OpenCode installs an evaluation hook for this
-agent. It denies wrapped installers such as `sudo npm i`, commands inside
-`bash -c` or substitutions, and manifest paths in any letter case.
+upgrade commands, and `dep_apply`.
 
-The Pi extension registers a `tool_call` gate keyed on the skill. It turns on for the
+The extension registers a `tool_call` gate keyed on the skill. It turns on for the
 rest of the session once the `whats-new` skill reaches the model by any load path: a
 read of its `SKILL.md` body (`read`, or `cat`, `head`, `sed` and similar in bash; finding,
 listing or grepping the file does not count, and neither does a read that errors or
@@ -70,6 +63,5 @@ manifests. Resolve a declaration range separately when needed.
 
 ## Skill
 
-The plugin registers the `whats-new` skill, unless one with that id already exists.
-The skill links to recipes for registry, git and service-feed endpoints, and to a
+The plugin ships the `whats-new` skill. It links to recipes for registry, git and service-feed endpoints, and to a
 report template.

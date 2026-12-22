@@ -1,7 +1,7 @@
-// The pi extension of delivery's landing: one tool, `delivery_land`. It runs the OpenCode plugin's
-// `landPullRequest` (`opencode/src/land.ts`) with its refusals, its at-most-once merge bound to the
+// The pi extension of delivery's landing: one tool, `delivery_land`. It runs `landPullRequest`
+// (`shared/land.ts`) with its refusals, its at-most-once merge bound to the
 // head, its proof and its receipt. The input contract, the shared description and the output come
-// from `opencode/src/land-tool.ts`, which the OpenCode tool uses too. The receipt goes to the
+// from `shared/land-tool.ts`. The receipt goes to the
 // directory `delivery_cleanup` reads (`$DELIVERY_RECEIPTS_DIR`, then `~/.omp/receipts`), and the
 // `delivery` key of the user settings file names further GitLab hosts, as for `delivery_cleanup`.
 //
@@ -10,7 +10,7 @@
 // mode) cannot be asked, so that write is refused instead, with nothing merged or written. The user
 // settings' `"delivery": {"confirm": false}` turns both off: every write goes ahead unasked. Proving
 // an already MERGED request writes only the local receipt and asks nothing. No cleanup runs after a
-// land: the result's `next` names `delivery_cleanup`. OMP's approval mode may ask before the call too.
+// land: the result's `next` names `delivery_cleanup`.
 
 import type { ExtensionAPI, ExtensionContext, ToolDefinition } from "@earendil-works/pi-coding-agent"
 import { type AuthorizeEvents, autopilotDecision } from "@srobroek/pi-lib/autopilot-authorize"

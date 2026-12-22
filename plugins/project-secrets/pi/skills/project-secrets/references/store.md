@@ -53,8 +53,7 @@ A failure gives the stage and exit code only and is not retried. After a failed 
 
 ## Without the tool
 
-Use these steps only when the secret-store plugin is not installed, for example in Claude Code or
-Codex. Prefer the tool wherever secret-store is available.
+Use these steps only when the secret-store plugin is not installed. Prefer the tool wherever secret-store is available.
 They cover fnox with the providers in the table. A project on another secret manager follows that
 manager's own documented workflow. Pipe the value to the writer's stdin; never expand it into an argument.
 

@@ -2,7 +2,8 @@
 
 Challenge existing code for simplification, performance, stability, hand-rolled code and structure. Every finding carries a locator and an evidence tier (`proven`, `measured` or `hypothesis`). The plugin plans; it never edits source.
 
-The plugin ships to OpenCode and OMP (`harnesses: ["opencode", "omp"]`). It has no Claude Code tree: the skill needs the `challenge_*` tools and subagents.
+The plugin ships as a pi package (`harnesses: ["pi"]`): the skill needs the `challenge_*` tools and subagents.
+
 ## Install
 
 ```sh
@@ -27,19 +28,11 @@ Thirteen lenses, one reference each: scope (the code against its design and docs
 
 ## Delegation
 
-On Pi, `code-challenger` spawns nothing: it has no `subagent` tool. It keeps its own turns for judgement and reads small and local targets inline. For bulk, judgement-free reading (many files, a whole package, an outside question about a licence, CVE state or alternative) it calls `contact_supervisor` (provided by pi-subagents) with `reason: "need_decision"` and a message that starts `DELEGATE scout: <task>` or `DELEGATE researcher: <question>`, names the cheap model tier and asks for compact output. It batches its readers into one request, one `DELEGATE` line per reader task, and waits for the one reply, which holds every result or artifact path. It confirms every claim a finding rests on with its own tool result.
+`code-challenger` spawns nothing: it has no `subagent` tool. It keeps its own turns for judgement and reads small and local targets inline. For bulk, judgement-free reading (many files, a whole package, an outside question about a licence, CVE state or alternative) it calls `contact_supervisor` (provided by pi-subagents) with `reason: "need_decision"` and a message that starts `DELEGATE scout: <task>` or `DELEGATE researcher: <question>`, names the cheap model tier and asks for compact output. It batches its readers into one request, one `DELEGATE` line per reader task, and waits for the one reply, which holds every result or artifact path. It confirms every claim a finding rests on with its own tool result.
 
 The lead owns the fan-out. For a large target it splits the work into disjoint file groups or lenses and launches one challenger per group. It answers a `DELEGATE` request by launching that reader (`scout`, or `researcher` from `@srobroek/pi-agent-researcher` when installed) on a cheap model tier, then answers the request with one `subagent_reply` call holding every result or output path. Readers are read-only, so the lead may place them on any machine.
 
-OpenCode and OMP keep the earlier behaviour: the challenger spawns the helper itself, because they have no supervisor channel.
-
-| Harness | Bulk reading | Outside questions (licence, CVE, alternatives) |
-| --- | --- | --- |
-| OpenCode | `explore`, on `tier: "cheap"` | `researcher` |
-| OMP | `scout` | `researcher` |
-| Pi | `scout`, launched by the lead on a cheap model tier | `researcher`, launched by the lead |
-
-## Pi subagent tools
+## Subagent tools
 
 `code-challenger` adds `challenge_scan`, `challenge_lib_facts`, `symbol_search`, `module_report`, `project_report`, `read_symbol`, `read_enclosing`, `ast_grep_search`, `ast_grep_outline`, `lens_diagnostics`, `pi_lens_activate_tools`, `web_search`, `fetch_content`, `get_search_content`, `source_check`, `quality_test_summarize`, `quality_test_compare`, `repomix_pack`, `dep_scan`, `version_gap_scan`, and `mcp:context7` to its existing tools.
 
@@ -51,14 +44,14 @@ Neither challenger has `write` or `edit`. To get a challenge report as a file, p
 
 Pi-lens keeps `ast_grep_search` and `ast_grep_outline` inactive until `pi_lens_activate_tools` runs; activation takes effect on the next turn. `lsp_navigation` and `ast_grep_replace` are not granted.
 
-Required Pi packages: `pi-lens`, `pi-web-access`, `@srobroek/pi-code-quality`, `@srobroek/pi-repomix`, `@srobroek/pi-dep-update`, and `@srobroek/pi-whats-new`. Configure the `context7` Pi MCP server in `~/.pi/agent/mcp.json` for `mcp:context7`.
+Required packages: `pi-lens`, `pi-web-access`, `@srobroek/pi-code-quality`, `@srobroek/pi-repomix`, `@srobroek/pi-dep-update`, and `@srobroek/pi-whats-new`. Configure the `context7` Pi MCP server in `~/.pi/agent/mcp.json` for `mcp:context7`.
 
 ## Agents
 
-| Agent | Tier | Role |
-| --- | --- | --- |
-| `code-challenger` (steps 60) | reviewer | Read-only and advisory. Always autonomous: skips INTAKE and takes its target and lens from the brief. Never a blocking verdict. One per lens at CHALLENGE. |
-| `refactor-challenger` (steps 60) | reviewer | Read-only critic at REFUTE. Accepts the code-challenge brief. Attacks library swaps (maintenance, edge-case coverage, migration cost), performance claims without a measurement, simplifications that drop behaviour, and changes to code no test protects. |
+| Agent | Role |
+| --- | --- |
+| `code-challenger` | Read-only and advisory. Always autonomous: skips INTAKE and takes its target and lens from the brief. Never a blocking verdict. One per lens at CHALLENGE. |
+| `refactor-challenger` | Read-only critic at REFUTE. Accepts the code-challenge brief. Attacks library swaps (maintenance, edge-case coverage, migration cost), performance claims without a measurement, simplifications that drop behaviour, and changes to code no test protects. |
 
 ## Developing this plugin
 
@@ -74,23 +67,14 @@ Edit sources under `common/`, `pi-src/` and `shared/`, then run `bun run build` 
 | `challenge_validate` | tool | Check a run's `report.json` and `decisions.jsonl` against the shipped JSON Schemas |
 | `challenge_scan` | tool | Run the SCAN analyzers; return totals, then a page of normalised candidates. Recipes that run repository or downloaded code run only with `allowCode: true` |
 
-## OMP
-
-The OMP tree has the same skill, agents and formulas. Its extension registers the four tools and `/code-challenge`. The tools take the same parameters as the OpenCode ones and return the same text, with the OpenCode metadata as `details`.
-
-In OMP both agents keep `bash` and `eval`, because their prompts run linters, type checks and read-only benchmarks. OMP cannot limit either tool to read-only commands, so each agent file opens with a notice and the agent keeps to the limits itself.
-
-Skill text: the `*.omp.md` files name OMP's `ask` and `read` tools instead of OpenCode's `question` tool and `webfetch`. The CHALLENGE brief names each lens reference by its `skill://code-challenge/references/` URI.
-
 ## Code-running analyzers
 
 Some recipes execute repository or downloaded code: clippy, golangci-lint, deadcode, knip, import-linter and the one-off `bunx`, `uvx` and `go run` runs.
 
 - By default `challenge_scan` skips them. Each one is a coverage gap that names what it would run and says to pass `allowCode: true`.
 - With `allowCode: true`, every planned recipe runs.
-- The tool shows no dialog, so it behaves the same with and without an interactive UI, in OpenCode and in OMP.
+- The tool shows no dialog, so it behaves the same with and without an interactive UI.
 - The skill passes `allowCode` only for a repository the user trusts, or after asking them.
-- In OMP the tool declares the `exec` approval tier, so OMP's approval mode governs each call, and a `tools.approval.challenge_scan: deny` entry blocks it.
 
 ## Paging a scan
 
