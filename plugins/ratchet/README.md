@@ -5,7 +5,7 @@ round makes one change. The plugin measures it and keeps it only when a target m
 beyond noise and the guard metrics stay within their budgets. The plugin, not the agent, decides
 whether a round is kept, and it decides from repeated measurements with stated noise.
 
-The design is in [`docs/design/pi/ratchet.md`](../../docs/design/pi/ratchet.md). Two policies exist: `ratchet` (one best variant, the default) and `frontier` (several targets on a Pareto front, with a pick at finish; see [Frontier policy](#frontier-policy)).
+Two policies exist: `ratchet` (one best variant, the default) and `frontier` (several targets on a Pareto front, with a pick at finish; see [Frontier policy](#frontier-policy)).
 
 ## Quick start
 
