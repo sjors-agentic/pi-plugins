@@ -30,7 +30,7 @@ search subagent only if the repo is large and unfamiliar.
    A repo can be several of these -- propose one profile per shape.
 3. **Available drivers:** Playwright/WDIO configs, MCP servers in
    `.mcp.json` or other MCP config (browser or app-driving servers),
-   e2e harnesses, `just`/`make`/npm scripts for dev/launch/reset. Note
+   e2e harnesses, Task/`make`/npm scripts for dev/launch/reset. Note
    concrete launch and reset commands -- these seed profile `notes`.
 4. **Tracker reality:** is this a GitHub repo with `gh` authenticated
    (`gh auth status`)? GitLab? No forge? This seeds the reporter proposal.

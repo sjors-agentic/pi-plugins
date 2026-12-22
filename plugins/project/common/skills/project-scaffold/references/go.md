@@ -39,7 +39,7 @@ Tool versions and install commands: the concerns tables in `lang-go-libraries` (
 HTTP router, database access and logging: ask the user (sources are silent; `log/slog`
 is the standard-library option to propose). Observability per `toolchain-quality-observability`.
 
-## Gate (`just check`)
+## Gate (`task check`)
 
 `go build ./...`, `golangci-lint fmt --diff`, `golangci-lint run`, `go test -race ./...`,
 `go mod tidy -diff`, `go tool govulncheck ./...`. CI: `actions/setup-go` with

@@ -12,9 +12,9 @@ answer from it.
 ## Stack, package manager, task runner
 
 - Keep an existing project's tools unless the task is setup, migration or standardization.
-- New project: choose for its constraints. Options are bun, npm, uv, pip, Poetry, mise, nvm, pyenv, just, make.
+- New project: choose for its constraints. Options are bun, npm, uv, pip, Poetry, mise, nvm, pyenv, Task, make.
 - Add, remove and upgrade dependencies with the package manager CLI (`bun add`, `uv add`, `cargo add`, `go get`), never by hand-editing dependency tables.
-- `just` for task aliases, `mise` for language and tool versions, `moon` for task orchestration in larger monorepos. Each is an independent choice.
+- Task (go-task, `Taskfile.yml`, pinned in `mise.toml`) for the task surface: safety values inline in the command, arguments after `--`. `mise` for language and tool versions, `moon` for task orchestration in larger monorepos. Each is an independent choice.
 - TypeSpec is the source of every serialized or published contract you own. Emitters, exceptions and the pinned tool versions (install via mise) live in `toolchain-api`.
 
 ## Frontend

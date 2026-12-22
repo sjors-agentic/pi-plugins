@@ -31,4 +31,4 @@ Run `reuse lint` ([criteria](https://reuse.readthedocs.io/en/stable/man/reuse-li
 - uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
 ```
 
-Releases: [fsfe/reuse-action](https://github.com/fsfe/reuse-action/releases). When you add the job, look up the current tag and its commit SHA. Locally, run the same `reuse lint` from `just check`.
+Releases: [fsfe/reuse-action](https://github.com/fsfe/reuse-action/releases). When you add the job, look up the current tag and its commit SHA. Locally, run the same `reuse lint` from `task check`.

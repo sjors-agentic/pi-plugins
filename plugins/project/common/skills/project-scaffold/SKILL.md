@@ -27,10 +27,10 @@ Read the plan back (name, shape, languages, layout, tools and pinned versions, c
 
 1. Create the repository and `.gitignore` with the language's documented tools; extend generated files rather than replacing them.
 2. Preserve an existing toolchain manager. For a new project, offer mise, npm, Homebrew and pipx as applicable. Pin runtimes in their language files.
-3. Add a `justfile` with the quality gate as one `just check` recipe plus `just fmt` and `just test`. `check` runs no formatter in write mode; the hygiene hooks may rewrite files, so rerun it (`references/justfile.md`). Task runner choice is `toolchain-guide`; a larger monorepo may want `moon` (ask).
+3. Add a `Taskfile.yml` with the quality gate as one `check` task plus `fmt` and `test`, run as `task check`. Pin `task` 3.55.0 in `mise.toml`; put safety values inline in commands and take arguments after `--`. `check` runs no formatter in write mode; the hygiene hooks may rewrite files, so rerun it (`references/taskfile.md`). Task runner choice is `toolchain-guide`; a larger monorepo may want `moon` (ask).
 4. Language setup: `references/rust.md`, `python.md`, `go.md`, `typescript.md`. Several languages or packages: `references/monorepo.md`.
 5. Commit an explicit formatter config per language (`references/formatters.md`), in the language's native config, one formatter per file type.
-6. License through `license-picker`; a published project also gets REUSE (`license-picker`'s REUSE reference). Then a short `README.md` (what, install, usage, how to run `just check`).
+6. License through `license-picker`; a published project also gets REUSE (`license-picker`'s REUSE reference). Then a short `README.md` (what, install, usage, how to run `task check`).
 7. Secrets: load `project-secrets` (fnox.toml, 1Password refs, GitHub Actions targets, AWS leases). Skip when the project has none.
 
 Tree and file contents: `references/layout.md`.
@@ -45,11 +45,11 @@ When the `new-project` skill is installed, follow it for Pi project packages, sk
 - SpecKit: `speckit-setup` (needs `bd`). Journeys: the `journeys-guide` skill.
 - GitHub branch protection, merge queues and CI lanes: `delivery-git-workflow`, `repo-setup-parallel-agents.md`.
 - Worktrees: `references/worktrees.md`. Rust never sets a global `CARGO_TARGET_DIR` (`ops-no-global-cargo-target`); caches follow `ops-toolchain-cache-policy`.
-- Hooks, CI jobs, release-please and Renovate defaults: `references/ci-hooks.md`. Wire hooks into `just check` so CI and local agree.
+- Hooks, CI jobs, release-please and Renovate defaults: `references/ci-hooks.md`. Wire hooks into `task check` so CI and local agree.
 
 ## 5. First commit and verify
 
-1. Run `just check` until green. A tool that cannot run is "not run", never a pass. Fixer hooks may rewrite files and fail the first run; review the diff and rerun.
+1. Run `task check` until green. A tool that cannot run is "not run", never a pass. Fixer hooks may rewrite files and fail the first run; review the diff and rerun.
 2. Validate the Pi config in `.pi/` (`settings.json`, `mcp.json`), when the scaffold wrote any, and confirm its packages load.
 3. Stage specific files, review, commit once: `chore: scaffold <name>`. Do not push or create the remote unless asked; offer it. On a new GitHub repository, set merge settings (`references/governance.md`). If the repository will publish GitHub releases, offer to enable immutable releases and wait for approval (same file).
 4. Report: what was created, versions chosen, commands to run, open decisions.

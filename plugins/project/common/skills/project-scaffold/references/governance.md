@@ -64,6 +64,6 @@ release.
 
 Ask once whether to use the documented defaults or customise them. Preserve existing tool versions,
 installer, CI and release choices; for a new project, offer current stable pins, a 15-minute job
-timeout, 512 KB large-file limit, unrestricted commit scopes, `mise install && just setup`, and
-`just dev` when the project serves something. Name alternatives that fit and change only what the
+timeout, 512 KB large-file limit, unrestricted commit scopes, `mise install && task setup`, and
+`task dev` when the project serves something. Name alternatives that fit and change only what the
 user chooses. Dependency bumps afterwards are Renovate's or Dependabot's job, not an agent's.

@@ -14,7 +14,7 @@ CODE_OF_CONDUCT.md     only when there is a working reporting contact; otherwise
 AGENTS.md              commands, layout pointers into docs/, project rules; short
 .editorconfig  .gitattributes  .gitignore
 mise.toml              pinned runtimes and every tool a gate invokes (or .mise/conf.d/<layer>.toml)
-justfile               task surface (references/justfile.md)
+Taskfile.yml           task surface (references/taskfile.md)
 .pre-commit-config.yaml   prek/pre-commit hooks (references/ci-hooks.md)
 scripts/               small project scripts the hooks and tasks call
 docs/
@@ -81,10 +81,10 @@ Start from the language's own init output and add: OS junk (`.DS_Store`, `Thumbs
 | Type | Shape |
 | --- | --- |
 | Library | `src/` (or `crates/<name>/`, `internal/` + public package), `tests/`, `docs/`; language reference for the manifest |
-| CLI | `src/main.*` or `cmd/<name>/main.go` thin, library code beside it; `just run -- --help` as usage |
+| CLI | `src/main.*` or `cmd/<name>/main.go` thin, library code beside it; `task run -- --help` as usage |
 | Service | `cmd/api` or `src/server`, `internal/` domain and storage, `openapi.yaml` when it has an HTTP contract, `Dockerfile` only when deployed in a container |
 | Web app | `apps/web` or `src/` (Better-T-Stack output), `messages/` + `project.inlang/` if translated, `.a11y/` if scanned, `infrastructure/` if on AWS |
-| Desktop (Tauri) | Rust core crate + TypeScript UI; see `lang-rust-tauri`; `just dev` runs both |
+| Desktop (Tauri) | Rust core crate + TypeScript UI; see `lang-rust-tauri`; `task dev` runs both |
 | Monorepo | `apps/` deployables and UIs, `services/` backends, `packages/` or `crates/` shared libraries, `infrastructure/`, `docs/`; each member owns its manifest; `references/monorepo.md` |
 
 Name commit scopes after the real top-level pieces (`api`, `web`, `cli`, `core`, `ui`, `i18n`, `a11y`, `infra`, `ci`, `deps`; for a library `lib`, `docs`, `ci`, `deps`). Ask before restricting scopes.

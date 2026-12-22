@@ -3,8 +3,8 @@
 Ask: will several agents or branches run in parallel? If yes, set up Worktrunk (the
 `worktrunk` plugin skill `worktrunk-worktrees` covers usage; check
 `wt config --help` for current options before writing config). Ask for the setup command
-(default `just setup-worktree`; a fresh-clone `just setup` also works), and the dev command
-(`just dev` or `bun run dev`) only if the project serves something.
+(default `task setup-worktree`; a fresh-clone `task setup` also works), and the dev command
+(`task dev` or `bun run dev`) only if the project serves something.
 
 ## `.config/wt.toml` (committed)
 
@@ -12,7 +12,7 @@ Commands from a project file are approved once per command; editing one re-promp
 per-developer choices (commit-message agent) in user config.
 
 ```toml
-pre-merge = "just check"            # same gate as CI; a failure cancels the merge
+pre-merge = "task check"            # same gate as CI; a failure cancels the merge
 
 [[pre-start]]
 trust = "mise trust --yes"          # first: an untrusted mise config is skipped silently
@@ -21,7 +21,7 @@ copy-ignored = "wt step copy-ignored --require-include"
 [[pre-start]]
 toolchain = "mise install --yes"
 [[pre-start]]
-deps = "just setup-worktree"        # per worktree: installs this worktree's hook shims too
+deps = "task setup-worktree"        # per worktree: installs this worktree's hook shims too
 
 [forge]
 platform = "github"                 # or gitlab
@@ -31,7 +31,7 @@ platform = "github"                 # or gitlab
 exclude = [".beads/dolt/"]          # a Dolt database must not be forked by copying
 
 [post-start]                        # only when the project serves
-dev = "wt step tether -- env PORT={{ branch | hash_port }} just dev"
+dev = "wt step tether -- env PORT={{ branch | hash_port }} task dev"
 [list]
 url = "http://localhost:{{ branch | hash_port }}"
 ```

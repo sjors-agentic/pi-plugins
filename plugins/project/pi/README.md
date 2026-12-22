@@ -19,11 +19,11 @@ release flow, beads, speckit, secrets), then sets the project up with each langu
 tools: `references/rust.md`, `python.md`, `go.md`, `typescript.md` (apps and monorepos
 through Better-T-Stack), `monorepo.md`. The standard layout (`layout.md`: baseline tree,
 `.editorconfig`, `.gitattributes`, per-type sketches), the governance, forge and defaults round (`governance.md`), optional capabilities
-(`capabilities.md`: OpenAPI, i18n, accessibility, AWS CDK), the `justfile` surface, CI, hook
-and release options (`justfile.md`, `ci-hooks.md`), Worktrunk setup (`worktrees.md`) and
+(`capabilities.md`: OpenAPI, i18n, accessibility, AWS CDK), the `Taskfile.yml` surface, CI, hook
+and release options (`taskfile.md`, `ci-hooks.md`), Worktrunk setup (`worktrees.md`) and
 existing-repository handling (`brownfield.md`) each have their own reference. It points at the `toolchain-*`, `lang-*`,
 `architecture-guide` and `trunk-dev-*` skills for preferences instead of copying
-them, and asks where those are silent. It also covers mise pinning, a `just check` gate,
+them, and asks where those are silent. It also covers mise pinning, a `task check` gate,
 `docs/` and `AGENTS.md`, hooks, a first commit and a
 verification checklist. `references/plugins.md` shows how to list every plugin in this
 repository (`find_tools_scan`, the GitHub API, this repository's generated `inventory.json`) and add the relevant

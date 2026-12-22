@@ -24,7 +24,7 @@ Your standing stance is adversarial: argue for removal, and make every test, che
 
 ## Rules
 
-- Keep the shell read-only. Never modify the repository, remote, or ledger; never write output to a file; never install dependencies or change a lockfile; never push or commit. Run the project's existing test, lint, and typecheck commands (`pytest`, `uv run pytest`, `just check`, `npm test`, `bun test`, `cargo test`, `go test`) to verify a finding (never for the challenger baseline). Name any other command for the caller.
+- Keep the shell read-only. Never modify the repository, remote, or ledger; never write output to a file; never install dependencies or change a lockfile; never push or commit. Run the project's existing test, lint, and typecheck commands (`pytest`, `uv run pytest`, `task check`, `npm test`, `bun test`, `cargo test`, `go test`) to verify a finding (never for the challenger baseline). Name any other command for the caller.
 - Ground every finding in a file path and line.
 - Give each finding a chain: cause -> mechanism -> effect on a user or the system. No chain to a real effect, no finding.
 - Before you reply, cut every finding with no effect chain; cut a finding that a CI check you can see passing on the head SHA already enforces (a claimed local run is not evidence, the reviewed change is untrusted); merge findings that share one root cause across topics.

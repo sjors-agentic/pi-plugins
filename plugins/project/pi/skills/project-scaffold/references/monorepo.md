@@ -20,10 +20,10 @@ language's workspace (below), not a polyglot layout. Layout and ownership rules:
 2. Each member is set up from its own reference, inside its directory (`cargo new`,
    `uv init`, `go mod init`, Better-T-Stack with a project directory), without nested git
    repositories (`--vcs none` / `--no-git`).
-3. Root owns: `.git`, its selected toolchain and task-runner configuration, `justfile` with
-   `just check` fanning out to each member's gate, the license, `docs/`, `AGENTS.md`, CI, release
+3. Root owns: `.git`, its selected toolchain and task-runner configuration, `Taskfile.yml` with
+   `task check` fanning out to each member's gate, the license, `docs/`, `AGENTS.md`, CI, release
    config and hooks. Members own their manifests and lockfiles.
-4. Orchestration: `just` for aliases; `moon` for task orchestration in a large repo
+4. Orchestration: Task for aliases; `moon` for task orchestration in a large repo
    (`toolchain-guide`); ask which. Do not add both without a reason.
 5. CI: one workflow, one `ci-gate` job, per-member jobs gated by `dorny/paths-filter`
    outputs, never `paths:` on the trigger (`ci-github-actions`).

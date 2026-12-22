@@ -10,7 +10,7 @@ Phase INTAKE. Ask in one batch. Ask the user with parley_ask when available, els
 | 4 | Is pluggability expected (more backends or providers, or frequent change in this area)? | no | see the seam signals below |
 | 5 | Which behaviour is frozen (public API, wire format, config keys, CLI flags)? | the public surface (see below) and everything documented | exports, docs, schema files |
 | 6 | May the run execute benchmarks and build-needing tools? (No: the performance lens is dropped, see [lens-performance.md](lens-performance.md).) | interactive: ask once; autonomous: yes at `standard` and `deep` | depth |
-| 7 | How are tests run, and how long do they take? | the repo's check command | `package.json` scripts, `justfile`, CI |
+| 7 | How are tests run, and how long do they take? | the repo's check command | `package.json` scripts, `Taskfile.yml`, CI |
 | 8 | Deliver beads for accepted findings and a PR comment draft? | beads yes, comment no | an open PR for the branch |
 | 9 | Which documents define what the target must do (spec, plan, decision record, bead, issue, PR description)? | every design source that the search below finds | see the design sources below |
 | 10 | Budget: the most analyzers, minutes and files the run may use? | no cap beyond the per-analyzer timeout (120 s) | a time or cost limit in the request; `quick` for a small one |
