@@ -9,7 +9,7 @@ import { pinOf } from "./pins.ts"
 import { probeFor } from "./probes.ts"
 import { readText } from "./read.ts"
 import { RAN_SUFFIX, RECIPES, ranMarker, recipeSlug } from "./recipes.ts"
-import { ensureDir, writeFileNoFollow } from "./safe.ts"
+import { acquireRunLock, ensureDir, writeFileNoFollow } from "./safe.ts"
 import {
   type Candidate,
   type CoverageEntry,
@@ -298,10 +298,21 @@ export async function runScan(input: ScanInput, deps: ScanDeps = {}, signal?: Ab
   if (input.runId !== undefined && p.git.kind !== "repo") {
     throw new Error(`challenge_scan: runId needs a git repository for the output directory${p.git.kind === "error" ? ` (${p.git.reason})` : ""}`)
   }
-  const base =
-    input.runId !== undefined && p.git.kind === "repo"
-      ? ensureDir(p.git.dir, "code-challenge", input.runId, "scan")
-      : mkdtempSync(join(tmpdir(), "code-challenge-scan-"))
+  let releaseLock = (): void => {}
+  let base: string
+  if (input.runId !== undefined && p.git.kind === "repo") {
+    // One call at a time per run directory: the markers and raw output under scan/ must belong to a single invocation.
+    const runDir = ensureDir(p.git.dir, "code-challenge", input.runId)
+    releaseLock = acquireRunLock(runDir, input.runId)
+    try {
+      base = ensureDir(runDir, "scan")
+    } catch (error) {
+      releaseLock()
+      throw error
+    }
+  } else {
+    base = mkdtempSync(join(tmpdir(), "code-challenge-scan-"))
+  }
   const rawDir = input.runId !== undefined && p.git.kind === "repo" ? base : null
   const fileSet = new Set(p.files)
 
@@ -490,6 +501,7 @@ export async function runScan(input: ScanInput, deps: ScanDeps = {}, signal?: Ab
     }
   } finally {
     if (rawDir === null) rmSync(base, { recursive: true, force: true })
+    releaseLock()
   }
 
   const byFile = (a: Candidate, b: Candidate): number =>

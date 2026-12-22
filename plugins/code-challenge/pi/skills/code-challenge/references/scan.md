@@ -11,7 +11,7 @@ Input (all optional):
 - `lenses`: lenses to keep; all by default.
 - `depth`: `quick`, `standard` (default) or `deep`.
 - `timeoutSeconds`: per analyzer, default 120, at most 900.
-- `runId`: raw tool output goes to `<git-dir>/code-challenge/<runId>/scan/`.
+- `runId`: raw tool output goes to `<git-dir>/code-challenge/<runId>/scan/`. One call at a time per `runId`: a second call while the first runs is refused, so use a different `runId` or wait. A lock left by a killed call (`<git-dir>/code-challenge/<runId>/.lock`) is broken when its recorded process is gone.
 - `lens`, `rule`, `path` (a root-relative file or directory): narrow which candidates the result pages.
 - `page` (from 1) and `pageSize` (default 500, at most 500): walk the selection; a smaller `pageSize` gives smaller pages. Every call runs the analyzers again.
 - `allowCode`: ask for recipes that execute repository or downloaded code. Off by default, and honoured only when the operator set `CODE_CHALLENGE_ALLOW_CODE=1` in the environment the session started with. Pass `runId` to keep the raw output that `report.json` coverage rows point to.

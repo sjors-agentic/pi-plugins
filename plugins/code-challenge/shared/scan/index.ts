@@ -31,7 +31,7 @@ export const SCAN_INPUT = {
     lenses: { type: "array", items: { enum: [...LENSES] }, description: "Default: all" },
     depth: { enum: [...DEPTHS], description: "quick skips build-needing analyzers" },
     timeoutSeconds: { type: "number", maximum: 900, description: "Per analyzer; default 120" },
-    runId: { type: "string", description: "Outputs go to <git-dir>/code-challenge/<runId>/scan/" },
+    runId: { type: "string", description: "Outputs go to <git-dir>/code-challenge/<runId>/scan/; one call at a time per runId" },
     allowCode: { type: "boolean", description: "Needs the operator's CODE_CHALLENGE_ALLOW_CODE=1" },
     lens: { enum: [...LENSES] },
     rule: { type: "string" },

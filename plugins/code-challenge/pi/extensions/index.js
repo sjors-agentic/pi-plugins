@@ -2197,7 +2197,7 @@ function pageCandidates(all, request) {
 }
 
 // plugins/code-challenge/shared/scan/run.ts
-import { accessSync as accessSync2, constants as constants6, existsSync as existsSync2, mkdtempSync, realpathSync as realpathSync2, rmSync, statSync as statSync4 } from "fs";
+import { accessSync as accessSync2, constants as constants6, existsSync as existsSync2, mkdtempSync, realpathSync as realpathSync2, rmSync as rmSync2, statSync as statSync4 } from "fs";
 import { tmpdir } from "os";
 import { delimiter, extname as extname2, join as join9, resolve as resolve5 } from "path";
 
@@ -3595,7 +3595,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
 ];
 
 // plugins/code-challenge/shared/scan/safe.ts
-import { closeSync as closeSync2, constants as constants5, lstatSync as lstatSync6, mkdirSync as mkdirSync3, openSync as openSync2, writeSync } from "fs";
+import { closeSync as closeSync2, constants as constants5, lstatSync as lstatSync6, mkdirSync as mkdirSync3, openSync as openSync2, readFileSync as readFileSync3, rmSync, writeSync } from "fs";
 import { join as join8 } from "path";
 function ensureDir(base, ...segments) {
   let current = base;
@@ -3619,6 +3619,54 @@ function writeFileNoFollow(path, data) {
   } finally {
     closeSync2(fd);
   }
+}
+var RUN_LOCK = ".lock";
+var EMPTY_LOCK_GRACE_MS = 1e4;
+function lockHolder(path) {
+  try {
+    const text = readFileSync3(path, "utf8").trim();
+    const pid = /^\d+$/.test(text) ? Number(text) : null;
+    return { pid, ageMs: Date.now() - lstatSync6(path).mtimeMs };
+  } catch {
+    return null;
+  }
+}
+function alive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code !== "ESRCH";
+  }
+}
+function acquireRunLock(runDir, runId) {
+  const path = join8(runDir, RUN_LOCK);
+  const mine = `${process.pid}
+`;
+  for (let attempt = 0;attempt < 2; attempt++) {
+    try {
+      const fd = openSync2(path, constants5.O_WRONLY | constants5.O_CREAT | constants5.O_EXCL | constants5.O_NOFOLLOW, 384);
+      try {
+        writeSync(fd, mine);
+      } finally {
+        closeSync2(fd);
+      }
+      return () => {
+        if (lockHolder(path)?.pid === process.pid)
+          rmSync(path, { force: true });
+      };
+    } catch (error) {
+      if (error.code !== "EEXIST")
+        throw error;
+    }
+    const holder = lockHolder(path);
+    const stale = holder === null || (holder.pid === null ? holder.ageMs > EMPTY_LOCK_GRACE_MS : !alive(holder.pid));
+    if (!stale || lockHolder(path)?.pid !== holder?.pid)
+      break;
+    rmSync(path, { force: true });
+  }
+  const holder = lockHolder(path);
+  throw new Error(`challenge_scan: runId "${runId}" is in use by another challenge_scan${holder?.pid ? ` (pid ${holder.pid})` : ""}, ` + "so a second call would overwrite its output; use a different runId, or wait for that call to finish");
 }
 
 // plugins/code-challenge/shared/scan/run.ts
@@ -3822,7 +3870,20 @@ async function runScan(input, deps = {}, signal) {
   if (input.runId !== undefined && p.git.kind !== "repo") {
     throw new Error(`challenge_scan: runId needs a git repository for the output directory${p.git.kind === "error" ? ` (${p.git.reason})` : ""}`);
   }
-  const base = input.runId !== undefined && p.git.kind === "repo" ? ensureDir(p.git.dir, "code-challenge", input.runId, "scan") : mkdtempSync(join9(tmpdir(), "code-challenge-scan-"));
+  let releaseLock = () => {};
+  let base;
+  if (input.runId !== undefined && p.git.kind === "repo") {
+    const runDir = ensureDir(p.git.dir, "code-challenge", input.runId);
+    releaseLock = acquireRunLock(runDir, input.runId);
+    try {
+      base = ensureDir(runDir, "scan");
+    } catch (error) {
+      releaseLock();
+      throw error;
+    }
+  } else {
+    base = mkdtempSync(join9(tmpdir(), "code-challenge-scan-"));
+  }
   const rawDir = input.runId !== undefined && p.git.kind === "repo" ? base : null;
   const fileSet = new Set(p.files);
   const coverage = [];
@@ -3840,7 +3901,7 @@ async function runScan(input, deps = {}, signal) {
   try {
     for (const item of plan(p)) {
       const { recipe } = item;
-      rmSync(join9(base, `${recipeSlug(recipe.id)}${RAN_SUFFIX}`), { force: true });
+      rmSync2(join9(base, `${recipeSlug(recipe.id)}${RAN_SUFFIX}`), { force: true });
       const entry = (status, reason) => {
         coverage.push({
           recipe: recipe.id,
@@ -3889,7 +3950,7 @@ async function runScan(input, deps = {}, signal) {
         cfg = recipe.install === "tool-dir" ? ensureToolsDir(p) : ensureDir(base, "cfg", name);
         out = ensureDir(base, "out", name);
         if (recipe.outputFile)
-          rmSync(join9(out, recipe.outputFile), { recursive: true, force: true });
+          rmSync2(join9(out, recipe.outputFile), { recursive: true, force: true });
         for (const [file, content] of Object.entries(recipe.configFiles?.({ root, hasGitignore: p.hasGitignore, toolsDir: p.toolsDir, fromConfigDir }) ?? {})) {
           writeFileNoFollow(join9(cfg, file), content);
         }
@@ -3912,7 +3973,7 @@ async function runScan(input, deps = {}, signal) {
         run = await exec(argv, { cwd: fromConfigDir ? cfg : root, timeoutMs: p.timeoutMs, signal });
       } finally {
         if (scratch !== "")
-          rmSync(scratch, { recursive: true, force: true });
+          rmSync2(scratch, { recursive: true, force: true });
       }
       timings.push({ recipe: recipe.id, tool: recipe.tool, ms: p.now() - started, exitCode: run.kind === "exited" ? run.exitCode : null });
       try {
@@ -3999,7 +4060,8 @@ async function runScan(input, deps = {}, signal) {
     }
   } finally {
     if (rawDir === null)
-      rmSync(base, { recursive: true, force: true });
+      rmSync2(base, { recursive: true, force: true });
+    releaseLock();
   }
   const byFile = (a, b) => (a.file ?? "").localeCompare(b.file ?? "") || (a.line ?? 0) - (b.line ?? 0) || a.rule.localeCompare(b.rule);
   candidates.sort(byFile);
@@ -4019,7 +4081,7 @@ var SCAN_INPUT = {
     lenses: { type: "array", items: { enum: [...LENSES] }, description: "Default: all" },
     depth: { enum: [...DEPTHS2], description: "quick skips build-needing analyzers" },
     timeoutSeconds: { type: "number", maximum: 900, description: "Per analyzer; default 120" },
-    runId: { type: "string", description: "Outputs go to <git-dir>/code-challenge/<runId>/scan/" },
+    runId: { type: "string", description: "Outputs go to <git-dir>/code-challenge/<runId>/scan/; one call at a time per runId" },
     allowCode: { type: "boolean", description: "Needs the operator's CODE_CHALLENGE_ALLOW_CODE=1" },
     lens: { enum: [...LENSES] },
     rule: { type: "string" },

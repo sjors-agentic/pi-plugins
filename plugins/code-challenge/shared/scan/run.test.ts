@@ -174,37 +174,70 @@ describe("runScan", () => {
     expect(existsSync(join(raw, "ruff_lenses.ran"))).toBe(false)
   })
 
-  test("a call that times out after another call with the same runId succeeded leaves a marker that does not match its stdout", async () => {
-    const root = pythonRepo()
-    const gitDir = join(temp(), ".git")
-    mkdirSync(gitDir)
-    const git = { "rev-parse": exited(`${gitDir}\n`), "--show-settings": exited("") }
-    const which = withTools("ruff", "git")
-    let release = (): void => {}
-    const held = new Promise<void>((resolve) => {
-      release = resolve
-    })
-    let timingOut = false
-    const slow: Exec = async (argv, options) => {
-      if (!argv.includes("--isolated")) return fakeExec(git)(argv, options)
-      timingOut = true
-      await held
-      return { kind: "timeout", stdout: "partial output", stderr: "" }
+  describe("one call at a time per runId", () => {
+    const setup = () => {
+      const root = pythonRepo()
+      const gitDir = join(temp(), ".git")
+      mkdirSync(gitDir)
+      const git = { "rev-parse": exited(`${gitDir}\n`), "--show-settings": exited("") }
+      return { root, gitDir, git, which: withTools("ruff", "git"), lock: join(gitDir, "code-challenge", "shared", ".lock") }
     }
-    // The call that will time out starts first and clears the marker; the other call then succeeds; only then does the first one finish.
-    const failing = runScan({ root, languages: ["python"], runId: "shared" }, { exec: slow, which })
-    while (!timingOut) await new Promise((resolve) => setTimeout(resolve, 1))
-    const ok = await runScan(
-      { root, languages: ["python"], runId: "shared" },
-      { exec: fakeExec({ ...git, "check --isolated": exited(RUFF_HIT, 1) }), which },
-    )
-    const raw = ok.rawDir as string
-    expect(readFileSync(join(raw, "ruff_lenses.ran"), "utf8")).toBe(ranMarker(RUFF_HIT))
-    release()
-    const failed = await failing
-    expect(failed.coverage.find((c) => c.recipe === "ruff:lenses")).toMatchObject({ status: "gap" })
-    expect(readFileSync(join(raw, "ruff_lenses.stdout"), "utf8")).toBe("partial output")
-    expect(readFileSync(join(raw, "ruff_lenses.ran"), "utf8")).not.toBe(ranMarker("partial output"))
+
+    test("a second call on the same runId is refused while the first runs, and the first's output stays intact", async () => {
+      const { root, git, which, lock } = setup()
+      let release = (): void => {}
+      const held = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      let running = false
+      const slow: Exec = async (argv, options) => {
+        if (!argv.includes("--isolated")) return fakeExec(git)(argv, options)
+        running = true
+        await held
+        return exited(RUFF_HIT, 1)
+      }
+      const first = runScan({ root, languages: ["python"], runId: "shared" }, { exec: slow, which })
+      while (!running) await new Promise((resolve) => setTimeout(resolve, 1))
+      expect(readFileSync(lock, "utf8")).toBe(`${process.pid}\n`)
+      // The refused call is the one that would have timed out: it must not touch the run directory.
+      const timingOut: Exec = async (argv, options) =>
+        argv.includes("--isolated") ? { kind: "timeout", stdout: "partial output", stderr: "" } : fakeExec(git)(argv, options)
+      const refusal = runScan({ root, languages: ["python"], runId: "shared" }, { exec: timingOut, which })
+      await expect(refusal).rejects.toThrow(/runId "shared" is in use by another challenge_scan .*use a different runId, or wait/)
+      release()
+      const ok = await first
+      const raw = ok.rawDir as string
+      expect(readFileSync(join(raw, "ruff_lenses.stdout"), "utf8")).toBe(RUFF_HIT)
+      expect(readFileSync(join(raw, "ruff_lenses.ran"), "utf8")).toBe(ranMarker(RUFF_HIT))
+      expect(existsSync(lock)).toBe(false)
+    })
+
+    test("the lock is released after a call, so the same runId can be used again", async () => {
+      const { root, git, which, lock } = setup()
+      const exec = fakeExec({ ...git, "check --isolated": exited(RUFF_HIT, 1) })
+      await runScan({ root, languages: ["python"], runId: "shared" }, { exec, which })
+      expect(existsSync(lock)).toBe(false)
+      await runScan({ root, languages: ["python"], runId: "shared" }, { exec, which })
+      expect(existsSync(lock)).toBe(false)
+    })
+
+    test("a lock left by a process that is gone is broken", async () => {
+      const { root, git, which, lock } = setup()
+      mkdirSync(join(lock, ".."), { recursive: true })
+      writeFileSync(lock, "2147483646\n")
+      const exec = fakeExec({ ...git, "check --isolated": exited(RUFF_HIT, 1) })
+      const report = await runScan({ root, languages: ["python"], runId: "shared" }, { exec, which })
+      expect(report.coverage.find((c) => c.recipe === "ruff:lenses")).toMatchObject({ status: "ran" })
+      expect(existsSync(lock)).toBe(false)
+    })
+
+    test("a lock held by a live process is not broken", async () => {
+      const { root, git, which, lock } = setup()
+      mkdirSync(join(lock, ".."), { recursive: true })
+      writeFileSync(lock, `${process.ppid}\n`)
+      await expect(runScan({ root, languages: ["python"], runId: "shared" }, { exec: fakeExec(git), which })).rejects.toThrow(/is in use/)
+      expect(readFileSync(lock, "utf8")).toBe(`${process.ppid}\n`)
+    })
   })
 
   test("without a run id rawDir is null", async () => {
@@ -273,7 +306,7 @@ describe("clippy recipe", () => {
     expect(dir.startsWith(gitDir)).toBe(false)
   })
 
-  test("concurrent calls with the same runId build into different targets, and one finishing leaves the other's build alone", async () => {
+  test("concurrent calls build into different targets, and one finishing leaves the other's build alone", async () => {
     const gitDir = join(temp(), ".git")
     mkdirSync(gitDir)
     const targets: Array<{ dir: string; warm: boolean }> = []
@@ -284,11 +317,11 @@ describe("clippy recipe", () => {
     })
     // The first call's build waits; the second call runs to completion meanwhile and checks the first target is untouched.
     const first = runScan(
-      { root: rustRepo(), languages: ["rust"], allowCode: true, runId: "same" },
+      { root: rustRepo(), languages: ["rust"], allowCode: true, runId: "one" },
       { exec: buildingExec(inner, targets, () => held), which: tools },
     )
     while (targets.length < 1) await new Promise((resolve) => setTimeout(resolve, 1))
-    await runScan({ root: rustRepo(), languages: ["rust"], allowCode: true, runId: "same" }, { exec: buildingExec(inner, targets), which: tools })
+    await runScan({ root: rustRepo(), languages: ["rust"], allowCode: true, runId: "two" }, { exec: buildingExec(inner, targets), which: tools })
     const [one, two] = targets
     expect(one?.dir).not.toBe(two?.dir)
     expect(existsSync(join(one?.dir as string, "built"))).toBe(true)
