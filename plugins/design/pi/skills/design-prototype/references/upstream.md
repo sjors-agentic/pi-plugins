@@ -2,7 +2,7 @@
 
 Each upstream installs from its author's repository through
 the `design-upstream-preflight` skill, when the chosen row needs it. Nothing here arrives
-as a dependency of `@srobroek/design`.
+as a dependency of `@srobroek/pi-design`.
 
 | Upstream skill | Repo | Install |
 |---|---|---|

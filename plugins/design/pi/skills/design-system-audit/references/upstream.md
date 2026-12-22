@@ -3,7 +3,7 @@
 The carrier inventory in the skill is the audit. StyleSeed is an optional second opinion,
 taken only when the user asks for it or approves it, and it installs from its author's
 repository through the `design-upstream-preflight` skill. Nothing here arrives as a
-dependency of `@srobroek/design`.
+dependency of `@srobroek/pi-design`.
 
 The table routes by TASK, because StyleSeed splits generating a system from auditing one
 and says so itself.
