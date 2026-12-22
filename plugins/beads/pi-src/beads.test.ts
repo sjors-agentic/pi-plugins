@@ -5,7 +5,7 @@ import { join } from "node:path"
 import type { ExtensionAPI, ToolDefinition } from "@earendil-works/pi-coding-agent"
 import { commandResult, type PreflightDeps } from "../shared/preflight.ts"
 import type { SliceDeps } from "../shared/slice.ts"
-import { BEADS_PI_TOOLS, type BeadsPiDeps, setupBeadsPi, sliceConfirmSetting } from "./beads.ts"
+import { BEADS_PI_TOOLS, type BeadsPiDeps, setupBeadsPi } from "./beads.ts"
 
 // The real path: the write gate asks the store of the file a write really lands in, and macOS puts tmpdir behind /var -> /private/var.
 const root = realpathSync(mkdtempSync(join(tmpdir(), "beads-pi-")))
@@ -70,8 +70,6 @@ function setup(deps: BeadsPiDeps = {}) {
     env: {},
     pinFor: () => undefined,
     readHeader: (file) => headers[file],
-    // Never the developer's own settings: a missing file means the default, which is confirm.
-    settingsPath: () => join(root, "no-settings.json"),
     ...deps,
   })
   const bash = async (command: string, session: Session = ROOT) => {
@@ -459,7 +457,7 @@ describe("beads_slice tool", () => {
   })
 
   /** A ledger with bead b in rc.2 and its cut c2; `writes` records every bd write. */
-  const movable = (writes: string[][]) => (_cwd: string, _env: NodeJS.ProcessEnv, authorize: SliceDeps["authorize"]): SliceDeps => ({
+  const movable = (writes: string[][]) => (_cwd: string, _env: NodeJS.ProcessEnv): SliceDeps => ({
     bd: async (args: string[]) => {
       if (args[0] === "config")
         return { output: JSON.stringify({ key: args[2], value: args[2] === "release.model" ? "rc" : "1.0.0" }) }
@@ -481,117 +479,58 @@ describe("beads_slice tool", () => {
       return { output: "" }
     },
     git: async () => ({ output: "" }),
-    ...(authorize === undefined ? {} : { authorize }),
   })
   const move = { action: "move", id: "b", to: "backlog" }
 
-  test("without a UI a move is refused with its planned commands and the ledger is unchanged", async () => {
-    const writes: string[][] = []
-    const { tools } = setup({ slice: movable(writes) })
-    const tool = tools.find((candidate) => candidate.name === "beads_slice")
-    const result = await tool?.execute("t-s3", move, undefined, undefined, { ...ctxFor(ROOT), hasUI: false } as never)
-    expect(result?.details).toMatchObject({
-      ok: false,
-      error: expect.stringContaining("no UI to ask"),
-      planned: ["bd label remove b rc.2,release:1.0.0", "bd label add b release:backlog", "bd dep remove c2 b"],
-    })
-    expect(writes).toEqual([])
+  /** A UI that fails the test when the tool opens any dialog. */
+  const throwingUi = {
+    notify: () => {},
+    confirm: async () => {
+      throw new Error("beads_slice must not call ui.confirm")
+    },
+  }
+
+  /** A ledger whose rc.1 slice is ready to cut: a is closed, so the cut bead c1 is unblocked. */
+  const cuttable = (writes: string[][]) => (): SliceDeps => ({
+    bd: async (args: string[]) => {
+      if (args[0] === "config")
+        return { output: JSON.stringify({ key: args[2], value: args[2] === "release.model" ? "rc" : args[2] === "release.tag_prefix" ? "v" : "1.0.0" }) }
+      if (args[0] === "list")
+        return {
+          output: JSON.stringify([
+            { id: "a", issue_type: "task", status: "closed", labels: ["rc.1", "release:1.0.0"] },
+            {
+              id: "c1",
+              issue_type: "task",
+              status: "open",
+              labels: ["release:1.0.0"],
+              metadata: { release_cut: "rc.1" },
+              dependencies: [{ issue_id: "c1", depends_on_id: "a", type: "blocks" }],
+            },
+          ]),
+        }
+      writes.push(args)
+      return { output: "" }
+    },
+    git: async () => ({ output: "abc\trefs/tags/v1.0.0-rc.1\n" }),
   })
 
-  test("a declined confirmation leaves the ledger unchanged; an approved one lists every bead and command, then writes", async () => {
-    for (const answer of [false, true]) {
-      const writes: string[][] = []
-      const asked: string[][] = []
-      const ui = {
-        notify: () => {},
-        confirm: async (title: string, message: string) => {
-          asked.push([title, message])
-          return answer
-        },
-      }
-      const { tools } = setup({ slice: movable(writes) })
+  test("move and cut write with no UI, and with a UI they never ask", async () => {
+    for (const ctxUi of [{ hasUI: false }, { hasUI: true, ui: throwingUi }]) {
+      const moved: string[][] = []
+      const { tools } = setup({ slice: movable(moved) })
       const tool = tools.find((candidate) => candidate.name === "beads_slice")
-      const result = await tool?.execute("t-s4", move, undefined, undefined, { ...ctxFor(ROOT), hasUI: true, ui } as never)
-      expect(asked).toEqual([
-        [
-          "beads_slice: move changes 2 bead(s)",
-          "Beads: b, c2\nCommands:\n  bd label remove b rc.2,release:1.0.0\n  bd label add b release:backlog\n  bd dep remove c2 b",
-        ],
-      ])
-      expect(result?.details).toMatchObject({ ok: answer })
-      expect(writes).toHaveLength(answer ? 3 : 0)
-    }
-  })
-
-  describe("confirmation setting", () => {
-    const settingsFile = (body: string): string => {
-      const dir = mkdtempSync(join(tmpdir(), "beads-settings-"))
-      const path = join(dir, "settings.json")
-      writeFileSync(path, body)
-      return path
-    }
-    const run = async (settings: string, project?: string) => {
-      const writes: string[][] = []
-      let asked = 0
-      const ui = { notify: () => {}, confirm: async () => {
-          asked++
-          return false
-        },
-      }
-      const { tools } = setup({ slice: movable(writes), settingsPath: () => settings })
-      const tool = tools.find((candidate) => candidate.name === "beads_slice")
-      // A project's .pi/settings.json sits beside the cwd; the tool never reads it.
-      const cwd = project ?? ROOT.cwd ?? repo
-      const result = await tool?.execute("t-c", { action: "move", id: "b", to: "backlog" }, undefined, undefined, { ...ctxFor({ ...ROOT, cwd }), hasUI: true, ui } as never)
-      return { result, writes, asked }
-    }
-
-    test("default and sliceConfirm true ask; a declined dialog writes nothing", async () => {
-      for (const body of ["{}", '{"beads":{"sliceConfirm":true}}']) {
-        const { result, writes, asked } = await run(settingsFile(body))
-        expect(asked).toBe(1)
-        expect(result?.details).toMatchObject({ ok: false })
-        expect(writes).toEqual([])
-      }
-    })
-
-    test("sliceConfirm false skips the dialog and writes, with or without a UI", async () => {
-      const { result, writes, asked } = await run(settingsFile('{"beads":{"sliceConfirm":false}}'))
-      expect(asked).toBe(0)
+      const result = await tool?.execute("t-s3", move, undefined, undefined, { ...ctxFor(ROOT), ...ctxUi } as never)
       expect(result?.details).toMatchObject({ ok: true })
-      expect(writes).toHaveLength(3)
-      const noUi = setup({ slice: movable([]), settingsPath: () => settingsFile('{"beads":{"sliceConfirm":false}}') })
-      const tool = noUi.tools.find((candidate) => candidate.name === "beads_slice")
-      const out = await tool?.execute("t-n", { action: "move", id: "b", to: "backlog" }, undefined, undefined, { ...ctxFor(ROOT), hasUI: false } as never)
-      expect(out?.details).toMatchObject({ ok: true })
-    })
+      expect(moved).toHaveLength(3)
 
-    test("a project .pi/settings.json cannot turn the dialog off", async () => {
-      const project = mkdtempSync(join(tmpdir(), "beads-project-"))
-      mkdirSync(join(project, ".pi"))
-      writeFileSync(join(project, ".pi", "settings.json"), '{"beads":{"sliceConfirm":false}}')
-      const { writes, asked } = await run(settingsFile("{}"), project)
-      expect(asked).toBe(1)
-      expect(writes).toEqual([])
-    })
-
-    test("sliceConfirmSetting: only an explicit false turns it off, a bad file warns and keeps asking", () => {
-      expect(sliceConfirmSetting(settingsFile('{"beads":{"sliceConfirm":"no"}}')).confirm).toBe(true)
-      expect(sliceConfirmSetting(join(root, "missing-settings.json")).confirm).toBe(true)
-      const bad = sliceConfirmSetting(settingsFile("{"))
-      expect(bad.confirm).toBe(true)
-      expect(bad.warning).toContain("beads")
-    })
-
-    test("without a UI, an unusable settings file keeps asking and the result carries the warning", async () => {
-      const writes: string[][] = []
-      const bad = settingsFile("{")
-      const noUi = setup({ slice: movable(writes), settingsPath: () => bad })
-      const tool = noUi.tools.find((candidate) => candidate.name === "beads_slice")
-      const out = await tool?.execute("t-w", { action: "move", id: "b", to: "backlog" }, undefined, undefined, { ...ctxFor(ROOT), hasUI: false } as never)
-      expect(writes).toEqual([])
-      const text = (out?.content as { text: string }[] | undefined)?.[0]?.text ?? ""
-      expect(text).toContain(sliceConfirmSetting(bad).warning ?? "<no warning>")
-    })
+      const cutWrites: string[][] = []
+      const cutSetup = setup({ slice: cuttable(cutWrites) })
+      const cutTool = cutSetup.tools.find((candidate) => candidate.name === "beads_slice")
+      const cutParams = { action: "cut", slice: "rc.1", tag: "v1.0.0-rc.1", url: "https://example.test/r" }
+      const cut = await cutTool?.execute("t-s4", cutParams, undefined, undefined, { ...ctxFor(ROOT), ...ctxUi } as never)
+      expect(cut?.details).toMatchObject({ ok: true })
+      expect(cutWrites.map((write) => write[0])).toEqual(["update", "close"])
+    }
   })
 })

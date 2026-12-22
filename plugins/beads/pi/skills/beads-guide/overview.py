@@ -38,7 +38,15 @@ STEP_ORDER = ("design", "tests", "implement", "docs", "review", "signoff", "deli
 STEP_LABEL = re.compile(r"^feature:([a-z][a-z0-9-]*)$")
 AGENT_BRANCH = re.compile(r"(?:^|/)agent/(?P<id>[A-Za-z0-9][A-Za-z0-9._-]*)$")
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
-MERMAID_ENTITY = {"&": "#amp;", '"': "#quot;", "<": "#lt;", ">": "#gt;", "|": "#124;", "`": "#96;", "#": "#35;"}
+MERMAID_ENTITY = {
+    "&": "#amp;",
+    '"': "#quot;",
+    "<": "#lt;",
+    ">": "#gt;",
+    "|": "#124;",
+    "`": "#96;",
+    "#": "#35;",
+}
 MERMAID_UNSAFE = re.compile("[" + re.escape("".join(MERMAID_ENTITY)) + "]")
 DEFAULT_STALE_HOURS = 2.0
 DEFAULT_MAX_NODES = 60
@@ -71,7 +79,13 @@ def run(args: list[str], timeout: float) -> subprocess.CompletedProcess[str] | N
     """Run a read command; None when the binary is missing or the call times out."""
     global _CHILD
     try:
-        child = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
+        child = subprocess.Popen(
+            args,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            errors="replace",
+        )
     except FileNotFoundError:
         return None
     _CHILD = child
@@ -99,7 +113,9 @@ def load_export(timeout: float = BD_TIMEOUT) -> list[dict[str, Any]]:
     if result is None:
         raise RuntimeError("bd export did not run: bd is not on PATH or timed out")
     if result.returncode != 0:
-        raise RuntimeError(f"bd export failed: {(result.stderr or result.stdout).strip()[:300]}")
+        raise RuntimeError(
+            f"bd export failed: {(result.stderr or result.stdout).strip()[:300]}"
+        )
     rows = []
     for line in result.stdout.splitlines():
         line = line.strip()
@@ -138,7 +154,9 @@ def read_git() -> GitView:
     view.remote_url = (git_lines(["remote", "get-url", "origin"]) or [""])[0]
     top = (git_lines(["rev-parse", "--show-toplevel"]) or [""])[0]
     view.repo = repo_name(view.remote_url, top)
-    refs = git_lines(["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"])
+    refs = git_lines(
+        ["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"]
+    )
     view.agent_branches = agent_branches(refs)
     return view
 
@@ -156,9 +174,9 @@ def agent_branches(refs: list[str]) -> dict[str, str]:
     for ref in refs:
         local = ref.startswith("refs/heads/")
         if local:
-            name = ref[len("refs/heads/"):]
+            name = ref[len("refs/heads/") :]
         elif ref.startswith("refs/remotes/"):
-            name = ref[len("refs/remotes/"):].split("/", 1)[-1]
+            name = ref[len("refs/remotes/") :].split("/", 1)[-1]
         else:
             continue
         match = AGENT_BRANCH.search(name)
@@ -179,7 +197,9 @@ def branch_bead(branch: str | None) -> str | None:
 
 @dataclass
 class PrLookup:
-    prs: dict[str, dict[str, Any]] = field(default_factory=dict)  # branch -> {number, url, draft}
+    prs: dict[str, dict[str, Any]] = field(
+        default_factory=dict
+    )  # branch -> {number, url, draft}
     note: str | None = None
 
 
@@ -190,16 +210,34 @@ def lookup_prs(remote_url: str, branches: set[str], enabled: bool) -> PrLookup:
     if not branches:
         return PrLookup()
     if "github.com" in remote_url:
-        tool, args = "gh", ["gh", "pr", "list", "--state", "open", "--limit", "200", "--json", "number,headRefName,url,isDraft"]
+        tool, args = (
+            "gh",
+            [
+                "gh",
+                "pr",
+                "list",
+                "--state",
+                "open",
+                "--limit",
+                "200",
+                "--json",
+                "number,headRefName,url,isDraft",
+            ],
+        )
     elif "gitlab" in remote_url:
-        tool, args = "glab", ["glab", "mr", "list", "--per-page", "100", "--output", "json"]
+        tool, args = (
+            "glab",
+            ["glab", "mr", "list", "--per-page", "100", "--output", "json"],
+        )
     else:
         return PrLookup(note="PR lookup skipped: origin is neither GitHub nor GitLab")
     if shutil.which(tool) is None:
         return PrLookup(note=f"PR lookup skipped: {tool} is not on PATH")
     result = run(args, FORGE_TIMEOUT)
     if result is None:
-        return PrLookup(note=f"PR lookup skipped: {tool} did not answer within {FORGE_TIMEOUT:g} s")
+        return PrLookup(
+            note=f"PR lookup skipped: {tool} did not answer within {FORGE_TIMEOUT:g} s"
+        )
     if result.returncode != 0:
         return PrLookup(note=f"PR lookup skipped: {tool} failed")
     try:
@@ -217,11 +255,26 @@ def parse_prs(items: Any, tool: str) -> dict[str, dict[str, Any]]:
         if not isinstance(item, dict):
             continue
         if tool == "gh":
-            branch, number, url, draft = item.get("headRefName"), item.get("number"), item.get("url"), item.get("isDraft")
+            branch, number, url, draft = (
+                item.get("headRefName"),
+                item.get("number"),
+                item.get("url"),
+                item.get("isDraft"),
+            )
         else:
-            branch, number, url, draft = item.get("source_branch"), item.get("iid"), item.get("web_url"), item.get("draft")
+            branch, number, url, draft = (
+                item.get("source_branch"),
+                item.get("iid"),
+                item.get("web_url"),
+                item.get("draft"),
+            )
         if isinstance(branch, str) and isinstance(number, int):
-            prs[branch] = {"number": number, "url": url if isinstance(url, str) else None, "draft": draft is True, "sigil": "#" if tool == "gh" else "!"}
+            prs[branch] = {
+                "number": number,
+                "url": url if isinstance(url, str) else None,
+                "draft": draft is True,
+                "sigil": "#" if tool == "gh" else "!",
+            }
     return prs
 
 
@@ -286,7 +339,9 @@ def code(text: Any) -> str:
 def mermaid_text(text: Any, limit: int | None = TITLE_MAX) -> str:
     """Text safe inside a quoted Mermaid node label."""
     # One pass, so a literal `#quot;` in a title stays literal: its `#` is encoded too.
-    return MERMAID_UNSAFE.sub(lambda match: MERMAID_ENTITY[match.group()], clean(text, limit))
+    return MERMAID_UNSAFE.sub(
+        lambda match: MERMAID_ENTITY[match.group()], clean(text, limit)
+    )
 
 
 # ----------------------------------------------------------------------- ledger
@@ -309,7 +364,11 @@ class Ledger:
             for dep in row.get("dependencies") or []:
                 if not isinstance(dep, dict):
                     continue
-                src, dst, kind = dep.get("issue_id", row["id"]), dep.get("depends_on_id"), dep.get("type", "blocks")
+                src, dst, kind = (
+                    dep.get("issue_id", row["id"]),
+                    dep.get("depends_on_id"),
+                    dep.get("type", "blocks"),
+                )
                 if not isinstance(dst, str) or src != row["id"]:
                     continue
                 if kind == "parent-child":
@@ -318,7 +377,11 @@ class Ledger:
                 elif kind in ("blocks", "conditional-blocks", "waits-for"):
                     self.blockers.setdefault(src, []).append(dst)
                     self.blocking.setdefault(dst, []).append(src)
-            if row["id"] not in self.parent and isinstance(row.get("parent"), str) and row["parent"]:
+            if (
+                row["id"] not in self.parent
+                and isinstance(row.get("parent"), str)
+                and row["parent"]
+            ):
                 self.parent[row["id"]] = row["parent"]
                 self.children.setdefault(row["parent"], []).append(row["id"])
         for kids in self.children.values():
@@ -355,7 +418,9 @@ class Ledger:
                 break
             if parent in seen:
                 loop = [*chain[chain.index(parent) :], parent]
-                raise MalformedHierarchy(f"malformed hierarchy: parent links form a cycle: {' -> '.join(loop)}")
+                raise MalformedHierarchy(
+                    f"malformed hierarchy: parent links form a cycle: {' -> '.join(loop)}"
+                )
             chain.append(parent)
             seen.add(parent)
             node = parent
@@ -368,10 +433,16 @@ class Ledger:
         issue_type = self.rows.get(bead, {}).get("issue_type")
         if issue_type in ("gate", "epic", "feature"):
             return False
-        if issue_type == "molecule" and any(self.is_step_of(child, bead) for child in self.children.get(bead, [])):
+        if issue_type == "molecule" and any(
+            self.is_step_of(child, bead) for child in self.children.get(bead, [])
+        ):
             return False
         parent = self.parent.get(bead)
-        return parent is not None and parent in self.rows and self.step_name(bead) is not None
+        return (
+            parent is not None
+            and parent in self.rows
+            and self.step_name(bead) is not None
+        )
 
     def _classify(self, bead: str) -> str:
         row = self.rows.get(bead, {})
@@ -380,9 +451,18 @@ class Ledger:
             found = "gate"
         elif issue_type == "epic":
             found = "epic"
-        elif issue_type == "feature" or (issue_type == "molecule" and any(self.is_step_of(child, bead) for child in self.children.get(bead, []))):
+        elif issue_type == "feature" or (
+            issue_type == "molecule"
+            and any(
+                self.is_step_of(child, bead) for child in self.children.get(bead, [])
+            )
+        ):
             found = "feature"
-        elif self.parent.get(bead) is not None and self.step_name(bead) is not None and self.parent_is_feature(bead):
+        elif (
+            self.parent.get(bead) is not None
+            and self.step_name(bead) is not None
+            and self.parent_is_feature(bead)
+        ):
             found = "step"
         else:
             found = "task"
@@ -394,7 +474,11 @@ class Ledger:
 
     def parent_is_feature(self, bead: str) -> bool:
         parent = self.parent.get(bead)
-        return parent is not None and parent in self.rows and self.kind(parent) == "feature"
+        return (
+            parent is not None
+            and parent in self.rows
+            and self.kind(parent) == "feature"
+        )
 
     def ancestors(self, bead: str) -> list[str]:
         chain, seen, node = [], {bead}, bead
@@ -431,8 +515,14 @@ class Ledger:
         return None
 
     def steps(self, feature: str) -> list[str]:
-        found = [child for child in self.children.get(feature, []) if self.kind(child) == "step"]
-        return sorted(found, key=lambda bead: (step_rank(self.step_name(bead)), natural_key(bead)))
+        found = [
+            child
+            for child in self.children.get(feature, [])
+            if self.kind(child) == "step"
+        ]
+        return sorted(
+            found, key=lambda bead: (step_rank(self.step_name(bead)), natural_key(bead))
+        )
 
     def step_bead(self, feature: str, name: str) -> str | None:
         for bead in self.steps(feature):
@@ -442,15 +532,25 @@ class Ledger:
 
     def open_blockers(self, bead: str) -> list[str]:
         """Blockers not closed; one the export does not hold, such as an `external:` ref, counts as open."""
-        return [dst for dst in self.blockers.get(bead, []) if dst not in self.rows or self.is_open(dst)]
+        return [
+            dst
+            for dst in self.blockers.get(bead, [])
+            if dst not in self.rows or self.is_open(dst)
+        ]
 
     def external_blockers(self, bead: str) -> list[str]:
         """Open blockers that are not the bead's own molecule pipeline or its own feature's gate."""
         found = []
         for dst in self.open_blockers(bead):
-            if self.kind(dst) == "gate" and self.nearest(dst, ("feature",)) == self.nearest(bead, ("feature",)):
+            if self.kind(dst) == "gate" and self.nearest(
+                dst, ("feature",)
+            ) == self.nearest(bead, ("feature",)):
                 continue
-            if self.kind(bead) == "step" and self.kind(dst) == "step" and self.parent.get(bead) == self.parent.get(dst):
+            if (
+                self.kind(bead) == "step"
+                and self.kind(dst) == "step"
+                and self.parent.get(bead) == self.parent.get(dst)
+            ):
                 continue
             found.append(dst)
         return found
@@ -487,35 +587,52 @@ class NoCurrentEpic(Exception):
         self.epics = epics
 
 
-def current_roots(ledger: Ledger, actor: str | None, branch: str | None, legacy: str | None = None) -> list[str]:
+def current_roots(
+    ledger: Ledger, actor: str | None, branch: str | None, legacy: str | None = None
+) -> list[str]:
     """A claim under an epic wins, then the branch's epic, then a claim outside any epic; empty when none."""
     claimed: list[str] = []
     loose: list[str] = []
     holders = {a for a in (actor, legacy) if a}
     for bead, row in ledger.rows.items():
-        if not holders or row.get("status") != "in_progress" or row.get("assignee") not in holders:
+        if (
+            not holders
+            or row.get("status") != "in_progress"
+            or row.get("assignee") not in holders
+        ):
             continue
         epic = ledger.nearest(bead, ("epic",))
-        found, root = (claimed, epic) if epic is not None else (loose, [bead, *ledger.ancestors(bead)][-1])
+        found, root = (
+            (claimed, epic)
+            if epic is not None
+            else (loose, [bead, *ledger.ancestors(bead)][-1])
+        )
         if root not in found:
             found.append(root)
     named = branch_bead(branch)
     from_branch = []
     if named is not None and named in ledger.rows:
-        from_branch = [ledger.nearest(named, ("epic",)) or [named, *ledger.ancestors(named)][-1]]
+        from_branch = [
+            ledger.nearest(named, ("epic",)) or [named, *ledger.ancestors(named)][-1]
+        ]
     for roots in (claimed, from_branch, loose):
         if roots:
             return sorted(roots, key=natural_key)
     return []
 
 
-def resolve_scope(ledger: Ledger, opts: Options, branch: str | None) -> tuple[str, list[str] | None]:
+def resolve_scope(
+    ledger: Ledger, opts: Options, branch: str | None
+) -> tuple[str, list[str] | None]:
     """The scope label and its root beads; None roots means the whole ledger."""
     scope = opts.scope
     if scope == "all":
         return "all", None
     if scope == "epics":
-        return "epics", sorted((b for b in ledger.rows if ledger.kind(b) == "epic" and ledger.is_open(b)), key=natural_key)
+        return "epics", sorted(
+            (b for b in ledger.rows if ledger.kind(b) == "epic" and ledger.is_open(b)),
+            key=natural_key,
+        )
     if scope != "current":
         if scope not in ledger.rows:
             raise ValueError(f"no bead {scope} in this ledger")
@@ -528,7 +645,11 @@ def resolve_scope(ledger: Ledger, opts: Options, branch: str | None) -> tuple[st
         for b in sorted(ledger.rows, key=natural_key)
         if ledger.kind(b) == "epic" and ledger.is_open(b)
     ]
-    who = f"actor {opts.actor} holds no bead in progress" if opts.actor else "no actor is set"
+    who = (
+        f"actor {opts.actor} holds no bead in progress"
+        if opts.actor
+        else "no actor is set"
+    )
     where = f"branch {branch} names no bead" if branch else "HEAD is on no branch"
     raise NoCurrentEpic(f"No current epic: {who}, and {where}.", open_epics)
 
@@ -546,7 +667,9 @@ def in_scope(ledger: Ledger, roots: list[str] | None) -> list[str]:
     return found
 
 
-def freshness(row: dict[str, Any], now: dt.datetime, stale_hours: float) -> dict[str, Any]:
+def freshness(
+    row: dict[str, Any], now: dt.datetime, stale_hours: float
+) -> dict[str, Any]:
     """Lease age when this machine holds the lease, else the last update marked `~`."""
     lease = parse_time(row.get("lease_expires_at"))
     if lease is not None:
@@ -558,7 +681,12 @@ def freshness(row: dict[str, Any], now: dt.datetime, stale_hours: float) -> dict
         return {"source": "lease", "age": ago(beat, now), "stale": stale, "text": text}
     updated = parse_time(row.get("updated_at"))
     stale = updated is not None and (now - updated).total_seconds() > stale_hours * 3600
-    return {"source": "updated", "age": ago(updated, now), "stale": stale, "text": f"~{ago(updated, now)} ago"}
+    return {
+        "source": "updated",
+        "age": ago(updated, now),
+        "stale": stale,
+        "text": f"~{ago(updated, now)} ago",
+    }
 
 
 def gate_waiting(ledger: Ledger, gate: str) -> bool:
@@ -619,18 +747,26 @@ def needs_you_items(view: View, scoped: list[str]) -> list[dict[str, Any]]:
         row = ledger.rows[bead]
         if ledger.kind(bead) != "gate" or not ledger.is_open(bead):
             continue
-        if row.get("await_type") not in (None, "", "human") or not gate_waiting(ledger, bead):
+        if row.get("await_type") not in (None, "", "human") or not gate_waiting(
+            ledger, bead
+        ):
             continue
         view.waiting_gates.add(bead)
         feature = ledger.nearest(bead, ("feature",))
-        items.append({
-            "gate": bead,
-            "feature": feature,
-            "title": ledger.rows[feature].get("title", "") if feature else row.get("title", ""),
-            "waits_on": "human sign-off" if bead.endswith(".gate-signoff") else clean(row.get("title") or "human gate", 80),
-            "resolve": f"bd gate resolve {bead}",
-            "since": ago(gate_since(ledger, bead), view.now),
-        })
+        items.append(
+            {
+                "gate": bead,
+                "feature": feature,
+                "title": ledger.rows[feature].get("title", "")
+                if feature
+                else row.get("title", ""),
+                "waits_on": "human sign-off"
+                if bead.endswith(".gate-signoff")
+                else clean(row.get("title") or "human gate", 80),
+                "resolve": f"bd gate resolve {bead}",
+                "since": ago(gate_since(ledger, bead), view.now),
+            }
+        )
     return items
 
 
@@ -640,16 +776,19 @@ def agent_items(view: View) -> list[dict[str, Any]]:
         row = ledger.rows[bead]
         kind = ledger.kind(bead)
         branch = view.branch_for(bead)
-        items.append({
-            "actor": row.get("assignee"),
-            "bead": bead,
-            "title": row.get("title", ""),
-            "kind": kind,
-            "step": ledger.step_of(bead) or (current_step(ledger, bead) if kind == "feature" else None),
-            "freshness": fresh,
-            "branch": branch,
-            "pr": view.pr_for(branch),
-        })
+        items.append(
+            {
+                "actor": row.get("assignee"),
+                "bead": bead,
+                "title": row.get("title", ""),
+                "kind": kind,
+                "step": ledger.step_of(bead)
+                or (current_step(ledger, bead) if kind == "feature" else None),
+                "freshness": fresh,
+                "branch": branch,
+                "pr": view.pr_for(branch),
+            }
+        )
     items.sort(key=lambda a: (str(a["actor"]), natural_key(a["bead"])))
     return items
 
@@ -661,7 +800,11 @@ def dependency_blocks(ledger: Ledger, visible: list[str]) -> list[dict[str, Any]
         if not ledger.is_open(bead) or ledger.kind(bead) == "gate":
             continue
         home = ledger.nearest(bead, ("feature",))
-        outside = [dst for dst in ledger.external_blockers(bead) if home is None or ledger.nearest(dst, ("feature",)) != home]
+        outside = [
+            dst
+            for dst in ledger.external_blockers(bead)
+            if home is None or ledger.nearest(dst, ("feature",)) != home
+        ]
         if outside:
             entry = waiting.setdefault(home or bead, {"by": set(), "beads": set()})
             entry["by"].update(outside)
@@ -672,14 +815,21 @@ def dependency_blocks(ledger: Ledger, visible: list[str]) -> list[dict[str, Any]
             "title": ledger.rows[owner].get("title", ""),
             "why": "blocking dependency",
             "by": sorted(waiting[owner]["by"], key=natural_key),
-            "unknown": sorted((b for b in waiting[owner]["by"] if b not in ledger.rows), key=natural_key),
-            "waiting": sorted((b for b in waiting[owner]["beads"] if b != owner), key=natural_key),
+            "unknown": sorted(
+                (b for b in waiting[owner]["by"] if b not in ledger.rows),
+                key=natural_key,
+            ),
+            "waiting": sorted(
+                (b for b in waiting[owner]["beads"] if b != owner), key=natural_key
+            ),
         }
         for owner in sorted(waiting, key=natural_key)
     ]
 
 
-def status_blocks(view: View, visible: list[str], listed: set[str]) -> list[dict[str, Any]]:
+def status_blocks(
+    view: View, visible: list[str], listed: set[str]
+) -> list[dict[str, Any]]:
     """Beads marked blocked that the dependency rows do not list, stale claims and deferred beads."""
     ledger, items = view.ledger, []
     for bead in visible:
@@ -690,10 +840,23 @@ def status_blocks(view: View, visible: list[str], listed: set[str]) -> list[dict
         if row.get("status") == "blocked" and bead not in listed:
             items.append({**base, "why": "marked blocked"})
         if bead in view.claims and view.claims[bead]["stale"]:
-            items.append({**base, "why": "stale claim", "actor": row.get("assignee"), "freshness": view.claims[bead]})
+            items.append(
+                {
+                    **base,
+                    "why": "stale claim",
+                    "actor": row.get("assignee"),
+                    "freshness": view.claims[bead],
+                }
+            )
         if row.get("status") == "deferred":
             until = parse_time(row.get("defer_until"))
-            items.append({**base, "why": "deferred", "until": until.date().isoformat() if until else None})
+            items.append(
+                {
+                    **base,
+                    "why": "deferred",
+                    "until": until.date().isoformat() if until else None,
+                }
+            )
     return items
 
 
@@ -702,17 +865,44 @@ def feature_groups(view: View, visible: list[str], big: bool) -> list[dict[str, 
     ledger = view.ledger
     groups: dict[str, dict[str, Any]] = {}
     for feature in (b for b in visible if ledger.kind(b) == "feature"):
-        card = feature_card(ledger, feature, view.claims, view.waiting_gates, view.branch_for, view.pr_for, view.opts.closed)
+        card = feature_card(
+            ledger,
+            feature,
+            view.claims,
+            view.waiting_gates,
+            view.branch_for,
+            view.pr_for,
+            view.opts.closed,
+        )
         epic = ledger.nearest(feature, ("epic",))
-        group = groups.setdefault(epic or "", {"epic": epic, "title": ledger.rows[epic].get("title", "") if epic else "", "cards": [], "inactive": [], "done": [], "progress": None})
+        group = groups.setdefault(
+            epic or "",
+            {
+                "epic": epic,
+                "title": ledger.rows[epic].get("title", "") if epic else "",
+                "cards": [],
+                "inactive": [],
+                "done": [],
+                "progress": None,
+            },
+        )
         if not big or card["active"]:
             group["cards"].append(card)
         else:
-            group["done" if card["state"] == "closed" else "inactive"].append(card["id"])
+            group["done" if card["state"] == "closed" else "inactive"].append(
+                card["id"]
+            )
     for group in groups.values():
         if group["epic"]:
-            kids = [c for c in ledger.children.get(group["epic"], []) if ledger.kind(c) == "feature"]
-            group["progress"] = [sum(1 for c in kids if not ledger.is_open(c)), len(kids)]
+            kids = [
+                c
+                for c in ledger.children.get(group["epic"], [])
+                if ledger.kind(c) == "feature"
+            ]
+            group["progress"] = [
+                sum(1 for c in kids if not ledger.is_open(c)),
+                len(kids),
+            ]
     return list(groups.values())
 
 
@@ -721,18 +911,39 @@ def recent_items(view: View, scoped: list[str]) -> list[dict[str, Any]]:
     for bead in scoped:
         row = ledger.rows[bead]
         closed = parse_time(row.get("closed_at"))
-        if row.get("status") != "closed" or closed is None or ledger.kind(bead) == "gate":
+        if (
+            row.get("status") != "closed"
+            or closed is None
+            or ledger.kind(bead) == "gate"
+        ):
             continue
         if (view.now - closed).total_seconds() <= RECENT_HOURS * 3600:
-            found.append((closed, {"bead": bead, "title": row.get("title", ""), "ago": ago(closed, view.now), "by": row.get("assignee") or row.get("closed_by")}))
+            found.append(
+                (
+                    closed,
+                    {
+                        "bead": bead,
+                        "title": row.get("title", ""),
+                        "ago": ago(closed, view.now),
+                        "by": row.get("assignee") or row.get("closed_by"),
+                    },
+                )
+            )
     found.sort(key=lambda pair: pair[0], reverse=True)
     return [item for _, item in found]
 
 
-def tally(view: View, scoped: list[str], blocked: list[dict[str, Any]], needs_you: int) -> dict[str, int]:
+def tally(
+    view: View, scoped: list[str], blocked: list[dict[str, Any]], needs_you: int
+) -> dict[str, int]:
     ledger = view.ledger
     counted = [b for b in scoped if ledger.kind(b) in ("feature", "task")]
-    blocked_ids = {b for item in blocked if item["why"] in ("blocking dependency", "marked blocked") for b in [item["bead"], *item.get("waiting", [])]}
+    blocked_ids = {
+        b
+        for item in blocked
+        if item["why"] in ("blocking dependency", "marked blocked")
+        for b in [item["bead"], *item.get("waiting", [])]
+    }
     return {
         "epics": sum(1 for b in scoped if ledger.kind(b) == "epic"),
         "features": sum(1 for b in counted if ledger.kind(b) == "feature"),
@@ -746,7 +957,9 @@ def tally(view: View, scoped: list[str], blocked: list[dict[str, Any]], needs_yo
     }
 
 
-def build(ledger: Ledger, opts: Options, git: GitView, prs: PrLookup, now: dt.datetime) -> dict[str, Any]:
+def build(
+    ledger: Ledger, opts: Options, git: GitView, prs: PrLookup, now: dt.datetime
+) -> dict[str, Any]:
     label, roots = resolve_scope(ledger, opts, git.branch)
     scoped = in_scope(ledger, roots)
     visible = [b for b in scoped if opts.closed or ledger.is_open(b)]
@@ -765,15 +978,23 @@ def build(ledger: Ledger, opts: Options, git: GitView, prs: PrLookup, now: dt.da
         "needs_you": needs_you,
         "agents": agent_items(view),
         "blocked": blocked,
-        "feature_groups": feature_groups(view, visible, roots is None or opts.scope == "epics"),
-        "other": [row_view(ledger, b, view.claims, now) for b in visible if ledger.kind(b) == "task" and ledger.nearest(b, ("feature",)) is None],
+        "feature_groups": feature_groups(
+            view, visible, roots is None or opts.scope == "epics"
+        ),
+        "other": [
+            row_view(ledger, b, view.claims, now)
+            for b in visible
+            if ledger.kind(b) == "task" and ledger.nearest(b, ("feature",)) is None
+        ],
         "recently_done": recent_items(view, scoped),
         "notes": [n for n in [prs.note] if n],
     }
     if opts.types or opts.labels:
         result["filtered"] = flat_list(ledger, visible, opts, view.claims, now)
     else:
-        diagrams, notes = diagrams_for(ledger, set(visible), opts, view.claims, view.waiting_gates)
+        diagrams, notes = diagrams_for(
+            ledger, set(visible), opts, view.claims, view.waiting_gates
+        )
         result["diagrams"] = diagrams
         result["notes"].extend(notes)
     return result
@@ -790,7 +1011,15 @@ def current_step(ledger: Ledger, feature: str) -> str | None:
     return None
 
 
-def feature_card(ledger: Ledger, feature: str, claims: dict[str, dict[str, Any]], waiting_gates: set[str], branch_for, pr_for, closed: bool = False) -> dict[str, Any]:
+def feature_card(
+    ledger: Ledger,
+    feature: str,
+    claims: dict[str, dict[str, Any]],
+    waiting_gates: set[str],
+    branch_for,
+    pr_for,
+    closed: bool = False,
+) -> dict[str, Any]:
     row = ledger.rows[feature]
     family = [feature, *ledger.descendants(feature)]
     strip = []
@@ -811,21 +1040,60 @@ def feature_card(ledger: Ledger, feature: str, claims: dict[str, dict[str, Any]]
     implement = ledger.step_bead(feature, "implement")
     task_ids = list(ledger.children.get(implement, [])) if implement else []
     if not ledger.steps(feature):
-        task_ids = [c for c in ledger.children.get(feature, []) if ledger.kind(c) == "task"]
+        task_ids = [
+            c for c in ledger.children.get(feature, []) if ledger.kind(c) == "task"
+        ]
     task_ids = [t for t in task_ids if ledger.kind(t) == "task"]
     tasks_done = sum(1 for t in task_ids if not ledger.is_open(t))
-    tasks = [{"bead": t, "title": ledger.rows[t].get("title", ""), "status": ledger.status(t)} for t in task_ids if closed or ledger.is_open(t)]
+    tasks = [
+        {
+            "bead": t,
+            "title": ledger.rows[t].get("title", ""),
+            "status": ledger.status(t),
+        }
+        for t in task_ids
+        if closed or ledger.is_open(t)
+    ]
     review = ledger.step_bead(feature, "review")
-    findings = [{"bead": f, "title": ledger.rows[f].get("title", "")} for f in (ledger.children.get(review, []) if review else []) if ledger.is_open(f)]
-    review_pass = metadata_of(ledger.rows[review]).get("review_pass") if review else None
+    findings = [
+        {"bead": f, "title": ledger.rows[f].get("title", "")}
+        for f in (ledger.children.get(review, []) if review else [])
+        if ledger.is_open(f)
+    ]
+    review_pass = (
+        metadata_of(ledger.rows[review]).get("review_pass") if review else None
+    )
     held = [b for b in family if b in claims]
     claim_bead = feature if feature in claims else (held[0] if held else None)
     agent = None
     if claim_bead is not None:
         branch = branch_for(claim_bead)
-        agent = {"actor": ledger.rows[claim_bead].get("assignee"), "bead": claim_bead, "freshness": claims[claim_bead], "branch": branch, "pr": pr_for(branch)}
-    blocked_by = sorted({dst for b in family if ledger.is_open(b) for dst in ledger.external_blockers(b) if dst not in family}, key=natural_key)
-    unblocks = sorted({src for b in family for src in ledger.blocking.get(b, []) if src not in family and ledger.is_open(src) and ledger.kind(src) != "gate"}, key=natural_key)
+        agent = {
+            "actor": ledger.rows[claim_bead].get("assignee"),
+            "bead": claim_bead,
+            "freshness": claims[claim_bead],
+            "branch": branch,
+            "pr": pr_for(branch),
+        }
+    blocked_by = sorted(
+        {
+            dst
+            for b in family
+            if ledger.is_open(b)
+            for dst in ledger.external_blockers(b)
+            if dst not in family
+        },
+        key=natural_key,
+    )
+    unblocks = sorted(
+        {
+            src
+            for b in family
+            for src in ledger.blocking.get(b, [])
+            if src not in family and ledger.is_open(src) and ledger.kind(src) != "gate"
+        },
+        key=natural_key,
+    )
     gates = [g for g in family if g in waiting_gates]
     stale = any(claims[b]["stale"] for b in held)
     if not ledger.is_open(feature):
@@ -834,17 +1102,26 @@ def feature_card(ledger: Ledger, feature: str, claims: dict[str, dict[str, Any]]
         state = "needs_you"
     elif blocked_by or ledger.status(feature) == "blocked":
         state = "blocked"
-    elif held or ledger.status(feature) == "in_progress" or any(ledger.status(b) == "in_progress" for b in family):
+    elif (
+        held
+        or ledger.status(feature) == "in_progress"
+        or any(ledger.status(b) == "in_progress" for b in family)
+    ):
         state = "in_progress"
     else:
         state = "open"
-    started = any(s["state"] in ("closed", "in_progress") for s in strip) or ledger.status(feature) == "in_progress"
+    started = (
+        any(s["state"] in ("closed", "in_progress") for s in strip)
+        or ledger.status(feature) == "in_progress"
+    )
     return {
         "id": feature,
         "title": row.get("title", ""),
         "state": state,
         "stale": stale,
-        "active": state in ("in_progress", "blocked", "needs_you") or stale or (started and state != "closed"),
+        "active": state in ("in_progress", "blocked", "needs_you")
+        or stale
+        or (started and state != "closed"),
         "current_step": current_step(ledger, feature),
         "steps": strip,
         "tasks": tasks,
@@ -859,7 +1136,9 @@ def feature_card(ledger: Ledger, feature: str, claims: dict[str, dict[str, Any]]
     }
 
 
-def row_view(ledger: Ledger, bead: str, claims: dict[str, dict[str, Any]], now: dt.datetime) -> dict[str, Any]:
+def row_view(
+    ledger: Ledger, bead: str, claims: dict[str, dict[str, Any]], now: dt.datetime
+) -> dict[str, Any]:
     row = ledger.rows[bead]
     until = parse_time(row.get("defer_until"))
     return {
@@ -878,13 +1157,22 @@ def row_view(ledger: Ledger, bead: str, claims: dict[str, dict[str, Any]], now: 
     }
 
 
-def flat_list(ledger: Ledger, visible: list[str], opts: Options, claims: dict[str, dict[str, Any]], now: dt.datetime) -> list[dict[str, Any]]:
+def flat_list(
+    ledger: Ledger,
+    visible: list[str],
+    opts: Options,
+    claims: dict[str, dict[str, Any]],
+    now: dt.datetime,
+) -> list[dict[str, Any]]:
     rows = []
     for bead in visible:
         kind = ledger.kind(bead)
         issue_type = ledger.rows[bead].get("issue_type")
         # A step's issue_type is task, so `--type task` matches tasks by kind only.
-        if opts.types and not any(t == kind or (kind not in ("step", "gate") and t == issue_type) for t in opts.types):
+        if opts.types and not any(
+            t == kind or (kind not in ("step", "gate") and t == issue_type)
+            for t in opts.types
+        ):
             continue
         if opts.labels and not set(opts.labels) <= set(ledger.labels(bead)):
             continue
@@ -897,8 +1185,18 @@ def flat_list(ledger: Ledger, visible: list[str], opts: Options, claims: dict[st
 # ---------------------------------------------------------------------- diagram
 
 
-def diagrams_for(ledger: Ledger, visible: set[str], opts: Options, claims: dict[str, dict[str, Any]], waiting_gates: set[str]) -> tuple[list[dict[str, Any]], list[str]]:
-    drawable = ("epic", "feature", "task", "step") if opts.steps else ("epic", "feature", "task")
+def diagrams_for(
+    ledger: Ledger,
+    visible: set[str],
+    opts: Options,
+    claims: dict[str, dict[str, Any]],
+    waiting_gates: set[str],
+) -> tuple[list[dict[str, Any]], list[str]]:
+    drawable = (
+        ("epic", "feature", "task", "step")
+        if opts.steps
+        else ("epic", "feature", "task")
+    )
     nodes = [b for b in tree_order(ledger, visible) if ledger.kind(b) in drawable]
     notes: list[str] = []
     if len(nodes) <= opts.max_nodes:
@@ -915,7 +1213,9 @@ def diagrams_for(ledger: Ledger, visible: set[str], opts: Options, claims: dict[
     for bead in trimmed:
         key = ledger.nearest(bead, ("epic",)) or ""
         by_epic.setdefault(key, []).append(bead)
-    notes.append(f"Epics and features alone are {len(trimmed)} nodes, so the map is split into one diagram per epic.")
+    notes.append(
+        f"Epics and features alone are {len(trimmed)} nodes, so the map is split into one diagram per epic."
+    )
     diagrams = []
     for key in sorted(by_epic, key=natural_key):
         group = by_epic[key]
@@ -953,12 +1253,19 @@ def step_state(ledger: Ledger, step: str) -> str:
     """in_progress when the step or anything under it is in progress."""
     if not ledger.is_open(step):
         return "closed"
-    if any(ledger.status(b) == "in_progress" for b in [step, *ledger.descendants(step)]):
+    if any(
+        ledger.status(b) == "in_progress" for b in [step, *ledger.descendants(step)]
+    ):
         return "in_progress"
     return "open"
 
 
-def node_state(ledger: Ledger, bead: str, claims: dict[str, dict[str, Any]], waiting_gates: set[str]) -> str:
+def node_state(
+    ledger: Ledger,
+    bead: str,
+    claims: dict[str, dict[str, Any]],
+    waiting_gates: set[str],
+) -> str:
     kind = ledger.kind(bead)
     if kind == "epic":
         return "epic"
@@ -971,7 +1278,13 @@ def node_state(ledger: Ledger, bead: str, claims: dict[str, dict[str, Any]], wai
         return "gate"
     if ledger.status(bead) == "deferred":
         return "deferred"
-    externally = [dst for b in family if ledger.is_open(b) for dst in ledger.external_blockers(b) if dst not in family]
+    externally = [
+        dst
+        for b in family
+        if ledger.is_open(b)
+        for dst in ledger.external_blockers(b)
+        if dst not in family
+    ]
     if externally or ledger.status(bead) == "blocked":
         return "blocked"
     if any(ledger.status(b) == "in_progress" for b in family):
@@ -984,7 +1297,9 @@ def node_detail(ledger: Ledger, bead: str, waiting_gates: set[str]) -> str:
     if kind == "epic":
         kids = [c for c in ledger.children.get(bead, []) if ledger.kind(c) == "feature"]
         if kids:
-            return f"{sum(1 for c in kids if not ledger.is_open(c))}/{len(kids)} features"
+            return (
+                f"{sum(1 for c in kids if not ledger.is_open(c))}/{len(kids)} features"
+            )
         tasks = [c for c in ledger.descendants(bead) if ledger.kind(c) == "task"]
         return f"{sum(1 for c in tasks if not ledger.is_open(c))}/{len(tasks)} tasks"
     if kind == "feature":
@@ -993,20 +1308,37 @@ def node_detail(ledger: Ledger, bead: str, waiting_gates: set[str]) -> str:
             return ICON["closed"] if not ledger.is_open(bead) else ""
         step_bead = ledger.step_bead(bead, step)
         if step == "implement" and step_bead:
-            tasks = [c for c in ledger.children.get(step_bead, []) if ledger.kind(c) == "task"]
+            tasks = [
+                c
+                for c in ledger.children.get(step_bead, [])
+                if ledger.kind(c) == "task"
+            ]
             if tasks:
                 return f"implement {ICON[step_state(ledger, step_bead)]} {sum(1 for t in tasks if not ledger.is_open(t))}/{len(tasks)} tasks"
         if step == "review" and step_bead:
-            open_findings = [c for c in ledger.children.get(step_bead, []) if ledger.is_open(c)]
+            open_findings = [
+                c for c in ledger.children.get(step_bead, []) if ledger.is_open(c)
+            ]
             if open_findings:
                 return f"review {ICON['in_progress']} {len(open_findings)} findings"
-        if step_bead and any(g in waiting_gates for g in ledger.open_blockers(step_bead)):
+        if step_bead and any(
+            g in waiting_gates for g in ledger.open_blockers(step_bead)
+        ):
             return f"{step} {ICON['needs_you']} human gate"
-        return f"{step} {ICON[step_state(ledger, step_bead)] if step_bead else ''}".strip()
+        return (
+            f"{step} {ICON[step_state(ledger, step_bead)] if step_bead else ''}".strip()
+        )
     return ""
 
 
-def mermaid(ledger: Ledger, nodes: list[str], visible: set[str], claims: dict[str, dict[str, Any]], waiting_gates: set[str], opts: Options) -> dict[str, Any]:
+def mermaid(
+    ledger: Ledger,
+    nodes: list[str],
+    visible: set[str],
+    claims: dict[str, dict[str, Any]],
+    waiting_gates: set[str],
+    opts: Options,
+) -> dict[str, Any]:
     ids = {bead: f"n{index}" for index, bead in enumerate(nodes)}
     shown = set(nodes)
 
@@ -1020,11 +1352,16 @@ def mermaid(ledger: Ledger, nodes: list[str], visible: set[str], claims: dict[st
     for bead in nodes:
         kind = ledger.kind(bead)
         head = f"{bead} · {kind}" if kind != "step" else f"{bead}"
-        parts = [mermaid_text(head, 60), mermaid_text(ledger.rows[bead].get("title", ""))]
+        parts = [
+            mermaid_text(head, 60),
+            mermaid_text(ledger.rows[bead].get("title", "")),
+        ]
         detail = node_detail(ledger, bead, waiting_gates)
         if detail:
             parts.append(mermaid_text(detail, 60))
-        lines.append(f'  {ids[bead]}["{"<br/>".join(parts)}"]:::{node_state(ledger, bead, claims, waiting_gates)}')
+        lines.append(
+            f'  {ids[bead]}["{"<br/>".join(parts)}"]:::{node_state(ledger, bead, claims, waiting_gates)}'
+        )
     edges: list[str] = []
     seen: set[tuple[str, str, str]] = set()
     for bead in nodes:
@@ -1042,16 +1379,18 @@ def mermaid(ledger: Ledger, nodes: list[str], visible: set[str], claims: dict[st
             seen.add((a, b, "b"))
             edges.append(f"  {ids[a]} -. blocks .-> {ids[b]}")
     lines.extend(edges)
-    lines.extend([
-        "  classDef epic fill:#eef,stroke:#557",
-        "  classDef wip fill:#fff4d6,stroke:#c90",
-        "  classDef open fill:#fff,stroke:#999",
-        "  classDef closed fill:#eaf5ea,stroke:#6a6",
-        "  classDef blocked fill:#fde2e2,stroke:#c33",
-        "  classDef stale fill:#fde2e2,stroke:#c33,stroke-dasharray:4 2",
-        "  classDef gate fill:#e6defc,stroke:#74c",
-        "  classDef deferred fill:#eef3f8,stroke:#89a",
-    ])
+    lines.extend(
+        [
+            "  classDef epic fill:#eef,stroke:#557",
+            "  classDef wip fill:#fff4d6,stroke:#c90",
+            "  classDef open fill:#fff,stroke:#999",
+            "  classDef closed fill:#eaf5ea,stroke:#6a6",
+            "  classDef blocked fill:#fde2e2,stroke:#c33",
+            "  classDef stale fill:#fde2e2,stroke:#c33,stroke-dasharray:4 2",
+            "  classDef gate fill:#e6defc,stroke:#74c",
+            "  classDef deferred fill:#eef3f8,stroke:#89a",
+        ]
+    )
     return {"nodes": len(nodes), "mermaid": "\n".join(lines)}
 
 
@@ -1095,8 +1434,16 @@ def render_header(result: dict[str, Any]) -> list[str]:
     ]
     parts = [f"{counts['features']} features, {counts['tasks']} tasks"]
     parts += [f"{ICON[key]} {value}{suffix}" for key, value, suffix in marks if value]
-    head = [md(result["repo"], None), result["generated_at"], f"scope {code(result['scope'])}", " · ".join(parts)]
-    return [f"# Beads overview · {md(result['scope'], 80)}", " · ".join(p for p in head if p)]
+    head = [
+        md(result["repo"], None),
+        result["generated_at"],
+        f"scope {code(result['scope'])}",
+        " · ".join(parts),
+    ]
+    return [
+        f"# Beads overview · {md(result['scope'], 80)}",
+        " · ".join(p for p in head if p),
+    ]
 
 
 def render_needs_you(items: list[dict[str, Any]]) -> list[str]:
@@ -1105,14 +1452,21 @@ def render_needs_you(items: list[dict[str, Any]]) -> list[str]:
     lines = ["", "## Needs you", "| Bead | Waiting on | Since |", "|---|---|---|"]
     for item in items:
         subject = bead_ref(item["feature"] or item["gate"], item["title"])
-        lines.append(f"| {subject} | {md(item['waits_on'], 80)}: {code(item['resolve'])} | {item['since']} |")
+        lines.append(
+            f"| {subject} | {md(item['waits_on'], 80)}: {code(item['resolve'])} | {item['since']} |"
+        )
     return lines
 
 
 def render_agents(items: list[dict[str, Any]]) -> list[str]:
     if not items:
         return []
-    lines = ["", "## Agents at work", "| Actor | Bead | Step | Last seen | Branch / PR |", "|---|---|---|---|---|"]
+    lines = [
+        "",
+        "## Agents at work",
+        "| Actor | Bead | Step | Last seen | Branch / PR |",
+        "|---|---|---|---|---|",
+    ]
     for agent in items:
         lines.append(
             f"| {md(agent['actor'], 40)} | {bead_ref(agent['bead'], agent['title'])} | {md(agent['step'] or '—', None)} | "
@@ -1124,15 +1478,23 @@ def render_agents(items: list[dict[str, Any]]) -> list[str]:
 def blocked_cells(item: dict[str, Any]) -> tuple[str, str]:
     why = item["why"]
     if why == "deferred":
-        return f"{ICON['deferred']} deferred" + (f" until {item['until']}" if item.get("until") else ""), "—"
+        return f"{ICON['deferred']} deferred" + (
+            f" until {item['until']}" if item.get("until") else ""
+        ), "—"
     if why == "stale claim":
-        return f"{ICON['stale']} stale claim", f"{md(item['actor'], 40)}, last seen {md(item['freshness']['text'], None)}"
+        return (
+            f"{ICON['stale']} stale claim",
+            f"{md(item['actor'], 40)}, last seen {md(item['freshness']['text'], None)}",
+        )
     text = why
     if item.get("waiting"):
         count = len(item["waiting"])
         text += f" ({count} waiting)"
     unknown = set(item.get("unknown", []))
-    return text, ", ".join(md(b, None) + (" (not in this ledger)" if b in unknown else "") for b in item["by"]) or "—"
+    return text, ", ".join(
+        md(b, None) + (" (not in this ledger)" if b in unknown else "")
+        for b in item["by"]
+    ) or "—"
 
 
 def render_blocked(items: list[dict[str, Any]]) -> list[str]:
@@ -1148,7 +1510,9 @@ def render_blocked(items: list[dict[str, Any]]) -> list[str]:
 def render_diagrams(diagrams: list[dict[str, Any]]) -> list[str]:
     lines: list[str] = []
     for diagram in diagrams:
-        heading = "## Map" + (f" · {md(diagram['epic'], None)}" if diagram.get("epic") else "")
+        heading = "## Map" + (
+            f" · {md(diagram['epic'], None)}" if diagram.get("epic") else ""
+        )
         lines += ["", heading, "```mermaid", diagram["mermaid"], "```"]
         if diagram.get("truncated"):
             lines.append(f"_{diagram['truncated']} more features not drawn._")
@@ -1160,7 +1524,9 @@ def render_features(groups: list[dict[str, Any]]) -> list[str]:
     for group in groups:
         if not group["cards"] and not group["inactive"] and not group["done"]:
             continue
-        heading = "## Features · " + (bead_ref(group["epic"], group["title"]) if group["epic"] else "no epic")
+        heading = "## Features · " + (
+            bead_ref(group["epic"], group["title"]) if group["epic"] else "no epic"
+        )
         if group["progress"]:
             done, total = group["progress"]
             heading += f" {code(bar(done, total))} {done}/{total}"
@@ -1170,12 +1536,16 @@ def render_features(groups: list[dict[str, Any]]) -> list[str]:
         if group["inactive"]:
             shown = group["inactive"][:INACTIVE_SHOWN]
             more = len(group["inactive"]) - len(shown)
-            line = f"{len(group['inactive'])} more not started: " + ", ".join(md(b, None) for b in shown)
+            line = f"{len(group['inactive'])} more not started: " + ", ".join(
+                md(b, None) for b in shown
+            )
             lines += ["", line + (f" and {more} more" if more else "")]
         if group["done"]:
             shown = group["done"][:INACTIVE_SHOWN]
             more = len(group["done"]) - len(shown)
-            line = f"{ICON['closed']} {len(group['done'])} done: " + ", ".join(md(b, None) for b in shown)
+            line = f"{ICON['closed']} {len(group['done'])} done: " + ", ".join(
+                md(b, None) for b in shown
+            )
             lines += ["", line + (f" and {more} more" if more else "")]
     return lines
 
@@ -1186,7 +1556,9 @@ def render_recent(items: list[dict[str, Any]]) -> list[str]:
     lines = ["", f"## Recently done ({RECENT_HOURS}h)"]
     for r in items:
         by = f" · {md(r['by'], 40)}" if r.get("by") else ""
-        lines.append(f"- {ICON['closed']} {bead_ref(r['bead'], r['title'])} · {r['ago']}{by}")
+        lines.append(
+            f"- {ICON['closed']} {bead_ref(r['bead'], r['title'])} · {r['ago']}{by}"
+        )
     return lines
 
 
@@ -1213,7 +1585,10 @@ def notes(items: list[str]) -> list[str]:
 
 
 def bead_table(rows: list[dict[str, Any]]) -> list[str]:
-    lines = ["| Bead | Type | Status | Parent | Assignee | P | Updated |", "|---|---|---|---|---|---|---|"]
+    lines = [
+        "| Bead | Type | Status | Parent | Assignee | P | Updated |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for r in rows:
         status = r["status"]
         icon = ICON.get(status, ICON["open"] if status == "open" else "")
@@ -1231,7 +1606,12 @@ def bead_table(rows: list[dict[str, Any]]) -> list[str]:
 
 
 def render_card(card: dict[str, Any]) -> list[str]:
-    icon = {"needs_you": ICON["needs_you"], "blocked": ICON["blocked"], "in_progress": ICON["in_progress"], "closed": ICON["closed"]}.get(card["state"], ICON["open"])
+    icon = {
+        "needs_you": ICON["needs_you"],
+        "blocked": ICON["blocked"],
+        "in_progress": ICON["in_progress"],
+        "closed": ICON["closed"],
+    }.get(card["state"], ICON["open"])
     title = f"### {icon} {md(card['id'], None)} · {md(card['title'], 80)}"
     if card["stale"]:
         title += f" {ICON['stale']}"
@@ -1246,7 +1626,11 @@ def render_card(card: dict[str, Any]) -> list[str]:
     agent = card["agent"]
     if agent:
         fresh = agent["freshness"]
-        seen = f"**last seen {fresh['text']}, stale**" if fresh["stale"] else f"last seen {fresh['text']}"
+        seen = (
+            f"**last seen {fresh['text']}, stale**"
+            if fresh["stale"]
+            else f"last seen {fresh['text']}"
+        )
         bits = [md(agent["actor"], 40), md(seen, None) if not fresh["stale"] else seen]
         if agent["bead"] != card["id"]:
             bits.append(f"on {md(agent['bead'], None)}")
@@ -1257,36 +1641,65 @@ def render_card(card: dict[str, Any]) -> list[str]:
         done = card["tasks_done"]
         open_tasks = [t for t in card["tasks"] if t["status"] != "closed"]
         shown = open_tasks[:TASKS_SHOWN]
-        parts = [f"{ICON.get(t['status'], ICON['open'])} {bead_ref(short(t['bead'], card['id']), t['title'])}" for t in shown]
+        parts = [
+            f"{ICON.get(t['status'], ICON['open'])} {bead_ref(short(t['bead'], card['id']), t['title'])}"
+            for t in shown
+        ]
         if len(open_tasks) > len(shown):
             parts.append(f"and {len(open_tasks) - len(shown)} more")
         if done:
             parts.insert(0, f"{ICON['closed']} {done} done")
         lines.append(f"- **Tasks {done}/{card['tasks_total']}:** " + " · ".join(parts))
     if card["findings"]:
-        label = f"Review pass {card['review_pass']}, " if card["review_pass"] is not None else ""
-        names = " · ".join(bead_ref(short(f["bead"], card["id"]), f["title"]) for f in card["findings"][:TASKS_SHOWN])
-        lines.append(f"- **{md(label, None)}{len(card['findings'])} open findings:** {names}")
+        label = (
+            f"Review pass {card['review_pass']}, "
+            if card["review_pass"] is not None
+            else ""
+        )
+        names = " · ".join(
+            bead_ref(short(f["bead"], card["id"]), f["title"])
+            for f in card["findings"][:TASKS_SHOWN]
+        )
+        lines.append(
+            f"- **{md(label, None)}{len(card['findings'])} open findings:** {names}"
+        )
     if card["blocked_by"]:
-        lines.append("- **Blocked by:** " + ", ".join(md(b, None) for b in card["blocked_by"]))
+        lines.append(
+            "- **Blocked by:** " + ", ".join(md(b, None) for b in card["blocked_by"])
+        )
     if card["gates"]:
-        lines.append("- **Waiting on:** your sign-off · " + ", ".join(code(f"bd gate resolve {g}") for g in card["gates"]))
+        lines.append(
+            "- **Waiting on:** your sign-off · "
+            + ", ".join(code(f"bd gate resolve {g}") for g in card["gates"])
+        )
     if card["unblocks"]:
-        lines.append("- **Unblocks:** " + ", ".join(md(b, None) for b in card["unblocks"]))
+        lines.append(
+            "- **Unblocks:** " + ", ".join(md(b, None) for b in card["unblocks"])
+        )
     return lines
 
 
 def short(bead: str, feature: str) -> str:
-    return bead[len(feature) + 1:] if bead.startswith(feature + ".") else bead
+    return bead[len(feature) + 1 :] if bead.startswith(feature + ".") else bead
 
 
 def render_no_epic(error: NoCurrentEpic, repo: str | None = None) -> str:
-    lines = ["# Beads overview · no current epic", md(repo or "", None), "", md(str(error), None), ""]
+    lines = [
+        "# Beads overview · no current epic",
+        md(repo or "", None),
+        "",
+        md(str(error), None),
+        "",
+    ]
     if error.epics:
         lines += ["Open epics (pass one as the scope, or `epics` for all):", ""]
-        lines += [f"- {bead_ref(e['id'], e['title'])} ({e['status']})" for e in error.epics]
+        lines += [
+            f"- {bead_ref(e['id'], e['title'])} ({e['status']})" for e in error.epics
+        ]
     else:
-        lines.append("This ledger has no open epics. Use the scope `all` for every open bead.")
+        lines.append(
+            "This ledger has no open epics. Use the scope `all` for every open bead."
+        )
     return "\n".join(lines) + "\n"
 
 
@@ -1333,7 +1746,11 @@ def _prune(value: Any) -> Any:
     """Drop None, False, empty lists and empty dicts, recursively; keep 0 and other falsy numbers."""
     if isinstance(value, dict):
         pruned = {key: _prune(item) for key, item in value.items()}
-        return {key: item for key, item in pruned.items() if item is not None and item is not False and item != [] and item != {}}
+        return {
+            key: item
+            for key, item in pruned.items()
+            if item is not None and item is not False and item != [] and item != {}
+        }
     if isinstance(value, list):
         return [_prune(item) for item in value]
     return value
@@ -1359,7 +1776,22 @@ def _compact_agent(agent: dict[str, Any]) -> dict[str, Any]:
 
 
 def _compact_row(row: dict[str, Any]) -> dict[str, Any]:
-    kept = {key: row.get(key) for key in ("bead", "title", "type", "status", "until", "parent", "assignee", "priority", "updated", "stale", "labels")}
+    kept = {
+        key: row.get(key)
+        for key in (
+            "bead",
+            "title",
+            "type",
+            "status",
+            "until",
+            "parent",
+            "assignee",
+            "priority",
+            "updated",
+            "stale",
+            "labels",
+        )
+    }
     return kept
 
 
@@ -1434,7 +1866,11 @@ def compact_overview(result: dict[str, Any], limit: int = 0) -> dict[str, Any]:
             out[section] = [shape(item) for item in result.get(section) or []]
     if "feature_groups" in result:
         out["feature_groups"] = [
-            {**group, "cards": [_compact_card(card) for card in group.get("cards") or []]} for group in result.get("feature_groups") or []
+            {
+                **group,
+                "cards": [_compact_card(card) for card in group.get("cards") or []],
+            }
+            for group in result.get("feature_groups") or []
         ]
     more = _apply_limit(out, limit) if limit > 0 else {}
     if more:
@@ -1443,20 +1879,76 @@ def compact_overview(result: dict[str, Any], limit: int = 0) -> dict[str, Any]:
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Read-only overview of a Beads ledger.")
-    parser.add_argument("scope", nargs="?", default="current", help="current (default), epics, all, or a bead id")
-    parser.add_argument("--type", dest="types", action="append", default=[], help="Only beads of this type, as a flat list (repeatable)")
-    parser.add_argument("--label", dest="labels", action="append", default=[], help="Only beads with this label, as a flat list (repeatable; all must match)")
-    parser.add_argument("--steps", action="store_true", help="Draw molecule steps as map nodes")
-    parser.add_argument("--closed", action="store_true", help="Keep closed beads in the tables and the map")
-    parser.add_argument("--stale", type=float, default=DEFAULT_STALE_HOURS, help="Hours without an update before a claim with no local lease counts as stale (default 2)")
-    parser.add_argument("--max-nodes", type=int, default=DEFAULT_MAX_NODES, help="Largest map before tasks are left out (default 60)")
-    parser.add_argument("--no-prs", action="store_true", help="Skip the gh/glab PR lookup")
-    parser.add_argument("--actor", default=None, help="Actor whose claims pick the current epic (default $BEADS_ACTOR, then $BD_ACTOR)")
-    parser.add_argument("--json", action="store_true", help="Print the overview as JSON")
-    parser.add_argument("--compact", action="store_true", help="Print compact one-line JSON for an agent: no map, no empty fields")
-    parser.add_argument("--limit", type=int, default=COMPACT_LIMIT, help="With --compact, entries kept per list (default 10; 0 keeps all)")
-    parser.add_argument("--map", action="store_true", help="Print the Markdown overview with its Mermaid map, overriding --compact and --json")
+    parser = argparse.ArgumentParser(
+        description="Read-only overview of a Beads ledger."
+    )
+    parser.add_argument(
+        "scope",
+        nargs="?",
+        default="current",
+        help="current (default), epics, all, or a bead id",
+    )
+    parser.add_argument(
+        "--type",
+        dest="types",
+        action="append",
+        default=[],
+        help="Only beads of this type, as a flat list (repeatable)",
+    )
+    parser.add_argument(
+        "--label",
+        dest="labels",
+        action="append",
+        default=[],
+        help="Only beads with this label, as a flat list (repeatable; all must match)",
+    )
+    parser.add_argument(
+        "--steps", action="store_true", help="Draw molecule steps as map nodes"
+    )
+    parser.add_argument(
+        "--closed",
+        action="store_true",
+        help="Keep closed beads in the tables and the map",
+    )
+    parser.add_argument(
+        "--stale",
+        type=float,
+        default=DEFAULT_STALE_HOURS,
+        help="Hours without an update before a claim with no local lease counts as stale (default 2)",
+    )
+    parser.add_argument(
+        "--max-nodes",
+        type=int,
+        default=DEFAULT_MAX_NODES,
+        help="Largest map before tasks are left out (default 60)",
+    )
+    parser.add_argument(
+        "--no-prs", action="store_true", help="Skip the gh/glab PR lookup"
+    )
+    parser.add_argument(
+        "--actor",
+        default=None,
+        help="Actor whose claims pick the current epic (default $BEADS_ACTOR, then $BD_ACTOR)",
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="Print the overview as JSON"
+    )
+    parser.add_argument(
+        "--compact",
+        action="store_true",
+        help="Print compact one-line JSON for an agent: no map, no empty fields",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=COMPACT_LIMIT,
+        help="With --compact, entries kept per list (default 10; 0 keeps all)",
+    )
+    parser.add_argument(
+        "--map",
+        action="store_true",
+        help="Print the Markdown overview with its Mermaid map, overriding --compact and --json",
+    )
     args = parser.parse_args(argv)
     if args.stale <= 0:
         parser.error("--stale must be positive")
@@ -1481,7 +1973,9 @@ def main(argv: list[str] | None = None, now: dt.datetime | None = None) -> int:
         max_nodes=args.max_nodes,
         actor=args.actor or default_actor(),
         # Only the session's own actor from the environment has a pre-upgrade form; an explicit --actor stays exact.
-        legacy_actor=None if args.actor or default_actor() is None else legacy_actor(default_actor() or "", actor_host()),
+        legacy_actor=None
+        if args.actor or default_actor() is None
+        else legacy_actor(default_actor() or "", actor_host()),
     )
     now = now or dt.datetime.now(dt.UTC)
     signal.signal(signal.SIGTERM, terminate)
@@ -1497,15 +1991,34 @@ def main(argv: list[str] | None = None, now: dt.datetime | None = None) -> int:
         return 2
 
 
-def report(ledger: Ledger, opts: Options, args: argparse.Namespace, now: dt.datetime) -> int:
+def report(
+    ledger: Ledger, opts: Options, args: argparse.Namespace, now: dt.datetime
+) -> int:
     git = read_git()
     try:
         _label, roots = resolve_scope(ledger, opts, git.branch)
     except NoCurrentEpic as error:
         if args.compact:
-            print(json.dumps(compact({"error": str(error), "repo": git.repo, "open_epics": error.epics}), separators=(",", ":"), default=str))
+            print(
+                json.dumps(
+                    compact(
+                        {
+                            "error": str(error),
+                            "repo": git.repo,
+                            "open_epics": error.epics,
+                        }
+                    ),
+                    separators=(",", ":"),
+                    default=str,
+                )
+            )
         elif args.json:
-            print(json.dumps({"error": str(error), "repo": git.repo, "open_epics": error.epics}, indent=2))
+            print(
+                json.dumps(
+                    {"error": str(error), "repo": git.repo, "open_epics": error.epics},
+                    indent=2,
+                )
+            )
         else:
             sys.stdout.write(render_no_epic(error, git.repo))
         return 3
@@ -1523,7 +2036,11 @@ def report(ledger: Ledger, opts: Options, args: argparse.Namespace, now: dt.date
     prs = lookup_prs(git.remote_url, wanted, not args.no_prs)
     result = build(ledger, opts, git, prs, now)
     if args.compact:
-        print(json.dumps(compact_overview(result, args.limit), separators=(",", ":"), default=str))
+        print(
+            json.dumps(
+                compact_overview(result, args.limit), separators=(",", ":"), default=str
+            )
+        )
     elif args.json:
         print(json.dumps(result, indent=2, default=str))
     else:

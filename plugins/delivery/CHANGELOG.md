@@ -476,6 +476,33 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [1.7.2](https://github.com/sjors-agentic/pi-plugins/compare/delivery--v1.7.1...delivery--v1.7.2) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** ask what a test proves before writing it; challenge contracts that demand weak tests ([#40](https://github.com/sjors-agentic/pi-plugins/issues/40)) ([872f6cf](https://github.com/sjors-agentic/pi-plugins/commit/872f6cf69f874f0bc41b7f46f0c34afd30fa1ec2))
+
+## [1.7.1](https://github.com/sjors-agentic/pi-plugins/compare/delivery--v1.7.0...delivery--v1.7.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **delivery:** drop OpenCode-only state from cleanup and probe each process once ([#32](https://github.com/sjors-agentic/pi-plugins/issues/32)) ([91b8520](https://github.com/sjors-agentic/pi-plugins/commit/91b85207257c8281e812dba4bf2c508468c25f6e))
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
+## [1.7.0](https://github.com/sjors-agentic/pi-plugins/compare/delivery--v1.6.0...delivery--v1.7.0) (2026-12-20)
+
+
+### Features
+
+* **agents:** use the nine pi-subagents 0.91 tools (plan PR 15) ([#28](https://github.com/sjors-agentic/pi-plugins/issues/28)) ([30ce52e](https://github.com/sjors-agentic/pi-plugins/commit/30ce52e96580495e04c339a094e519a74f329042))
+
+
+### Documentation
+
+* **delivery:** start dependent work at pr-ready with bounded stacks ([#24](https://github.com/sjors-agentic/pi-plugins/issues/24)) ([9347d66](https://github.com/sjors-agentic/pi-plugins/commit/9347d6699f3e9df983c0f02b8bb346001d5b6f85))
+
 ## [1.6.0](https://github.com/sjors-agentic/pi-plugins/compare/delivery--v1.5.1...delivery--v1.6.0) (2026-12-20)
 
 

@@ -31,7 +31,11 @@ def check(issue, bead, kind, actor, event, since, subject=None):
     matches = []
     latest_unreadable = None
     for row in issue.get("comments", []):
-        if not isinstance(row, dict) or row.get("author") != actor or row.get("issue_id") != bead:
+        if (
+            not isinstance(row, dict)
+            or row.get("author") != actor
+            or row.get("issue_id") != bead
+        ):
             continue
         body = row.get("text")
         if not isinstance(body, str) or not body.startswith(PREFIX):
@@ -40,12 +44,15 @@ def check(issue, bead, kind, actor, event, since, subject=None):
         if when < since:
             continue
         try:
-            record = json.loads(body[len(PREFIX):])
+            record = json.loads(body[len(PREFIX) :])
         except ValueError:
             if latest_unreadable is None or when > latest_unreadable:
                 latest_unreadable = when
             continue
-        if not isinstance(record, dict) or (record.get("kind"), record.get("event")) != (kind, event):
+        if not isinstance(record, dict) or (
+            record.get("kind"),
+            record.get("event"),
+        ) != (kind, event):
             continue
         matches.append((when, record))
     if not matches:
@@ -63,13 +70,26 @@ def check(issue, bead, kind, actor, event, since, subject=None):
         return result(False, "missing result, evidence or next action")
     if not nonblank(subject) or record.get("subject") != subject:
         return result(False, "verification names a different revision or deliverable")
-    criteria = [s.strip() for s in (issue.get("acceptance_criteria") or "").splitlines() if s.strip()]
+    criteria = [
+        s.strip()
+        for s in (issue.get("acceptance_criteria") or "").splitlines()
+        if s.strip()
+    ]
     checks = record.get("checks")
-    if not criteria or not isinstance(checks, list) or len(set(criteria)) != len(criteria):
+    if (
+        not criteria
+        or not isinstance(checks, list)
+        or len(set(criteria)) != len(criteria)
+    ):
         return result(False, "need distinct criterion lines and a verification list")
     passed = []
     for item in checks:
-        if not isinstance(item, dict) or item.get("verdict") != "pass" or not nonblank(item.get("evidence")) or not nonblank(item.get("criterion")):
+        if (
+            not isinstance(item, dict)
+            or item.get("verdict") != "pass"
+            or not nonblank(item.get("evidence"))
+            or not nonblank(item.get("criterion"))
+        ):
             return result(False, "unverified criterion")
         passed.append(item["criterion"])
     if sorted(passed) != sorted(criteria):
@@ -88,7 +108,12 @@ def background_actor(root, parent, parent_actor):
     run = runs[0]
     child = run / "run-0"
     session = child / "session.jsonl"
-    if run.is_symlink() or child.is_symlink() or session.is_symlink() or not session.is_file():
+    if (
+        run.is_symlink()
+        or child.is_symlink()
+        or session.is_symlink()
+        or not session.is_file()
+    ):
         raise ValueError("expected native session file")
     with session.open("rb") as source:
         line = source.readline(65537)
@@ -98,10 +123,14 @@ def background_actor(root, parent, parent_actor):
         header = json.loads(line)
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ValueError("invalid child session header") from error
-    if (not isinstance(header, dict) or header.get("type") != "session" or header.get("parentSession") != parent
-            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", header.get("id", ""))):
+    if (
+        not isinstance(header, dict)
+        or header.get("type") != "session"
+        or header.get("parentSession") != parent
+        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", header.get("id", ""))
+    ):
         raise ValueError("not the assigned direct child")
-    return f'{parent_actor}/{header["id"]}'
+    return f"{parent_actor}/{header['id']}"
 
 
 def main():
@@ -119,20 +148,62 @@ def main():
         mode.add_argument("--event", required=True)
         mode.add_argument("--since", required=True, type=timestamp)
         if kind == "acceptance":
-            mode.add_argument("--subject", required=True, help="expected revision or artifact digest")
+            mode.add_argument(
+                "--subject", required=True, help="expected revision or artifact digest"
+            )
     args = parser.parse_args()
     try:
         if args.kind == "background-progress":
-            args.actor = background_actor(args.session_root, args.parent, args.parent_actor)
+            args.actor = background_actor(
+                args.session_root, args.parent, args.parent_actor
+            )
             args.kind = "progress"
-        raw = subprocess.run(["bd", "--readonly", "show", "--include-comments", "--json", "--", args.bead],
-                             check=True, capture_output=True, timeout=30)
+        raw = subprocess.run(
+            [
+                "bd",
+                "--readonly",
+                "show",
+                "--include-comments",
+                "--json",
+                "--",
+                args.bead,
+            ],
+            check=True,
+            capture_output=True,
+            timeout=30,
+        )
         rows = json.loads(raw.stdout)
-        if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+        if (
+            not isinstance(rows, list)
+            or len(rows) != 1
+            or not isinstance(rows[0], dict)
+        ):
             raise ValueError("expected one bead from bd show")
-        outcome = check(rows[0], args.bead, args.kind, args.actor, args.event, args.since, getattr(args, "subject", None))
-    except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError, AttributeError) as error:
-        print(json.dumps({"ok": False, "reason": f"could not read ledger evidence: {type(error).__name__}"}))
+        outcome = check(
+            rows[0],
+            args.bead,
+            args.kind,
+            args.actor,
+            args.event,
+            args.since,
+            getattr(args, "subject", None),
+        )
+    except (
+        OSError,
+        subprocess.SubprocessError,
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+    ) as error:
+        print(
+            json.dumps(
+                {
+                    "ok": False,
+                    "reason": f"could not read ledger evidence: {type(error).__name__}",
+                }
+            )
+        )
         return 2
     print(json.dumps(outcome))
     return 0 if outcome["ok"] else 1

@@ -119,6 +119,32 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [2.2.4](https://github.com/sjors-agentic/pi-plugins/compare/trunk-dev--v2.2.3...trunk-dev--v2.2.4) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** ask what a test proves before writing it; challenge contracts that demand weak tests ([#40](https://github.com/sjors-agentic/pi-plugins/issues/40)) ([872f6cf](https://github.com/sjors-agentic/pi-plugins/commit/872f6cf69f874f0bc41b7f46f0c34afd30fa1ec2))
+
+## [2.2.3](https://github.com/sjors-agentic/pi-plugins/compare/trunk-dev--v2.2.2...trunk-dev--v2.2.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
+
+### Code Refactoring
+
+* drop OpenCode-only code from lib and beads ([#36](https://github.com/sjors-agentic/pi-plugins/issues/36)) ([cb9ab3d](https://github.com/sjors-agentic/pi-plugins/commit/cb9ab3dee3da3c662aecc357bcef362acb794c9e))
+
+## [2.2.2](https://github.com/sjors-agentic/pi-plugins/compare/trunk-dev--v2.2.1...trunk-dev--v2.2.2) (2026-12-20)
+
+
+### Documentation
+
+* **delivery:** start dependent work at pr-ready with bounded stacks ([#24](https://github.com/sjors-agentic/pi-plugins/issues/24)) ([9347d66](https://github.com/sjors-agentic/pi-plugins/commit/9347d6699f3e9df983c0f02b8bb346001d5b6f85))
+
 ## [0.9.0](https://github.com/srobroek/opencode-plugins/compare/trunk-dev--v0.8.1...trunk-dev--v0.9.0) (2026-11-20)
 
 

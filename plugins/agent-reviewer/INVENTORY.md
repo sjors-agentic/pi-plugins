@@ -6,7 +6,7 @@ A security review skill: trace untrusted input to sinks, tag CWE ids and check c
 | Kind | pi |
 | --- | --- |
 | skills | review-security |
-| agents | adversarial-challenger, code-reviewer, pr-reviewer, security-auditor |
+| agents | adversarial-challenger, code-reviewer, pr-reviewer, security-auditor, test-challenger |
 | commands | - |
 | rules | - |
 | hooks | - |

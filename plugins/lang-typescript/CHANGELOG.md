@@ -87,6 +87,20 @@
 
 # Changelog
 
+## [0.15.2](https://github.com/sjors-agentic/pi-plugins/compare/lang-typescript--v0.15.1...lang-typescript--v0.15.2) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** adversarial test challenger, per-test budgets, TDD and regression-test rules ([#43](https://github.com/sjors-agentic/pi-plugins/issues/43)) ([f95183c](https://github.com/sjors-agentic/pi-plugins/commit/f95183c0f1b132216bc0d6c13617e7c3e8fb70e9))
+
+## [0.15.1](https://github.com/sjors-agentic/pi-plugins/compare/lang-typescript--v0.15.0...lang-typescript--v0.15.1) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** ask what a test proves before writing it; challenge contracts that demand weak tests ([#40](https://github.com/sjors-agentic/pi-plugins/issues/40)) ([872f6cf](https://github.com/sjors-agentic/pi-plugins/commit/872f6cf69f874f0bc41b7f46f0c34afd30fa1ec2))
+
 ## [0.7.0](https://github.com/srobroek/opencode-plugins/compare/lang-typescript--v0.6.0...lang-typescript--v0.7.0) (2026-11-20)
 
 

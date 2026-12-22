@@ -36,6 +36,30 @@ For GitHub, these settings make the squash subject the PR title and the body lis
 commits. The `delivery-git-workflow` skill's `repo-setup-parallel-agents.md` reference,
 section 6, gives the reason.
 
+### Enable immutable releases
+
+On a GitHub repository that publishes releases, enable immutable releases after the user approves:
+
+```sh
+gh api -X PUT 'repos/{owner}/{repo}/immutable-releases'
+gh api 'repos/{owner}/{repo}/immutable-releases'
+```
+
+Run both from the target checkout: `gh` fills `{owner}` and `{repo}` from its remote.
+
+The check returns `enabled: true`, or `enforced_by_owner: true` under an organization policy.
+GitHub locks the assets and tag of each published release. The setting covers only releases
+published after it is on. If the release has assets to upload, create it as a draft, upload
+every asset, then publish. With release-please, set `"draft": true` together with
+`"force-tag-creation": true` when assets go on the release. Draft alone makes GitHub create the
+tag at publish, and release-please loses the previous release. A release without assets can
+publish directly and needs neither option.
+
+If an upload or the publish step fails, check the release state first. A release that is still a
+draft can be fixed and published again under the same version. After a release is published, a
+wrong or missing asset cannot be changed: ship a new version. Never delete and recreate the
+release.
+
 ## Defaults gate
 
 Ask once whether to use the documented defaults or customise them. Preserve existing tool versions,

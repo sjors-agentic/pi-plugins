@@ -13,8 +13,8 @@ export type SkillFile = {
   /** The frontmatter `name`, used as both id and name. */
   name: string
   description?: string
-  /** `false` when the frontmatter sets `disable-model-invocation: true`: the user loads it, the model does not. */
-  autoinvoke?: false
+  /** `true` when the frontmatter sets `disable-model-invocation: true`: the user loads it, the model does not. */
+  disableModelInvocation?: true
   /** The body after the frontmatter. */
   content: string
 }
@@ -27,7 +27,7 @@ function unquote(value: string): string {
   return value
 }
 
-/** OpenCode's boolean spellings for frontmatter flags. */
+/** The boolean spellings for frontmatter flags. */
 function flag(value: string | undefined): boolean | undefined {
   const normalized = value?.trim().toLowerCase()
   if (normalized === undefined) return undefined
@@ -38,33 +38,28 @@ function flag(value: string | undefined): boolean | undefined {
 
 /**
  * The name, description and body of a `SKILL.md`. Throws when the frontmatter has no `name`.
- * Like OpenCode's own loader, `metadata: { opencode/autoinvoke }` wins over
- * `disable-model-invocation`.
+ * Pi hides a skill from the model through `disable-model-invocation: true`; it ignores
+ * OpenCode's `metadata: { opencode/autoinvoke: false }`, so this reads only the pi key.
  */
 export function parseSkillFile(text: string): SkillFile {
   const match = FRONTMATTER.exec(text.replace(/^\uFEFF/, ""))
   const fields = new Map<string, string>()
-  const metadata = new Map<string, string>()
-  let block: string | undefined
   for (const line of (match?.[1] ?? "").split(/\r?\n/)) {
     const at = line.indexOf(":")
     if (at <= 0) continue
     const key = line.slice(0, at).trim()
     const value = unquote(line.slice(at + 1).trim())
-    if (!/^\s/.test(line)) {
-      fields.set(key, value)
-      block = value === "" ? key : undefined
-    } else if (block === "metadata") metadata.set(unquote(key), value)
+    if (!/^\s/.test(line)) fields.set(key, value)
   }
   const name = fields.get("name")
   if (!name) throw new Error("SKILL.md frontmatter has no name")
   const description = fields.get("description")
   const content = match ? text.replace(/^\uFEFF/, "").slice(match[0].length) : text
-  const autoinvoke = flag(metadata.get("opencode/autoinvoke")) ?? (flag(fields.get("disable-model-invocation")) ? false : undefined)
+  const disableModelInvocation = flag(fields.get("disable-model-invocation")) === true
   return {
     name,
     ...(description ? { description } : {}),
-    ...(autoinvoke === false ? { autoinvoke: false as const } : {}),
+    ...(disableModelInvocation ? { disableModelInvocation: true as const } : {}),
     content,
   }
 }

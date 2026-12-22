@@ -1,8 +1,6 @@
 ---
 name: journey-verify
 description: "Use when validating user journeys against the running product: all, only those a diff touches, or a fix-loop campaign."
-metadata:
-  opencode/autoinvoke: false
 ---
 
 # journey-verify

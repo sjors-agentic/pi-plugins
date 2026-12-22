@@ -1,7 +1,7 @@
-# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 #
-# Pool routing is best-effort: when the pool is busy or unreachable, a routed job runs on
-# ubuntu-latest instead. ci-gate is the one check a ruleset should require.
+# Every job runs on GitHub-hosted ubuntu-latest: the repository is public, so no job reads CI_RUNNER.
+# ci-gate is the one check a ruleset should require.
 name: ci
 
 on:
@@ -22,47 +22,89 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Decides which lanes run (.github/ci-lanes.yml) and where: the pool selectors run here.
+  # Decides which lanes run (.github/ci-lanes.yml) and whether the heavy tier runs.
   plan:
-    uses: srobroek/ci-workflows/.github/workflows/plan.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/plan.yml@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
     permissions:
       contents: read
     with:
-      blacksmith-enabled: ${{ vars.BLACKSMITH_ENABLED }}
       # A release-please PR (branch release-please--*, authored by this bot) runs the heavy tier.
       bot-login: ${{ vars.RELEASE_APP_BOT_LOGIN }}
-    secrets:
-      RUNNER_SELECT_APP_KEY: ${{ secrets.RUNNER_SELECT_APP_KEY }}
+      # A release PR that changes only release files still runs the exact-head audits next to the heavy tier.
+      release-pr-lanes: '["lint","supply-chain","security","secrets-scan"]'
 
-  # Biome, then tsc. The recipe replaces the block's built-in biome run, so the repository's
-  # biome.json rules and the biome version in package.json stay in force.
+  # prek on the change, then the built-in JS checks: biome ci (reads biome.json), a frozen install and tsc.
   lint:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).lint }}
-    uses: srobroek/ci-workflows/.github/workflows/lint.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/lint.yml@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
     permissions:
       contents: read
     with:
-      recipe: lint-ci
-      runs-on: ${{ needs.plan.outputs.runs-on-light }}
+      # The recipe linted TypeScript only. The Python scripts under plugins/ keep no ruff baseline here.
+      languages: '["js"]'
+      # Only bun: the other tools in .mise.toml (just, bd, wt) are for the test and repo-checks jobs.
+      install-args: bun
+      cache: true
 
-  # bun test (the old `check` workflow ran it too).
+  # bun test, local like repo-checks: the shared test block (v3.0.0) hashes test files into shards and offers no
+  # bun --shard, --timings or selection. Four shards balanced by .github/test-timings.json. A pull request runs
+  # the tests Bun selects with `bun test --changed=<base>` when the change is only modified plugin sources
+  # (scripts/select-tests.ts). A docs-only change runs just the reader tests (scripts/, config, renovate); any other
+  # change runs everything. The merge queue runs everything in the full lane.
   test:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).test }}
-    uses: srobroek/ci-workflows/.github/workflows/test.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    name: test ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
-    with:
-      runner: bun
-      runs-on: ${{ needs.plan.outputs.runs-on-heavy }}
+    strategy:
+      # A failed group is ejected from the merge queue whatever the other legs say.
+      fail-fast: ${{ github.event_name == 'merge_group' }}
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The selection diffs against the pull request's base commit.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - uses: sjors-agentic/ci-workflows/actions/setup-ci@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
+      - name: Select the tests
+        id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then bun scripts/select-tests.ts --base "$BASE"; else bun scripts/select-tests.ts --all; fi
+      - name: bun test (shard ${{ matrix.shard }} of 4)
+        env:
+          MODE: ${{ steps.select.outputs.mode }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          # The merge queue runs the full lane (the real bd and pi tests); a pull request runs the PR lane.
+          TEST_LANE: ${{ github.event_name == 'merge_group' && 'nightly' || 'pr' }}
+        run: |
+          readers=(./scripts ./tests/config.test.ts ./tests/renovate.test.ts)
+          case "$MODE" in
+            all) bun test --shard="${{ matrix.shard }}/4" --timings=.github/test-timings.json ;;
+            changed)
+              bun test --changed="$BASE" --shard="${{ matrix.shard }}/4" --timings=.github/test-timings.json
+              if [ "${{ matrix.shard }}" = 1 ]; then bun test "${readers[@]}"; fi ;;
+            readers) if [ "${{ matrix.shard }}" = 1 ]; then bun test "${readers[@]}"; fi ;;
+          esac
 
   # Stays local: the repository's own generated-output and content checks, which no shared block
   # covers. setup-ci installs bun and just from .mise.toml and runs the frozen install.
   repo-checks:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['repo-checks'] }}
-    runs-on: ${{ fromJSON(needs.plan.outputs.runs-on-light || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
@@ -74,7 +116,7 @@ jobs:
         with:
           node-version: "26"
           package-manager-cache: false
-      - uses: srobroek/ci-workflows/actions/setup-ci@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+      - uses: sjors-agentic/ci-workflows/actions/setup-ci@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
       # Generated files and manifests are current (the old harness-kit `check` workflow step).
       - run: just check
       - name: Plugin bundles and composed agents are current
@@ -92,17 +134,19 @@ jobs:
   supply-chain:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['supply-chain'] }}
-    uses: srobroek/ci-workflows/.github/workflows/supply-chain.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
     permissions:
       contents: read
     with:
+      # A merge group audits every ecosystem: the default `auto` diffs a merge group and can audit nothing.
+      mode: ${{ github.event_name == 'merge_group' && 'full' || 'auto' }}
       # The dependency graph is off for this repository, so the dependency-review API answers 403.
       dependency-review: "off"
 
   security:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).security }}
-    uses: srobroek/ci-workflows/.github/workflows/security.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/security.yml@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
     permissions:
       contents: read
       actions: read
@@ -110,14 +154,14 @@ jobs:
   secrets-scan:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['secrets-scan'] }}
-    uses: srobroek/ci-workflows/.github/workflows/secrets-scan.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/secrets-scan.yml@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
     permissions:
       contents: read
 
   pr-title:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['pr-title'] }}
-    uses: srobroek/ci-workflows/.github/workflows/pr-title.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/pr-title.yml@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
     permissions: {}
 
   # T3: the full verify (heavy.yml). Runs on dispatch, the ci:heavy label and release-please PRs
@@ -133,7 +177,7 @@ jobs:
   ci-gate:
     if: ${{ always() }}
     needs: [plan, lint, test, repo-checks, supply-chain, security, secrets-scan, pr-title, heavy]
-    uses: srobroek/ci-workflows/.github/workflows/ci-gate.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
     permissions: {}
     with:
       needs: ${{ toJSON(needs) }}

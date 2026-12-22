@@ -1,6 +1,6 @@
-// The embedded-write runner in the pi tree. The bash gate rewrites a `bd` write to run under
-// `bun <this file> ... -- bd ...`, and the lock finds this file by name beside the `beads`
-// extension. pi loads every listed extension, so this one also default-exports a factory that
+// The embedded-write runner in the pi tree. The trunk-dev flag-cleanup hook runs
+// `bun <this file> ... -- bd ...` and finds this file by name beside the `beads` extension.
+// pi loads every listed extension, so this one also default-exports a factory that
 // registers nothing; only a direct `bun` run executes the runner.
 import { main } from "@srobroek/pi-lib/bd-embedded-write-runner"
 

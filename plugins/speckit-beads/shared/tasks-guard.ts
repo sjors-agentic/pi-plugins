@@ -9,12 +9,10 @@ import { dirname, isAbsolute, resolve } from "node:path"
 import { lexicalAbs } from "@srobroek/pi-lib/shell-write-targets"
 import { isShellTool, shellCall, WRITE_TOOLS, writeTargets, writtenPaths } from "@srobroek/pi-lib/tool-targets"
 
-/** The refusal without a harness's option hint: Claude Code adds none, OpenCode and pi each name their own. */
+/** The refusal without the hint on how to disable the guard; the pi adapter appends its own. */
 export const GUARD_REASON =
   "blocked by speckit-beads (task state lives in beads, tasks.md is never authored): this repo has an active beads workspace, so specs/*/tasks.md is read-only legacy and must not be written or created. Create implementation tasks as beads under the feature molecule's implement step instead, by the TASK STATE route of the SpecKit workflow instructions: load the speckit-ledger skill (and run bd prime for the bd reference), then create one task graph (bd create --graph specs/<NNN-slug>/tasks.graph.json, dry-run first) whose nodes carry parent_id <implement-step-id>, spec_id <NNN-slug>, acceptance_criteria and routing metadata, with blocks edges for true dependencies; read them back with bd list --parent <implement-step-id> --json. Then work the tasks via bd ready -> bd update <id> --claim -> bd close <id> --reason. Find the implement step with bd mol current <molecule-root-id>. IF A SKILL DEMANDED tasks.md: skip check-prerequisites.sh --require-tasks and read bd list --spec <NNN-slug>. Do not create tasks.md to get past the check."
 
-/** OpenCode's refusal. */
-export const DENY_REASON = `${GUARD_REASON} Disable: set the srobroek.speckit-beads plugin option tasksGuard=false`
 
 const TASKS_PATH = /(?:^|\/)specs\/[^/\s'"]+\/tasks\.md(?:$|[/\s'"])/
 
@@ -95,13 +93,13 @@ export function tasksTargets(tool: string, input: unknown, directory: string): s
   return writesTasksMd(call.command) ? [cwd] : undefined
 }
 
-/** The refusal for one call (`reason`, the harness's wording), or `undefined` to let it run. */
+/** The refusal for one call (`reason`, the adapter's wording), or `undefined` to let it run. */
 export async function decideToolCall(
   tool: string,
   input: unknown,
   directory: string,
   probe: BeadsProbe,
-  reason: string = DENY_REASON,
+  reason: string,
 ): Promise<string | undefined> {
   const repos = tasksTargets(tool, input, directory)
   if (repos === undefined) return undefined

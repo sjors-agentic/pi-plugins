@@ -36,7 +36,7 @@ Store goldens in `testdata/` behind an explicit update flag, compare with `cmp.D
 ## Fuzzing, mutation and coverage
 
 - Bound fuzz campaigns with `-fuzztime`. Continuous fuzzing uses OSS-Fuzz or ClusterFuzzLite (`compile_native_go_fuzzer`).
-- Run `gremlins unleash --diff <ref> --output=<json>` on important pure-logic packages and on changed code in PRs; `go-mutesting` v2 is the fallback. Neither emits the Stryker schema; the `quality_test_compare` tool (when available) reads Gremlins JSON. Do not chase equivalent mutants.
+- Run `gremlins unleash --diff <ref> --output=<json>` on a PR as a report-only check, never a gate, with `<ref>` the merge base (`git merge-base origin/main HEAD`). Also run it on the packages of the mapped sources of the combined impact targets (`ci-github-actions` skill, `references/tests-in-ci.md`, "Impact targets"). The full run is in the release-candidate gate only; `go-mutesting` v2 is the fallback. Neither emits the Stryker schema; the `quality_test_compare` tool (when available) reads Gremlins JSON. Do not chase equivalent mutants.
 - Native Go coverage is statement coverage, not branch coverage. Read `-coverprofile` gaps as prompts for missing behaviors, not a percentage target.
 - For CLI and integration runs, `go build -cover`, `GOCOVERDIR` and `go tool covdata` collect, report and merge instrumented process coverage.
 - Benchmarks: use `b.Loop()` with setup outside the loop; do not combine it with a `b.N` loop.
@@ -56,3 +56,52 @@ Store goldens in `testdata/` behind an explicit update flag, compare with `cmp.D
 ## Integration selection
 
 `//go:build integration` selects integration files (a project convention). `-short` skips nothing unless tests check `testing.Short()` themselves.
+
+## Golden-path defaults
+
+- **Time and readiness:** `testing/synctest` (Go 1.25): run the test in
+  `synctest.Test`, where the fake clock advances when every goroutine blocks, and call
+  `synctest.Wait` instead of `time.Sleep`.
+- **Order:** `go test -shuffle=on` in CI; the seed is printed for a rerun.
+- **Fuzzing:** a native `FuzzXxx` target per parser, corpus under `testdata/fuzz`;
+  `go test -fuzz=FuzzParse -fuzztime=60s` in the heavy tier.
+- **Expectations:** go-cmp `cmp.Diff` and golden files with an `-update` flag instead of
+  hand-kept tables.
+- **CLI output:** assert on the command's JSON output decoded into a struct, not on
+  `strings.Contains(stdout, ...)`.
+- **Flakes:** `go test -run '^TestX$' -count=N` nightly for flake hunts; gotestsum
+  `--rerun-fails` only as a reported stopgap.
+
+## Challenger patterns
+
+Don't write the slow, wasteful, vacuous and unproven tests C1 to C27 (the
+`quality-testing` skill's `references/bad-tests.md`). The Go form of each fix; run
+independent tests with `t.Parallel()`:
+
+- **C1 resource per test:** build once per package: in `TestMain`, or lazily behind a package-level `sync.Once` that every test calls. Copy a template database into each test's `t.TempDir()`. Compile regexes with a package-level `regexp.MustCompile`.
+- **C2 real-size limit:** pass `Limits{MaxParts: 8}`, or set an unexported `maxParts` from `export_test.go`.
+- **C3 generator per test:** in CI, `go generate ./... && git diff --exit-code -- <generated paths>`, and `git status --porcelain -- <generated paths>` prints nothing.
+- **C4 hand-rolled schema checks:** Sourcemeta `jsonschema validate` in CI, not a test per file.
+- **C5 engines cross-checked:** no test that runs two validators over every fixture.
+- **C6 wall clock:** `go test -timeout 5m` as the hang guard; `testing/synctest` for time; no `time.Since` asserts; speed goes to `testing.B`, report-only.
+- **C7 build in a test:** build the binary once in CI and pass `TOOL_BIN`, or once per package in `TestMain`, never per test.
+- **C8 parametrize explosion:** one table row per class; the full table behind `if testing.Short() { t.Skip("<bead>: full matrix runs nightly without -short") }`. Use `testing.Short()` only with that reason.
+- **C9 kill at every boundary:** one row per boundary class; the full matrix behind the same `testing.Short()` guard.
+- **C10 silent skip:** `t.Fatal("origin/main missing: check out with fetch-depth 0")`, not `t.Skip`.
+- **C11 vacuous after a flip:** start with the feature on; gremlins on the package shows the tests fail with the mapping broken.
+- **C12 copied pin:** read the version from its constant or `debug.ReadBuildInfo()`, never a literal.
+- **C13 static proofs:** no `go/parser` walk over the tree: `go vet`, staticcheck, golangci-lint `depguard`.
+- **C14 empty selection:** before the gated run, `go test -list '<regexp>' ./... | grep -E '^(Test|Fuzz|Example)'` must print test names. `-list` covers top-level tests only: for a subtest filter (`-run 'TestGroup/case'`), require a matching `run` event for that test in the actual `go test -json` output.
+- **C15 subject never runs:** `f.Add` seeds that reach the function, and an assertion on its result in each `f.Fuzz` call; return early only for inputs the contract rejects, after asserting the rejection.
+- **C16 subprocess per test:** call `run(ctx, args, stdout)` in process, not `exec.Command(os.Args[0])` per test.
+- **C17 config diverges:** test with the release build tags and `CGO_ENABLED` (`go test -tags "$RELEASE_TAGS"`), or name the reason.
+- **C18 duplicate golden tiers:** one golden runner (`-update` golden files or the CI script).
+- **C19 coverage as a test:** `go test -coverprofile=cover.out ./...` in a report job.
+- **C20 profile first:** `go test -run <name> -cpuprofile cpu.out`, then `go tool pprof -top cpu.out`.
+- **C21 uncaught mutation:** each LIVED mutant in the gremlins report is a coverage gap: add one minimal case.
+- **C22 never seen failing:** run the new test before the code exists (`go test -run '^TestName$' ./pkg`) and paste the assertion failure into the PR.
+- **C23 passes without the fix:** the `test-challenger` revert check reverses only the target fix's hunks in a disposable worktree and runs `go test -run '^TestName$' ./pkg`: it fails on its assertion. Or gremlins on the package.
+- **C24 stale marker:** `t.Skip("<bead>: <reason>")` only with an open bead; remove it when the bead closes.
+- **C25 optimisation by the clock:** count the work through a counting fake (`calls++` in its method), then `if calls != 33 { t.Fatalf("calls = %d", calls) }` at a fixed limit.
+- **C26 wrong rule passes:** pick inputs the rules split on; flip the comparison once and see the test fail.
+- **C27 stale derived artefact:** a pre-commit hook runs `go generate ./... && git diff --exit-code -- <generated paths>`, then requires an empty `git status --porcelain -- <generated paths>`.

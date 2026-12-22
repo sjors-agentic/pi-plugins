@@ -1,4 +1,4 @@
-import { opencodeTempDir, PathError, readReportFile, reportRoots } from "./audit-util.ts"
+import { PathError, readReportFile, reportRoots } from "./audit-util.ts"
 import { type CoverageFormat, compareCoverage, formatCoverage, parseCoverage } from "./coverage.ts"
 import { parseJunitReport } from "./junit.ts"
 import { compareMutation, formatMutation, type MutationFormat, parseMutation } from "./mutation.ts"
@@ -44,7 +44,7 @@ export function parseSummarizeInput(input: unknown): SummarizeInput | string {
 }
 
 /** Read and summarize one JUnit report per run, in run order. Pure apart from reading the files. */
-export function summarizeReports(root: string, raw: unknown, temporaryDirectory = opencodeTempDir()): { content: string; metadata: Record<string, unknown> } {
+export function summarizeReports(root: string, raw: unknown, temporaryDirectory: string): { content: string; metadata: Record<string, unknown> } {
   const fail = (message: string) => ({ content: `${TEST_SUMMARIZE_TOOL}: ${message}`, metadata: { error: message } })
   const input = parseSummarizeInput(raw)
   if (typeof input === "string") return fail(input)
@@ -84,7 +84,7 @@ function side<T>(name: "baseline" | "candidate", parse: () => T): T {
 }
 
 /** Compare two reports; returns the text and structured summary, or an error text. Pure apart from reading the two files. */
-export function compareReports(root: string, input: CompareInput, temporaryDirectory = opencodeTempDir()): { content: string; metadata: Record<string, unknown> } {
+export function compareReports(root: string, input: CompareInput, temporaryDirectory: string): { content: string; metadata: Record<string, unknown> } {
   const fail = (message: string) => ({ content: `${TEST_COMPARE_TOOL}: ${message}`, metadata: { error: message } })
   if (input.kind !== "coverage" && input.kind !== "mutation") return fail("kind must be coverage or mutation")
   if (typeof input.baseline !== "string" || typeof input.candidate !== "string") return fail("baseline and candidate must be paths")

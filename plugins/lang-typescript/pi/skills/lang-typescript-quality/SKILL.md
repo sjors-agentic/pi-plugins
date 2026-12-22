@@ -24,7 +24,7 @@ Run the checks from the package or workspace root (the directory with `package.j
 - Run configured `knip` for unused files, exports and dependencies.
 - Complexity: Biome `noExcessiveCognitiveComplexity` set to error with `maxAllowedComplexity` 15. Its default severity is information, so it never fails until you raise it. Add no second complexity gate.
 - Dependency audit: `bun audit` or `npm audit` on every PR and on a schedule; review before `bun audit fix`.
-- Mutation: `stryker run --mutate <changed files>` with incremental mode on pull requests, the full run on a schedule (`lang-typescript-testing` covers the Bun runner).
+- Mutation: `stryker run --mutate <changed files>` with incremental mode on pull requests (report-only, with the covered source of changed or deleted tests included), the full run in the release-candidate gate only (`lang-typescript-testing` covers the Bun runner).
 - Published libraries: `api-extractor run` against the committed `.api.md`, plus `attw --pack .` and `publint` on every PR.
 - Install policy: detect a tool with the first command in its row of `references/testing.md` or `references/quality.md` in `lang-typescript-libraries`, recommend the install command and ask before adding a dependency. A missing, unapproved tool means that step did not run.
 - A test runner that finds no tests did not test anything; report it, not a pass.

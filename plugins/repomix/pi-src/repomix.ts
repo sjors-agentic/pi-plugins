@@ -95,4 +95,3 @@ export function registerRepomix(pi: ExtensionAPI, overrides: RepomixOverrides = 
 export default function (pi: ExtensionAPI): void {
   registerRepomix(pi)
 }
-

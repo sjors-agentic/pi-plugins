@@ -114,6 +114,27 @@
 
 # Changelog
 
+## [0.15.5](https://github.com/sjors-agentic/pi-plugins/compare/toolchain--v0.15.4...toolchain--v0.15.5) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** adversarial test challenger, per-test budgets, TDD and regression-test rules ([#43](https://github.com/sjors-agentic/pi-plugins/issues/43)) ([f95183c](https://github.com/sjors-agentic/pi-plugins/commit/f95183c0f1b132216bc0d6c13617e7c3e8fb70e9))
+
+## [0.15.4](https://github.com/sjors-agentic/pi-plugins/compare/toolchain--v0.15.3...toolchain--v0.15.4) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** ask what a test proves before writing it; challenge contracts that demand weak tests ([#40](https://github.com/sjors-agentic/pi-plugins/issues/40)) ([872f6cf](https://github.com/sjors-agentic/pi-plugins/commit/872f6cf69f874f0bc41b7f46f0c34afd30fa1ec2))
+
+## [0.15.3](https://github.com/sjors-agentic/pi-plugins/compare/toolchain--v0.15.2...toolchain--v0.15.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
 ## [0.7.0](https://github.com/srobroek/opencode-plugins/compare/toolchain--v0.6.0...toolchain--v0.7.0) (2026-11-20)
 
 

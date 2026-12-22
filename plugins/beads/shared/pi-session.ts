@@ -9,7 +9,7 @@
  */
 
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path"
-import { actorHost } from "@srobroek/pi-lib/beads-host"
+import { actorHost } from "@srobroek/pi-lib/actor-host"
 import { readSessionHeader, type SessionHeaderView } from "@srobroek/pi-lib/pi-session-header"
 
 /** A session id as it may appear in an actor: pi's own ids (UUIDs) pass unchanged. */

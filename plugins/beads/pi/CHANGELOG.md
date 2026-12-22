@@ -418,6 +418,25 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 * Add `options.store` for project-specific ledger paths, canonical shared write locks, and consistent `BEADS_DIR` on plugin commands.
 
+## [2.11.2](https://github.com/sjors-agentic/pi-plugins/compare/beads--v2.11.1...beads--v2.11.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **beads:** beads_slice never asks for confirmation ([#41](https://github.com/sjors-agentic/pi-plugins/issues/41)) ([2303037](https://github.com/sjors-agentic/pi-plugins/commit/2303037d5bfa0794e2ab726cb6ad533562272902))
+
+
+### Code Refactoring
+
+* drop OpenCode-only code from lib and beads ([#36](https://github.com/sjors-agentic/pi-plugins/issues/36)) ([cb9ab3d](https://github.com/sjors-agentic/pi-plugins/commit/cb9ab3dee3da3c662aecc357bcef362acb794c9e))
+
+## [2.11.1](https://github.com/sjors-agentic/pi-plugins/compare/beads--v2.11.0...beads--v2.11.1) (2026-12-20)
+
+
+### Documentation
+
+* **delivery:** start dependent work at pr-ready with bounded stacks ([#24](https://github.com/sjors-agentic/pi-plugins/issues/24)) ([9347d66](https://github.com/sjors-agentic/pi-plugins/commit/9347d6699f3e9df983c0f02b8bb346001d5b6f85))
+
 ## [2.11.0](https://github.com/sjors-agentic/pi-plugins/compare/beads--v2.10.1...beads--v2.11.0) (2026-12-20)
 
 

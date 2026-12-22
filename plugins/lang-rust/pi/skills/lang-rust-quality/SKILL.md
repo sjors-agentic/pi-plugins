@@ -15,7 +15,7 @@ Run the checks through the shell tool from the crate or workspace root (the dire
 | Docs | `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features` |
 | Dependencies | Configured `cargo deny check` and an unused-dependency check (`cargo shear` or `cargo machete`), preferably through the project's `just` tasks |
 | API break (published libraries) | `cargo semver-checks` (the gate; `cargo-public-api` only for a committed API snapshot) |
-| Mutation (changed code) | `cargo mutants --in-place --no-shuffle --in-diff git.diff` |
+| Mutation (changed code; report-only) | `cargo mutants --in-place --no-shuffle --in-diff git.diff`, built from `git diff -U0 origin/$BASE...HEAD` |
 | Undefined behaviour (unsafe code) | `cargo +nightly miri nextest run` or `cargo +nightly careful test` |
 | Format fix | `cargo fmt` |
 
@@ -26,7 +26,7 @@ After an edit that spans files or changes a signature, run `cargo check --all-ta
 - Use `cargo-nextest` only when the repository is configured for it, and always run `cargo test --doc` separately because nextest does not run doc tests. Keep retries off by default.
 - Unused dependencies use one tool as the gate, never both: `cargo-shear` by default, `cargo-machete` for a quick local pass (expect false positives), nightly `cargo-udeps` for accuracy. They do not replace rustc `dead_code` warnings. Check supported feature and target combinations before deleting findings. `cargo-shear` does not evaluate `cfg` and can miss macro-generated references.
 - Keep the scaffold's deny gate: advisories, licences, bans and sources.
-- Run mutation under the default `cargo test` so doctests count; `--test-tool=nextest` skips them. A test-only diff selects no mutants.
+- Run mutation under the default `cargo test` so doctests count; `--test-tool=nextest` skips them. A test-only diff selects no mutants through `--in-diff`: also run `--file <source>` for the source the changed or deleted tests covered.
 - Run Miri or `cargo careful` on a schedule for crates with unsafe code. Skip them only under `#![forbid(unsafe_code)]` with no unsafe dependency in scope.
 - For cognitive complexity, run Lizard (`lizard -Ecognitive --CogC 15 src`) after checking its scores on a few representative files, or SonarQube Cloud or Server. Do not gate on Clippy `cognitive_complexity`, which is not Sonar-equivalent and skips tests and macros.
 - Tool choices per concern are in `lang-rust-libraries`' `references/testing.md` and `references/quality.md`. Detect a missing tool, recommend the install command (`cargo binstall`, `cargo install --locked`, `rustup component add`), ask before installing, and report a declined or missing tool as not run.

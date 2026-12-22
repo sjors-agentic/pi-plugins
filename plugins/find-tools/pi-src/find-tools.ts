@@ -101,13 +101,13 @@ export default function (pi: ExtensionAPI): void {
     name: "find_tools_scan",
     label: "Find tools",
     description:
-      "Read-only search for plugins, skills and MCP servers that provide a capability.\nSources: local, catalog, mcp_registry, npm, github, awesome_opencode (unvetted), smithery (needs SMITHERY_API_KEY), skills_cli (reported gap, never run). Each reports ok, empty, partial, skipped or failed. Install hints are shown, never run.",
+      "Read-only search for plugins, skills and MCP servers that provide a capability.\nSources: local, catalog, mcp_registry, npm, github, smithery (needs SMITHERY_API_KEY), skills_cli (reported gap, never run); awesome_opencode (OpenCode community list, unvetted) runs only when named in sources. Each reports ok, empty, partial, skipped or failed. Install hints are shown, never run.",
     parameters: Type.Object(
       {
         query: Type.String({ description: "The capability to find, in a few words" }),
         sources: Type.Optional(
           Type.Array(Type.String({ enum: [...SOURCES] }), {
-            description: "Optional subset of sources; all by default",
+            description: "Optional subset of sources; default: all except awesome_opencode",
           }),
         ),
       },

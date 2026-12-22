@@ -1,7 +1,7 @@
-# Shared workflows: srobroek/ci-workflows
+# Shared workflows: sjors-agentic/ci-workflows
 
 The owner's repositories, in every org and on the personal account, get their CI from the reusable
-workflows of `srobroek/ci-workflows` (public). The repository's own workflow files are thin callers. The
+workflows of `sjors-agentic/ci-workflows` (public). The repository's own workflow files are thin callers. The
 ci-workflows README lists the catalog, and `docs/<workflow>.md` there documents each workflow's inputs,
 outputs, secrets and the caller permissions it needs. Read that doc before you wire a workflow.
 
@@ -14,7 +14,7 @@ repository through a pin bump.
 Every CI file starts with this header:
 
 ```yaml
-# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 ```
 
 To change what a job does, change a parameter in the caller, or change the shared workflow in a
@@ -22,7 +22,7 @@ ci-workflows PR. A check that only one repository needs stays a local job, with 
 is not shared.
 
 ```yaml
-# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 name: ci
 on:
   push:
@@ -38,17 +38,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   lint:
-    uses: srobroek/ci-workflows/.github/workflows/lint.yml@8aa81b8611f7c8ff7c79ab7edc784712b1ebffad # v1.1.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/lint.yml@8aa81b8611f7c8ff7c79ab7edc784712b1ebffad # v1.1.0
     permissions:
       contents: read
   supply-chain:
-    uses: srobroek/ci-workflows/.github/workflows/supply-chain.yml@8aa81b8611f7c8ff7c79ab7edc784712b1ebffad # v1.1.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@8aa81b8611f7c8ff7c79ab7edc784712b1ebffad # v1.1.0
     permissions:
       contents: read
   ci-gate:
     if: always()
     needs: [lint, supply-chain]
-    uses: srobroek/ci-workflows/.github/workflows/ci-gate.yml@8aa81b8611f7c8ff7c79ab7edc784712b1ebffad # v1.1.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@8aa81b8611f7c8ff7c79ab7edc784712b1ebffad # v1.1.0
     with:
       needs: ${{ toJSON(needs) }}
       plan-adapter: none
@@ -56,9 +56,9 @@ jobs:
 
 - Pin each call to the full commit SHA of a release, with the release tag in a comment. The examples pin
   v1.1.0 (`8aa81b8611f7c8ff7c79ab7edc784712b1ebffad`). Never use `@v1` or another moving tag in a caller you commit. Look up the
-  current release with `git ls-remote --tags https://github.com/srobroek/ci-workflows`, and pin the SHA
+  current release with `git ls-remote --tags https://github.com/sjors-agentic/ci-workflows`, and pin the SHA
   of the newest `vX.Y.Z` tag. Renovate bumps the pins, and the version comment with them, when the
-  repository extends `github>srobroek/ci-workflows//renovate/default`.
+  repository extends `github>sjors-agentic/ci-workflows//renovate/default`.
 - Grant permissions on the calling job. GitHub checks a called workflow's permissions against the caller's
   grant before the run, also for a job that `if:` skips.
 - Pass each secret by name. Never use `secrets: inherit`.
@@ -80,7 +80,7 @@ name that gap (`lang-typescript-quality`).
 - On a pull request, osv-scanner always runs, and an ecosystem auditor runs only when the PR changed its
   files, or when a full-scan trigger or a forced language applies. In the merge queue, it compares
   `merge_group.base_sha` with `head_sha` against the ecosystem path table
-  ([supply-chain-paths.yml](https://github.com/srobroek/ci-workflows/blob/v1.1.0/docs/supply-chain-paths.yml)).
+  ([supply-chain-paths.yml](https://github.com/sjors-agentic/ci-workflows/blob/v1.1.0/docs/supply-chain-paths.yml)).
   When no changed file matches, it finishes as a no-op success. A change under `.github/workflows/`,
   `.github/actions/`, `mise.toml` or a policy file runs every auditor.
 - A weekly workflow runs it in full, and uploads the SARIF through `sarif-upload.yml`. Only that upload
@@ -88,7 +88,9 @@ name that gap (`lang-typescript-quality`).
 
 ## CodeQL
 
-`codeql.yml` runs weekly (`schedule`) and on `workflow_dispatch`, and fails on any other event. It is
+`codeql.yml` accepts `schedule` and `workflow_dispatch`, and fails on any other event. Schedule it nightly,
+and dispatch it for each main release (not for release candidates). Never run it per pull request or in
+the merge queue. It is
 never a required check. Public repositories call it, and private ones that have Code Security. Turn
 CodeQL default setup off.
 

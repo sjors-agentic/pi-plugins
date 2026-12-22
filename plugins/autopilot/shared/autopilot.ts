@@ -1,6 +1,6 @@
 /**
  * The autopilot run machine, written against {@link AutopilotHost}: the commands, the tools'
- * behaviour and the hooks' decisions. Each host adapter (OpenCode, pi) implements the host and
+ * behaviour and the hooks' decisions. The pi adapter implements the host and
  * registers the tools and hooks; nothing here names a host API.
  */
 
@@ -11,12 +11,10 @@ import type { AutopilotDecision, AutopilotLandRequest } from "@srobroek/pi-lib/a
 import { withEmbeddedWriteLock } from "@srobroek/pi-lib/bd-embedded-write-lock"
 import { ledgerEnv } from "@srobroek/pi-lib/beads-ledger"
 import { readBoundedBytes } from "@srobroek/pi-lib/bounded-read"
-import type { EventWatchDeps } from "@srobroek/pi-lib/event-watch"
 import type { Warn } from "@srobroek/pi-lib/host-log"
 import { withLease } from "@srobroek/pi-lib/lease-lock"
 import { SAFE_GIT_ARGS } from "@srobroek/pi-lib/safe-git"
 import { classifyScope, deadlineAt, type Invocation, parseInvocation, type RunOptions } from "./args.ts"
-import { automationRequest, type TickBinding } from "./automation.ts"
 import { Activity, BD_READ_TIMEOUT_MS, type BeadView, childFrom, commitCount, readBeads, type SessionView } from "./gather.ts"
 import { type JournalEntry, validateEntry } from "./journal.ts"
 import { foreignBead, fsLedgerHost, type LedgerHost, resolveLedger } from "./ledger.ts"
@@ -43,6 +41,7 @@ import {
   MAX_REVIEW_DIFF_BYTES,
   REVIEW_AGENT,
   REVIEW_POINTER_ROOT,
+  REVIEWER_DENIED_ACTIONS,
   type ReviewPointer,
   type ReviewResolution,
   readPointer,
@@ -80,16 +79,6 @@ export type HostStorage = {
   scan(options: { prefix: string; limit: number; after?: string }): Promise<{ entries: readonly { key: string; value: Json }[]; next?: string | undefined }>
 }
 
-/**
- * What differs between hosts in the run itself. `ticks` says who ticks a run: an automation
- * the agent creates (`automation`, OpenCode) or the plugin's own in-process timer (`timer`, pi).
- */
-export type HostProfile = {
-  ticks: "automation" | "timer"
-  /** What the setup prompt says to use when neither `parley_ask` nor another question tool is mounted. */
-  askFallback: string
-}
-
 /** A reviewer session the host creates, keeps and lets the plugin re-read; see `Autopilot.review`. */
 export type ReviewHost = {
   /** Whether the host has the agent `agentID`; a failed lookup is `false`. */
@@ -115,7 +104,6 @@ export type ReviewHost = {
  * fail-safe value each documents; methods that act reject on failure.
  */
 export type AutopilotHost = {
-  readonly profile: HostProfile
   readonly storage: HostStorage
   /** The directory for a session whose own directory is unknown. */
   readonly directory: string
@@ -143,15 +131,10 @@ export type AutopilotHost = {
   readonly reviews?: ReviewHost
 }
 
-/** The binding a run's ticks must carry. */
-export function bindingOf(state: Pick<RunState, "tick" | "sessionID">): TickBinding {
-  return { token: state.tick.token ?? "", session: state.sessionID }
-}
-
-/** Why a tick is not for the run's current automation, or `undefined` when it is. */
+/** Why a tick is not for the run's current timer, or `undefined` when it is. */
 export function staleTick(state: Pick<RunState, "tick" | "sessionID">, input: { token?: string; session?: string }): string | undefined {
-  if (state.tick.token === undefined || input.token !== state.tick.token) return "this tick's automation is not the run's current one; it ends here"
-  if (input.session !== state.sessionID) return `the run is bound to ${state.sessionID}, not ${input.session ?? "no session"}; this automation ends here`
+  if (state.tick.token === undefined || input.token !== state.tick.token) return "this tick's timer is not the run's current one; it ends here"
+  if (input.session !== state.sessionID) return `the run is bound to ${state.sessionID}, not ${input.session ?? "no session"}; this timer ends here`
   return undefined
 }
 
@@ -217,7 +200,7 @@ const NO_LEDGER = "the run has no beads ledger to read or write"
 /** Why a host without plugin-run reviews refuses the `self-review` grant: a merge could never rest on it. */
 const NO_SELF_REVIEW = "--allow self-review needs autopilot_review, which this host does not have; use --allow merge with a GitHub approval instead"
 
-/** What a timer-ticked run tells the agent about its ticks. */
+/** What the agent is told about the run's ticks. */
 const TIMER_TICKS = "The plugin ticks this session every 4 minutes while it is idle; there is nothing to create."
 
 /** `env` is the environment of the `bd` run the lock guards, so the lock covers the store that run writes. */
@@ -225,7 +208,7 @@ export type WriteLock = <T>(cwd: string, owner: string, write: () => Promise<T>,
 
 const embeddedLock: WriteLock = (cwd, owner, write, env) => withEmbeddedWriteLock(cwd, owner, write, env)
 
-export type Deps = { run?: Run; now?: () => number; ticks?: Ticks; lock?: WriteLock; warn?: Warn; ledger?: LedgerHost; readPauseMs?: number; watch?: Pick<EventWatchDeps, "delaysMs" | "sleep"> }
+export type Deps = { run?: Run; now?: () => number; ticks?: Ticks; lock?: WriteLock; warn?: Warn; ledger?: LedgerHost; readPauseMs?: number }
 
 /** How long a state transition waits for another instance's hold on the run lock. */
 const RUN_LOCK_WAIT_MS = 60_000
@@ -331,18 +314,18 @@ export function fixedSetupChanges(options: RunOptions, setup: NonNullable<Status
   return changed.filter(([, differs]) => differs).map(([field]) => field)
 }
 
-/** The question tools the setup and review rounds use, in order of preference. */
-export const ASK_ROUND = "parley_ask when mounted, else the question tool this harness gives you"
+/** How the setup and review rounds ask: pi has no question tool of its own. */
+export const ASK_ROUND = "parley_ask when mounted, else plain text as one numbered batch"
 
-/** The prompt `/autopilot` sends to start the setup round; `askFallback` names the host's way to ask without a question tool. */
-export function setupPrompt(runId: string, invocation: Extract<Invocation, { kind: "start" }>, askFallback: string): string {
+/** The prompt `/autopilot` sends to start the setup round. */
+export function setupPrompt(runId: string, invocation: Extract<Invocation, { kind: "start" }>): string {
   const given = JSON.stringify(invocation.options)
   const missing = invocation.missing.length ? invocation.missing.join(", ") : "none"
   return [
     `Autopilot run ${runId} is in setup. Load the ${SKILL} skill and follow it.`,
     `Given on the command line: ${given}. Still to ask: ${missing}.`,
     invocation.missing.length
-      ? `Ask every missing value in ONE question round (${ASK_ROUND}, else ${askFallback}), with a recommendation for each; lanes take any whole number, recommend 3. Then call autopilot_status with action "arm" and the answers in setup.`
+      ? `Ask every missing value in ONE question round (${ASK_ROUND}; with plain text, end the turn until the user answers), with a recommendation for each; lanes take any whole number, recommend 3. Then call autopilot_status with action "arm" and the answers in setup.`
       : 'Nothing to ask: call autopilot_status with action "arm" now.',
     "After arming, never ask the user anything until the run stops.",
   ].join("\n")
@@ -689,7 +672,7 @@ export class Autopilot {
         await this.#arm(sessionID, { runId, root })
         if (attended && invocation.options.allow?.includes("merge") === true) this.#landGrants.set(sessionID, { runId, root, armed: false })
         else this.#landGrants.delete(sessionID)
-        return setupPrompt(runId, invocation, this.host.profile.askFallback)
+        return setupPrompt(runId, invocation)
       }
       case "stop": {
         const dir = this.#dirFor(sessionID, undefined)
@@ -702,17 +685,14 @@ export class Autopilot {
           return state.runId
         })
         if (runId === undefined) return "autopilot: no run in this session."
-        return this.host.profile.ticks === "timer"
-          ? `Autopilot stop requested for run ${runId}. Call autopilot_status with action "stop", then print the summary and end.`
-          : `Autopilot stop requested for run ${runId}. Call autopilot_status with action "stop", delete the tick automation with tools.opencode.automation_delete if one exists, then print the summary and end.`
+        return `Autopilot stop requested for run ${runId}. Call autopilot_status with action "stop", then print the summary and end.`
       }
       case "resume": {
         const dir = findRun(root, invocation.runId)
         if (!dir) return `autopilot: no run ${invocation.runId ?? "latest"} under ${root}.`
         // Validate and rebind inside the run's critical section, so a stop in flight wins. The new
-        // token makes every tick of the old automation (or timer) stale, and an old automation is named for deletion.
-        const timer = this.host.profile.ticks === "timer"
-        const bound = await this.#exclusive(dir, async (): Promise<{ ok: false; message: string } | { ok: true; state: RunState; previous?: string }> => {
+        // token makes every tick of the old timer stale.
+        const bound = await this.#exclusive(dir, async (): Promise<{ ok: false; message: string } | { ok: true; state: RunState }> => {
           const state = dir.readState()
           if (!state) return { ok: false, message: `autopilot: no run ${invocation.runId ?? "latest"} under ${root}.` }
           if (state.phase === "stopped" || state.phase === "stopping")
@@ -725,28 +705,21 @@ export class Autopilot {
           if (occupant !== undefined && occupant.runId !== state.runId)
             return { ok: false, message: `autopilot: this session already has run ${occupant.runId}; use /autopilot stop first, then resume run ${state.runId}.` }
           for (const [other, armed] of this.armed) if (armed.runId === state.runId && other !== sessionID) await this.#disarm(other)
-          const resumed = await dir.writeState(state, { ...state, sessionID, phase: "running", tick: { kind: timer ? "fallback" : "none", token: randomUUID() } })
+          const resumed = await dir.writeState(state, { ...state, sessionID, phase: "running", tick: { kind: "fallback", token: randomUUID() } })
           // A resumed run's grants come from its state file, so they never cover delivery_land.
           this.#landGrants.delete(sessionID)
           await this.#arm(sessionID, { runId: state.runId, root })
           // The run no longer polls the reviewers of the session it leaves, so none may be left running unchecked.
           if (state.sessionID !== sessionID) await this.#interruptReviews(dir, state.sessionID)
-          return { ok: true, state: resumed, ...(state.tick.automationId ? { previous: state.tick.automationId } : {}) }
+          return { ok: true, state: resumed }
         })
         if (!bound.ok) return bound.message
         const state = bound.state
-        if (timer) this.#startFallback(sessionID, state.tick.token)
+        this.#startFallback(sessionID, state.tick.token)
         const status = await this.status(sessionID, { action: "status", run: state.runId })
         return [
           `Autopilot run ${state.runId} resumed in this session. Load the ${SKILL} skill and follow it; no questions.`,
-          ...(timer
-            ? [TIMER_TICKS]
-            : [
-                ...(bound.previous
-                  ? [`Delete the previous tick automation first: tools.opencode.automation_delete({ id: "${bound.previous}" }). Its ticks no longer count either way.`]
-                  : []),
-                `Create the tick automation with tools.opencode.automation_create(${JSON.stringify(automationRequest(state.runId, bindingOf(state)))}), then call autopilot_status with action "arm" and its automation_id; on failure call autopilot_status with action "fallback".`,
-              ]),
+          TIMER_TICKS,
           `Status: ${JSON.stringify(status)}`,
         ].join("\n")
       }
@@ -811,11 +784,11 @@ export class Autopilot {
 
   async status(sessionID: string, input: StatusInput): Promise<Record<string, unknown>> {
     const dir = this.#dirFor(sessionID, input.run)
-    // A tick for a run this instance no longer arms (stopped, or resumed elsewhere) ends its automation.
-    if (!dir && input.action === "tick") return { done: true, stale: `run ${input.run ?? "?"} is not armed; this automation ends here` }
+    // A tick for a run this instance no longer arms (stopped, or resumed elsewhere) ends its timer.
+    if (!dir && input.action === "tick") return { done: true, stale: `run ${input.run ?? "?"} is not armed; this timer ends here` }
     // `#dirFor` falls back to the session's current run: a tick for a run that run replaced must not act on it.
     if (dir && input.action === "tick" && input.run !== undefined && dir.runId !== input.run)
-      return { done: true, stale: `run ${input.run} is not armed; this automation ends here` }
+      return { done: true, stale: `run ${input.run} is not armed; this timer ends here` }
     if (!dir) return { error: "no autopilot run for this session; start one with /autopilot" }
     const owned = input.action === "arm" && input.setup !== undefined ? await this.#owns(sessionID, dir) : true
     const tick = input.action === "tick"
@@ -844,9 +817,9 @@ export class Autopilot {
    */
   async #runFileFailure(dir: RunDir, error: RunFileError, tick: boolean, lead: string): Promise<Record<string, unknown>> {
     const message = this.#report(dir, error)
-    // A tick from an automation whose session no longer holds this run (left behind by a resume elsewhere) neither
+    // A tick from a timer whose session no longer holds this run (left behind by a resume elsewhere) neither
     // counts nor sweeps: the run is checked against this instance's arming, not against the run files it cannot read.
-    if (tick && this.armed.get(lead)?.runId !== dir.runId) return { error: message, done: true, stale: `run ${dir.runId} is not armed for this session; this automation ends here` }
+    if (tick && this.armed.get(lead)?.runId !== dir.runId) return { error: message, done: true, stale: `run ${dir.runId} is not armed for this session; this timer ends here` }
     const failure = tick ? this.#countStopFailure(dir, message, true) : undefined
     if (failure?.gaveUp === true) {
       await this.#interruptReviews(dir, lead)
@@ -943,7 +916,6 @@ export class Autopilot {
   }
 
   async #armRun(dir: RunDir, state: RunState, input: StatusInput, owned: boolean): Promise<Record<string, unknown>> {
-    const timer = this.host.profile.ticks === "timer"
     if (state.phase === "running") return this.#rearmRunning(dir, state, input, owned)
     if (state.phase !== "setup") return { error: `run is ${state.phase}` }
     const options = applySetup(state.options, input.setup)
@@ -961,24 +933,15 @@ export class Autopilot {
       options: { ...options, allow: options.allow ?? [], lanes: options.lanes ?? 3, full: options.full ?? false },
       scope,
       ledger: ledger.ledger,
-      tick: { kind: timer ? "fallback" : "none", token: randomUUID() },
+      tick: { kind: "fallback", token: randomUUID() },
       ...(deadline !== undefined ? { deadline } : {}),
     }
     const first = tick(next, await this.snapshot(next, dir))
     const armed = await dir.writeState(state, { ...first.state, ticks: 0, idleTicks: 0 })
     this.#armLandGrant(armed)
     dir.append({ ts: new Date(now).toISOString(), type: "action", summary: `armed: ${JSON.stringify(next.options)}` })
-    if (timer) {
-      this.#startFallback(armed.sessionID, armed.tick.token)
-      return { ok: true, phase: "running", ping: first.ping, tick: "timer", every: TICK_MS, next: `${TIMER_TICKS} No questions from now on.` }
-    }
-    return {
-      ok: true,
-      phase: "running",
-      ping: first.ping,
-      automation: automationRequest(armed.runId, bindingOf(armed)),
-      next: 'Create the automation with tools.opencode.automation_create(automation), then call autopilot_status with action "arm" and automation_id. If creation fails, call action "fallback". No questions from now on.',
-    }
+    this.#startFallback(armed.sessionID, armed.tick.token)
+    return { ok: true, phase: "running", ping: first.ping, tick: "timer", every: TICK_MS, next: `${TIMER_TICKS} No questions from now on.` }
   }
 
   /**
@@ -1000,26 +963,10 @@ export class Autopilot {
           ...(dropped ? { merge: "the delivery_land merge grant was dropped; only /autopilot in this session's terminal can extend it" } : {}),
         }
       : {}
-    if (this.host.profile.ticks === "timer") {
-      if (current.tick.kind !== "fallback" || current.tick.token === undefined)
-        current = await dir.writeState(current, { ...current, tick: { kind: "fallback", token: current.tick.token ?? randomUUID() } })
-      this.#startFallback(current.sessionID, current.tick.token)
-      return { ok: true, phase: "running", tick: "timer", every: TICK_MS, ...budget }
-    }
-    if (input.automation_id || current.tick.token === undefined)
-      current = await dir.writeState(current, {
-        ...current,
-        tick: { ...current.tick, token: current.tick.token ?? randomUUID(), ...(input.automation_id ? { kind: "automation" as const, automationId: input.automation_id } : {}) },
-      })
-    return {
-      ok: true,
-      phase: "running",
-      ...budget,
-      automation: automationRequest(current.runId, bindingOf(current)),
-      ...(extended.changed && current.tick.automationId
-        ? { next: `The budget changed: delete the tick automation ${current.tick.automationId}, create this one, then call autopilot_status with action "arm" and its automation_id.` }
-        : {}),
-    }
+    if (current.tick.kind !== "fallback" || current.tick.token === undefined)
+      current = await dir.writeState(current, { ...current, tick: { kind: "fallback", token: current.tick.token ?? randomUUID() } })
+    this.#startFallback(current.sessionID, current.tick.token)
+    return { ok: true, phase: "running", tick: "timer", every: TICK_MS, ...budget }
   }
 
   /**
@@ -1105,11 +1052,7 @@ export class Autopilot {
     if (!extended.changed) return `autopilot: run ${state.runId} already has that budget; nothing changed.`
     const deadline = state.deadline === undefined ? "none" : new Date(state.deadline).toISOString()
     const merge = this.#landGrants.get(sessionID)?.runId === state.runId ? " The delivery_land merge grant now runs to the new deadline." : ""
-    const next =
-      this.host.profile.ticks === "timer"
-        ? "The timer ticks go on."
-        : `Delete the tick automation${state.tick.automationId ? ` ${state.tick.automationId}` : ""}, create tools.opencode.automation_create(${JSON.stringify(automationRequest(state.runId, bindingOf(state)))}), then call autopilot_status with action "arm" and its automation_id.`
-    return `Autopilot run ${state.runId} budget changed: deadline ${deadline}, until ${JSON.stringify(state.options.until ?? "")}.${merge} ${next}`
+    return `Autopilot run ${state.runId} budget changed: deadline ${deadline}, until ${JSON.stringify(state.options.until ?? "")}.${merge} The timer ticks go on.`
   }
 
   /** Drop the session's delivery_land grant for this run, journaling why; whether there was one to drop. */
@@ -1294,8 +1237,7 @@ export class Autopilot {
       stopped: stopped.stopReason,
       summaryPath: dir.summaryPath,
       handoff,
-      automationId: stopped.tick.automationId,
-      next: stopped.tick.automationId ? `Delete the automation: tools.opencode.automation_delete({ id: "${stopped.tick.automationId}" }). Then print the summary and end.` : "Print the summary and end.",
+      next: "Print the summary and end.",
       summary,
     }
   }
@@ -1385,7 +1327,7 @@ export class Autopilot {
 
   // --- fallback timer -------------------------------------------------------------------------
 
-  /** The in-process tick, bound like an automation: a resume elsewhere makes its token stale and it stops. */
+  /** The in-process tick, bound to a token: a resume elsewhere makes its token stale and it stops. */
   #startFallback(sessionID: string, token: string | undefined): void {
     this.#ticks.start(sessionID, TICK_MS, async () => {
       const result = await this.status(sessionID, { action: "tick", ...(token !== undefined ? { token } : {}), session: sessionID })
@@ -1656,7 +1598,7 @@ export class Autopilot {
         directory: cwd,
         metadata: reviewMetadata({ pr, sha, nonce }),
         // The agent already denies all but reads; these hold if its rules are looser.
-        permissions: ["edit", "shell", "subagent", "autopilot_*"].map((action) => ({ action, resource: "*", effect: "deny" as const })),
+        permissions: REVIEWER_DENIED_ACTIONS.map((action) => ({ action, resource: "*", effect: "deny" as const })),
       })
       .catch((error: unknown) => errorText(error))
     if (typeof child === "string") return `refused: could not create the reviewer session (${child})`

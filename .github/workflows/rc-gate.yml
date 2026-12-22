@@ -1,13 +1,13 @@
-# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 #
 # release/rc-gate: the commit status that lets a release PR merge only after the heavy tier passed on its head
-# (docs/rc-gate.md and docs/test-tiers.md in srobroek/ci-workflows). No plugin cuts release candidates
+# (docs/rc-gate.md and docs/test-tiers.md in sjors-agentic/ci-workflows). No plugin cuts release candidates
 # (require-rc: false in .github/release-families.yml), so ci.yml runs the heavy tier on the release PR and this
 # workflow reads the result. The status is best-effort until a ruleset requires it.
 name: rc-gate
 
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] (the shared workflow checks out no caller code and reads only through the API)
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
     types: [checks_requested]
@@ -25,7 +25,7 @@ permissions: {}
 
 jobs:
   rc-gate:
-    uses: srobroek/ci-workflows/.github/workflows/rc-gate.yml@08e1912ec9695e8fc139aa4d7b4d8cf42a7259d4 # v1.5.1
+    uses: sjors-agentic/ci-workflows/.github/workflows/rc-gate.yml@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
     permissions:
       contents: read
       pull-requests: read

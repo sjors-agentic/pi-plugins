@@ -5,15 +5,16 @@ description: "Use for user journeys: set up a journeys dir, write, verify, run c
 
 # Journeys guide
 
-Before you answer or act, load the matching skill with the skill tool, by id, in this same
-turn, and every other row the task spans. Consolidation is the only task below that this guide
+Every skill below is also listed; the table maps each situation to its
+file, by a path relative to this skill's directory. Before you answer or act, read the matching
+file in this same turn, and every other row the task spans. Consolidation is the only task below that this guide
 covers itself.
 
-| Situation | Load skill |
+| Situation | Read file |
 | --- | --- |
-| The repo has no user-journeys directory yet: investigate, interview, scaffold the format | `journey-init` |
-| Authoring or amending journeys from feature evidence | `journey-write` |
-| Validating journeys against the running product: all, only those a diff touches, or a fleet-scale campaign with a fix loop | `journey-verify` |
+| The repo has no user-journeys directory yet: investigate, interview, scaffold the format | `../journey-init/SKILL.md` |
+| Authoring or amending journeys from feature evidence | `../journey-write/SKILL.md` |
+| Validating journeys against the running product: all, only those a diff touches, or a fleet-scale campaign with a fix loop | `../journey-verify/SKILL.md` |
 | Advancing a journey checkpoint: flush delta logs, prune runs, regenerate the index | this guide, below |
 
 ## Helper

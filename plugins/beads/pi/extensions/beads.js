@@ -4,21 +4,9 @@
 import { realpathSync as realpathSync4 } from "fs";
 import { dirname as dirname8, isAbsolute as isAbsolute6, join as join10, relative as relative2, resolve as resolve8 } from "path";
 import { fileURLToPath as fileURLToPath3 } from "url";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
-// lib/src/beads-host.ts
+// lib/src/actor-host.ts
 import { hostname as osHostname } from "os";
-
-// lib/src/shell-tokenizer.ts
-var SEPARATORS = new Set([";", "&", "|", "(", ")", `
-`]);
-var DOUBLE_QUOTE_ESCAPES = new Set(["$", "`", '"', "\\", `
-`]);
-
-// lib/src/shell-command.ts
-var INTERPRETERS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
-
-// lib/src/beads-host.ts
 var HOST_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 function actorHost(env = process.env, hostname = osHostname) {
   const clean = (value) => {
@@ -33,8 +21,6 @@ function actorHost(env = process.env, hostname = osHostname) {
   }
   return clean(env.BEADS_NODE_ID) ?? clean(process.env.BEADS_NODE_ID) ?? short ?? "unknown";
 }
-var GLOBAL_VALUE_FLAGS = new Set(["--actor", "--database", "--db", "-C", "--directory", "--dolt-auto-commit", "--mem-profile"]);
-var LEDGER_FLAGS = new Set(["--database", "--db", "-C", "--directory"]);
 
 // lib/src/beads-store.ts
 import { spawnSync } from "child_process";
@@ -256,37 +242,6 @@ function headerView(value) {
   return typeof header.parentSession === "string" && header.parentSession !== "" ? { id: header.id, parentSession: header.parentSession } : { id: header.id };
 }
 
-// lib/src/pi-settings.ts
-import { readFileSync } from "fs";
-var PI_SETTINGS_FILE = "settings.json";
-var isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-function loadPiPluginSettings(path, plugin, fallback) {
-  const unusable = (problem) => ({ options: {}, warning: `${plugin}: ${problem}; ${fallback}.` });
-  const unread = `so its "${plugin}" key was not read`;
-  let text;
-  try {
-    text = readFileSync(path, "utf8");
-  } catch (error) {
-    if (error.code === "ENOENT")
-      return { options: {} };
-    return unusable(`${path} could not be read, ${unread}`);
-  }
-  let settings;
-  try {
-    settings = JSON.parse(text.replace(/^\uFEFF/, ""));
-  } catch {
-    return unusable(`${path} is not valid JSON, ${unread}`);
-  }
-  if (!isObject(settings))
-    return unusable(`${path} is not a JSON object, ${unread}`);
-  const value = settings[plugin];
-  if (value === undefined)
-    return { options: {} };
-  if (!isObject(value))
-    return unusable(`the "${plugin}" key in ${path} is not an object`);
-  return { options: value };
-}
-
 // plugins/beads/pi-src/beads.ts
 import { Type } from "typebox";
 
@@ -296,7 +251,7 @@ import { dirname as dirname2, join as join2, resolve as resolve3 } from "path";
 import { fileURLToPath } from "url";
 
 // lib/src/formulas.ts
-import { accessSync, constants, copyFileSync, lstatSync as lstatSync3, mkdirSync, readFileSync as readFileSync2, statSync as statSync2 } from "fs";
+import { accessSync, constants, copyFileSync, lstatSync as lstatSync3, mkdirSync, readFileSync, statSync as statSync2 } from "fs";
 import { isAbsolute as isAbsolute2, join, resolve as resolve2 } from "path";
 function describeFormulaFailure(failure) {
   const paths = failure.paths.join(", ");
@@ -434,13 +389,13 @@ function installFormulas(options) {
     if (st) {
       let shipped;
       try {
-        shipped = readFileSync2(src);
+        shipped = readFileSync(src);
       } catch (error) {
         return fail({ kind: "source-unreadable", paths: [src], code: errorCode(error) });
       }
       let installed;
       try {
-        installed = readFileSync2(dest);
+        installed = readFileSync(dest);
       } catch (error) {
         return fail({ kind: "destination-unreadable", paths: [dest], code: errorCode(error) });
       }
@@ -534,6 +489,15 @@ async function runFormulas(input, cwd, store, authorize) {
 import { randomUUID } from "crypto";
 import { existsSync as existsSync3, realpathSync as realpathSync3, statSync as statSync5 } from "fs";
 import { dirname as dirname4, join as join5, resolve as resolve6 } from "path";
+
+// lib/src/shell-tokenizer.ts
+var SEPARATORS = new Set([";", "&", "|", "(", ")", `
+`]);
+var DOUBLE_QUOTE_ESCAPES = new Set(["$", "`", '"', "\\", `
+`]);
+
+// lib/src/shell-command.ts
+var INTERPRETERS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 // lib/src/bd-actor-gate.ts
 var VALUE_FLAGS = new Set([
   "--actor",
@@ -616,13 +580,13 @@ import {
   closeSync as closeSync3,
   existsSync as existsSync2,
   openSync as openSync3,
-  readFileSync as readFileSync3,
+  readFileSync as readFileSync2,
   statSync as statSync4,
   unlinkSync,
   writeSync
 } from "fs";
 import { hostname } from "os";
-import { basename as basename2, dirname as dirname3, isAbsolute as isAbsolute4, join as join4, resolve as resolve5 } from "path";
+import { dirname as dirname3, isAbsolute as isAbsolute4, join as join4, resolve as resolve5 } from "path";
 
 // lib/src/backoff.ts
 var POLL_MS = 20;
@@ -698,7 +662,6 @@ var STEAL_NAME = "omp-embedded-write-steal.lock";
 var LEASE_MS = 120000;
 var RENEW_MS = 20000;
 var WAIT_MS = 120000;
-var PREFLIGHT_WAIT_KEY = Symbol.for("com.srobroek.beads.embedded-write-lock.preflight-wait-ms.v1");
 var leaseMs = LEASE_MS;
 var renewMs = RENEW_MS;
 var nextToken = 0;
@@ -725,7 +688,7 @@ function processStartIdentity(pid) {
     return identityForTests(pid);
   try {
     if (process.platform === "linux") {
-      const stat = readFileSync3(`/proc/${pid}/stat`, "utf8");
+      const stat = readFileSync2(`/proc/${pid}/stat`, "utf8");
       const identity = parseLinuxStatStartIdentity(stat);
       if (identity !== undefined)
         return identity;
@@ -906,7 +869,7 @@ function refuseDotenvDb(store, base) {
       continue;
     let text;
     try {
-      text = Buffer.from(readFileSync3(file).filter((byte) => byte !== 0)).toString("latin1");
+      text = Buffer.from(readFileSync2(file).filter((byte) => byte !== 0)).toString("latin1");
     } catch {
       text = "BD_DB";
     }
@@ -936,60 +899,6 @@ function embeddedStoreFor(cwd, env = process.env) {
   const store = storeFor([], cwd, env);
   return store !== undefined && embedded(store) ? store : undefined;
 }
-var FLOCK_VALUE_OPTIONS = new Set(["-w", "--wait", "--timeout", "-E", "--conflict-exit-code"]);
-var SKIPS_STORE_INIT = new Set([
-  "bash",
-  "bootstrap",
-  "codex-hook",
-  "completion",
-  "context",
-  "cursor-hook",
-  "doctor",
-  "dolt",
-  "fish",
-  "formula",
-  "help",
-  "hook",
-  "hooks",
-  "human",
-  "init",
-  "merge",
-  "metrics",
-  "onboard",
-  "powershell",
-  "prime",
-  "quickstart",
-  "schema",
-  "send-metrics",
-  "setup",
-  "version",
-  "where",
-  "worktree",
-  "zsh"
-]);
-var OPENS_STORE = {
-  dolt: new Set(["push", "pull", "commit"]),
-  human: new Set(["list", "respond", "dismiss", "stats"])
-};
-var MIGRATE_SKIPS_STORE_INIT = new Set([
-  "from-server-to-proxied-server",
-  "from-proxied-server-to-server",
-  "from-shared-server-to-proxied-server",
-  "from-proxied-server-to-shared-server",
-  "legacy-sqlite"
-]);
-var LIST_PREFIXES = new Set(["then", "else", "do"]);
-var SHELL_INTERPRETERS = {
-  bash: true,
-  dash: true,
-  fish: true,
-  ksh: true,
-  mksh: true,
-  sh: true,
-  zsh: true
-};
-var SHELL_RUNNING = { ...SHELL_INTERPRETERS, ".": true, eval: true, parallel: true, source: true, watch: true, xargs: true };
-var READ_ONLY_AFTER_CD = new Set(["cat", "du", "file", "grep", "head", "ls", "pwd", "rg", "stat", "tail", "tree", "wc"]);
 function ageOf(path) {
   try {
     return Date.now() - statSync4(path).mtimeMs;
@@ -1317,23 +1226,12 @@ function sessionStore(cwd, env, pinFor = sessionPinFor) {
   const pin = ambientStore(cwd, { ...own, BEADS_DIR: undefined }, pinFor);
   return pin === undefined ? undefined : { store: pin, chosenBy: "pin" };
 }
-function shellPin(cwd, env, pinFor = sessionPinFor) {
-  const chosen = sessionStore(cwd, env, pinFor);
-  return chosen?.chosenBy === "pin" ? chosen.store : undefined;
-}
 function selectStore(cwd, base, pinFor = sessionPinFor) {
   const own = withoutInheritedPin(base);
-  const pin = shellPin(cwd, own, pinFor);
-  const set = pin === undefined ? {} : pinVariables(pin);
-  const unset = [];
-  if (pin === undefined) {
-    if (base.BEADS_DIR !== undefined && own.BEADS_DIR === undefined)
-      unset.push("BEADS_DIR");
-    if (base[PIN_MARKER_ENV] !== undefined)
-      unset.push(PIN_MARKER_ENV);
-  }
+  const chosen = sessionStore(cwd, own, pinFor);
+  const set = chosen?.chosenBy === "pin" ? pinVariables(chosen.store) : {};
   const env = { ...own, ...set };
-  return { env, set, unset };
+  return { env, set };
 }
 function pinnedEnvironment(cwd, base, pinFor = sessionPinFor) {
   return selectStore(cwd, base, pinFor).env;
@@ -1786,7 +1684,7 @@ var OVERVIEW_POSTING = [
 `);
 
 // plugins/beads/shared/pi-session.ts
-import { basename as basename3, dirname as dirname6, isAbsolute as isAbsolute5, join as join7, relative, resolve as resolve7 } from "path";
+import { basename as basename2, dirname as dirname6, isAbsolute as isAbsolute5, join as join7, relative, resolve as resolve7 } from "path";
 var SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 var MAX_LINEAGE_DEPTH = 16;
 function sessionLineage(session, readHeader = readSessionHeader, maxDepth = MAX_LINEAGE_DEPTH) {
@@ -1814,7 +1712,7 @@ function isSubagentChild(input) {
     return false;
   if (input.sessionFile === undefined || input.sessionFile === "")
     return true;
-  const childRoot = resolve7(join7(dirname6(parent), basename3(parent, ".jsonl")));
+  const childRoot = resolve7(join7(dirname6(parent), basename2(parent, ".jsonl")));
   const path = relative(childRoot, resolve7(input.sessionFile));
   return path !== "" && !path.startsWith("..") && !isAbsolute5(path);
 }
@@ -2983,7 +2881,7 @@ function actorEnvironment(env, actor) {
 // plugins/beads/shared/slice.ts
 var SLICE_TOOL = "beads_slice";
 var SLICE_DESCRIPTION = `Check, move or cut release slices of a Beads ledger that sets release.model rc.
-` + "check: list rule findings (read-only). move {id, to: rc.N|backlog, raiseEpic?}: relabel a bead and its cut edges. " + "cut {slice: rc.N|final}: readiness; with {tag, url} it verifies the tag on origin, records them on the cut bead and closes it. " + "It never creates tags or releases.";
+` + "check: list rule findings (read-only). move {id, to: rc.N|backlog, raiseEpic?}: relabel a bead and its cut edges. " + "cut {slice: rc.N|final}: readiness; with {tag, url} it verifies the tag on origin, records them on the cut bead and closes it. " + "move and cut write without asking the user. It never creates tags or releases.";
 var SLICE_INPUT = {
   type: "object",
   properties: {
@@ -2998,12 +2896,9 @@ var SLICE_INPUT = {
   required: ["action"],
   additionalProperties: false
 };
-
-class WriteRefused extends Error {
-}
 var bdCommand = (args) => ["bd", ...args.map(shellQuote)].join(" ");
 var SLICE_COMMAND_MS = 120000;
-function systemSliceDeps(cwd, env, authorize) {
+function systemSliceDeps(cwd, env) {
   const bdEnv = lifecycleBdEnvironment(cwd, env);
   const owner = internalWriteOwner();
   return {
@@ -3015,15 +2910,7 @@ function systemSliceDeps(cwd, env, authorize) {
       const detail = result.timedOut ? "timed out" : result.stderr.trim() || `exited ${result.returncode}`;
       return { failure: detail };
     },
-    exclusive: (work) => withEmbeddedWriteLock(cwd, owner, work, bdEnv, Date.now() + SLICE_COMMAND_MS),
-    ...authorize === undefined ? {} : { authorize }
-  };
-}
-function approvalPrompt(action, beads, commands) {
-  return {
-    title: `${SLICE_TOOL}: ${action} changes ${beads.length} bead(s)`,
-    message: [`Beads: ${beads.join(", ")}`, "Commands:", ...commands.map((command) => `  ${command}`)].join(`
-`)
+    exclusive: (work) => withEmbeddedWriteLock(cwd, owner, work, bdEnv, Date.now() + SLICE_COMMAND_MS)
   };
 }
 var HTTP_URL = /^https?:\/\/\S+$/;
@@ -3058,15 +2945,6 @@ async function readSnapshot(deps) {
 }
 function writeBead(write) {
   return (write[0] === "dep" ? write[3] : write[0] === "label" ? write[2] : write[1]) ?? "";
-}
-function changedBeads(writes) {
-  const beads = new Set;
-  for (const write of writes) {
-    beads.add(writeBead(write));
-    if (write[0] === "dep" && write[2] !== undefined)
-      beads.add(write[2]);
-  }
-  return [...beads];
 }
 async function runWrites(deps, writes) {
   const ran = [];
@@ -3132,17 +3010,6 @@ function expectedTag(release, slice, prefix = DEFAULT_TAG_PREFIX) {
   return slice === "final" ? `${prefix}${release}` : `${prefix}${release}-rc.${slice}`;
 }
 var sameWrites = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-async function approve(deps, action, beads, writes) {
-  const planned = writes.map(bdCommand);
-  try {
-    await deps.authorize?.(action, beads, planned);
-    return;
-  } catch (error) {
-    if (!(error instanceof WriteRefused))
-      throw error;
-    return { error: `${error.message}; nothing was written`, planned };
-  }
-}
 async function underStoreLock(deps, action, work) {
   if (deps.exclusive === undefined)
     return work();
@@ -3167,16 +3034,13 @@ async function move(input, deps) {
     return refuse("move", plan.reason);
   if (plan.writes.length === 0)
     return outcome({ ok: true, action: "move", note: plan.note, ran: [] });
-  const approval = await approve(deps, "move", changedBeads(plan.writes), plan.writes);
-  if (approval !== undefined)
-    return outcome({ ok: false, action: "move", note: plan.note, ...approval });
   return underStoreLock(deps, "move", async () => {
     const fresh = await readSnapshot(deps);
     if (typeof fresh === "string")
       return refuse("move", fresh);
     const replanned = planMove(fresh, id, to, raise);
     if (!replanned.ok || !sameWrites(replanned.writes, plan.writes))
-      return refuse("move", `the ledger changed after approval; nothing was written${replanned.ok ? "" : `: ${replanned.reason}`}`);
+      return refuse("move", `the ledger changed since the plan was made; nothing was written${replanned.ok ? "" : `: ${replanned.reason}`}`);
     const report = await runWrites(deps, plan.writes);
     const failed = report.failed !== undefined;
     return outcome({
@@ -3238,9 +3102,6 @@ async function cut(input, deps) {
     ["update", id, "--set-metadata", `tag=${tag}`, "--set-metadata", `url=${url}`],
     ["close", id, "--reason", `Cut ${tag}, released at ${url}`]
   ];
-  const approval = await approve(deps, "cut", [id], writes);
-  if (approval !== undefined)
-    return outcome({ ok: false, action: "cut", readiness, ...approval });
   return underStoreLock(deps, "cut", async () => {
     const fresh = await readSnapshot(deps);
     if (typeof fresh === "string")
@@ -3256,7 +3117,7 @@ async function cut(input, deps) {
         ok: false,
         action: "cut",
         readiness: recheck,
-        error: `${RELEASE_TAG_PREFIX_KEY} changed from "${prefix}" to "${freshPrefix}" after approval, so ${tag} may no longer be the tag for this cut; nothing was written`
+        error: `${RELEASE_TAG_PREFIX_KEY} changed from "${prefix}" to "${freshPrefix}" since the plan was made, so ${tag} may no longer be the tag for this cut; nothing was written`
       });
     const report = await runWrites(deps, writes);
     const failed = report.failed !== undefined;
@@ -3408,10 +3269,6 @@ function claimCall(calls, key) {
       calls.delete(oldest);
   }
   return true;
-}
-function sliceConfirmSetting(path) {
-  const loaded = loadPiPluginSettings(path, "beads", "beads_slice keeps asking");
-  return { confirm: loaded.options.sliceConfirm !== false, warning: loaded.warning };
 }
 var BEADS_PI_TOOLS = ["beads_preflight", OVERVIEW_TOOL, FORMULAS_TOOL, SLICE_TOOL];
 function isInside(file, directory) {
@@ -3634,29 +3491,13 @@ See beads-guide references/preflight.md.`,
     prepareLoadout: hideWithoutStore,
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const env = actorEnvironment(storeEnv(ctx.cwd), identityOf(ctx).actor);
-      const setting = sliceConfirmSetting((deps.settingsPath ?? (() => join10(getAgentDir(), PI_SETTINGS_FILE)))());
-      if (setting.warning !== undefined && ctx.hasUI)
-        ctx.ui.notify(setting.warning, "warning");
-      const authorize = setting.confirm ? sliceAuthorizer(ctx) : undefined;
-      const outcome = await runSlice(params, (deps.slice ?? systemSliceDeps)(ctx.cwd, env, authorize));
-      const warned = setting.warning !== undefined && !ctx.hasUI ? `${setting.warning}
-${outcome.content}` : outcome.content;
+      const outcome = await runSlice(params, (deps.slice ?? systemSliceDeps)(ctx.cwd, env));
       const readinessOnly = outcome.metadata.readiness !== undefined && params.tag === undefined;
-      const unapproved = outcome.metadata.planned !== undefined;
-      if (!outcome.metadata.ok && !readinessOnly && !unapproved)
-        throw new Error(warned);
-      return { content: [{ type: "text", text: warned }], details: outcome.metadata };
+      if (!outcome.metadata.ok && !readinessOnly)
+        throw new Error(outcome.content);
+      return { content: [{ type: "text", text: outcome.content }], details: outcome.metadata };
     }
   });
-}
-function sliceAuthorizer(ctx) {
-  return async (action, beads, commands) => {
-    if (!ctx.hasUI)
-      throw new WriteRefused(`${SLICE_TOOL} ${action} needs confirmation, and this session has no UI to ask`);
-    const { title, message } = approvalPrompt(action, beads, commands);
-    if (!await ctx.ui.confirm(title, message))
-      throw new WriteRefused(`the user declined the ${SLICE_TOOL} ${action}`);
-  };
 }
 function beads_default(pi) {
   setupBeadsPi(pi);
@@ -3664,7 +3505,5 @@ function beads_default(pi) {
 export {
   BEADS_PI_TOOLS,
   beads_default as default,
-  setupBeadsPi,
-  sliceAuthorizer,
-  sliceConfirmSetting
+  setupBeadsPi
 };

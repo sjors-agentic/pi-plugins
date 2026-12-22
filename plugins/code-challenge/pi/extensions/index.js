@@ -1103,10 +1103,7 @@ var DEPTHS = ["quick", "standard", "deep"];
 var COMMAND = "code-challenge";
 var SKILL = "code-challenge";
 var COMMAND_DESCRIPTION = "challenge code for simplification, performance and structure: [auto] [quick|standard|deep] [target]";
-var LOAD_SKILL = {
-  opencode: `Load the \`${SKILL}\` skill with the skill tool and follow it.`,
-  pi: `Read the \`${SKILL}\` skill (\`skill://${SKILL}\` in OMP) and follow it.`
-};
+var LOAD_SKILL = `Read the \`${SKILL}\` skill and follow it.`;
 function parseInvocation(args) {
   const words = args.trim().split(/\s+/).filter(Boolean);
   let autonomous = false;
@@ -1123,10 +1120,10 @@ function parseInvocation(args) {
   }
   return { autonomous, depth, target: words.join(" ") };
 }
-function challengePrompt(args, host = "opencode") {
+function challengePrompt(args) {
   const { autonomous, depth, target } = parseInvocation(args);
   return [
-    LOAD_SKILL[host],
+    LOAD_SKILL,
     `Mode: ${autonomous ? "autonomous (ask only what INTAKE cannot infer; never post)" : "interactive"}.`,
     depth ? `Depth: ${depth}.` : "Depth: not given; INTAKE decides (default standard).",
     target ? `Target: ${target}` : "Target: not given; INTAKE asks or infers it from the branch diff."
@@ -1388,7 +1385,7 @@ var MAX_ENTRY_BYTES = 256 * 1024;
 var MAX_ENTRIES = 2000;
 var CACHE_SCHEMA = "v2";
 function defaultCacheDir(xdgCacheHome = process.env.XDG_CACHE_HOME) {
-  return join3(xdgCacheHome || join3(homedir(), ".cache"), "opencode", "code-challenge", "lib-facts");
+  return join3(xdgCacheHome || join3(homedir(), ".cache"), "pi", "code-challenge", "lib-facts");
 }
 function cacheFileName(key) {
   return `${CACHE_SCHEMA}-${createHash("sha256").update(key).digest("hex")}.json`;
@@ -1911,7 +1908,7 @@ class HttpError extends Error {
     this.status = status;
   }
 }
-var AGENT = { "user-agent": "opencode-code-challenge" };
+var AGENT = { "user-agent": "pi-code-challenge" };
 function requestKey(url, headers) {
   return JSON.stringify([url, [...new Headers(headers)]]);
 }
@@ -4292,7 +4289,7 @@ function registerCodeChallenge(pi, deps = {}) {
     pi.registerTool(tool);
   pi.registerCommand(COMMAND, {
     description: COMMAND_DESCRIPTION,
-    handler: async (args) => pi.sendUserMessage(challengePrompt(args, "pi"))
+    handler: async (args) => pi.sendUserMessage(challengePrompt(args))
   });
 }
 function codeChallenge(pi) {

@@ -1,8 +1,6 @@
 ---
 name: ci-github-actions
-description: Use when writing GitHub Actions workflows, srobroek/ci-workflows callers, required checks, caches, pinning or releases.
-metadata:
-  opencode/autoinvoke: false
+description: Use when writing GitHub Actions workflows, sjors-agentic/ci-workflows callers, required checks, caches, pinning or releases.
 ---
 
 # GitHub Actions CI defaults
@@ -12,7 +10,7 @@ Language-neutral workflow structure. Language-specific cache and toolchain setup
 ## Shared workflows
 
 - In the owner's repositories, CI files are thin callers of the reusable workflows
-  in `srobroek/ci-workflows`. A caller holds triggers, permissions, concurrency and
+  in `sjors-agentic/ci-workflows`. A caller holds triggers, permissions, concurrency and
   parameters; the job logic lives in ci-workflows, pinned by full SHA. Every CI file
   starts with the Managed CI header. Before you write or change a caller, read
   [references/shared-workflows.md](references/shared-workflows.md). It has the header,
@@ -72,10 +70,41 @@ Language-neutral workflow structure. Language-specific cache and toolchain setup
   `references/repo-setup-parallel-agents.md`, section 8.
 - Never put `paths:` or `paths-ignore:` on the trigger of a workflow whose jobs are required checks: a skipped required check stays pending and blocks the merge. Skip inside the workflow instead (a `dorny/paths-filter` job feeding each job's `if:`, with `ci-gate` listing those jobs in `allowed-skips`).
 
+## Tests in CI
+
+Before you choose which tests run on which event, or add a retry, a stress run,
+mutation testing, coverage, a benchmark or a scan, read
+[references/tests-in-ci.md](references/tests-in-ci.md). In short:
+
+- Pull requests and the merge queue run affected tests only, selected from the
+  three-dot diff `base...head`. The nightly runs the full suite. An empty selection
+  where tests were expected fails (pytest exit code 5).
+- Pull requests and the merge queue build one combined impact target list (`tests-in-ci.md`,
+  "Impact targets"): old paths of deletes and renames come from the merge-base map, added
+  or modified tests from the head map. They filter to existing files only when they invoke
+  the runner.
+- Heavy tiers (end-to-end, fuzz, exhaustive matrices, deep scans) run nightly, before a
+  release, or in a path-triggered job.
+- Mutation testing is report-only on pull requests, with no gate: scoped to the diff
+  plus the source covered by changed or deleted tests. The full run is in the
+  release-candidate gate only, never nightly or path-triggered. A surviving-mutant gate
+  is a future owner decision and is not enabled.
+- Repeat and stress runs are nightly and weekly, over the changed and new tests. A pull
+  request runs its tests normally and never waits on a repeat; a failure files a bead.
+- CodSpeed (simulation) is report-only and runs on push to main (the baseline), pull
+  requests, nightly and the release-candidate gate, never in `merge_group`. Walltime
+  is allowed in any repository, with no spend guard; a one-line comment on why a benchmark
+  needs walltime is optional. A `ci-gate` wait on the CodSpeed check is deferred.
+- CodeQL runs nightly and on main releases, never per pull request or in the merge
+  queue. semgrep and opengrep run nightly or pre-release.
+- Golden-path static checks run in pre-commit and on every pull request: actionlint plus
+  zizmor, hadolint, lychee `--offline`, ast-grep. Config schemas split: check-jsonschema
+  is the pre-commit hook, Sourcemeta `jsonschema` runs in CI.
+
 ## Matrix and concurrency
 
 - `strategy.fail-fast: false` on OS or version matrices.
-- Retries must not erase failures: collect first-attempt failures separately; quarantine needs an owner and expiry. Never auto-accept snapshots in CI.
+- Retries must not erase failures: collect first-attempt failures separately; quarantine needs an owner and expiry. Retry one known flaky test as a stopgap with a bead, never a whole job. Never auto-accept snapshots in CI.
 - Cancel superseded runs on pull requests only; never cancel a `merge_group` run or a push to main:
 
   ```yaml
@@ -118,7 +147,7 @@ The merge queue and PR runs wait for the slowest job, so shorten the critical pa
 
 ## Scheduled workflows
 
-Long checks (full mutation, fuzz campaigns, shuffled test runs, drift, dependency rescans) live in their own `scheduled.yml`, never in `ci-gate`.
+Long checks (fuzz campaigns, shuffled and stress runs, the full test suite, drift, dependency rescans) live in their own `scheduled.yml`, never in `ci-gate`. The full mutation run belongs to the release-candidate gate.
 
 - Trigger with `schedule` (off the hour, UTC) plus `workflow_dispatch`; schedules run only on the default branch.
 - Shard with a matrix and `fail-fast: false`; upload reports, corpora and crashers with `if: always()`.

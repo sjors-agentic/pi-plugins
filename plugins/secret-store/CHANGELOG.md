@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.7](https://github.com/sjors-agentic/pi-plugins/compare/secret-store--v2.0.6...secret-store--v2.0.7) (2026-12-21)
+
+
+### Code Refactoring
+
+* drop OpenCode-only code from the plugins ([#37](https://github.com/sjors-agentic/pi-plugins/issues/37)) ([e83ad04](https://github.com/sjors-agentic/pi-plugins/commit/e83ad04c979573288934bc7b8c49c0861b235d20))
+
 ## [2.0.6](https://github.com/sjors-agentic/pi-plugins/compare/secret-store--v2.0.5...secret-store--v2.0.6) (2026-12-20)
 
 

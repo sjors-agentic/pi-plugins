@@ -169,13 +169,13 @@ const POSITIVE_INTEGER = /^[1-9][0-9]*$/
 /**
  * The branch convention that names the work a landing closes.
  *
- * `omp/agent/<bead-id>` and `opencode/agent/<bead-id>` are where agent worktrees put
- * bead ids, so a branch following either needs no `beadId` argument. A branch that does not follow it records no id from
+ * `pi/agent/<bead-id>` is where pi agent worktrees put bead ids; `omp/agent/<bead-id>` and
+ * `opencode/agent/<bead-id>` stay for existing branches. A branch following any of them needs no `beadId` argument. A branch that does not follow it records no id from
  * the convention, and on a repository whose canonical ledger is active the landing
  * then refuses unless the caller supplies one: a receipt claiming an active ledger
  * with nothing to reconcile would send cleanup past a gate that never ran.
  */
-const AGENT_BRANCH = /^(?:omp|opencode)\/agent\/([A-Za-z0-9][A-Za-z0-9._-]*)$/
+const AGENT_BRANCH = /^(?:pi|omp|opencode)\/agent\/([A-Za-z0-9][A-Za-z0-9._-]*)$/
 
 /**
  * What an explicit `beadId` may be.
@@ -1096,7 +1096,7 @@ function missingBeadIdentity(
 ): string | null {
   if (!ledger.active || ids.length > 0) return null
   const root = ledger.root.replaceAll("'", `'\\''`)
-  return `beads.ids: observed no bead identity for branch ${show(branch)}, expected an "omp/agent/<bead-id>" or "opencode/agent/<bead-id>" branch or an explicit beadId; the ledger at canonical root ${show(ledger.root)} is active, so this landing has no bead for the native close-out commands. Next: create a task bead for this landing (bd -C '${root}' create "Land PR #${pr}" -t task) and call delivery_land again with beadId set to the id it prints; a repository that no longer tracks work in Beads retires its ledger with a .beads/RETIRED file, which is the user's decision. Do not land around this refusal with gh pr merge, another tool or a subagent: that merge writes no receipt and closes no bead`
+  return `beads.ids: observed no bead identity for branch ${show(branch)}, expected a "pi/agent/<bead-id>", "omp/agent/<bead-id>" or "opencode/agent/<bead-id>" branch or an explicit beadId; the ledger at canonical root ${show(ledger.root)} is active, so this landing has no bead for the native close-out commands. Next: create a task bead for this landing (bd -C '${root}' create "Land PR #${pr}" -t task) and call delivery_land again with beadId set to the id it prints; a repository that no longer tracks work in Beads retires its ledger with a .beads/RETIRED file, which is the user's decision. Do not land around this refusal with gh pr merge, another tool or a subagent: that merge writes no receipt and closes no bead`
 }
 
 /**

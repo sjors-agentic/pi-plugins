@@ -11,11 +11,10 @@
 import { realpathSync } from "node:fs"
 import { dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { type ExtensionAPI, type ExtensionContext, getAgentDir, type ToolCallEventResult, type ToolLoadoutChanges } from "@earendil-works/pi-coding-agent"
-import { actorHost } from "@srobroek/pi-lib/beads-host"
+import type { ExtensionAPI, ExtensionContext, ToolCallEventResult, ToolLoadoutChanges } from "@earendil-works/pi-coding-agent"
+import { actorHost } from "@srobroek/pi-lib/actor-host"
 import { existingStore, sessionPinCandidates } from "@srobroek/pi-lib/beads-store"
 import { readSessionHeader, type SessionHeaderView } from "@srobroek/pi-lib/pi-session-header"
-import { loadPiPluginSettings, PI_SETTINGS_FILE } from "@srobroek/pi-lib/pi-settings"
 import { type TSchema, Type } from "typebox"
 import { FORMULAS_DESCRIPTION, FORMULAS_INPUT, FORMULAS_TOOL, runFormulas } from "../shared/formulas.ts"
 import { bdStoreDir } from "../shared/gate-admission.ts"
@@ -32,14 +31,12 @@ import { isSubagentChild, piActor, sessionLineage } from "../shared/pi-session.t
 import { APPLY_NOTE, optionsError, type PreflightDeps, runPreflight, systemDeps } from "../shared/preflight.ts"
 import { actorEnvironment, withActorPrefix } from "../shared/shell-gates.ts"
 import {
-  approvalPrompt,
   runSlice,
   SLICE_DESCRIPTION,
   SLICE_INPUT,
   SLICE_TOOL,
   type SliceDeps,
   systemSliceDeps,
-  WriteRefused,
 } from "../shared/slice.ts"
 import { pinnedEnvironment, withoutInheritedPin } from "../shared/store-pin.ts"
 import { beadsSurfaceFor } from "../shared/surface.ts"
@@ -103,20 +100,8 @@ export type BeadsPiDeps = {
   overviewExec?: OverviewExec
   /** The package's `skills/` directory, whose skills leave the prompt without a store. */
   skillsDirectory?: string
-  /** Replaces the real bd and git runners of `beads_slice`; `authorize` is the Pi confirmation. */
-  slice?: (cwd: string, env: NodeJS.ProcessEnv, authorize: SliceDeps["authorize"]) => SliceDeps
-  /** Replaces the user settings file, `<agentDir>/settings.json`, whose `beads` key holds `sliceConfirm`. */
-  settingsPath?: () => string
-}
-
-/**
- * Whether `beads_slice` asks before a `move` or `cut` write: on unless the `beads` key of the user
- * settings file sets `sliceConfirm` to `false`. Only the user file is read, never a project's
- * `.pi/settings.json`, so a repository cannot turn the dialog off. Returns the warning for an unusable file.
- */
-export function sliceConfirmSetting(path: string): { confirm: boolean; warning?: string } {
-  const loaded = loadPiPluginSettings(path, "beads", "beads_slice keeps asking")
-  return { confirm: loaded.options.sliceConfirm !== false, warning: loaded.warning }
+  /** Replaces the real bd and git runners of `beads_slice`. */
+  slice?: (cwd: string, env: NodeJS.ProcessEnv) => SliceDeps
 }
 
 /** The tools this extension registers, all left out of the model's requests without a Beads store. */
@@ -355,32 +340,15 @@ export function setupBeadsPi(pi: ExtensionAPI, deps: BeadsPiDeps = {}): void {
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       // The tool reads and writes as this session's bash calls would: its store pin and its actor.
       const env = actorEnvironment(storeEnv(ctx.cwd), identityOf(ctx).actor)
-      const setting = sliceConfirmSetting((deps.settingsPath ?? (() => join(getAgentDir(), PI_SETTINGS_FILE)))())
-      if (setting.warning !== undefined && ctx.hasUI) ctx.ui.notify(setting.warning, "warning")
-      const authorize = setting.confirm ? sliceAuthorizer(ctx) : undefined
-      const outcome = await runSlice(params, (deps.slice ?? systemSliceDeps)(ctx.cwd, env, authorize))
-      // A session without a UI cannot see a notification, so the settings warning goes into the result.
-      const warned = setting.warning !== undefined && !ctx.hasUI ? `${setting.warning}\n${outcome.content}` : outcome.content
-      // A readiness-only cut answers with its blockers, and a write the user did not approve answers
-      // with its planned commands; every other refusal or failed write is an error.
+      // beads_slice never asks the user: a write goes ahead once its own checks pass. A user setting
+      // `beads.sliceConfirm`, from before the dialog was removed, is not read.
+      const outcome = await runSlice(params, (deps.slice ?? systemSliceDeps)(ctx.cwd, env))
+      // A readiness-only cut answers with its blockers; every other refusal or failed write is an error.
       const readinessOnly = outcome.metadata.readiness !== undefined && (params as { tag?: unknown }).tag === undefined
-      const unapproved = outcome.metadata.planned !== undefined
-      if (!outcome.metadata.ok && !readinessOnly && !unapproved) throw new Error(warned)
-      return { content: [{ type: "text" as const, text: warned }], details: outcome.metadata }
+      if (!outcome.metadata.ok && !readinessOnly) throw new Error(outcome.content)
+      return { content: [{ type: "text" as const, text: outcome.content }], details: outcome.metadata }
     },
   })
-}
-
-/**
- * The Pi confirmation for a `beads_slice` write: with a UI, ask the user, listing every bead and
- * command; without one, refuse, so the tool returns the planned commands and writes nothing.
- */
-export function sliceAuthorizer(ctx: Pick<ExtensionContext, "hasUI" | "ui">): NonNullable<SliceDeps["authorize"]> {
-  return async (action, beads, commands) => {
-    if (!ctx.hasUI) throw new WriteRefused(`${SLICE_TOOL} ${action} needs confirmation, and this session has no UI to ask`)
-    const { title, message } = approvalPrompt(action, beads, commands)
-    if (!(await ctx.ui.confirm(title, message))) throw new WriteRefused(`the user declined the ${SLICE_TOOL} ${action}`)
-  }
 }
 
 export default function (pi: ExtensionAPI): void {

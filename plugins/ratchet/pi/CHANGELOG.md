@@ -1,3 +1,19 @@
+# Changelog
+
+## [1.6.1](https://github.com/sjors-agentic/pi-plugins/compare/ratchet--v1.6.0...ratchet--v1.6.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
+## [1.6.0](https://github.com/sjors-agentic/pi-plugins/compare/ratchet--v1.5.5...ratchet--v1.6.0) (2026-12-20)
+
+
+### Features
+
+* **agents:** use the nine pi-subagents 0.91 tools (plan PR 15) ([#28](https://github.com/sjors-agentic/pi-plugins/issues/28)) ([30ce52e](https://github.com/sjors-agentic/pi-plugins/commit/30ce52e96580495e04c339a094e519a74f329042))
+
 ## ratchet [1.5.5](https://github.com/sjors-agentic/pi-plugins/compare/ratchet--v1.5.4...ratchet--v1.5.5) (2026-12-19)
 
 ### Bug Fixes

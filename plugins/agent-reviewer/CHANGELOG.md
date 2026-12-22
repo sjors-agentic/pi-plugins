@@ -215,6 +215,27 @@
 
 # Changelog
 
+## [0.23.3](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.23.2...agent-reviewer--v0.23.3) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** adversarial test challenger, per-test budgets, TDD and regression-test rules ([#43](https://github.com/sjors-agentic/pi-plugins/issues/43)) ([f95183c](https://github.com/sjors-agentic/pi-plugins/commit/f95183c0f1b132216bc0d6c13617e7c3e8fb70e9))
+
+## [0.23.2](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.23.1...agent-reviewer--v0.23.2) (2026-12-21)
+
+
+### Documentation
+
+* **quality:** ask what a test proves before writing it; challenge contracts that demand weak tests ([#40](https://github.com/sjors-agentic/pi-plugins/issues/40)) ([872f6cf](https://github.com/sjors-agentic/pi-plugins/commit/872f6cf69f874f0bc41b7f46f0c34afd30fa1ec2))
+
+## [0.23.1](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.23.0...agent-reviewer--v0.23.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* use pi's names where plugins still used OpenCode's ([#33](https://github.com/sjors-agentic/pi-plugins/issues/33)) ([4c4d66a](https://github.com/sjors-agentic/pi-plugins/commit/4c4d66ab074d45c0583aedb2701ad598a21ca67e))
+
 ## [0.23.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.22.2...agent-reviewer--v0.23.0) (2026-12-20)
 
 

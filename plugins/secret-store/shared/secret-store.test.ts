@@ -332,7 +332,7 @@ describe("a config change while the value is obtained", () => {
 describe("the config path", () => {
   const store = { kind: "fnox-store", provider: "host" } as const
 
-  test("a path outside the session's directories asks external_directory before anything else", async () => {
+  test("a path outside the session's directories asks the user before anything else", async () => {
     const { deps, asks, calls } = fake()
     await storeSecret({ name: "A", target: store, generate: hex, config: "../other/fnox.toml" }, deps)
     expect(asks[0]).toEqual({ kind: "external", resources: ["/other/*"] })
@@ -340,7 +340,7 @@ describe("the config path", () => {
     expect(calls[0]?.argv[1]).toBe("--config=/other/fnox.toml")
   })
 
-  test("a refused external_directory stores nothing and asks nothing more", async () => {
+  test("a refused outside-config approval stores nothing and asks nothing more", async () => {
     const { deps, asks, calls } = fake({ askExternal: async () => Promise.reject(new Error("rejected")) })
     await expect(storeSecret({ name: "A", target: store, generate: hex, config: "/elsewhere/fnox.toml" }, deps)).rejects.toThrow("rejected")
     expect([asks, calls]).toEqual([[], []])
@@ -354,7 +354,7 @@ describe("the config path", () => {
     expect(calls[0]?.argv[1]).toBe("--config=/elsewhere/real.toml")
   })
 
-  test("a path inside the project asks no external_directory", async () => {
+  test("a path inside the project asks no outside-config approval", async () => {
     const { deps, asks } = fake()
     await storeSecret({ name: "A", target: store, generate: hex, config: "sub/fnox.toml" }, deps)
     expect(asks.map((ask) => ask.kind)).toEqual(["store"])
@@ -691,11 +691,28 @@ describe("runChild", () => {
     expect(result.kind).toBe("overflow")
   })
 
+  // The descendant sleeps 60 s. The pid is recorded in a file the afterEach reads, so a test that times out while
+  // waiting on the pipe still kills it.
+  const strays: string[] = []
+  afterEach(() => {
+    for (const dir of strays.splice(0)) {
+      try {
+        const pid = Number(readFileSync(join(dir, "pid"), "utf8").trim())
+        // An empty file is Number("") = 0, and kill(0) would signal this process group.
+        if (Number.isInteger(pid) && pid > 1) process.kill(pid, "SIGKILL")
+      } catch {
+        // Not started, or already gone.
+      }
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   test("does not wait on a descendant that keeps stdout open after the command exits", async () => {
-    const started = Date.now()
-    const result = await runChild(["/bin/sh", "-c", "sleep 30 & printf x"], options({ capture: 1024 }))
+    const dir = mkdtempSync(join(realpathSync(tmpdir()), "secret-store-stray-"))
+    strays.push(dir)
+    // The path goes in as a shell argument, so a TMPDIR with an apostrophe cannot break the script.
+    const result = await runChild(["/bin/sh", "-c", 'sleep 60 & echo $! > "$1/pid"; printf x', "sh", dir], options({ capture: 1024 }))
     expect(result.kind).toBe("lost")
-    expect(Date.now() - started).toBeLessThan(8_000)
   }, 15_000)
 
   test("with reap, ends what the command left running in its process group once it exits", async () => {

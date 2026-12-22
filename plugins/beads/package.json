@@ -1,6 +1,6 @@
 {
   "name": "beads",
-  "version": "2.11.0",
+  "version": "2.11.2",
   "description": "Beads issue tracking for pi: a per-session actor on every bash call, the Beads tools and the Beads skills.",
   "private": true,
   "type": "module",

@@ -26,9 +26,9 @@ import { join } from "node:path"
 import { setDefaultStoreResolverForTests } from "@srobroek/pi-lib/beads-store"
 import { isBeadsEnvKey, nearestBeadsStore } from "@srobroek/pi-lib/testing"
 
-// Delivery: the receipts root holds the running reports of every pi session on the machine. A test
-// that does not name its own root would read the live ones of the developer's servers, and a running
-// session there would hold its removals. A process that was given no root gets an empty one of its own.
+// Delivery: the receipts root holds the landing receipts of every pi session on the machine. A test
+// that does not name its own root would read the developer's live ones. A process that was given no
+// root gets an empty one of its own.
 if (process.env.DELIVERY_RECEIPTS_DIR === undefined) {
   const own = fs.mkdtempSync(join(tmpdir(), "delivery-receipts-test-"))
   process.env.DELIVERY_RECEIPTS_DIR = own

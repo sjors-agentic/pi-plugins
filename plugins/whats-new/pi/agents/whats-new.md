@@ -3,9 +3,6 @@ name: whats-new
 description: Research breaking changes, deprecations and new features between the version in use and the latest. Report-only.
 acceptanceRole: read-only
 steps: 100
-request:
-  headers:
-    x-opencode-model-role: standard
 skills: whats-new, lang-go-quality, lang-go-testing, lang-python-quality, lang-python-testing, lang-rust-quality, lang-rust-testing, lang-typescript-quality, lang-typescript-testing, toolchain-guide
 inheritSkills: false
 subagentOnlyExtensions: ../extensions/index.js, npm:pi-web-access

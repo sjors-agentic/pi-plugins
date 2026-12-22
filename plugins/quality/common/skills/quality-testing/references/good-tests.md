@@ -27,13 +27,22 @@ in the `lang-<language>-testing` skill's `references/practice.md`.
 - Never copy the implementation's computation into the test, and never paste the
   current output in as the expected value. Both repeat the bug that the test must catch.
 - Write expected values as literals in the test body, so the reader sees the claim.
+- Assert on behavior or on structured output (JSON) parsed whole, as the consumer parses
+  it. A test that reads stdout one line at a time passes when a second document or a
+  stray line follows the first.
+- Don't pin a `file:line` citation, a hand-kept expectation table or a count that grows.
+  They break when another pull request edits the cited file or grows the list. Check a
+  stable id, or derive the expectation from the schema or a snapshot with an update
+  command.
 
 ## Deterministic and isolated
 
 - A test gives the same result on every run, in any order and in parallel. Do not use
   the real clock, unseeded randomness, the network or state that another test changes.
+  Do not assert elapsed time: count the work done, or inject a clock.
 - Each test creates what it needs and leaves nothing behind: its own temp directory,
-  port and records.
+  port and records. Take temp directories from the runner's fixture (`tmp_path`,
+  `t.TempDir()`) under a per-run base (`pytest --basetemp`).
 - Isolation does not mean a mock for every collaborator. Use the real collaborator when
   it is fast and deterministic ([doubles.md](doubles.md)).
 

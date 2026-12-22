@@ -29,7 +29,7 @@ are upstream's and are unchanged in substance.
 TRIGGER
 + "does this state model work", "prototype the logic", "I'm not sure this state machine handles X then Y"
 + a data model or transition set someone wants to push through real cases before writing it
-- "what should this look like", a wireframe, or UI variants → the `design-prototype` skill
+- "what should this look like", a wireframe, or UI variants → the `design-guide` skill (it routes to the prototype skill)
 - the logic is settled and needs implementing → the `quality-code-design` skill
 
 A logic prototype is a single self-contained HTML file that lets anyone drive a state

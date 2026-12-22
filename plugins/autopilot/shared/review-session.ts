@@ -13,6 +13,12 @@ import { parseVerdictLine, type Verdict } from "@srobroek/pi-lib/review-verdict"
 export const REVIEW_AGENT = "code-reviewer"
 export const REVIEW_SOURCE = "autopilot"
 
+/**
+ * The tool actions a reviewer session is denied: file writes and the shell (pi's `edit`, `write`
+ * and `bash`, and the OpenCode names `shell`), spawning agents, and the plugin's own tools.
+ */
+export const REVIEWER_DENIED_ACTIONS: readonly string[] = ["edit", "write", "bash", "shell", "subagent", "autopilot_*"]
+
 /** How long a reviewer may take, from the pointer's `at`, before the plugin interrupts it. */
 export const REVIEW_DEADLINE_MS = 30 * 60_000
 

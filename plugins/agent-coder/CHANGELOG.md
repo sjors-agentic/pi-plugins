@@ -149,6 +149,13 @@
 
 # Changelog
 
+## [0.23.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-coder--v0.22.0...agent-coder--v0.23.0) (2026-12-20)
+
+
+### Features
+
+* **agents:** use the nine pi-subagents 0.91 tools (plan PR 15) ([#28](https://github.com/sjors-agentic/pi-plugins/issues/28)) ([30ce52e](https://github.com/sjors-agentic/pi-plugins/commit/30ce52e96580495e04c339a094e519a74f329042))
+
 ## [0.22.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-coder--v0.21.2...agent-coder--v0.22.0) (2026-12-20)
 
 

@@ -29,40 +29,31 @@ The OpenCode plugin is available separately:
 opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/find-tools/opencode'
 ```
 
-Install the OMP plugin from this repository's OMP marketplace:
+OMP loads the same Pi bundle, so it installs the npm package above. This repository
+publishes no OMP marketplace.
 
-```sh
-omp plugin install find-tools@harness-plugins
-```
-
-Install the Pi package from npm:
-
-```sh
-pi install npm:@srobroek/pi-find-tools
-```
-
-The OpenCode plugin, Pi package and OMP plugin all register `find_tools_scan`.
+The OpenCode plugin and the Pi bundle (which OMP loads) all register `find_tools_scan`.
 
 ## Tool
 
 `find_tools_scan` takes a `query` (a few specific words) and an optional
-`sources` subset. It is read-only. All sources run in parallel, each with a
+`sources` subset. It is read-only. All default sources (`awesome_opencode` only when named) run in parallel, each with a
 10-second deadline, and each reports `ok`, `empty`, `partial`, `skipped` or
 `failed`. The result lists the gaps (every source that was not fully searched)
 and a coverage count.
 
 | Source | Searches |
 | --- | --- |
-| `local` | Pi package declarations and skills/MCP config; OMP installed marketplace/npm plugin IDs from `omp plugin list --json`; OpenCode plugins and skills from host APIs. MCP details are counts only |
-| `catalog` | The Claude marketplace for Claude Code/OpenCode/Pi; the OMP marketplace for OMP; extra `skillCatalogs` |
+| `local` | Pi package declarations and skills/MCP config; OMP installed plugin IDs from `omp plugin list --json`; OpenCode plugins and skills from host APIs. MCP details are counts only |
+| `catalog` | This repository's generated `inventory.json` (`sjors-agentic/pi-plugins`) for Pi and OMP, which lists each plugin's npm package; extra `skillCatalogs` |
 | `mcp_registry` | The official MCP Registry (`/v0.1/servers?search=…&version=latest`) |
-| `npm` | Keywords `opencode-plugin`, `mcp-server`, `agent-skill`, `claude-skill`; ranked and capped at 20 |
-| `github` | `gh api` code search for `.claude-plugin/marketplace.json` and `SKILL.md`, and repositories with topic `opencode-plugin`. Skipped without `gh` |
-| `awesome_opencode` | The awesome-opencode README. Every hit is labelled unvetted |
+| `npm` | Keywords `mcp-server`, `agent-skill`, `claude-skill`; ranked and capped at 20 |
+| `github` | `gh api` code search for `.claude-plugin/marketplace.json` and `SKILL.md`. Skipped without `gh` |
+| `awesome_opencode` | Opt-in: runs only when named in `sources`. The awesome-opencode README; every hit is labelled unvetted |
 | `smithery` | The Smithery registry. Skipped unless `SMITHERY_API_KEY` is set |
 | `skills_cli` | Always a gap: the skills CLI runs package code, so discovery never calls it |
 
-Hits carry install hints appropriate to the detected host. The scanner displays
+Hits carry install hints appropriate to the detected host: `pi install npm:@srobroek/pi-<name>` on Pi, and the same npm package name on OMP, which loads the Pi bundle. The scanner displays
 them without executing them.
 
 [`pi-vetter`](https://pi.dev/packages/pi-vetter) is an optional Pi package for package vetting. It complements this discovery workflow; it does not replace it.

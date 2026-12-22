@@ -82,7 +82,7 @@ export function registerCodeChallenge(pi: Pick<ExtensionAPI, "registerTool" | "r
   for (const tool of challengeTools(deps)) pi.registerTool(tool)
   pi.registerCommand(COMMAND, {
     description: COMMAND_DESCRIPTION,
-    handler: async (args) => pi.sendUserMessage(challengePrompt(args, "pi")),
+    handler: async (args) => pi.sendUserMessage(challengePrompt(args)),
   })
 }
 

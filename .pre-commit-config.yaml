@@ -1,0 +1,96 @@
+---
+# prek hooks: the ci-workflows baseline (presets/prek in sjors-agentic/ci-workflows, docs/presets/hooks.md#baseline).
+default_install_hook_types:
+- pre-commit
+- commit-msg
+default_stages:
+- pre-commit
+# vendored impeccable skill (common/ and pi/ copies) is updated only by the vendor process, and a frozen JSON fixture lacks a final newline on purpose; bead TODO-bead: re-vendor impeccable with a final newline and let the fixture end with one
+exclude: ^plugins/design/(common|pi)/skills/impeccable/|^plugins/beads/shared/fixtures/release-slices\.json$|(^|/)(CHANGELOG\.md|\.release-please-manifest\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|Cargo\.lock|go\.sum)$
+repos:
+- repo: builtin
+  hooks:
+  - id: trailing-whitespace
+    args:
+    - --markdown-linebreak-ext=md
+    stages:
+    - pre-commit
+  - id: end-of-file-fixer
+    stages:
+    - pre-commit
+- repo: https://github.com/crate-ci/typos
+  rev: v1.53.0
+  hooks:
+  - id: typos
+    stages:
+    - pre-commit
+    args:
+    - --force-exclude
+    exclude: (^|/)(testdata|vendor)/|\.(svg|map)$|\.min\.(js|css)$
+- repo: https://github.com/DavidAnson/markdownlint-cli2
+  rev: v0.25.0
+  hooks:
+  - id: markdownlint-cli2
+- repo: https://github.com/python-jsonschema/check-jsonschema
+  rev: 0.40.0
+  hooks:
+  - id: check-github-workflows
+  - id: check-github-actions
+  - id: check-renovate
+- repo: https://github.com/Mateusz-Grzelinski/actionlint-py
+  rev: v1.7.12.25
+  hooks:
+  - id: actionlint
+    args:
+    - -shellcheck=
+- repo: https://github.com/zizmorcore/zizmor-pre-commit
+  rev: v1.33.1
+  hooks:
+  - id: zizmor
+    # workflow callers rendered from ci-workflows; findings are not fixed in this PR; bead TODO-bead
+    exclude: ^\.github/workflows/(ci|nightly|release|publish-pi)\.yml$
+    args:
+    - --offline
+- repo: local
+  hooks:
+  - id: gitleaks-staged
+    name: gitleaks (staged diff)
+    entry: 'bash -c ''[ -n "${CI:-}" ] && exit 0; gitleaks version >/dev/null 2>&1 || { echo "gitleaks is not installed:
+      staged diff not scanned" >&2; exit 0; }; exec gitleaks git --staged --redact --no-banner'''
+    language: system
+    pass_filenames: false
+    stages:
+    - pre-commit
+- repo: https://github.com/sjors-agentic/ci-workflows
+  rev: v2.1.0
+  hooks:
+  - id: close-keywords
+  - id: no-ai-attribution
+- repo: https://github.com/shellcheck-py/shellcheck-py
+  rev: v0.12.0.1
+  hooks:
+  - id: shellcheck
+    # the vendored impeccable CLI (copied into the common/ and pi/ trees) and one test fixture need logic changes; bead TODO-bead
+    exclude: ^plugins/design/(common|pi)/skills/impeccable/scripts/impeccable$|^lib/src/executable-fixture\.sh$
+- repo: https://github.com/scop/pre-commit-shfmt
+  rev: v3.15.0-1
+  hooks:
+  - id: shfmt
+    stages:
+    - pre-commit
+    # the vendored impeccable CLI (common/ and pi/ copies) would be rewritten in full; bead TODO-bead
+    exclude: ^plugins/design/(common|pi)/skills/impeccable/scripts/impeccable$
+- repo: https://github.com/astral-sh/ruff-pre-commit
+  rev: v0.17.8
+  hooks:
+  - id: ruff-check
+    # EXE001 (shebang without exec bit) and FURB162 in eight scripts under plugins/; bead TODO-bead
+    exclude: ^plugins/(beads/(common|pi)/skills/beads-guide/(hygiene|work_check)|beads/evals/beads-hygiene/score|beads/py-tests/test_hygiene|journeys/(common|pi)/skills/journey-init/scripts/journeys)\.py$
+    args:
+    - --fix
+    - --exit-non-zero-on-fix
+  - id: ruff-format
+- repo: https://github.com/biomejs/pre-commit
+  rev: v2.6.11
+  hooks:
+  - id: biome-check

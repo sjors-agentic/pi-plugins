@@ -33,7 +33,7 @@ installing is a separate step the user approves.
    Open the source: repository, license, last release or commit, maintainer,
    the actual `SKILL.md`, plugin entry point or MCP tool list, and what it
    needs (binaries, API keys, network, file writes). A registry or list entry
-   is a lead, not verification. `awesome_opencode` entries are unvetted.
+   is a lead, not verification. `awesome_opencode` runs only when named in `sources`, and its entries are unvetted.
 5. **Decide** per candidate with the vocabulary below and present the table.
 6. **Ask before installing.** Present the install hint, the scope and what it
    runs, then wait for the user's answer. See *Installing* below.

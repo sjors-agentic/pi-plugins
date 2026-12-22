@@ -1,6 +1,6 @@
 {
   "name": "@srobroek/pi-beads-enforcer",
-  "version": "2.11.0",
+  "version": "2.11.2",
   "description": "Beads issue tracking: a per-session actor on every bash call, the Beads tools and the Beads skills.",
   "keywords": [
     "pi-package"
@@ -26,7 +26,6 @@
     "provenance": true
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "*",
     "typebox": "*"
   },
   "pi": {

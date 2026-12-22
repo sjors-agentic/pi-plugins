@@ -7,7 +7,7 @@ import { writeExecutable } from "@srobroek/pi-lib/executable-fixture"
 import { ApprovalAuthority } from "./authority.ts"
 import { addContender, seedFrontier } from "./frontier.ts"
 import { runDir } from "./paths.ts"
-import { createRatchet, extractCost, type RatchetDeps } from "./ratchet.ts"
+import { createRatchet, extractCost, type RatchetDeps, ratchetSkillPath } from "./ratchet.ts"
 import { configPath, newState, readState, statePath, writeState } from "./state.ts"
 import { hashFrozenInputs } from "./workspace.ts"
 
@@ -149,8 +149,15 @@ describe("tool registration", () => {
     expect(f.tools.has("ratchet_init")).toBe(false)
     const started = await run({ args: "goal", user_asked: true })
     expect(started.isError).toBeUndefined()
+    expect(started.content[0].text).toContain(`Read the ratchet skill at ${ratchetSkillPath()} `)
     expect(f.tools.has("ratchet_init")).toBe(true)
     expect((await run({ args: "status" })).isError).toBe(true) // no active run, and a control word needs no user_asked
+  })
+  test("ratchet_command names the skill file the built package ships beside its extension", () => {
+    const built = new URL("../pi/extensions/ratchet.js", import.meta.url).href
+    const path = ratchetSkillPath(built)
+    expect(path).toEndWith(join("pi", "skills", "ratchet", "SKILL.md"))
+    expect(existsSync(path)).toBe(true)
   })
   test("a session that starts with an active run registers the tools", async () => {
     const a = await activate(repo("resume"), "resume1")
@@ -668,20 +675,31 @@ describe("review fixes: analyzer spend", () => {
       ["steer", { action: "steer", id: "r", message: "m" }],
       ["an unknown agent name", { agent: "no-such-agent", task: "t" }],
     ]
-    test.each(launches)("a capped run blocks %s and marks no unknown spend", async (_n, input) => {
-      const id = `cb-${launches.findIndex(([n]) => n === _n)}`
-      const { f, ctx, worktree } = await activate(repo(id), id, { stop: { max_usd: 5 } })
-      approved(worktree, id)
-      const rs = await call(f, ctx, input)
-      expect(blocked(rs)).toBe(true)
-      expect((rs[0] as { reason: string }).reason).toContain("max_usd")
-      expect(readState(statePath(worktree, id))?.unknownSpend ?? []).toEqual([])
+    // One capped run for every launch shape: each shape is a branch of the classifier, and the fixture (a git repository) is the cost.
+    test("a capped run blocks every launch shape and marks no unknown spend", async () => {
+      const { f, ctx, worktree } = await activate(repo("cb"), "cb", { stop: { max_usd: 5 } })
+      approved(worktree, "cb")
+      const wrong: string[] = []
+      for (const [name, input] of launches) {
+        const rs = await call(f, ctx, input)
+        if (!blocked(rs) || !(rs[0] as { reason?: string }).reason?.includes("max_usd")) wrong.push(`${name}: not blocked`)
+        // After each launch, so a case that marks unknown spend is named.
+        if ((readState(statePath(worktree, "cb"))?.unknownSpend ?? []).length > 0) wrong.push(`${name}: marked unknown spend`)
+      }
+      expect(wrong).toEqual([])
     })
     test("options.action is rejected by pi-subagents, so a capped run does not allow it", async () => {
       const { f, ctx, worktree } = await activate(repo("cn1"), "cn1", { stop: { max_usd: 5 } })
       approved(worktree, "cn1")
       expect(blocked(await call(f, ctx, { agent: "reviewer", options: { action: "status" } }))).toBe(true)
       expect(blocked(await call(f, ctx, { options: { action: "list" } }))).toBe(true)
+    })
+    test.each(["subagent_workflow", "subagent_resume"])("a capped run blocks %s, which starts a child", async (toolName) => {
+      const id = `cs-${toolName}`
+      const { f, ctx, worktree } = await activate(repo(id), id, { stop: { max_usd: 5 } })
+      approved(worktree, id)
+      const rs = await Promise.all((f.handlers.get("tool_call") ?? []).map((h) => h({ type: "tool_call", toolName, toolCallId: "tc", input: { id: "r", message: "m" } }, ctx)))
+      expect(blocked(rs)).toBe(true)
     })
     test("an error result marks no unknown spend, and a successful launch without a cost does", async () => {
       const { f, ctx, worktree } = await activate(repo("cn2"), "cn2", { stop: { max_usd: 5 } })
@@ -779,11 +797,13 @@ describe("review fixes: analyzer spend", () => {
       await Promise.all((f.handlers.get("tool_result") ?? []).map((h) => h({ type: "tool_result", toolName: "subagent", toolCallId: "v1", input: { action: "validate", options: { script: "export default 1" } }, details: {} }, ctx)))
       expect(readState(statePath(worktree, "cv1"))?.unknownSpend ?? []).toEqual([])
     })
-    test.each([{ action: "status" }, { action: "list" }, { action: "guide" }, { action: "doctor" }, { action: "status", options: { view: "x" } }])("a capped run allows %p", async (input) => {
-      const id = `ca-${Math.random().toString(36).slice(2, 8)}`
-      const { f, ctx, worktree } = await activate(repo(id), id, { stop: { max_usd: 5 } })
-      approved(worktree, id)
-      expect(blocked(await call(f, ctx, input))).toBe(false)
+    test("a capped run allows the read-only actions", async () => {
+      const { f, ctx, worktree } = await activate(repo("ca"), "ca", { stop: { max_usd: 5 } })
+      approved(worktree, "ca")
+      const inputs = [{ action: "status" }, { action: "list" }, { action: "guide" }, { action: "doctor" }, { action: "status", options: { view: "x" } }]
+      const refused: unknown[] = []
+      for (const input of inputs) if (blocked(await call(f, ctx, input))) refused.push(input)
+      expect(refused).toEqual([])
     })
     test("an uncapped run allows a launch and charges its reported cost", async () => {
       const { f, ctx, worktree } = await activate(repo("nocap"), "nocap")

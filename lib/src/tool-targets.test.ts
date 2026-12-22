@@ -162,3 +162,27 @@ describe("writtenPaths", () => {
     expect(writtenPaths("read", { path: "a" }, "/repo")).toEqual([])
   })
 })
+
+describe("pi built-in tool calls", () => {
+  const cwd = "/repo"
+
+  test("edit and write name their path; edit's oldText/newText edits do not matter", () => {
+    const edit = { path: "src/a.ts", edits: [{ oldText: "x", newText: "y" }] }
+    expect(writeTargets("edit", edit)).toEqual(["src/a.ts"])
+    expect(writeTargets("write", { path: "src/b.ts", content: "" })).toEqual(["src/b.ts"])
+    expect(writtenPaths("edit", edit, cwd)).toEqual(["/repo/src/a.ts"])
+    expect(writtenPaths("write", { path: "/etc/c", content: "" }, cwd)).toEqual(["/etc/c"])
+  })
+
+  test("read names its path; grep, find and ls write nothing", () => {
+    expect(readTargets("read", { path: "src/a.ts", offset: 1, limit: 5 })).toEqual(["src/a.ts"])
+    for (const tool of ["grep", "find", "ls"]) expect(writtenPaths(tool, { pattern: "x", path: "src" }, cwd)).toEqual([])
+  })
+
+  test("bash is a shell tool: its command is read and its write targets found", () => {
+    expect(isShellTool("bash")).toBe(true)
+    expect(shellCommand("bash", { command: "ls", timeout: 5 })).toBe("ls")
+    expect(writtenPaths("bash", { command: "echo x > out.txt" }, cwd)).toEqual(["/repo/out.txt"])
+    expect(writtenPaths("bash", { command: "cat a.txt" }, cwd)).toEqual([])
+  })
+})

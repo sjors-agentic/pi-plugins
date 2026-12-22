@@ -1,8 +1,6 @@
 ---
 name: ui-microcopy
 description: Writes and reviews UX copy (errors, empty states, CTAs, onboarding) and landing or docs-page prose; triggers on write copy, fix wording.
-metadata:
-  opencode/autoinvoke: false
 ---
 <!--
 This skill includes modified guidance from anthropics/knowledge-work-plugins. The

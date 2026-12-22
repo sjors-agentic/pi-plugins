@@ -1,13 +1,15 @@
 import { describe, expect, test } from "bun:test"
 import {
+  type BeadsProbe,
   commandMentionsTasksMd,
-  DENY_REASON,
   decideToolCall,
+  GUARD_REASON,
   isTasksMd,
   tasksTargets,
   writesTasksMd,
 } from "./tasks-guard.ts"
 
+const decide = (tool: string, input: unknown, directory: string, probe: BeadsProbe) => decideToolCall(tool, input, directory, probe, GUARD_REASON)
 const active = async () => true
 const inactive = async () => false
 
@@ -72,14 +74,14 @@ describe("commandMentionsTasksMd", () => {
 
 describe("decideToolCall", () => {
   test("refuses a write of tasks.md when beads is active", async () => {
-    expect(await decideToolCall("write", { path: "specs/001-x/tasks.md", content: "" }, "/tmp", active)).toBe(
-      DENY_REASON,
+    expect(await decide("write", { path: "specs/001-x/tasks.md", content: "" }, "/tmp", active)).toBe(
+      GUARD_REASON,
     )
   })
 
   test("allows the write when beads is inactive", async () => {
     expect(
-      await decideToolCall("write", { path: "specs/001-x/tasks.md", content: "" }, "/tmp", inactive),
+      await decide("write", { path: "specs/001-x/tasks.md", content: "" }, "/tmp", inactive),
     ).toBeUndefined()
   })
 
@@ -87,8 +89,20 @@ describe("decideToolCall", () => {
     const probe = async () => {
       throw new Error("probed")
     }
-    expect(await decideToolCall("edit", { path: "specs/001-x/spec.md" }, "/tmp", probe)).toBeUndefined()
-    expect(await decideToolCall("read", { path: "specs/001-x/tasks.md" }, "/tmp", probe)).toBeUndefined()
+    expect(await decide("edit", { path: "specs/001-x/spec.md" }, "/tmp", probe)).toBeUndefined()
+    expect(await decide("read", { path: "specs/001-x/tasks.md" }, "/tmp", probe)).toBeUndefined()
+  })
+
+  test("refuses the calls pi's built-in edit, write and bash tools make on tasks.md", async () => {
+    const edit = { path: "specs/001-x/tasks.md", edits: [{ oldText: "- [ ] T001", newText: "- [x] T001" }] }
+    expect(await decide("edit", edit, "/tmp", active)).toBe(GUARD_REASON)
+    for (const command of [
+      "sed -i 's/\\[ \\]/[x]/' specs/001-x/tasks.md",
+      "echo '- [ ] T002' >> specs/001-x/tasks.md",
+      "cat >> specs/001-x/tasks.md <<'EOF'\n- [ ] T003\nEOF",
+    ])
+      expect(await decide("bash", { command }, "/tmp", active), command).toBe(GUARD_REASON)
+    expect(await decide("bash", { command: "cat specs/001-x/tasks.md" }, "/tmp", active)).toBeUndefined()
   })
 
   test("refuses patch adds, updates, deletes and move destinations", async () => {
@@ -99,23 +113,23 @@ describe("decideToolCall", () => {
       "*** Update File: src/notes.md\n*** Move to: specs/001-x/tasks.md",
     ]) {
       const patchText = `*** Begin Patch\n${header}\n+- [ ] T001\n*** End Patch`
-      expect(await decideToolCall("patch", { patchText }, "/tmp", active)).toBe(DENY_REASON)
+      expect(await decide("patch", { patchText }, "/tmp", active)).toBe(GUARD_REASON)
     }
   })
 
   test("refuses a converge-style append of a convergence phase", async () => {
     const patchText =
       "*** Begin Patch\n*** Update File: specs/001-x/tasks.md\n@@\n+## Phase 4: Convergence\n*** End Patch"
-    expect(await decideToolCall("patch", { patchText }, "/tmp", active)).toBe(DENY_REASON)
+    expect(await decide("patch", { patchText }, "/tmp", active)).toBe(GUARD_REASON)
     const printf = "printf '## Phase 4: Convergence\\n' >> specs/001-x/tasks.md"
-    expect(await decideToolCall("shell", { command: printf }, "/tmp", active)).toBe(DENY_REASON)
+    expect(await decide("shell", { command: printf }, "/tmp", active)).toBe(GUARD_REASON)
     const heredoc = "cat >> specs/001-x/tasks.md <<'EOF'\n## Phase 4: Convergence\nEOF"
-    expect(await decideToolCall("shell", { command: heredoc }, "/tmp", active)).toBe(DENY_REASON)
+    expect(await decide("shell", { command: heredoc }, "/tmp", active)).toBe(GUARD_REASON)
   })
 
   test("refuses a shell write and allows a shell read", async () => {
-    expect(await decideToolCall("shell", { command: "echo x > specs/001/tasks.md" }, "/tmp", active)).toBe(DENY_REASON)
-    expect(await decideToolCall("shell", { command: "cat specs/001/tasks.md" }, "/tmp", active)).toBeUndefined()
+    expect(await decide("shell", { command: "echo x > specs/001/tasks.md" }, "/tmp", active)).toBe(GUARD_REASON)
+    expect(await decide("shell", { command: "cat specs/001/tasks.md" }, "/tmp", active)).toBeUndefined()
   })
 })
 

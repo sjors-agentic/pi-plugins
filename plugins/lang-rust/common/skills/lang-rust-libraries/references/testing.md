@@ -12,7 +12,7 @@ Checked 2026-11-16.
 | `assertions` | Built-in: `assert!`, `assert_eq!`, `matches!` plus `pretty_assertions` as the diff helper | `grep -rlE --include=Cargo.toml --exclude-dir=target '^pretty_assertions\b' .` · `cargo add --dev pretty_assertions` | every-pr |
 | `watch` | `bacon` with its nextest job | `bacon --version` · `cargo binstall bacon` | on-demand |
 | `property` | `proptest` | `grep -rlE --include=Cargo.toml --exclude-dir=target '^proptest\b' .` · `cargo add --dev proptest` | on-demand |
-| `fuzz` | `cargo-fuzz` | `cargo fuzz --version` · `cargo install --locked cargo-fuzz` | bounded-pr |
+| `fuzz` | `bolero`; `cargo-fuzz` only as the legacy engine for an existing target | `cargo bolero --version` · `cargo install -f cargo-bolero` | bounded-pr |
 | `mutation` | `cargo-mutants` under its default `cargo test` | `cargo mutants --version` · `cargo binstall cargo-mutants` | diff-pr + scheduled |
 | `snapshot` | `insta` | `cargo insta --version` · `cargo binstall cargo-insta` | every-pr |
 | `concurrency` | `loom` | `grep -rlE --include=Cargo.toml --exclude-dir=target '^loom\b' .` · `cargo add --dev loom` | on-demand |
@@ -35,15 +35,16 @@ Checked 2026-11-16.
 
 ## Rules
 
+- Golden-path defaults: cargo-nextest (`--stress-count` for nightly flake hunts, `slow-timeout` with `terminate-after` as the hang guard), insta, snapbox and trycmd for CLI output, and `[profile.dev] debug = "line-tables-only"`. Assert on structured output (`--json`) or snapshots, not parsed stdout. Details: [practice.md](../../lang-rust-testing/references/practice.md), "Golden-path defaults"; where each runs in CI: the `ci-github-actions` skill's `references/tests-in-ci.md`.
 - Test pure logic directly and adapters against real semantics. Keep contracts for fakes and real implementations aligned.
 - Preserve failing seeds and corpora, isolate ports, databases and files, inject clocks, and await conditions. Review snapshot changes manually.
 - Run benchmarks on pinned configurations. Use telemetry test exporters from `defaults.md`, not network backends for ordinary tests.
 - Run cargo-mutants under the default `cargo test`, which includes doctests. `--test-tool=nextest` (or `test_tool = "nextest"` in `.cargo/mutants.toml`) skips doctests, so doctest-only coverage shows as missed; use it only where a suite needs process isolation or runs measurably faster, and accept those misses.
 
-- Install in CI with `taiki-e/install-action` for nextest, cargo-mutants, cargo-llvm-cov and cargo-deny where it offers them; cargo-fuzz needs a nightly toolchain; cargo-llvm-cov needs `rustup component add llvm-tools-preview`; the insta library is added with `cargo add --dev insta`.
+- Install in CI with `taiki-e/install-action` for nextest, cargo-mutants, cargo-llvm-cov and cargo-deny where it offers them; cargo-bolero needs `binutils-dev` and `libunwind-dev` on Debian or Ubuntu (or `--no-default-features`), and a legacy cargo-fuzz target needs a nightly toolchain; cargo-llvm-cov needs `rustup component add llvm-tools-preview`; the insta library is added with `cargo add --dev insta`.
 
 ## Sources
 
 - [Nextest](https://nexte.st/), [Proptest](https://crates.io/crates/proptest), [Insta](https://crates.io/crates/insta), [Wiremock](https://docs.rs/wiremock/latest/wiremock/), [Testcontainers](https://docs.rs/testcontainers/latest/testcontainers/).
-- [cargo-mutants](https://mutants.rs/), [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz), [cargo-llvm-cov](https://crates.io/crates/cargo-llvm-cov), [Crate registry](https://crates.io/).
+- [cargo-mutants](https://mutants.rs/), [bolero](https://camshaft.github.io/bolero/), [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) (legacy), [cargo-llvm-cov](https://crates.io/crates/cargo-llvm-cov), [Crate registry](https://crates.io/).
 - [Oha](https://github.com/hatoo/oha), [Loom](https://docs.rs/loom/latest/loom/), [Shuttle](https://docs.rs/shuttle/latest/shuttle/).

@@ -1,6 +1,6 @@
 /**
  * The fallback tick: a process-wide registry of unref'd intervals, one per lead session, so two
- * plugin instances in one process never tick a run twice. Used only when automation_create fails.
+ * plugin instances in one process never tick a run twice. Every run is ticked this way.
  */
 
 import type { Warn } from "@srobroek/pi-lib/host-log"

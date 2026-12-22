@@ -1,13 +1,12 @@
-# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 #
-# The tag-family table (srobroek/ci-workflows docs/rc-gate.md). Every plugin releases on its own
+# The tag-family table (sjors-agentic/ci-workflows docs/rc-gate.md). Every plugin releases on its own
 # tag, <name>--vX.Y.Z, with no release candidates (require-rc: false): the heavy tier runs on the
 # release PR and release/rc-gate reads its result. A new plugin needs an entry here, in
 # release-please-config.json and in .release-please-manifest.json (tests/config.test.ts checks all three).
 version: 1
 base-branch: main
-# Immutable releases are an owner setting this repository does not use.
-immutable-releases: false
+immutable-releases: true
 release-workflow: .github/workflows/release.yml
 release-please-config: release-please-config.json
 release-please-manifest: .release-please-manifest.json

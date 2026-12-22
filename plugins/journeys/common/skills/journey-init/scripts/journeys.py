@@ -19,7 +19,9 @@ import sys
 from pathlib import Path
 
 STEP_HEADING = re.compile(r"^### (S\d+[a-z]?) — .+ \{#(S\d+[a-z]?)\}\s*$")
-DELTA_ENTRY = re.compile(r"^- \*\*Δ(\d+)\*\* (\d{4}-\d{2}-\d{2}) · (.+?) · behavior-change\s*$")
+DELTA_ENTRY = re.compile(
+    r"^- \*\*Δ(\d+)\*\* (\d{4}-\d{2}-\d{2}) · (.+?) · behavior-change\s*$"
+)
 JOURNEY_ID = re.compile(r"^J\d+$")
 STEP_REF = re.compile(r"\+?(S\d+[a-z]?)")
 RESULTS = {"pass", "fail", "blocked", "skipped"}
@@ -50,7 +52,9 @@ def parse_frontmatter(text: str) -> dict | None:
         key, raw = key.strip(), raw.split(" #")[0].strip()
         if raw.startswith("[") and raw.endswith("]"):
             inner = raw[1:-1].strip()
-            fm[key] = [v.strip() for v in inner.split(",") if v.strip()] if inner else []
+            fm[key] = (
+                [v.strip() for v in inner.split(",") if v.strip()] if inner else []
+            )
         elif raw.startswith("{") and raw.endswith("}"):
             entries = {}
             inner = raw[1:-1].strip()
@@ -61,7 +65,6 @@ def parse_frontmatter(text: str) -> dict | None:
         else:
             fm[key] = raw
     return None
-
 
 
 def managed_root(directory: Path) -> Path | None:
@@ -79,6 +82,7 @@ def managed_root(directory: Path) -> Path | None:
         return Path(directory).resolve(strict=True)
     except OSError:
         return None
+
 
 def safe_path(path: Path, base: Path) -> None:
     """Refuse a symlink at or below `base`, and refuse a path that escapes it.
@@ -133,7 +137,9 @@ def safe_journey_paths(root: Path) -> None:
 
 
 def journey_dirs(root: Path) -> list[Path]:
-    return sorted(d for d in root.iterdir() if d.is_dir() and (d / "journey.md").exists())
+    return sorted(
+        d for d in root.iterdir() if d.is_dir() and (d / "journey.md").exists()
+    )
 
 
 def latest_run(jdir: Path) -> dict | None:
@@ -149,7 +155,6 @@ def latest_run(jdir: Path) -> dict | None:
         return None
     fm["_file"] = last.name
     return fm
-
 
 
 def open_findings(root: Path) -> dict:
@@ -190,11 +195,15 @@ def cmd_index(root: Path) -> int:
         n_open = findings.get(fm.get("id", ""), 0)
         rows.append(
             "| [{id}]({d}/journey.md) | {t} | {st} | v{v} | {su} | {ifc} | {lr} | {last} | {op} |".format(
-                id=fm.get("id", "?"), d=jdir.name, t=fm.get("title", "?"),
-                st=fm.get("status", "?"), v=fm.get("version", "?"),
+                id=fm.get("id", "?"),
+                d=jdir.name,
+                t=fm.get("title", "?"),
+                st=fm.get("status", "?"),
+                v=fm.get("version", "?"),
                 su=", ".join(fm.get("surfaces", [])) or "—",
                 ifc=", ".join(fm.get("interfaces", [])) or "—",
-                lr=fm.get("last_reviewed", "?"), last=last,
+                lr=fm.get("last_reviewed", "?"),
+                last=last,
                 op=str(n_open) if n_open else "—",
             )
         )
@@ -216,7 +225,6 @@ def cmd_index(root: Path) -> int:
     if notes:
         print(notes)
     return 0
-
 
 
 def lint_journey(jdir: Path, errors: list[str], seen_ids: dict) -> None:
@@ -253,10 +261,14 @@ def lint_journey(jdir: Path, errors: list[str], seen_ids: dict) -> None:
         if line.startswith("### ") and "{#" in line:
             m = STEP_HEADING.match(line)
             if not m:
-                errors.append(f"{rel}:{n}: malformed step heading (want `### S<id> — title {{#S<id>}}`)")
+                errors.append(
+                    f"{rel}:{n}: malformed step heading (want `### S<id> — title {{#S<id>}}`)"
+                )
                 continue
             if m.group(1) != m.group(2):
-                errors.append(f"{rel}:{n}: heading id {m.group(1)} != anchor {m.group(2)}")
+                errors.append(
+                    f"{rel}:{n}: heading id {m.group(1)} != anchor {m.group(2)}"
+                )
             if m.group(1) in step_ids:
                 errors.append(f"{rel}:{n}: duplicate step id {m.group(1)}")
             step_ids.append(m.group(1))
@@ -269,10 +281,14 @@ def lint_journey(jdir: Path, errors: list[str], seen_ids: dict) -> None:
         if not m:
             continue
         if version is not None and int(m.group(1)) > version:
-            errors.append(f"{rel}:{n}: delta Δ{m.group(1)} exceeds journey version {version}")
+            errors.append(
+                f"{rel}:{n}: delta Δ{m.group(1)} exceeds journey version {version}"
+            )
         for ref in STEP_REF.findall(m.group(3)):
             if ref not in step_ids:
-                errors.append(f"{rel}:{n}: delta Δ{m.group(1)} references unknown step {ref}")
+                errors.append(
+                    f"{rel}:{n}: delta Δ{m.group(1)} references unknown step {ref}"
+                )
 
     for run in sorted((jdir / "runs").glob("*.md")) if (jdir / "runs").is_dir() else []:
         rfm = parse_frontmatter(run.read_text(encoding="utf-8"))
@@ -290,7 +306,9 @@ def lint_journey(jdir: Path, errors: list[str], seen_ids: dict) -> None:
             steps = {}
         for sid, res in steps.items():
             if res not in RESULTS:
-                errors.append(f"{rrel}: step {sid} result `{res}` not in {sorted(RESULTS)}")
+                errors.append(
+                    f"{rrel}: step {sid} result `{res}` not in {sorted(RESULTS)}"
+                )
             if sid not in step_ids:
                 errors.append(f"{rrel}: unknown step id {sid}")
 
@@ -306,7 +324,9 @@ def cmd_lint(root: Path) -> int:
         lint_journey(jdir, errors, seen)
     for err in errors:
         print(f"ERROR {err}")
-    print(f"structural lint: {len(dirs)} journeys, {len(errors)} errors; semantic readiness not assessed")
+    print(
+        f"structural lint: {len(dirs)} journeys, {len(errors)} errors; semantic readiness not assessed"
+    )
     return 1 if errors else 0
 
 
@@ -317,7 +337,9 @@ def cmd_prune(root: Path, keep: int, yes: bool, journey: str | None = None) -> i
     safe_journey_paths(root)
     doomed: list[Path] = []
     dirs = journey_dirs(root)
-    selected = dirs if journey is None else [jdir for jdir in dirs if jdir.name == journey]
+    selected = (
+        dirs if journey is None else [jdir for jdir in dirs if jdir.name == journey]
+    )
     if journey is not None and len(selected) != 1:
         print(f"unknown journey directory: {journey}", file=sys.stderr)
         return 2
@@ -328,7 +350,9 @@ def cmd_prune(root: Path, keep: int, yes: bool, journey: str | None = None) -> i
         print(f"{'delete' if yes else 'would delete'} {path.relative_to(root)}")
         if yes:
             path.unlink()
-    print(f"prune: {len(doomed)} run files {'deleted' if yes else 'to delete (use --yes)'}")
+    print(
+        f"prune: {len(doomed)} run files {'deleted' if yes else 'to delete (use --yes)'}"
+    )
     return 0
 
 
@@ -341,7 +365,10 @@ def main(argv: list[str] | None = None) -> int:
         if name == "prune":
             p.add_argument("--keep", type=int, default=20)
             p.add_argument("--yes", action="store_true")
-            p.add_argument("--journey", help="selected journey directory name; omit only for an explicitly authorized directory-wide prune")
+            p.add_argument(
+                "--journey",
+                help="selected journey directory name; omit only for an explicitly authorized directory-wide prune",
+            )
     args = ap.parse_args(argv)
     # Resolve first, then check and operate on that one directory. Using the raw
     # argument would let `link/..` be checked as one tree and written as another.

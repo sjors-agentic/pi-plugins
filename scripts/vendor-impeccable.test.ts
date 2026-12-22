@@ -40,11 +40,11 @@ test("the description keeps the trigger words within the listing limit", () => {
   for (const word of ["design", "redesign", "critique", "audit", "polish", "DESIGN.md"]) expect(IMPECCABLE_DESCRIPTION).toContain(word)
 })
 
-test("rewriteSkillFrontmatter replaces the description and hides the skill from the OpenCode listing", () => {
+test("rewriteSkillFrontmatter replaces the description and leaves the skill listed", () => {
   const out = rewriteSkillFrontmatter('---\nname: impeccable\ndescription: "long"\nversion: 1.0.0\n---\nbody\n')
   const skill = parseSkillFile(out)
   expect(skill.description).toBe(IMPECCABLE_DESCRIPTION)
-  expect(skill.autoinvoke).toBe(false)
+  expect(skill.disableModelInvocation).toBeUndefined()
   expect(skill.content).toBe("body\n")
 })
 

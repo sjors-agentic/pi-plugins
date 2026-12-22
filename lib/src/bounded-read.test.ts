@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "
 import { execFileSync } from "node:child_process"
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { planEmbeddedWrites } from "./bd-embedded-write-lock.ts"
+import { embeddedStoreFor } from "./bd-embedded-write-lock.ts"
 import { readBounded, readBoundedBytes } from "./bounded-read.ts"
 
 // Real child processes; 30 s leaves headroom for a loaded machine (AGENTS.md, Testing).
@@ -76,31 +76,16 @@ describe("readBoundedBytes", () => {
   })
 })
 
-describe("the write planner's store classification", () => {
+describe("embeddedStoreFor's store classification", () => {
   for (const [name, make] of Object.entries(hostile)) {
     test(`a ${name} metadata.json neither hangs nor drops the lock`, () => {
       const store = ledger(`plan-${name}`, make)
-      const plan = planEmbeddedWrites("bd update proj-1 --claim", root, { BEADS_DIR: store })
-      expect(plan).toEqual({ kind: "writes", writes: [{ store, selected: store, offset: 0 }] })
+      expect(embeddedStoreFor(root, { BEADS_DIR: store })).toBe(store)
     })
   }
 
   test("a readable empty carrier leaves the mode unknown, so the write is locked", () => {
     const store = ledger("empty", (s) => writeFileSync(join(s, "metadata.json"), ""))
-    expect(planEmbeddedWrites("bd update proj-1 --claim", root, { BEADS_DIR: store })).toEqual({
-      kind: "writes",
-      writes: [{ offset: 0, selected: realpathSync(store), store: realpathSync(store) }],
-    })
-  })
-
-  test("target-only resolution classifies nothing and still reports the target", () => {
-    const store = ledger("targets", (s) => writeFileSync(join(s, "metadata.json"), "{}"))
-    const seen: string[] = []
-    const plan = planEmbeddedWrites("bd create --title t", root, { BEADS_DIR: store }, {
-      classify: false,
-      observe: (target) => seen.push(`${target.invocation.verb}@${target.store}`),
-    })
-    expect(plan).toEqual({ kind: "writes", writes: [] })
-    expect(seen).toEqual([`create@${store}`])
+    expect(embeddedStoreFor(root, { BEADS_DIR: store })).toBe(realpathSync(store))
   })
 })

@@ -42,7 +42,7 @@ When the `new-project` skill is installed, follow it for Pi project packages, sk
 ## 4. Tracking and workflow (if chosen)
 
 - Beads: load `beads-guide` and follow its setup reference after confirming the repository uses no other tracker. If another tool manages its git hooks, use `bd init --skip-hooks`.
-- SpecKit: `speckit-setup` (needs `bd`). Journeys: `journey-init`.
+- SpecKit: `speckit-setup` (needs `bd`). Journeys: the `journeys-guide` skill.
 - GitHub branch protection, merge queues and CI lanes: `delivery-git-workflow`, `repo-setup-parallel-agents.md`.
 - Worktrees: `references/worktrees.md`. Rust never sets a global `CARGO_TARGET_DIR` (`ops-no-global-cargo-target`); caches follow `ops-toolchain-cache-policy`.
 - Hooks, CI jobs, release-please and Renovate defaults: `references/ci-hooks.md`. Wire hooks into `just check` so CI and local agree.
@@ -51,7 +51,7 @@ When the `new-project` skill is installed, follow it for Pi project packages, sk
 
 1. Run `just check` until green. A tool that cannot run is "not run", never a pass. Fixer hooks may rewrite files and fail the first run; review the diff and rerun.
 2. Validate the selected harnesses' config and confirm packages load.
-3. Stage specific files, review, commit once: `chore: scaffold <name>`. Do not push or create the remote unless asked; offer it. On a new GitHub repository, set merge settings (`references/governance.md`).
+3. Stage specific files, review, commit once: `chore: scaffold <name>`. Do not push or create the remote unless asked; offer it. On a new GitHub repository, set merge settings (`references/governance.md`). If the repository will publish GitHub releases, offer to enable immutable releases and wait for approval (same file).
 4. Report: what was created, versions chosen, commands to run, open decisions.
 
 Checklist: git initialised; tools pinned; gate green; license set; `README.md`, `AGENTS.md`, `docs/stack.md`, `docs/engineering.md` written and linked from `AGENTS.md`; formatter config committed; `.gitignore` covers build output and `.env`; no secrets committed; one commit.

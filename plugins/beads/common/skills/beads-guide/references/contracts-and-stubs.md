@@ -2,7 +2,7 @@
 
 Use this when one workstream needs another's unfinished work. Commands and edge directions match bd 1.3.1 and 1.4.0.
 
-A `blocks` edge hides its dependent from `bd ready`, so hard cross-workstream edges serialise a programme. Split each dependency by what it needs:
+A `blocks` edge hides its dependent from `bd ready`, so hard cross-workstream edges serialise a programme. This pattern is the default whenever two or more tasks need one interface: the contract lands first as a small PR, and the dependents build against it on main in parallel. A single dependent of one PR can stack on it instead (STACKED DEPENDENTS in [ledger.md](ledger.md)). Split each dependency by what it needs:
 
 - A dependency on a contract stays a hard `blocks` edge.
 - A dependency on an implementation behind a contract becomes a soft `related` link. A stub that passes the contract's conformance runner stands in for the implementation, and a swap bead tracks its replacement.
@@ -38,7 +38,7 @@ File the four beads and five edges in one `bd create --graph` plan (see GRAPH PL
 - Mark every stub `// STUB(<S-id>): what this fakes` (`#` in Python, TOML, YAML). One marker names one swap bead. `git grep -E 'STUB\([A-Za-z0-9._-]+\)'` finds real markers.
 - Wire every stub into C's runner in T's own tests, and import C's shared types. No local copies of contract types.
 - When part of a bead's acceptance needs another workstream's feature F, move that part to a new `stub` bead S' with `bd dep add S' F` and `bd dep add S' <original>`, then close the original on the rest.
-- After each close of a C, B or T, run `bd ready --label stub` and start the ready swap beads.
+- After each close of a C, B or T, run `bd ready --label stub` and start the ready swap beads. While CI runs, a review is open or a PR waits in the merge queue, start work from the whole ready set (`bd ready --limit 0`).
 - A breaking contract change is a new contract bead C2 with one swap bead per affected stub. Additive changes need the owner's sign-off and regenerated outputs in the same PR.
 - When S lands, check that `git grep 'STUB(<S-id>)'` is empty, close S, and `bd label remove T soft-blocked`.
 
