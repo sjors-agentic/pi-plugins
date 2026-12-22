@@ -27,7 +27,7 @@ Read the plan back (name, shape, languages, layout, tools and pinned versions, c
 
 1. Create the repository and `.gitignore` with the language's documented tools; extend generated files rather than replacing them.
 2. Preserve an existing toolchain manager. For a new project, offer mise, npm, Homebrew and pipx as applicable. Pin runtimes in their language files.
-3. Add a `Taskfile.yml` with the quality gate as one `check` task plus `fmt` and `test`, run as `task check`. Pin `task` 3.55.0 in `mise.toml`; put safety values inline in commands and take arguments after `--`. `check` runs no formatter in write mode; the hygiene hooks may rewrite files, so rerun it (`references/taskfile.md`). Task runner choice is `toolchain-guide`; a larger monorepo may want `moon` (ask).
+3. Add a `Taskfile.yml` with the quality gate as one `check` task plus `fmt` and `test`, run as `task check`. Pin Task 3.55.0 in `mise.toml`; put safety values inline in commands and take arguments after `--`. `check` runs no formatter in write mode; the hygiene hooks may rewrite files, so rerun it (`references/taskfile.md`). Task runner choice is `toolchain-guide`; a larger monorepo may want `moon` (ask).
 4. Language setup: `references/rust.md`, `python.md`, `go.md`, `typescript.md`. Several languages or packages: `references/monorepo.md`.
 5. Commit an explicit formatter config per language (`references/formatters.md`), in the language's native config, one formatter per file type.
 6. License through `license-picker`; a published project also gets REUSE (`license-picker`'s REUSE reference). Then a short `README.md` (what, install, usage, how to run `task check`).

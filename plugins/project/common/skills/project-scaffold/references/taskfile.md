@@ -4,7 +4,7 @@ One task surface for humans, hooks, worktrunk and CI, run by [Task](https://task
 (go-task). Keep the root `Taskfile.yml` small and put per-layer tasks in
 `taskfiles/<layer>.yml`, included with `flatten: true` and `optional: true` (a missing file
 then breaks only its own tasks), or in the root file for a small project. Every tool a task
-invokes must be pinned in `mise.toml` (or `.mise/conf.d/<layer>.toml`), including `task`
+invokes must be pinned in `mise.toml` (or `.mise/conf.d/<layer>.toml`), including Task
 itself (`task = "3.55.0"`, exact, never `latest`), `prek`, `jq` and linters. Start the file
 with `version: '3.55'`, give every task a `desc`, and make `default` run `task --list-all`.
 Task 3.55.0 refuses a root `version: '3'` that includes a `'3.55'` file ("Taskfiles versions
@@ -69,7 +69,7 @@ Start a multi-line command with `set -euo pipefail`.
   effect. A task that takes no argument rejects any.
 - **A task reached by more than one path** (`check` through `test` and again by name) sets
   `run: once`, so its dependency runs one time.
-- **A nested `task` call** that must pass its exit code through (a lint's exit 2 for an
+- **A nested Task call** that must pass its exit code through (a lint's exit 2 for an
   incomplete run) is `task -x <name>`; plain `task <name>` turns a failure into exit 201.
 
 ## Aggregates

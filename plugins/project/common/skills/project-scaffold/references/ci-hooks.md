@@ -32,7 +32,7 @@ fails on any change. Formatters and safe lint fixes stay in `task fmt`, never in
 
 ## CI jobs
 
-- Per language: lint and test jobs using the same `task` tasks, each with a timeout
+- Per language: lint and test jobs using the same Taskfile tasks, each with a timeout
   (default 15 minutes) and `permissions: contents: read`.
 - Licensing (published source): `reuse lint` via `fsfe/reuse-action` pinned to a SHA, inside a job
   that `ci-gate` already needs (`license-picker`, `references/reuse.md`).
@@ -57,7 +57,7 @@ fails on any change. Formatters and safe lint fixes stay in `task fmt`, never in
 Each concern in a language's table (`toolchain-languages`, `references/concerns.md`) has a
 Run token. CI installs tools with pinned actions and managers (`taiki-e/install-action`,
 `setup-*`, `mise-action`); locally agents detect tools and ask before installing. The
-lane runs the matching `task` task (`taskfile.md`).
+lane runs the matching Taskfile task (`taskfile.md`).
 
 | Token | Lane |
 | --- | --- |
