@@ -22,7 +22,7 @@ pi install npm:@srobroek/pi-ratchet        # or, from a checkout: pi install /pa
 
 ### Walkthrough on `examples/ratchet-search`
 
-The example is a small search engine with four levers in four files (`index`, `cache`, `rank` and `batch`), twelve benchmark cases, two targets (`ops` and `wall_s`), a memory guard and a checksum gate. Its README lists what an analyzer can try and what ratchet should keep or revert. The one-constant [`examples/ratchet-toy`](../../examples/ratchet-toy) is the minimal case.
+The example is a small search engine with four levers in four files (`index`, `cache`, `rank` and `batch`), twelve benchmark cases, two targets (`ops` and `wall_s`), a memory guard and a checksum gate. Its README lists what an analyzer can try and what ratchet should keep or revert. The one-constant [`examples/ratchet-toy`](https://github.com/sjors-agentic/pi-plugins/blob/main/examples/ratchet-toy) is the minimal case.
 
 1. Copy the example into a scratch repository, so the run changes nothing you care about:
 
