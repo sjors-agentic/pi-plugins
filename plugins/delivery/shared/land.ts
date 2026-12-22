@@ -82,6 +82,7 @@ import { resolve } from "node:path"
 import { type GitPin, physical, verifyCheckout } from "@srobroek/pi-lib/checkout-marker"
 import pkg from "../package.json" with { type: "json" }
 import { readApproval, readChecks } from "./approval.ts"
+import { checkBotComments } from "./bot-comments.ts"
 import { parseWorktreeList, type WorktreeRecord } from "./cleanup.ts"
 import {
   allowMergeCommit,
@@ -222,6 +223,11 @@ export type LandParams = {
   requireApproval?: boolean
   /** Before merging, require every check on the PR head to have passed. */
   requireGreenChecks?: boolean
+  /**
+   * Tokens (`<kind>:<id>:<digest>`) of the bot comments the caller has read, as a bot-comment refusal
+   * prints them. Every comment and review body a bot posted needs the token of the version read.
+   */
+  botCommentsReviewed?: string[]
   /**
    * How long to wait for a GitHub merge queue to merge the enqueued head, in seconds
    * (0 to 3600, default 600). Ignored when the base branch takes direct merges.
@@ -1524,6 +1530,37 @@ export async function landPullRequest(params: LandParams, deps: LandDeps = {}): 
     }
   }
 
+  // Every comment a bot posted has been read, and every thread a bot started is resolved. The
+  // same check runs again right before the merge or the enqueue, after any user confirmation,
+  // so a comment that appears or is edited in between blocks the attempt.
+  const reviewed: unknown = params.botCommentsReviewed
+  if (reviewed !== undefined && (!Array.isArray(reviewed) || !reviewed.every((token) => typeof token === "string"))) {
+    return refuse(
+      `botCommentsReviewed: observed ${show(reviewed)}, expected an array of tokens from a bot-comment refusal; no merge was issued and no receipt was written`,
+    )
+  }
+  const botGate = async (): Promise<string | null> => {
+    const checked = await checkBotComments(
+      run,
+      {
+        forge,
+        cliRepo,
+        nameWithOwner,
+        forgeHost,
+        number,
+        env: forgeCommandEnv,
+        timeoutMs: FORGE_TIMEOUT_MS,
+        prUrl: first.pr.url,
+      },
+      (reviewed as string[] | undefined) ?? [],
+    )
+    return checked.ok ? null : `${checked.reason}; no merge was issued and no receipt was written`
+  }
+  if (!alreadyMerged) {
+    const unread = await botGate()
+    if (unread !== null) return refuse(unread)
+  }
+
   // A base branch with a merge queue takes no direct merge: `gh pr merge` would enqueue it
   // by itself, so the rules are read first and an unreadable answer refuses.
   let queue: { method: MergeMethod } | null = null
@@ -1787,6 +1824,8 @@ export async function landPullRequest(params: LandParams, deps: LandDeps = {}): 
             "mergeQueueEntry: observed no entry for a pull request an earlier call enqueued, expected a queued or merged one; the entry was removed from the merge queue and was not enqueued again (an earlier enqueue whose answer was lost may also never have made one). Call delivery_land again only if the pull request should be re-enqueued; nothing was merged and no receipt was written",
           )
         }
+        const unread = await botGate()
+        if (unread !== null) return refuse(unread)
         const unenqueued = interrupted("before the enqueue; nothing was enqueued and no receipt was written")
         if (unenqueued !== null) return unenqueued
         // The intent is recorded before the mutation is sent: GitHub can accept it and the answer
@@ -1885,6 +1924,8 @@ export async function landPullRequest(params: LandParams, deps: LandDeps = {}): 
     } catch (error) {
       return refuse(error instanceof Error ? error.message : String(error))
     }
+    const unread = await botGate()
+    if (unread !== null) return refuse(unread)
     const unmerged = interrupted("before the merge; no merge was issued and no receipt was written")
     if (unmerged !== null) return unmerged
     merging = true

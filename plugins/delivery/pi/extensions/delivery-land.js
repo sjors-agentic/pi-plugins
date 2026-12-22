@@ -1538,8 +1538,250 @@ async function readChecks(run, bound) {
   return payload.ok ? gitlabChecks(payload.value, bound.head) : payload;
 }
 
+// plugins/delivery/shared/bot-comments.ts
+import { createHash } from "crypto";
+function isBotAccount(actor) {
+  return actor.type === "Bot" || actor.typename === "Bot" || actor.bot === true || typeof actor.login === "string" && /\[bot\]$/i.test(actor.login);
+}
+function bodyDigest(body) {
+  return createHash("sha256").update(body, "utf8").digest("hex").slice(0, 12);
+}
+function ackToken(item) {
+  return `${item.kind}:${item.id}:${bodyDigest(item.body)}`;
+}
+function slurped(value, label) {
+  if (!Array.isArray(value))
+    return { reason: `${label}: observed ${typeof value}, expected an array of pages` };
+  const all = [];
+  for (const page of value) {
+    if (!Array.isArray(page))
+      return { reason: `${label}: observed a page that is not an array, expected a JSON array per page` };
+    all.push(...page);
+  }
+  return all;
+}
+function itemId(value) {
+  if (typeof value === "number" && Number.isSafeInteger(value))
+    return String(value);
+  if (typeof value === "string" && value !== "")
+    return value;
+  return null;
+}
+function githubBotItems(kind, pages, label) {
+  const entries = slurped(pages, label);
+  if (!Array.isArray(entries))
+    return entries;
+  const items = [];
+  for (const entry of entries) {
+    if (typeof entry !== "object" || entry === null)
+      return { reason: `${label}: observed an entry that is not an object, expected a ${kind}` };
+    const user = own(entry, "user");
+    const login = str(user, "login");
+    if (!isBotAccount({ login, type: str(user, "type") }))
+      continue;
+    const body = str(entry, "body") ?? "";
+    if (kind === "review" && body.trim() === "")
+      continue;
+    const id = itemId(own(entry, "id"));
+    if (id === null)
+      return { reason: `${label}: observed a bot ${kind} by ${login ?? "unknown"} with no id, expected an id` };
+    items.push({
+      kind,
+      id,
+      author: login ?? "unknown",
+      url: str(entry, "html_url") ?? "",
+      updatedAt: str(entry, kind === "comment" ? "updated_at" : "submitted_at") ?? "unknown",
+      body
+    });
+  }
+  return items;
+}
+var THREADS_QUERY = "query($owner:String!,$name:String!,$number:Int!,$endCursor:String){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}nodes{isResolved comments(first:1){nodes{url author{login __typename}}}}}}}}";
+function githubBotThreads(pages) {
+  const label = "gh api graphql (review threads)";
+  if (!Array.isArray(pages))
+    return { reason: `${label}: observed ${typeof pages}, expected an array of pages` };
+  const threads = [];
+  for (const page of pages) {
+    const errors = own(page, "errors");
+    if (Array.isArray(errors) && errors.length > 0) {
+      const first = str(errors[0], "message");
+      return { reason: `${label}: observed GraphQL errors${first === null ? "" : ` (${first.slice(0, 200)})`}, expected none` };
+    }
+    const nodes = own(own(own(own(own(page, "data"), "repository"), "pullRequest"), "reviewThreads"), "nodes");
+    if (!Array.isArray(nodes))
+      return { reason: `${label}: observed no pullRequest.reviewThreads.nodes, expected the thread list` };
+    for (const node of nodes) {
+      const resolved = own(node, "isResolved");
+      if (typeof resolved !== "boolean")
+        return { reason: `${label}: observed a thread without isResolved, expected a boolean` };
+      const comments = own(own(node, "comments"), "nodes");
+      const first = Array.isArray(comments) ? comments[0] : undefined;
+      const author = own(first, "author");
+      const login = str(author, "login");
+      if (!isBotAccount({ login, typename: str(author, "__typename") }))
+        continue;
+      threads.push({ url: str(first, "url") ?? "", author: login ?? "unknown", resolved });
+    }
+  }
+  return threads;
+}
+function gitlabResolvable(note) {
+  return own(note, "resolvable") === true && typeof own(note, "resolved") === "boolean";
+}
+function gitlabBotComments(discussions, mrUrl) {
+  const label = "glab api (merge request discussions)";
+  const items = [];
+  const threads = [];
+  const botNote = (note) => {
+    if (own(note, "system") === true)
+      return null;
+    const author = own(note, "author");
+    const login = str(author, "username");
+    return isBotAccount({ login, bot: own(author, "bot") === true }) ? { login: login ?? "unknown" } : null;
+  };
+  for (const discussion of discussions) {
+    const notes = own(discussion, "notes");
+    if (!Array.isArray(notes))
+      return { reason: `${label}: observed a discussion without a notes array, expected one` };
+    const first = notes[0];
+    if (gitlabResolvable(first)) {
+      const started = botNote(first);
+      if (started === null)
+        continue;
+      const link = `${mrUrl}#note_${itemId(own(first, "id")) ?? ""}`;
+      const resolved = notes.filter(gitlabResolvable).every((note) => own(note, "resolved") === true);
+      threads.push({ url: link, author: started.login, resolved });
+      continue;
+    }
+    for (const note of notes) {
+      const bot = botNote(note);
+      if (bot === null)
+        continue;
+      const id = itemId(own(note, "id"));
+      if (id === null)
+        return { reason: `${label}: observed a bot note by ${bot.login} with no id, expected an id` };
+      items.push({
+        kind: "note",
+        id,
+        author: bot.login,
+        url: `${mrUrl}#note_${id}`,
+        updatedAt: str(note, "updated_at") ?? "unknown",
+        body: str(note, "body") ?? ""
+      });
+    }
+  }
+  return { items, threads };
+}
+var SNIPPET_CHARS = 200;
+function snippet(body) {
+  const flat = body.replace(/\s+/g, " ").trim();
+  return JSON.stringify(flat.length > SNIPPET_CHARS ? `${flat.slice(0, SNIPPET_CHARS)}...` : flat);
+}
+function judgeBotComments(read, acknowledged) {
+  const known = new Set(acknowledged.map((token) => token.trim()));
+  const open = read.threads.filter((thread) => !thread.resolved);
+  const unread = read.items.filter((item) => !known.has(ackToken(item)));
+  if (open.length === 0 && unread.length === 0) {
+    return { ok: true, evidence: { items: read.items.length, threads: read.threads.length } };
+  }
+  const parts = [];
+  if (open.length > 0) {
+    parts.push(`${open.length} unresolved review thread(s) started by a bot, expected every one resolved: ${open.map((thread) => `${thread.url} (${thread.author})`).join(", ")}. Address each finding, reply in the thread if needed, and resolve it (resolveReviewThread)`);
+  }
+  if (unread.length > 0) {
+    const lines = unread.map((item) => `- ${ackToken(item)} | ${item.author} | ${item.url} | updated ${item.updatedAt} | ${snippet(item.body)}`);
+    parts.push(`${unread.length} bot comment(s) with no token for the version read in botCommentsReviewed, expected one per item:
+${lines.join(`
+`)}
+Read each comment in full at its URL. Fix or reply to anything actionable: a CodSpeed or Codecov regression or an AI reviewer's finding is a review finding. Then run delivery_land again with botCommentsReviewed containing those tokens. An edited comment gets a new token. Do not pass a token for a comment you have not read`);
+  }
+  return {
+    ok: false,
+    reason: `bot comments: observed ${parts.join("; and ")}. Do not work around this with gh pr merge or another tool; if a finding cannot be resolved, ask the user`
+  };
+}
+var GITLAB_PAGE_SIZE = 100;
+var GITLAB_MAX_PAGES = 50;
+async function readBotComments(run, bound) {
+  const options = { timeoutMs: bound.timeoutMs, env: bound.env };
+  if (bound.forge === "github") {
+    const [owner = "", name = ""] = bound.nameWithOwner.split("/");
+    const rest = (path) => [
+      "gh",
+      "api",
+      `repos/${bound.nameWithOwner}/${path}?per_page=100`,
+      "--hostname",
+      bound.forgeHost,
+      "--paginate",
+      "--slurp"
+    ];
+    const graphql = [
+      "gh",
+      "api",
+      "graphql",
+      "--hostname",
+      bound.forgeHost,
+      "--paginate",
+      "--slurp",
+      "-f",
+      `query=${THREADS_QUERY}`,
+      "-f",
+      `owner=${owner}`,
+      "-f",
+      `name=${name}`,
+      "-F",
+      `number=${bound.number}`
+    ];
+    const argvs = [rest(`issues/${bound.number}/comments`), rest(`pulls/${bound.number}/reviews`), graphql];
+    const [comments, reviews, threads] = await Promise.all(argvs.map(async (argv) => parse(argv, await run(argv, options))));
+    if (!comments?.ok)
+      return comments ?? { ok: false, reason: "bot comments: observed no read" };
+    if (!reviews?.ok)
+      return reviews ?? { ok: false, reason: "bot comments: observed no read" };
+    if (!threads?.ok)
+      return threads ?? { ok: false, reason: "bot comments: observed no read" };
+    const commentItems = githubBotItems("comment", comments.value, argvs[0]?.join(" ") ?? "issue comments");
+    if ("reason" in commentItems)
+      return { ok: false, reason: commentItems.reason };
+    const reviewItems = githubBotItems("review", reviews.value, argvs[1]?.join(" ") ?? "reviews");
+    if ("reason" in reviewItems)
+      return { ok: false, reason: reviewItems.reason };
+    const botThreads = githubBotThreads(threads.value);
+    if ("reason" in botThreads)
+      return { ok: false, reason: botThreads.reason };
+    return { ok: true, items: [...commentItems, ...reviewItems], threads: botThreads };
+  }
+  const project = encodeURIComponent(bound.nameWithOwner);
+  const discussions = [];
+  for (let page = 1;page <= GITLAB_MAX_PAGES; page++) {
+    const argv = [
+      "glab",
+      "api",
+      `projects/${project}/merge_requests/${bound.number}/discussions?per_page=${GITLAB_PAGE_SIZE}&page=${page}`,
+      "--hostname",
+      bound.forgeHost
+    ];
+    const read = parse(argv, await run(argv, options));
+    if (!read.ok)
+      return read;
+    if (!Array.isArray(read.value))
+      return { ok: false, reason: `${argv.join(" ")}: observed ${typeof read.value}, expected an array of discussions` };
+    discussions.push(...read.value);
+    if (read.value.length < GITLAB_PAGE_SIZE) {
+      const parsed = gitlabBotComments(discussions, bound.prUrl);
+      return "reason" in parsed ? { ok: false, reason: parsed.reason } : { ok: true, ...parsed };
+    }
+  }
+  return { ok: false, reason: `glab api (merge request discussions): observed more than ${GITLAB_MAX_PAGES * GITLAB_PAGE_SIZE} discussions, expected a complete read` };
+}
+async function checkBotComments(run, bound, acknowledged) {
+  const read = await readBotComments(run, bound);
+  return read.ok ? judgeBotComments(read, acknowledged) : { ok: false, reason: `bot comments: could not be read completely, so none can be trusted: ${read.reason}` };
+}
+
 // plugins/delivery/shared/landing-receipt.ts
-import { createHash, randomBytes } from "crypto";
+import { createHash as createHash2, randomBytes } from "crypto";
 import {
   closeSync as closeSync2,
   constants as constants3,
@@ -1617,7 +1859,7 @@ function checkoutGitDirectory(checkout) {
   }
 }
 function repoKeyOf(commonDir) {
-  return createHash("sha256").update(commonDir).digest("hex").slice(0, 16);
+  return createHash2("sha256").update(commonDir).digest("hex").slice(0, 16);
 }
 function repositoryPaths(output) {
   const body = output.endsWith(`
@@ -3494,6 +3736,28 @@ async function landPullRequest(params, deps = {}) {
       preconditions.checks = checks.evidence;
     }
   }
+  const reviewed = params.botCommentsReviewed;
+  if (reviewed !== undefined && (!Array.isArray(reviewed) || !reviewed.every((token) => typeof token === "string"))) {
+    return refuse(`botCommentsReviewed: observed ${show2(reviewed)}, expected an array of tokens from a bot-comment refusal; no merge was issued and no receipt was written`);
+  }
+  const botGate = async () => {
+    const checked = await checkBotComments(run, {
+      forge,
+      cliRepo,
+      nameWithOwner,
+      forgeHost,
+      number,
+      env: forgeCommandEnv,
+      timeoutMs: FORGE_TIMEOUT_MS,
+      prUrl: first.pr.url
+    }, reviewed ?? []);
+    return checked.ok ? null : `${checked.reason}; no merge was issued and no receipt was written`;
+  };
+  if (!alreadyMerged) {
+    const unread = await botGate();
+    if (unread !== null)
+      return refuse(unread);
+  }
   let queue = null;
   const pendingDirectory = deps.receiptsDirectory ?? receiptDirectory(env, repository.key);
   const pending = forge === "github" ? readPending(pendingDirectory, nameWithOwner, requested, head) : { kind: "absent" };
@@ -3696,6 +3960,9 @@ async function landPullRequest(params, deps = {}) {
           removePendingLocked(pendingDirectory, nameWithOwner, requested, head, history.generation);
           return refuse("mergeQueueEntry: observed no entry for a pull request an earlier call enqueued, expected a queued or merged one; the entry was removed from the merge queue and was not enqueued again (an earlier enqueue whose answer was lost may also never have made one). Call delivery_land again only if the pull request should be re-enqueued; nothing was merged and no receipt was written");
         }
+        const unread = await botGate();
+        if (unread !== null)
+          return refuse(unread);
         const unenqueued = interrupted("before the enqueue; nothing was enqueued and no receipt was written");
         if (unenqueued !== null)
           return unenqueued;
@@ -3764,6 +4031,9 @@ async function landPullRequest(params, deps = {}) {
     } catch (error) {
       return refuse(error instanceof Error ? error.message : String(error));
     }
+    const unread = await botGate();
+    if (unread !== null)
+      return refuse(unread);
     const unmerged = interrupted("before the merge; no merge was issued and no receipt was written");
     if (unmerged !== null)
       return unmerged;
@@ -4007,6 +4277,11 @@ var LAND_INPUT = {
       description: "Require an approval for the exact head"
     },
     requireGreenChecks: { type: "boolean", description: "Require every check on the head to pass" },
+    botCommentsReviewed: {
+      type: "array",
+      items: { type: "string" },
+      description: "Tokens from a bot-comment refusal, passed only after reading each comment"
+    },
     queueWaitSeconds: { type: "integer", description: "Queue wait, 0-3600; default 600" },
     setupAutoDelete: { type: "boolean", description: "Enable deletion-on-merge after landing" },
     worktree: { type: "string", description: "Worktree at the PR head; inferred" },
@@ -4036,7 +4311,7 @@ var LAND_OUTPUT = {
   required: ["ok"]
 };
 var LAND_CONTRACT = `Merge a reviewed pull request at most once, prove it landed, and write one landing receipt.
-` + "Refuses unless expectHeadSha names the PR head (required to merge). With requireApproval/requireGreenChecks it also needs an approval for that head and green checks. " + "A repo other than the session's needs worktree or repoPath. An already MERGED request is proved, not re-merged. " + "Writes no Beads ledger: when beads.ledgerActive, run the returned next steps child-before-parent, then delivery_cleanup. ";
+` + "Refuses unless expectHeadSha names the PR head (required to merge). With requireApproval/requireGreenChecks it also needs an approval for that head and green checks. " + "It also refuses while a bot-started review thread is unresolved or a bot comment has no token in botCommentsReviewed. A repo other than the session's needs worktree or repoPath. An already MERGED request is proved, not re-merged. " + "Writes no Beads ledger: when beads.ledgerActive, run the returned next steps child-before-parent, then delivery_cleanup. ";
 var LAND_RERUNS = "On a merge queue the head is enqueued (never --auto): queued true means call again. mergeIssued true means merged: re-run with the same pr and expectHeadSha to write the receipt.";
 function landDescription(host) {
   return `${LAND_CONTRACT}${host} ${LAND_RERUNS}`;

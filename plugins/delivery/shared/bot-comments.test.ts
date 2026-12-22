@@ -1,0 +1,261 @@
+import { describe, expect, test } from "bun:test"
+import { createHash } from "node:crypto"
+import {
+  ackToken,
+  type BotBound,
+  bodyDigest,
+  githubBotItems,
+  githubBotThreads,
+  gitlabBotComments,
+  isBotAccount,
+  judgeBotComments,
+  readBotComments,
+} from "./bot-comments.ts"
+import type { CliResult, CliRunner } from "./forge-adapter.ts"
+
+const completed = (stdout: string, exitCode = 0, stderr = ""): CliResult => ({ ok: true, exitCode, stdout, stderr })
+
+describe("isBotAccount", () => {
+  const table: Array<[string, Parameters<typeof isBotAccount>[0], boolean]> = [
+    ["REST CodSpeed", { login: "codspeed-hq[bot]", type: "Bot" }, true],
+    ["REST Codecov", { login: "codecov[bot]", type: "Bot" }, true],
+    ["REST CodeRabbit", { login: "coderabbitai[bot]", type: "Bot" }, true],
+    ["REST Copilot review", { login: "copilot-pull-request-reviewer[bot]", type: "Bot" }, true],
+    ["REST Copilot login without a suffix", { login: "Copilot", type: "Bot" }, true],
+    ["REST Greptile", { login: "greptile-apps[bot]", type: "Bot" }, true],
+    ["REST Codex", { login: "chatgpt-codex-connector[bot]", type: "Bot" }, true],
+    ["REST Sonar", { login: "sonarqubecloud[bot]", type: "Bot" }, true],
+    ["REST github-actions", { login: "github-actions[bot]", type: "Bot" }, true],
+    ["a [bot] login with no type", { login: "dependency-review[bot]" }, true],
+    ["an upper-case [BOT] suffix", { login: "Some-App[BOT]" }, true],
+    ["GraphQL Bot without the suffix", { login: "coderabbitai", typename: "Bot" }, true],
+    ["GitLab bot flag", { login: "project_12_bot_ab12", bot: true }, true],
+    ["REST person", { login: "octocat", type: "User" }, false],
+    ["GraphQL person", { login: "octocat", typename: "User" }, false],
+    ["GitLab person", { login: "dev", bot: false }, false],
+    ["an organisation", { login: "acme", type: "Organization" }, false],
+    ["a person whose name merely contains bot", { login: "abbot", type: "User" }, false],
+    ["no author at all", {}, false],
+  ]
+  for (const [name, actor, expected] of table) {
+    test(`${name}: ${expected}`, () => expect(isBotAccount(actor)).toBe(expected))
+  }
+})
+
+describe("acknowledgment tokens", () => {
+  test("the digest is the first 12 hex characters of the body's SHA-256, taken as returned", () => {
+    const body = "Merging this PR will not alter performance\n"
+    expect(bodyDigest(body)).toBe(createHash("sha256").update(body, "utf8").digest("hex").slice(0, 12))
+    expect(bodyDigest(body)).toMatch(/^[0-9a-f]{12}$/)
+    expect(bodyDigest(body.trimEnd())).not.toBe(bodyDigest(body))
+  })
+
+  test("a token is kind:id:digest, and an edit changes it", () => {
+    const first = ackToken({ kind: "comment", id: "5", body: "no change" })
+    expect(first).toBe(`comment:5:${bodyDigest("no change")}`)
+    expect(ackToken({ kind: "comment", id: "5", body: "regression" })).not.toBe(first)
+    expect(ackToken({ kind: "review", id: "5", body: "no change" })).not.toBe(first)
+  })
+})
+
+describe("githubBotItems", () => {
+  const entry = (id: number, login: string, type: string, body: string | null) => ({
+    id,
+    user: { login, type },
+    body,
+    html_url: `https://github.com/o/r/pull/1#c${id}`,
+    updated_at: "2026-01-01T00:00:00Z",
+    submitted_at: "2026-01-02T00:00:00Z",
+  })
+
+  test("keeps only bot-authored entries, across every page", () => {
+    const items = githubBotItems(
+      "comment",
+      [[entry(1, "dev", "User", "hi")], [entry(2, "codecov[bot]", "Bot", "report")]],
+      "gh api comments",
+    )
+    expect(items).toEqual([
+      {
+        kind: "comment",
+        id: "2",
+        author: "codecov[bot]",
+        url: "https://github.com/o/r/pull/1#c2",
+        updatedAt: "2026-01-01T00:00:00Z",
+        body: "report",
+      },
+    ])
+  })
+
+  test("a review with an empty or null body is skipped; its time is the submission time", () => {
+    const items = githubBotItems(
+      "review",
+      [[entry(1, "copilot-pull-request-reviewer[bot]", "Bot", ""), entry(2, "x[bot]", "Bot", null), entry(3, "x[bot]", "Bot", "found 2 issues")]],
+      "gh api reviews",
+    )
+    expect(items).toMatchObject([{ kind: "review", id: "3", updatedAt: "2026-01-02T00:00:00Z" }])
+  })
+
+  test("a payload that is not pages of entries is an incomplete read", () => {
+    expect(githubBotItems("comment", { message: "Not Found" }, "x")).toHaveProperty("reason")
+    expect(githubBotItems("comment", [{ message: "Server Error" }], "x")).toHaveProperty("reason")
+    expect(githubBotItems("comment", [["not an object"]], "x")).toHaveProperty("reason")
+    expect(githubBotItems("comment", [[{ user: { login: "a[bot]", type: "Bot" }, body: "x" }]], "x")).toHaveProperty("reason")
+  })
+})
+
+describe("githubBotThreads", () => {
+  const page = (nodes: unknown[]) => ({ data: { repository: { pullRequest: { reviewThreads: { nodes } } } } })
+  const node = (isResolved: boolean, login: string, typename: string) => ({
+    isResolved,
+    comments: { nodes: [{ url: `https://github.com/o/r/pull/1#discussion_${login}`, author: { login, __typename: typename } }] },
+  })
+
+  test("keeps threads a bot started, with their resolution, across pages", () => {
+    expect(
+      githubBotThreads([page([node(true, "coderabbitai", "Bot"), node(false, "dev", "User")]), page([node(false, "copilot-pull-request-reviewer", "Bot")])]),
+    ).toEqual([
+      { url: "https://github.com/o/r/pull/1#discussion_coderabbitai", author: "coderabbitai", resolved: true },
+      { url: "https://github.com/o/r/pull/1#discussion_copilot-pull-request-reviewer", author: "copilot-pull-request-reviewer", resolved: false },
+    ])
+  })
+
+  test("a thread with no author (a deleted account) is not a bot's", () => {
+    expect(githubBotThreads([page([{ isResolved: false, comments: { nodes: [{ url: "u", author: null }] } }])])).toEqual([])
+  })
+
+  test("GraphQL errors, a missing thread list and a thread without isResolved are incomplete reads", () => {
+    expect(githubBotThreads([{ errors: [{ message: "boom" }] }])).toHaveProperty("reason")
+    expect(githubBotThreads([{ data: { repository: { pullRequest: null } } }])).toHaveProperty("reason")
+    expect(githubBotThreads([page([{ comments: { nodes: [] } }])])).toHaveProperty("reason")
+    expect(githubBotThreads({ data: {} })).toHaveProperty("reason")
+  })
+})
+
+describe("gitlabBotComments", () => {
+  const url = "https://gitlab.com/g/p/-/merge_requests/3"
+  const note = (id: number, bot: boolean, extra: Record<string, unknown> = {}) => ({
+    id,
+    body: `note ${id}`,
+    author: { username: bot ? "review-bot" : "dev", bot },
+    system: false,
+    updated_at: "2026-01-01T00:00:00Z",
+    ...extra,
+  })
+
+  test("bot notes of plain discussions are items; system notes and people are not", () => {
+    const read = gitlabBotComments([{ notes: [note(1, true)] }, { notes: [note(2, false)] }, { notes: [note(3, true, { system: true })] }], url)
+    expect(read).toEqual({
+      items: [{ kind: "note", id: "1", author: "review-bot", url: `${url}#note_1`, updatedAt: "2026-01-01T00:00:00Z", body: "note 1" }],
+      threads: [],
+    })
+  })
+
+  test("a resolvable discussion a bot started is a thread, resolved only when every resolvable note is", () => {
+    const resolvable = (id: number, bot: boolean, resolved: boolean) => note(id, bot, { resolvable: true, resolved })
+    const read = gitlabBotComments(
+      [
+        { notes: [resolvable(1, true, true), resolvable(2, false, true)] },
+        { notes: [resolvable(3, true, true), resolvable(4, false, false)] },
+        { notes: [resolvable(5, false, false), resolvable(6, true, false)] },
+      ],
+      url,
+    )
+    expect(read).toEqual({
+      items: [],
+      threads: [
+        { url: `${url}#note_1`, author: "review-bot", resolved: true },
+        { url: `${url}#note_3`, author: "review-bot", resolved: false },
+      ],
+    })
+  })
+
+  test("a note that claims resolvable without a resolved field is treated as a plain comment, so it needs a token", () => {
+    const read = gitlabBotComments([{ notes: [note(1, true, { resolvable: true })] }], url)
+    expect(read).toMatchObject({ items: [{ id: "1" }], threads: [] })
+  })
+
+  test("a discussion without notes is an incomplete read", () => {
+    expect(gitlabBotComments([{}], url)).toHaveProperty("reason")
+  })
+})
+
+describe("judgeBotComments", () => {
+  const item = (id: string, body: string) => ({ kind: "comment" as const, id, author: "codecov[bot]", url: `https://x/${id}`, updatedAt: "t", body })
+
+  test("nothing from bots passes; resolved threads pass", () => {
+    expect(judgeBotComments({ items: [], threads: [{ url: "u", author: "a", resolved: true }] }, [])).toMatchObject({ ok: true })
+  })
+
+  test("an item passes only with the token of its current body, and surrounding whitespace in the token is ignored", () => {
+    const one = item("1", "report")
+    expect(judgeBotComments({ items: [one], threads: [] }, [` ${ackToken(one)} `])).toMatchObject({ ok: true })
+    expect(judgeBotComments({ items: [one], threads: [] }, [ackToken(item("1", "older"))])).toMatchObject({ ok: false })
+    expect(judgeBotComments({ items: [one], threads: [] }, [ackToken({ ...one, id: "2" })])).toMatchObject({ ok: false })
+  })
+
+  test("the refusal names the safe next step and forbids working around it", () => {
+    const one = item("1", "a ".repeat(300))
+    const verdict = judgeBotComments({ items: [one], threads: [{ url: "https://x/t", author: "b", resolved: false }] }, [])
+    if (verdict.ok) throw new Error("expected a refusal")
+    expect(verdict.reason).toContain(ackToken(one))
+    expect(verdict.reason).toContain("https://x/t")
+    expect(verdict.reason).toContain("botCommentsReviewed")
+    expect(verdict.reason).toContain("gh pr merge")
+    expect(verdict.reason).toContain("ask the user")
+    expect(verdict.reason).toContain("a a a")
+    expect(verdict.reason).not.toContain("a ".repeat(150))
+    expect(verdict.reason.length).toBeLessThan(1500)
+  })
+})
+
+describe("readBotComments", () => {
+  const bound: BotBound = {
+    forge: "gitlab",
+    cliRepo: "gitlab.com/g/p",
+    nameWithOwner: "g/p",
+    forgeHost: "gitlab.com",
+    number: "3",
+    env: {},
+    timeoutMs: 1000,
+    prUrl: "https://gitlab.com/g/p/-/merge_requests/3",
+  }
+  const plain = (id: number) => ({ notes: [{ id, body: "x", author: { username: "dev", bot: false }, system: false }] })
+
+  test("GitLab pages through 100-discussion pages until a short one", async () => {
+    const asked: string[] = []
+    const run: CliRunner = async (argv) => {
+      asked.push(argv[2] ?? "")
+      const page = Number(/&page=(\d+)/.exec(argv[2] ?? "")?.[1])
+      const size = page < 3 ? 100 : 1
+      return completed(JSON.stringify(Array.from({ length: size }, (_, index) => plain(page * 1000 + index))))
+    }
+    const read = await readBotComments(run, bound)
+    expect(read).toMatchObject({ ok: true, items: [], threads: [] })
+    expect(asked).toEqual([1, 2, 3].map((page) => `projects/g%2Fp/merge_requests/3/discussions?per_page=100&page=${page}`))
+  })
+
+  test("GitLab refuses an endless listing as incomplete", async () => {
+    const run: CliRunner = async () => completed(JSON.stringify(Array.from({ length: 100 }, (_, index) => plain(index))))
+    const read = await readBotComments(run, bound)
+    expect(read).toMatchObject({ ok: false })
+  })
+
+  test("GitHub issues three read-only requests bound to the host and the pull request", async () => {
+    const seen: string[][] = []
+    const run: CliRunner = async (argv) => {
+      seen.push([...argv])
+      return completed(argv[2] === "graphql" ? JSON.stringify([{ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } }]) : "[[]]")
+    }
+    const read = await readBotComments(run, { ...bound, forge: "github", cliRepo: "github.com/o/r", nameWithOwner: "o/r", forgeHost: "github.com", number: "9" })
+    expect(read).toMatchObject({ ok: true, items: [], threads: [] })
+    expect(seen.map((argv) => argv[2])).toEqual(["repos/o/r/issues/9/comments?per_page=100", "repos/o/r/pulls/9/reviews?per_page=100", "graphql"])
+    for (const argv of seen) {
+      expect(argv).toContain("--paginate")
+      expect(argv).toContain("--slurp")
+      expect(argv).toContain("--hostname")
+      expect(argv).not.toContain("-X")
+    }
+    expect(seen[2]).toContain("number=9")
+    expect(seen[2]?.some((part) => part.startsWith("query=mutation"))).toBe(false)
+  })
+})
