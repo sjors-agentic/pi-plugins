@@ -82,7 +82,7 @@ tasks:
       - bun run concerns
 
   no-kiro:
-    desc: Fail when a tracked file mentions Kiro, KAS or Crew.
+    desc: Fail when a tracked file mentions the retired harness names (scripts/check-no-kiro.ts).
     cmds:
       - bun run no-kiro
 
