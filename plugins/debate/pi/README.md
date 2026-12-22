@@ -16,7 +16,7 @@ directory carries the license text and a NOTICE listing the changes.
 The skills ask their question rounds through your preferred question tool, or as a
 numbered markdown round in chat when no question tool is available.
 
-[parley](../parley/README.md) is one such tool: it shows the whole round in one
+[parley](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/parley/README.md) is one such tool: it shows the whole round in one
 TUI panel. Install `npm:@srobroek/pi-parley-rounds` beside this plugin to get the panel.
 
 ## Install
