@@ -3,27 +3,15 @@
 Python skills: the lock, lint, type-check and test commands to run through the shell
 tool and in CI, how to report a step that could not run, pytest and Hypothesis idioms,
 package layout, typing and pydantic boundary models, SQLAlchemy and Alembic, and the
-profiler and benchmark tooling. Formatting is OpenCode's built-in formatter (`"formatter": true`); see
-[docs/formatters.md](../../docs/formatters.md).
-
-Replaces the Python half of the former `languages` plugin, which ported the omp-plugins
-`python` plugin (its `python_quality` tool is not ported).
+profiler and benchmark tooling. Formatter config per language is in the `project-scaffold` skill's
+`formatters.md`.
 
 ## Install
-Install the Pi package from npm:
+
+Install the pi package from npm:
 
 ```sh
 pi install npm:@srobroek/pi-lang-python
-```
-
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/lang-python/opencode'
-```
-
-Claude Code install the same skills from this repository's marketplace:
-
-```sh
-claude plugin install lang-python@harness-plugins
 ```
 
 ## Skills
@@ -31,8 +19,7 @@ claude plugin install lang-python@harness-plugins
 Each skill is listed to the model and loads from its own description; there is no router skill.
 The profiling skill is also reached through the `quality` plugin's `quality-profiling` skill.
 
-The plugin registers these skills from `skills/`, unless a skill with the same id
-already exists:
+The plugin ships these skills:
 
 - `lang-python-libraries`: compare library defaults before writing code for services,
   data, messaging, AWS, MCP, telemetry, CLI, testing and security.
