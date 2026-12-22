@@ -45,14 +45,15 @@ jobs:
         run: |
           set -euo pipefail
           # A removed plugin has no manifest at HEAD to pack: keep only the plugins whose pi/package.json still exists.
-          changed=$(git diff --name-only --diff-filter=d "$BASE" HEAD -- 'plugins/*/pi/package.json' | cut -d/ -f2 | sort -u)
+          # :(glob) makes * stop at /, so plugins/x/fixtures/pi/package.json is not taken for plugins/x/pi/package.json.
+          changed=$(git diff --name-only --diff-filter=d "$BASE" HEAD -- ':(glob)plugins/*/pi/package.json' | cut -d/ -f2 | sort -u)
           if [ -z "$changed" ]; then
             # Nothing the PR changes survives: take agent-coder when it still has a manifest at HEAD, else the
             # first plugin that does. With no manifest at all there is nothing to dry-run, and the job skips.
             if [ -f plugins/agent-coder/pi/package.json ]; then
               changed=agent-coder
             else
-              changed=$(git ls-files 'plugins/*/pi/package.json' | cut -d/ -f2 | sort -u | head -n 1)
+              changed=$(git ls-files ':(glob)plugins/*/pi/package.json' | cut -d/ -f2 | sort -u | head -n 1)
             fi
           fi
           echo "plugins=$(printf '%s\n' "$changed" | jq -Rnc '[inputs | select(length > 0)]')" | tee -a "$GITHUB_OUTPUT"
