@@ -68,9 +68,10 @@ The `journey-write` and `journey-verify` skills name the agents, so the parent s
   formula files only.
 
 Calls that write ask the user to confirm in pi's terminal UI first: `journeys_index` for `index` and
-`prune` with `yes=true` (a prune is always confirmed, because it may delete runs), and every
-`journey_install_formulas` call. Lint and a dry-run prune do not. A session without a UI refuses
-a prune, and `journey_install_formulas`; `journeys_index` `index` still runs there, because it
+`prune` (always, with `yes` or without), and every
+`journey_install_formulas` call. Only lint skips confirmation. `yes=true` decides whether a prune
+deletes, not whether it asks: every `prune` call is confirmed, dry run or not. A session without a UI
+refuses every `prune` call, and `journey_install_formulas`; `journeys_index` `index` still runs there, because it
 rewrites only the derived `INDEX.md`.
 
 Each validator records its journey's run and findings. The coordinator alone
