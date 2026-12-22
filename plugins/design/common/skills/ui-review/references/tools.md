@@ -136,7 +136,7 @@ wanted, derive it in the same line, as the `git rev-parse` form below does, or g
 The DTCG glob is the exception: do NOT quote it. `dtokens` does not expand a glob itself, and
 a quoted `'tokens/**/*.json'` reaches it literally and fails with
 `Check failed: File not found: "tokens/**/*.json"`. Enumerate the token files with the
-`find` tool, then pass each path as its own quoted argument.
+file-listing tool, then pass each path as its own quoted argument.
 
 ## Verification and measurement
 
