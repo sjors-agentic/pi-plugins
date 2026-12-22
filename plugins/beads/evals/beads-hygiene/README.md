@@ -10,7 +10,7 @@ A seeded ledger with a known defect for each check, plus clean controls, and an 
 | `make_ledger.py` | builds a scratch git repository with the seeded ledger and prints its path |
 | `score.py` | scores a run directory against the key |
 
-`test_hygiene.py` in the skill checks the script layer against the key on every `just python-tests`. Hold that layer at 100%.
+`test_hygiene.py` in the skill checks the script layer against the key on every `task python-tests`. Hold that layer at 100%.
 
 ## Scored run
 

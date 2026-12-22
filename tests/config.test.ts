@@ -98,7 +98,7 @@ type Job = { needs?: string | string[]; uses?: string; if?: string; permissions?
 const release = parse(readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8")) as { jobs: Record<string, Job> }
 const needs = (job: Job) => [job.needs ?? []].flat()
 
-// The heavy tier gates every publish: a failed `just verify-heavy` publishes nothing.
+// The heavy tier gates every publish: a failed `task verify-heavy` publishes nothing.
 test("a publish waits for the heavy tier and for the release", () => {
   const publish = release.jobs.publish as Job
   expect(release.jobs.heavy?.uses).toBe("./.github/workflows/heavy.yml")
@@ -124,10 +124,10 @@ test("a republish publishes only the commit the heavy tier verified", () => {
 test("the job that builds mints no App token and the job that pushes runs no build", () => {
   const jobs = parse(readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8")).jobs as Record<string, { steps?: { uses?: string; run?: string }[] }>
   const text = (name: string) => JSON.stringify(jobs[name]?.steps ?? [])
-  expect(text("build")).toContain("just build")
+  expect(text("build")).toContain("task build")
   expect(text("build")).not.toContain("create-github-app-token")
   expect(text("push")).toContain("create-github-app-token")
-  expect(text("push")).not.toContain("just build")
+  expect(text("push")).not.toContain("task build")
 })
 
 test("release.yml pushes nothing to main: the release goes through a release PR", () => {
