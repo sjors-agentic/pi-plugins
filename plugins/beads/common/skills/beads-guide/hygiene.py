@@ -37,8 +37,7 @@ LENSES = (
     "duplicates",
     "spec",
 )
-# Tier per lens and the agent that runs it on OpenCode and Claude Code. On Pi the
-# coordinator spawns `ledger-auditor` and sets the tier's model explicitly.
+# Tier per lens. The coordinator spawns `ledger-auditor` and sets the tier's model explicitly.
 LENS_TIER = {
     "status": "cheap",
     "stale": "cheap",

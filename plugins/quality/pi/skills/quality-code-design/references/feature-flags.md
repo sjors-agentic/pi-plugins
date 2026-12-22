@@ -37,7 +37,7 @@ substitute a backend wrapper. Review third-party providers as dependencies.
 A provider swap keeps the API; targeting, bucketing and analytics need separate
 migration checks. Verify context mappings and behavior before migration.
 
-**Exception:** OpenCode plugins keep plugin options: the host config is their backend.
+**Exception:** a pi extension keeps its options in the host's `settings.json`: that is its backend.
 Libraries take decisions from their caller and never evaluate flags.
 
 ## Decide at the edge, inject the decision

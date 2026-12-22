@@ -59,4 +59,4 @@ Report:
 7. The ledger path.
 8. A statement that the user's `git status` is unchanged (check it).
 
-In the main session, tell the user to leave with `/mode off` to apply the fix. Keep the report under 600 words, diffs excluded.
+Tell the user to apply the fix in their own checkout. Keep the report under 600 words, diffs excluded.

@@ -6,7 +6,7 @@ scanner does not.
 
 | Upstream skill | Repo | Install |
 |---|---|---|
-| `accessibility` | `addyosmani/web-quality-skills` | `web-quality-skills@addy-web-quality-skills`, via the `design-upstream-preflight` skill |
+| `accessibility` | `addyosmani/web-quality-skills` | via the `design-upstream-preflight` skill |
 
 `web-quality-skills` is MIT with a LICENSE file (Copyright 2026 Addy Osmani). Because
 skill granularity is the whole plugin, it also installs `best-practices`,
@@ -20,7 +20,7 @@ is the PRIMARY measurement route. It runs axe-core in a real browser: its own to
 Chrome installed locally (or set the CHROME_PATH environment variable)". What it removes is
 the ChromeDriver version pairing that stopped the CLI below, not the browser. With no Chrome
 and no `CHROME_PATH`, a scan tests nothing. A server that failed to connect stays
-unavailable until the user reconnects it through the harness (in OpenCode, `/mcps`); an
+unavailable until the user reconnects it through pi (`/mcp`); an
 agent cannot reconnect it.
 
 The axe CLI is the documented FALLBACK, for a multi-URL CI gate only. It needs no install
