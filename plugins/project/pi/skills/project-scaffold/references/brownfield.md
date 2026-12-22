@@ -2,13 +2,13 @@
 
 Detect first: `git rev-parse --is-inside-work-tree` and `git ls-files | wc -l`. Zero tracked
 files is greenfield. Otherwise read before asking: manifests, lockfiles, CI config, hooks,
-formatter configs, `AGENTS.md`/`CLAUDE.md`, `.gitignore`, `mise.toml`, `justfile`/`Makefile`.
+formatter configs, `AGENTS.md`/`CLAUDE.md`, `.gitignore`, `mise.toml`, `Taskfile.yml`/`Makefile`.
 
 1. Inventory. List what exists and what you would add or change.
 2. Before approval, propose one decision per file or setting: KEEP, CHANGE or REMOVE, with
    the lines or behaviour lost for any CHANGE or REMOVE. Never overwrite a hand-written file
    silently; merge into it (a `CLAUDE.md` content folds into `AGENTS.md`; keep the user's
-   hooks and justfile tasks; keep unmanaged text outside anything you add).
+   hooks and Taskfile tasks; keep unmanaged text outside anything you add).
 3. Keep the project's existing choices (package manager, test runner, formatter) unless the
    user asks to standardise (`toolchain-guide`). A project with no formatter config
    gets one that matches its code, committed with a one-time format pass in its own commit
@@ -24,11 +24,11 @@ formatter configs, `AGENTS.md`/`CLAUDE.md`, `.gitignore`, `mise.toml`, `justfile
 
 - Never create a nested git repository (`--vcs none`, `--no-git`, or delete the member's
   `.git`).
-- The root must already cover the member's language in CI and `just check`; if not, add
+- The root must already cover the member's language in CI and `task check`; if not, add
   that language's tooling at the root first (pinned in mise), then the member.
-- Register the member in root CI (a job per member path), the root `justfile` aggregates,
+- Register the member in root CI (a job per member path), the root `Taskfile.yml` aggregates,
   commit scopes if restricted, and `CODEOWNERS` if paths differ.
-- Re-run the root checks (`just check`) and the member's own gate before reporting. Tell the
+- Re-run the root checks (`task check`) and the member's own gate before reporting. Tell the
   user the member's code must live under its own path; the root must not hold a stray
   starter manifest.
 

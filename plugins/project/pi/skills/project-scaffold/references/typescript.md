@@ -79,7 +79,7 @@ TypeScript 7 has a native compiler but no stable programmatic API. Validate fram
 checkers and embedded-language tools before migrating; retain their TypeScript 6
 compatibility path when needed, not just a passing `tsc` run.
 
-## Gate (`just check`)
+## Gate (`task check`)
 
 For the gate, use the selected package manager, formatter/linter, type checker, test runner and
 dependency checker. Preserve the project's existing CI action and lockfile conventions; Bun,

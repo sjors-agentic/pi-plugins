@@ -13,7 +13,7 @@ Without an install: `uvx --with charset-normalizer reuse lint`.
 
 Run it three ways:
 
-- Local: `reuse lint` from `just check`.
+- Local: `reuse lint` from `task check`.
 - CI: `fsfe/reuse-action` pinned by commit SHA, in a job that `ci-gate` requires.
 - Hook (the project's own; it installs both detectors; prek reads the same file; use `reuse-lint-file` for changed files only):
 

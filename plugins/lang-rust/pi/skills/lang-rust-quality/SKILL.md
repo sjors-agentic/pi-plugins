@@ -13,7 +13,7 @@ Run the checks through the shell tool from the crate or workspace root (the dire
 | Lint | `cargo clippy --all-targets --all-features -- -D warnings` |
 | Test | The repository's configured runner (usually `cargo test`); `cargo nextest run` and `cargo test --doc` when the project adopts nextest |
 | Docs | `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features` |
-| Dependencies | Configured `cargo deny check` and an unused-dependency check (`cargo shear` or `cargo machete`), preferably through the project's `just` tasks |
+| Dependencies | Configured `cargo deny check` and an unused-dependency check (`cargo shear` or `cargo machete`), preferably through the project's Task tasks |
 | API break (published libraries) | `cargo semver-checks` (the gate; `cargo-public-api` only for a committed API snapshot) |
 | Mutation (changed code; report-only) | `cargo mutants --in-place --no-shuffle --in-diff git.diff`, built from `git diff -U0 origin/$BASE...HEAD` |
 | Undefined behaviour (unsafe code) | `cargo +nightly miri nextest run` or `cargo +nightly careful test` |
@@ -21,7 +21,7 @@ Run the checks through the shell tool from the crate or workspace root (the dire
 
 Run them in that order and stop at the first failure you need to fix. In a workspace, add `--workspace` to clippy and test, or `-p <crate>` to narrow them. Agents may run `cargo test`, and `cargo build` when needed; `cargo check` is enough for quick feedback. Those builds must use `line-tables-only` debug info, never full debug info. The workspace `[profile.dev] debug = "line-tables-only"` covers it (test inherits dev). When the `Cargo.toml` lacks it, or the effective dev or test setting is anything else (an inherited `CARGO_PROFILE_*_DEBUG` variable, a `[profile.test]` table), prefix the command with `CARGO_PROFILE_DEV_DEBUG=line-tables-only CARGO_PROFILE_TEST_DEBUG=line-tables-only` and suggest the profile to the repository owner. Before Cargo 1.71, which lacks `line-tables-only`, use `1` (limited debug info).
 
-After an edit that spans files or changes a signature, run `cargo check --all-targets` (add `--workspace` in a workspace), or the project's own script or `just`/`make` target, once before handing back. Skip it when you ran `cargo test` or `cargo build` after the edit.
+After an edit that spans files or changes a signature, run `cargo check --all-targets` (add `--workspace` in a workspace), or the project's own script or Task/`make` target, once before handing back. Skip it when you ran `cargo test` or `cargo build` after the edit.
 
 - Use `cargo-nextest` only when the repository is configured for it, and always run `cargo test --doc` separately because nextest does not run doc tests. Keep retries off by default.
 - Unused dependencies use one tool as the gate, never both: `cargo-shear` by default, `cargo-machete` for a quick local pass (expect false positives), nightly `cargo-udeps` for accuracy. They do not replace rustc `dead_code` warnings. Check supported feature and target combinations before deleting findings. `cargo-shear` does not evaluate `cfg` and can miss macro-generated references.

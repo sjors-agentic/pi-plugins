@@ -36,35 +36,48 @@ follow the `ci-github-actions` skill.
 
 ## Locally and in CI
 
-The same `just` recipes run on a laptop and in CI. A laptop runs the fast steps for the
+The same Task tasks run on a laptop and in CI. A laptop runs the fast steps for the
 work at hand; CI runs every step whose inputs the pull request changes (see the tiers
 above), and the nightly runs them all.
 
 | Step | On a laptop | In CI |
 | --- | --- | --- |
-| Regenerate the environment | `just rules-gen` after a schema change; commit the output with it | `rules-drift` fails on any difference |
-| Check the rules | `just rules-check` before each commit that touches a rule | `check` |
-| Bundle build and verification | `just rules-bundle`, if the project commits the bundle | `check`, which uploads it |
-| The case suite | The host engine's runner, such as `just rules-suite python` | Every selected engine |
+| Regenerate the environment | `task rules-gen` after a schema change; commit the output with it | `rules-drift` fails on any difference |
+| Check the rules | `task rules-check` before each commit that touches a rule | `check` |
+| Bundle build and verification | `task rules-bundle`, if the project commits the bundle | `check`, which uploads it |
+| The case suite | The host engine's runner, such as `task rules-suite -- python` | Every selected engine |
 | Conformance | After an engine bump, before the pull request | Every pull request that changes an engine, the case files, the bundle or the baseline; the nightly runs it in full |
 
-```just
-generated := "rules/generated"
+```yaml
+version: '3'
 
-rules-gen:
-    uv run python tools/rules_gen.py schemas/ rules/scopes.yaml --out {{generated}}
-    buf build {{generated}}/proto --exclude-source-info -o {{generated}}/types.binpb
+tasks:
+  rules-gen:
+    desc: Regenerate the rules environment from the schemas.
+    cmds:
+      - uv run python tools/rules_gen.py schemas/ rules/scopes.yaml --out rules/generated
+      - buf build rules/generated/proto --exclude-source-info -o rules/generated/types.binpb
 
-rules-drift: rules-gen
-    test -z "$(git status --porcelain -- {{generated}})" || { git status --porcelain -- {{generated}}; exit 1; }
+  rules-drift:
+    desc: Fail when regenerating changes the committed output.
+    cmds:
+      - task: rules-gen
+      - |
+        test -z "$(git status --porcelain -- rules/generated)" || { git status --porcelain -- rules/generated; exit 1; }
 
-rules-check:
-    go run ./tools/celcheck check --generated {{generated}} rules/
+  rules-check:
+    desc: Check the rules against the generated environment.
+    cmds:
+      - go run ./tools/celcheck check --generated rules/generated rules/
 
-rules-bundle:
-    go run ./tools/celcheck bundle --generated {{generated}} --out {{generated}}/bundle rules/
-    go run ./tools/celcheck verify --generated {{generated}} --sources rules/ {{generated}}/bundle
+  rules-bundle:
+    desc: Build and verify the rules bundle.
+    cmds:
+      - go run ./tools/celcheck bundle --generated rules/generated --out rules/generated/bundle rules/
+      - go run ./tools/celcheck verify --generated rules/generated --sources rules/ rules/generated/bundle
 ```
+
+The generated directory is written literally in each command, not in `vars:`: a `GENERATED=other` argument on the command line overrides a global variable, and would send both generation and the `git status` drift check away from the committed directory, so stale committed output could pass.
 
 `tools/rules_gen.py` and `tools/celcheck` stand for the project's own generator and
 reference checker.

@@ -42,7 +42,7 @@ Tool versions and install commands: the concerns tables in `lang-python-librarie
 CLI framework, HTTP client, logging and settings libraries: ask the user (sources are
 silent). Logging for services follows `toolchain-quality-observability`.
 
-## Gate (`just check`)
+## Gate (`task check`)
 
 `uv lock --check`, `uv run --locked ruff check .`, `uv run --locked ruff format --check .`,
 `uv run --locked pyright`, `uv run --locked pytest -x`, `uv run --locked deptry .`;

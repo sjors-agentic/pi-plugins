@@ -1,8 +1,8 @@
 # Optional capabilities
 
 Offer, never impose. Ask whether the project has the surface at all; skip silently when
-it does not. Each capability adds a pinned tool in `mise.toml`, a `justfile` task that
-`just check` includes, and a CI job. Pin versions at current stable and tell the user.
+it does not. Each capability adds a pinned tool in `mise.toml`, a `Taskfile.yml` task that
+`task check` includes, and a CI job. Pin versions at current stable and tell the user.
 
 ## HTTP API contract (OpenAPI)
 
@@ -15,7 +15,7 @@ OpenAPI), organization for the contact.
   and a worked `/health` `getHealth` example so the gate is green before the first endpoint.
 - Tools: Redocly CLI (`@redocly/cli`, mise `npm:@redocly/cli`) and `oasdiff` (mise
   `github:oasdiff/oasdiff`), pinned in the project's lockfile or mise config (tool list: `toolchain-api`'s Contract tooling table).
-- Source of truth, tasks and required CI gates: `toolchain-api`. Wire these into `just check`:
+- Source of truth, tasks and required CI gates: `toolchain-api`. Wire these into `task check`:
   `redocly lint openapi.yaml` with a committed `redocly.yaml`, and the breaking-change check
   against the PR base: `git show origin/main:openapi.yaml > "$base"` then
   `oasdiff breaking --fail-on ERR "$base" openapi.yaml`, skipped when the base has no spec.
@@ -37,7 +37,7 @@ Ask: which locales ship? Base locale (default `en`)? Where does the Inlang proje
   `"plugin.inlang.messageFormat": { "pathPattern": "./messages/{locale}.json" }`.
 - Catalogs in `messages/<locale>.json` next to the project directory, starting with
   `{ "$schema": "https://inlang.com/schema/inlang-message-format", "hello_world": "Hello, world" }`.
-- A catalog parity check (node script run by `just i18n`) fails when a shipped locale lacks
+- A catalog parity check (node script run by `task i18n`) fails when a shipped locale lacks
   its catalog or keys the base has. Node pinned in mise for it.
 - Only the base catalog is written at setup; each other locale fails the check until its
   catalog exists, which is intended.

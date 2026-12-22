@@ -44,7 +44,7 @@ infrastructure/<stack>/         shared CDK or Terraform; deployable-specific IaC
 
 ## Tasks, CI and releases
 
-- Use the repository's existing version manager and task runner (for example `mise`, `just`, Task) as one thin entrypoint. Graduate to moon or Nx only when a cross-language task graph pays off. Do not rebuild every ecosystem's dependency handling inside another language's tool.
+- Use the repository's existing version manager and task runner (for example `mise`, Task) as one thin entrypoint. Graduate to moon or Nx only when a cross-language task graph pays off. Do not rebuild every ecosystem's dependency handling inside another language's tool.
 - Select CI jobs by what changed (`dorny/paths-filter`). Inputs include contracts, shared libraries, lockfiles and CI config, not only the changed directory. Branch protection and the always-running gate job are in `ci-github-actions`.
 - CODEOWNERS per deployable, plus `schemas/`, `infrastructure/` and CI config. Release each deployable or package on its own with `trunk-dev-release-setup`, and link versions only for components that ship together on purpose.
 

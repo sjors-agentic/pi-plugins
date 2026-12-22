@@ -1,6 +1,6 @@
 # Formatter configuration
 
-Choose a formatter based on the language tools and configure it explicitly in the language's native config. Follow the language's quality skill for formatter and gate. Keep a formatting check in `just check`; do not rely on edit-time formatting.
+Choose a formatter based on the language tools and configure it explicitly in the language's native config. Follow the language's quality skill for formatter and gate. Keep a formatting check in `task check`; do not rely on edit-time formatting.
 
 ## Python: Ruff
 
@@ -29,7 +29,7 @@ ignore = ["E501"]          # ruff format owns line length
 - `lint.select` lists the rules the project enforces; for existing code, start with CI.
 - `ignore = ["E501"]`: `ruff format` sets line length. E501 only flags lines the formatter cannot split (long strings, comments, URLs), and pi-lens reports each one as a blocker.
 - pi-lens prefers the project's own linter and falls back to the one on `PATH` from the global mise config.
-  The project's `mise.toml` pins only what `just check` runs.
+  The project's `mise.toml` pins only what `task check` runs.
 
 ## JavaScript and TypeScript: Biome or oxfmt
 
@@ -64,7 +64,7 @@ Pick one formatter per file type. Never configure two formatters for the same fi
 
 ## Existing code
 
-Commit the config with a one-time format pass (`just fmt`) in its own commit. List that commit in `.git-blame-ignore-revs` so `git blame` skips it.
+Commit the config with a one-time format pass (`task fmt`) in its own commit. List that commit in `.git-blame-ignore-revs` so `git blame` skips it.
 
 ## Opting out
 

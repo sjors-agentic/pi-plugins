@@ -1,11 +1,76 @@
-# justfile
+# Taskfile
 
-One task surface for humans, hooks, worktrunk and CI. Keep the root `justfile` small and put
-per-layer tasks in `.just.d/<layer>.just` imported with `import?` (the optional form: a
-missing file then breaks only its own tasks), or in the root file for a small project. Every
-tool a task invokes must be pinned in `mise.toml` (or `.mise/conf.d/<layer>.toml`), including
-`just` itself, `prek`, `jq` and linters. Use `set shell := ["bash", "-uc"]` and no bash 4
-features (macOS ships bash 3.2: no `mapfile`).
+One task surface for humans, hooks, worktrunk and CI, run by [Task](https://taskfile.dev)
+(go-task). Keep the root `Taskfile.yml` small and put per-layer tasks in
+`taskfiles/<layer>.yml`, included with `flatten: true` and `optional: true` (a missing file
+then breaks only its own tasks), or in the root file for a small project. Every tool a task
+invokes must be pinned in `mise.toml` (or `.mise/conf.d/<layer>.toml`), including Task
+itself (`task = "3.55.0"`, exact, never `latest`), `prek`, `jq` and linters. Start the file
+with `version: '3.55'`, give every task a `desc`, and make `default` run `task --list-all`.
+Task 3.55.0 refuses a root `version: '3'` that includes a `'3.55'` file ("Taskfiles versions
+should match"), and the shared Taskfiles declare `'3.55'`, so use it in the root and in every
+file of the project.
+
+A project in the sjors-agentic estate includes the shared Taskfiles of `ci-workflows` by
+release tag (`?ref=vX.Y.Z`, `flatten: true`; its `docs/taskfiles.md`) and writes only its own
+tasks. The including Taskfile sets `vars: LANGS: <space-separated languages>` and includes one
+shared file per listed language. With `LANGS` unset, the shared `check`, `test` and `ci` run
+nothing and exit 0, so a missing value passes silently. A caller of the shared `lint.yml` that
+uses these remote includes sets `task-required: true` (from v3.5.0), so a Taskfile that fails
+to load fails the job instead of falling back to the built-in checks.
+
+The shared `check` runs only `check-<lang>` for each word in `LANGS`; the all-file hooks are
+the shared `lint`. To make `check` the aggregate this guide describes (hooks, then each
+language gate), exclude the shared `check` and `ci` from the include and define both locally;
+a top-level task with a flattened task's name is a `Found multiple tasks` error:
+
+```yaml
+version: '3.55'
+vars:
+  LANGS: rust python
+includes:
+  ci:
+    taskfile: https://github.com/sjors-agentic/ci-workflows.git//taskfiles/ci.yml?ref=vX.Y.Z
+    flatten: true
+    excludes: [check, ci]
+tasks:
+  check:
+    desc: Hooks on all files, then each language gate.
+    cmds:
+      - task: lint
+      - for: {var: LANGS}
+        task: 'check-{{.ITEM}}'
+  ci:
+    desc: What CI runs, in order.
+    cmds:
+      - task: check
+      - task: test
+```
+
+Excluding `ci` as well keeps the shared `ci` (`lint`, `check`, `test`) from running the hooks
+twice. Probed on Task 3.55.0 with local includes.
+
+Task runs commands in its built-in shell interpreter, not bash. Use no bash 4 features
+(macOS ships bash 3.2: no `mapfile`), and call a script or `bash -c` for bash-only syntax.
+Start a multi-line command with `set -euo pipefail`.
+
+## Values and arguments
+
+- **A safety value goes inline in the command**, not in `env:`, not behind
+  `{{.NAME | default "x"}}` and not as a `NAME=value` argument. An inherited variable of the
+  same name beats an `env:` entry, and `{{.NAME}}` reads the environment when the Taskfile
+  does not define `NAME`, so an inherited `CONFIRM=yes`, bind address or AWS profile would
+  replace the default. Write `BIND=127.0.0.1 cmd`, or `--confirm` as a literal flag, in the
+  command itself. This covers anything that spends money, deploys, binds a network address or
+  picks an account.
+- **A parameter is a raw argument after `--`** (`task deploy -- <ref>`, `{{.CLI_ARGS}}`), never
+  a `NAME=value` variable. Parse it inside the command (`set -- {{.CLI_ARGS}}`), default it
+  there (`"${1:-main}"`), and exit 2 with a usage line on surplus arguments, before any side
+  effect. A task that takes no argument rejects any.
+- **A task reached by more than one path** (`check` through `test` and again by name) sets
+  `run: once`, so its dependency runs one time.
+- **A nested Task call** that must pass its exit code through (a lint's exit 2 for an
+  incomplete run) is `task -x <name>`; plain `task <name>` turns a failure into exit 201.
 
 ## Aggregates
 
@@ -13,8 +78,8 @@ features (macOS ships bash 3.2: no `mapfile`).
 | --- | --- |
 | `setup` | fresh clone: `mise trust --yes`, `mise install --yes`, per-language install tasks, hook install (`prek install --git-dir "$(git rev-parse --absolute-git-dir)"`), capability installs |
 | `setup-worktree` | the shorter list for a linked worktree after copied caches: trust, per-language install (cheap refresh), hook install (a worktree's git dir differs, so shims must be installed per worktree), capability installs |
-| `check` | no formatter or lint fixer in write mode; the baseline hygiene hooks may rewrite (see Fixer hooks): hooks on all files, then each language gate and each capability gate present |
-| `each <phase>` | one phase (`fmt`, `lint`, `test`, `types`, `cov`) across every language |
+| `check` | no formatter or lint fixer in write mode; the baseline hygiene hooks may rewrite (see Fixer hooks): hooks on all files, then each language gate and each capability gate present. With the shared Taskfiles, define it locally as above; the shared `check` has no hooks |
+| `each` | one phase across every language, named after `--` (`task each -- lint`: `fmt`, `lint`, `test`, `types`, `cov`) |
 | `fmt` | the writers |
 | `dev` / `run` | only if the project serves or runs something |
 
@@ -31,7 +96,7 @@ it passes. CI runs the same hooks and fails on any change, so commit what they r
 claim `check` "only checks" or skip these hooks to keep it read-only.
 
 Formatters and safe lint fixes (`cargo fmt`, `ruff format`, `ruff check --fix`, `gofmt -w`,
-`biome check --write`) stay in `just fmt`. Never let `check` run a formatter in write mode; it
+`biome check --write`) stay in `task fmt`. Never let `check` run a formatter in write mode; it
 uses the `fmt-check` form instead.
 
 ## Per-language tasks (names `<lang>-<phase>`)
@@ -55,7 +120,7 @@ tasks never install anything. Add only the tasks whose concern the project has c
 | `mutate-diff` | diff-pr | mutate the combined impact targets (the changed source plus the source mapped from changed, added or deleted tests; `tests-in-ci.md`, "Impact targets"); report survivors, never gate |
 | `mutate` | release | full or sharded mutation run, uncached, in the release-candidate gate only |
 | `fuzz-smoke` | bounded-pr | each target for about 60 seconds, corpus and crashers kept |
-| `fuzz` | scheduled | long campaign; time is a variable (`just fuzz 3600`) |
+| `fuzz` | scheduled | long campaign; time is a variable (`task fuzz -- 3600`) |
 | `api-break` | every-pr + release | libraries only; compare against the last release or `origin/main` |
 | `docs` | every-pr | build the API reference with warnings as errors |
 | `flaky` | scheduled | shuffled order and repeated runs; print the seed |

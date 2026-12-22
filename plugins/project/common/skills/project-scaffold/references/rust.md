@@ -40,7 +40,7 @@ Async runtime, HTTP, logging and serialization crates: use `serde` for serializa
 ask the user for the rest (the sources are silent on them). Structured logging and
 OpenTelemetry follow `toolchain-quality-observability`.
 
-## Gate (`just check`)
+## Gate (`task check`)
 
 `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
 `cargo nextest run --workspace`, `cargo test --doc` (only when a crate has a library target;
