@@ -70,8 +70,8 @@ it. Name the condition.
 
 ## Tiers and capabilities instead of model names
 
-Model names go stale and do not travel between harnesses. Name a model-roles tier (`cheap`,
-`standard`, `strong`, `reviewer`, `orchestrate`) or the capability the work needs.
+Model names go stale and do not travel between harnesses. Name the capability the work needs
+(a cheap model, a strong reasoner, an independent reviewer).
 
 ## Stable text first
 

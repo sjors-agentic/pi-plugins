@@ -2,29 +2,15 @@
 
 TypeScript and JavaScript skills: the install, lint, type-check and test commands to run
 through the shell tool and in CI, test-runner idioms, monorepo and package layout, the
-type-safety rules, and the Bun and Node profiler and benchmark tooling. Formatting is OpenCode's built-in formatter (`"formatter": true`); see
-[docs/formatters.md](../../docs/formatters.md).
-
-Replaces the TypeScript half of the former `languages` plugin, which ported the
-omp-plugins `typescript` plugin. Its `typescript_quality` tool is not ported, and the
-`typescript-type-safety` rule (which omp attached to `*.ts`, `*.tsx` and `*.mts` files) is
-part of `lang-typescript-types`.
+type-safety rules, and the Bun and Node profiler and benchmark tooling. The type-safety rules are
+in `lang-typescript-types`. Formatter config per language is in the `project-scaffold` skill's `formatters.md`.
 
 ## Install
-Install the Pi package from npm:
+
+Install the pi package from npm:
 
 ```sh
 pi install npm:@srobroek/pi-lang-typescript
-```
-
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/lang-typescript/opencode'
-```
-
-Claude Code install the same skills from this repository's marketplace:
-
-```sh
-claude plugin install lang-typescript@harness-plugins
 ```
 
 ## Skills
@@ -32,8 +18,7 @@ claude plugin install lang-typescript@harness-plugins
 Each skill is listed to the model and loads from its own description; there is no router skill.
 The profiling skill is also reached through the `quality` plugin's `quality-profiling` skill.
 
-The plugin registers these skills from `skills/`, unless a skill with the same id
-already exists:
+The plugin ships these skills:
 
 - `lang-typescript-libraries`: compare Node and Bun library defaults before writing
   code; web, data, messaging, AWS, telemetry, AI, CLI, testing and security references.

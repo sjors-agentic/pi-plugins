@@ -1,13 +1,10 @@
 # design
 
-UI and UX design for OpenCode: the vendored impeccable skill, eight workflow skills, five design rules as skills,
-four design subagents, nine beads formulas with a `design_setup` tool that installs
-them, a `design_impeccable_scan` tool that runs impeccable's detector, and optional
-accessibility, wireframing and Storybook MCP integrations.
-
-The pi package `@srobroek/pi-design` ships the same skills and agents. It adds a
-Playwright browser, a `/design-review` prompt and a `/council-product` prompt.
-See [pi](#pi).
+UI and UX design for pi: the vendored impeccable skill, workflow skills, five design rules as
+skills, four design subagents, nine beads formulas with a `design_setup` tool that installs
+them, a `design_impeccable_scan` tool that runs impeccable's detector, a Playwright browser,
+a `/design-review` prompt and a `/council-product` prompt, and accessibility and wireframing
+MCP integrations. See [Install and setup](#install-and-setup).
 
 ## Skills
 
@@ -26,8 +23,7 @@ body maps each situation to a skill file, by a path relative to its own director
 | `ui-review` | VERIFY | Drive the rendered surface: ARIA snapshot, computed styles, keyboard walk, three widths |
 | `accessibility-audit` | CRITIQUE | WCAG 2.2 AA with measured values |
 
-On omp these five were rules; here they are skills the workflow skills and agents
-load by name:
+Five design rules are skills the workflow skills and agents load by name:
 
 | Skill | When |
 | --- | --- |
@@ -40,21 +36,19 @@ load by name:
 ## impeccable
 
 The plugin ships [impeccable](https://github.com/pbakaus/impeccable)'s skill pack, its
-`SKILL.md`, `reference/` and `scripts/`, as the `impeccable` skill on OpenCode, Claude Code
-and pi. Installing the plugin installs it; `impeccable install` is not needed. `design-guide`
+`SKILL.md`, `reference/` and `scripts/`, as the `impeccable` skill. Installing the plugin installs it; `impeccable install` is not needed. `design-guide`
 loads it first for any new or redesigned UI, and `ui-ux-specialist` and `ui-implementer` load
 it before they start.
 
 - Pin: release `skill-v4.13.16`. `scripts/impeccable-pins.json` approves the tarball's sha256,
   and the vendor script refuses to extract a tarball that does not match it.
-  `common/skills/impeccable/NOTICE` records the commit and the approved digest. Each harness gets upstream's own compiled form for that harness:
-  the Claude Code plugin form, and the OpenCode and pi forms with their project install path
+  `common/skills/impeccable/NOTICE` records the commit and the approved digest. The skill is upstream's own pi form with its project install path
   made relative to the skill directory.
 - Engine: the skill's `scripts/impeccable` launcher runs the impeccable CLI on `PATH`, or an
   engine already in `~/.impeccable`. With neither, it prints the install command and exits
   127. It downloads the engine only with `IMPECCABLE_ALLOW_DOWNLOAD=1`, which an agent sets
   only after you agree, so nothing is fetched unasked.
-- Not shipped: upstream's Claude Code agents (`impeccable-*`) and its hooks. The skill falls
+- Not shipped: upstream's agents (`impeccable-*`) and its hooks. The skill falls
   back to its `reference/degraded/` paths without those agents.
 - Licence: Apache-2.0, Copyright 2025 Paul Bakaus. `reference/ios.md` and
   `reference/android.md` derive from ehmo's MIT `platform-design-skills`, so they are
@@ -76,60 +70,32 @@ in the script, `package.json` and this README, and runs `bun run build`. It fail
 upstream launcher no longer has the line its download guard is anchored to.
 
 Renovate watches the `skill-v*` tags and opens a pull request that moves `IMPECCABLE_VERSION`.
-The `renovate-regenerate` workflow then downloads that release and approves the sha256 of its
-own download. It re-vendors the pack and pushes the result to the pull request, which never
-merges on its own: read the vendored diff before you merge it.
+Run `bun scripts/vendor-impeccable.ts` in that pull request (the script approves a version only
+against `scripts/impeccable-pins.json`), and read the vendored diff before you merge it.
 
 The vendored text stays as upstream wrote it, apart from the install paths, the listing
 description and the launchers' download guard. Changes to the skill's behavior go in an overrides page instead:
 
-- [`impeccable-overrides.md`](common/skills/design-guide/references/impeccable-overrides.md)
+- [`impeccable-overrides.md`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/design/common/skills/design-guide/references/impeccable-overrides.md)
   in `design-guide`, for example a smaller harden pass and no sign-in prompt.
 - `design-guide` and the agents that use `impeccable` load it after the skill.
 
 ## Agents
 
-| Agent | Role | Permissions |
+| Agent | Role | Limits |
 | --- | --- | --- |
-| `ui-ux-specialist` (steps 150) | Leads multi-component UI work through GROUND, GATE INTENT, SPECIFY, BUILD, VERIFY, CRITIQUE, RECONCILE, GATE ACCEPT | may spawn only `design-critic`, `a11y-auditor`, `explore` and `general` |
-| `ui-implementer` (steps 150) | Builds one UI unit on existing tokens and components, verified at 1440, 768 and 375 px; escalates anything bigger | no web search or fetch, no subagents |
-| `design-critic` (steps 60) | Read-only critique for hierarchy, rhythm and generated-UI tells | no edit, shell or subagents |
-| `a11y-auditor` (steps 60) | Read-only WCAG 2.2 AA audit with measured values | no edit or subagents; shell only for preflight probes and the axe CLI fallback, by prompt |
+| `ui-ux-specialist` | Leads multi-component UI work through GROUND, GATE INTENT, SPECIFY, BUILD, VERIFY, CRITIQUE, RECONCILE, GATE ACCEPT | may start only `design-critic`, `a11y-auditor`, `scout` and `worker` |
+| `ui-implementer` | Builds one UI unit on existing tokens and components, verified at 1440, 768 and 375 px; escalates anything bigger | no web search or fetch, no subagents |
+| `design-critic` | Read-only critique for hierarchy, rhythm and generated-UI tells | no edit, shell or subagents |
+| `a11y-auditor` | Read-only WCAG 2.2 AA audit with measured values | no edit or subagents; shell only for preflight probes and the axe CLI fallback, by prompt |
 
-All four are `subagent` agents converted with `scripts/convert-agent.ts`.
-`design-critic` and `a11y-auditor` are composed by `bun run build` from
-`agents.src/<id>.md` and the shared review core (`plugins/lib/src/review-core.md`,
-see [agent-reviewer](../agent-reviewer/README.md)); `ui-implementer` is composed the
-same way and includes the `standards` part of the shared coding core
-(`plugins/lib/src/coding-core.md`): research first and compare with the
-`lang-<language>-libraries` standards before writing your own code. Edit the source, not `agents/`. Their
-first line is `VERDICT: PASS|MINOR|MAJOR`. Their
-permissions are tool allowlists (a deny on every action, then allows), so a tool an
-agent does not need is left out of its requests: each gets read, grep, glob, Code
-Mode, the `lsp_*` tools, the `browser` tools and the `design_*` tools, plus the edit,
-shell and web access its row allows. Skills are allowed by family: `design-*` and
-`ui-*` for all four, plus `accessibility-audit` and the upstream `accessibility` skill
-for `a11y-auditor`, the rest of the design skills (`accessibility-audit`,
-`motion-design`, `wireloom`) and the coding families (`lang-*`, `quality-*`,
-`toolchain-*`) for `ui-implementer`, and every design skill and the
-upstream skills `design-upstream-preflight` routes to for `ui-ux-specialist`. Rules are added after any you
-configure for an agent with the same id. `ui-ux-specialist`
-spawning children while it runs as a subagent needs `experimental.subagent_depth`
-of 2 or more. `ui-ux-specialist` runs at most 150 steps. The agents pin no model;
-each declares a model tier through the `x-opencode-model-role` request header, so
-with the model-roles plugin that tier picks its model, and without it the agent
-inherits the caller's model:
+All four are pi-subagents agents, from `common/agents/<id>.pi.md`. Their first line is
+`VERDICT: PASS|MINOR|MAJOR`. They run in the background (`async: true`) so that they get the
+package's Playwright browser. The agents and their tools are listed under
+[Agents on pi](#agents-on-pi).
 
-| Agent | Model tier |
-| --- | --- |
-| `ui-ux-specialist` | `strong` |
-| `ui-implementer` | `strong` |
-| `design-critic` | `reviewer` |
-| `a11y-auditor` | `reviewer` |
-
-The browser steps need a browser the agent can drive: the OpenCode desktop browser
-tools, a browser MCP server, or Playwright through the shell. The `ui-review` skill's
-`references/tools.md` maps each step to both.
+The browser steps need a browser the agent can drive: the package's Playwright MCP server, or
+Playwright through the shell. The `ui-review` skill's `references/tools.md` maps each step to both.
 
 ## Tools
 
@@ -138,21 +104,12 @@ tools, a browser MCP server, or Playwright through the shell. The `ui-review` sk
 | `design_setup` | Copies the nine formulas into a beads workspace's `.beads/formulas/`. Identical copies stay; a divergent copy is refused unless `force=true`; a symlinked `.beads` or formulas path is refused. The workspace needs `.beads/` already (`bd init`). |
 | `design_impeccable_scan` | Runs `impeccable detect --json`, with the impeccable on `PATH` or a cached engine, over files, directories or a URL (optional `viewport`, `noConfig`, `timeoutSeconds`) and returns the JSON. Exit 0 is clean, 2 is findings, 1 is a target it could not scan. |
 
-Both tools run under your permission rules: an allowed call runs without a prompt, and a
-deny or ask rule always wins. `design_impeccable_scan` runs the impeccable on `PATH`, or, on
-macOS and Linux, the vendored skill's launcher over an engine already cached in `~/.impeccable`,
-with `IMPECCABLE_ALLOW_DOWNLOAD` removed from its environment. With neither it refuses at once
-and names `mise use -g npm:impeccable`. It has no npx fallback and never downloads anything.
-To prompt before every run, set the plugin option `confirmScan` to `true` (default `false`):
-
-```jsonc
-{
-  "plugins": [{
-    "package": "github:sjors-agentic/harness-plugins::path:plugins/design/opencode",
-    "options": { "confirmScan": true }
-  }]
-}
-```
+`design_impeccable_scan` runs the `impeccable` on `PATH` without a prompt. When impeccable is not
+on `PATH`, the tool asks you to approve the npx download. A session that cannot ask, such as a
+subagent or `pi -p`, gets a refusal and the command that installs impeccable (`mise use -g
+npm:impeccable`). The impeccable `PostToolUse` hook is not shipped: it ran impeccable's launcher
+after every UI file write and fetched the engine from the network unasked. Instead the formulas
+and `ui-ux-specialist` run the tool once the changed UI is finished.
 
 Detector findings are a coarse corroborating signal: HTML-engine findings can carry
 `"line": 0`, so the critique confirms each one on the rendered surface.
@@ -161,7 +118,7 @@ Detector findings are a coarse corroborating signal: HTML-engine findings can ca
 
 Install them with the `design_setup` tool, or copy `formulas/*.formula.toml` into
 `<repo>/.beads/formulas/` (or `~/.beads/formulas/`) yourself; `bd formula list` then
-shows them. They need bd 1.4 and the beads plugin.
+shows them. They need bd 1.4 and the `beads` plugin.
 
 Three tiers are poured, one molecule per piece of work:
 
@@ -196,40 +153,20 @@ admits a spawn of that agent and blocks a spawn of any other.
 
 ## MCP servers
 
-The plugin ships the pinned accessibility and wireframe servers in [`.mcp.json`](.mcp.json).
-In OpenCode they are off by default; enable only the integrations a frontend project
-uses. The optional `storybook` server is OpenCode-only and off by default.
+The plugin ships the pinned accessibility and wireframe servers in
+[`common/.mcp.json`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/design/common/.mcp.json). Both start in every session that loads the package,
+with no frontend detection.
 
-| Server | Default | Command | Used by |
-| --- | --- | --- | --- |
-| `accessibility-scanner` | off | `npx -y accessibility-scanner-mcp@0.3.1` | Automated measurement route of `accessibility-audit` and `a11y-auditor`; needs a local Google Chrome or `CHROME_PATH` |
-| `wire-dsl` | off | `npx -y @wire-dsl/mcp-server@0.1.3` | Vector wireframes for `design-prototype` |
-| `storybook` | off | remote `http://localhost:6006/mcp` | Component documentation for `design-component-truth` and `ui-review`, served while `storybook dev` runs with `@storybook/addon-mcp` |
+| Server | Command | Used by |
+| --- | --- | --- |
+| `accessibility-scanner` | `npx -y accessibility-scanner-mcp@0.3.1` | Automated measurement route of `accessibility-audit` and `a11y-auditor`; needs a local Google Chrome or `CHROME_PATH` |
+| `wire-dsl` | `npx -y @wire-dsl/mcp-server@0.1.3` | Vector wireframes for `design-prototype` |
 
-`storybook` is off because it answers only while Storybook runs; turn it on with
-`mcpServers` in a project that runs it. OpenCode connects without OAuth. It is
-OpenCode-only and not in `.mcp.json`.
+The `ui-review` and `design-component-truth` skills can use a Storybook MCP server, served
+while `storybook dev` runs with `@storybook/addon-mcp`. The package does not ship it; add it to
+your own `mcp.json`.
 
-`mcp: "auto"` (default) adds enabled servers only in frontend projects; `"always"`
-adds them in any project and `"off"` disables all plugin servers. Each server is
-independently controlled by `mcpServers`; opt in by name:
-
-```jsonc
-{
-  "plugins": [{
-    "package": "github:sjors-agentic/harness-plugins::path:plugins/design/opencode",
-    "options": {
-      "mcp": "auto",                           // "auto" (default), "always", or "off" for all plugin servers
-      "mcpServers": { "accessibility-scanner": true, "wire-dsl": true, "storybook": true }
-    }
-  }]
-}
-```
-Claude Code gets the same `.mcp.json` from the marketplace. Those servers start in
-every project in that harness unless disabled in its MCP settings; enable them only
-for projects that use them. Add `storybook` there yourself.
-
-## pi
+## Install and setup
 
 Install the package in each frontend project:
 
@@ -260,13 +197,6 @@ pinned Playwright MCP, so the browser revision matches the one the server looks 
 npx -y @playwright/mcp@0.0.86 install-browser chromium chromium-headless-shell
 ```
 
-### Scan tool
-
-`design_impeccable_scan` runs the `impeccable` on `PATH` without a prompt. When
-impeccable is not on `PATH`, the tool asks you to approve the npx download. A session
-that cannot ask, such as a subagent or `pi -p`, gets a refusal and the command that
-installs impeccable. The timeout and the output limit are the same as in OpenCode.
-
 ### Browser
 
 The extension registers a `playwright` MCP server. It runs Playwright MCP with an in-memory
@@ -295,9 +225,9 @@ only workspace root. Snapshots, screenshots and the other files the tools save g
 The extension deletes the directory when the session ends, so copy a file you want to keep.
 A write outside that root fails with "File access denied", and the server blocks `file:` URLs.
 
-`pi-src/playwright-tools.json` records the 25 tools the pinned release offers. After a
-version bump, record it again with `bun scripts/record-playwright-tools.ts`.
-The design tests check each recorded tool that takes a file, a path or code.
+`pi-src/playwright-tools.json` records the 25 tools the pinned release offers. The design
+tests check each recorded tool that takes a file, a path or code, and fail on a tool a version
+bump adds or changes, so review it by hand.
 
 A `playwright` server in your `mcp.json` replaces this one. Pi gives a server that an
 extension registers only to background subagents. So the four design agents set
@@ -411,66 +341,9 @@ All four advisors only read files.
 
 `council-ux` and `council-user` are new in this package.
 
-### Not on pi
-
-- The `confirmScan`, `mcp` and `mcpServers` options, and the Storybook server.
-- Frontend detection: `accessibility-scanner` and `wire-dsl` connect in every session
-  that loads the package.
-
-## Changes from omp
-
-- Rules became skills, and `skill://` and `rule://` references name the skill or use
-  a relative path.
-- Browser steps no longer use the omp `browser`/`computer` helpers through `eval`
-  (`tab.ariaSnapshot()`, `tab.emulate`, `tab.diffScreenshot`, Tern and relay modes).
-  They name what each step measures; `ui-review/references/tools.md` maps each step to
-  the OpenCode desktop browser tools and to Playwright, and the console and viewport
-  probes use Playwright's API. Native surfaces use a desktop accessibility inspector.
-- Dev servers run as background shell processes instead of omp's named `bash`
-  services and `proc://` listing.
-- The accessibility scanner is an MCP tool call instead of an `xd://` device write;
-  image generation and `inspect_image` are described as harness tools when present.
-- `design-upstream-preflight` installs an upstream skill through Claude Code
-  (`claude plugin install`) or, for OpenCode, a clone added to the `skills` config,
-  instead of `omp plugin install`. `a11y-auditor` reports a missing upstream instead
-  of installing it.
-- The agents' `autoloadSkills` became a "load these skills" line; `scout` became
-  `explore`; the delivery `researcher` and `operator` children became a web search and
-  the built-in `general` agent.
-- The beads formulas name skills instead of `skill://` and `rule://` URIs, the browser
-  tools or a desktop accessibility inspector instead of `browser` and `computer`, an
-  LSP rename instead of the `lsp` tool, and Playwright's `page.emulateMedia` instead of
-  `tab.emulate`. Their critique steps run `design_impeccable_scan` instead of npx.
-- `mol-design-a11y` and `mol-design-iterate` make `round` required: it had a default,
-  and `bd mol bond` fails on a var it was not passed even when the formula declares a
-  default.
-- The impeccable `PostToolUse` hook became the `design_impeccable_scan` tool. The hook
-  ran impeccable's launcher after every UI file write, which fetches the engine from
-  the network unasked; impeccable itself tells a harness without its hook to run
-  `detect` once the changed UI is finished, which is where the formulas and
-  `ui-ux-specialist` run the tool. The launcher-path note for
-  `impeccable-asset-producer` is dropped with it: that agent is not registered here.
-
 ## Attribution
 
 `design-md`, `impeccable`, `ui-microcopy` and `wireloom` carry vendored upstream material; each
 skill directory has its LICENSE and NOTICE. The other upstream skills the workflow
 routes to are installed from their authors, never bundled; see
 `design-upstream-preflight`.
-
-## Install
-
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/design/opencode'
-```
-
-Claude Code install the skills and MCP servers, not the agents, from this
-repository's marketplace:
-
-```sh
-claude plugin marketplace add sjors-agentic/harness-plugins
-claude plugin install design@harness-plugins
-
-```
-
-For pi, see [pi](#pi).

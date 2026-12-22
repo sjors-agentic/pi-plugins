@@ -10,34 +10,27 @@ installs the formulas, and nothing switches that off.
 
 ## Install
 
-| Harness | Install |
-| --- | --- |
-| OpenCode | `opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/speckit-beads/opencode'` |
-| Claude Code | `speckit-beads@harness-plugins` from this repository's marketplace |
-| pi | `pi install npm:@srobroek/pi-speckit-beads` |
+```sh
+pi install npm:@srobroek/pi-speckit-beads
+```
 
 | Tool | Needed for | Version |
 | --- | --- | --- |
 | `bd` | The beads workspace, the formulas and the task state. Setup and the tasks.md guard ask `bd -C <repository> where`. Required. | 1.4.0 or later |
 | `specify` | `speckit_setup`'s `specify init` and extension installs | 1.4.0 or later |
 
-On pi, a session start reports a missing or too-old tool with its install hint
+A session start reports a missing or too-old tool with its install hint
 (`mise use -g aqua:gastownhall/beads`, `mise use -g pipx:specify-cli`).
 
 ## From the `speckit` plugin
 
-- The OpenCode entry is `plugins/speckit-beads/opencode`, and the plugin id is
-  `srobroek.speckit-beads`. Move the options to that entry.
-- Claude Code installs it as `speckit-beads@harness-plugins`, without the beads plugin.
 - `speckit_setup` has no input that skips beads. It refuses every input it does not know.
 - The `speckit-ledger` skill holds the task graph rules. The workflow, the formulas and
   the agents load it instead of the beads plugin's skills.
 
 ## Options
 
-OpenCode takes them as the plugin's `options`, and Claude Code takes none.
-
-pi reads the same keys from the `speckit-beads` key of its user settings,
+The extension reads these keys from the `speckit-beads` key of the user settings,
 `~/.pi/agent/settings.json` (`$PI_CODING_AGENT_DIR/settings.json`). For example,
 `{ "speckit-beads": { "tasksGuard": false } }` turns the tasks.md guard off. The extension ignores
 a project's `.pi/settings.json`, so a repository cannot switch a guard off. Without the key, the
@@ -46,22 +39,18 @@ warning at session start. So does a `settings.json` that is unreadable or not va
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `integration` | `codex` (OpenCode), `pi` (pi) | The spec-kit integration that `speckit_setup` passes to `specify init`. `codex` writes the commands as skills under `.agents/skills/`, where OpenCode finds them. `pi` writes prompt templates under `.pi/prompts/`, and pi runs each as `/speckit.<command>`. |
+| `integration` | `pi` | The spec-kit integration that `speckit_setup` passes to `specify init`. `pi` writes prompt templates under `.pi/prompts/`, and pi runs each as `/speckit.<command>`. |
 | `tasksGuard` | `true` | Refuse writes of `specs/*/tasks.md` where beads is active. |
 | `implementRedirect` | `true` | Where beads is active, replace the implement command with the beads route and point the analyze command at the task beads. |
 | `blockTasksToIssues` | `true` | Refuse the taskstoissues commands where beads is active. |
 | `workflow` | `true` | Add the workflow instructions to sessions in a SpecKit repository. |
-| `agents` | `true` | OpenCode: register the `speckit-sync` and `speckit-verify` subagents. |
-| `specAgent` | `"auto"` | OpenCode: register the primary `spec` agent. `"auto"`: only where the location, or the project root it lies inside, holds `.specify/`; `true`: everywhere; `false`: never. |
 
 ## Tools
 
-OpenCode and pi get the three tools. Claude Code gets the manual steps in the
-`speckit-setup` skill instead. The tools run in the session's SpecKit workspace: the
-session's directory when it holds `.specify/`, else the project root when the directory
-lies inside it and the root holds `.specify/`. OpenCode takes the project root from the
-session's project. pi takes the nearest directory that holds `.git`. Agent registration
-and the workflow instructions use the same workspace.
+The extension registers three tools. They run in the session's SpecKit workspace: the
+session's directory when it holds `.specify/`, else the nearest directory that holds `.git`
+when the session's directory lies inside it and that directory holds `.specify/`. The
+workflow instructions use the same workspace.
 
 `speckit_setup` bootstraps the session's repository. Every phase reports `done`,
 `skipped` (already present or an extension could not install) or `failed`.
@@ -161,11 +150,11 @@ it cannot run.
 
 | Surface | Behavior |
 | --- | --- |
-| File writes of `specs/*/tasks.md` | Refused. OpenCode: `edit`, `write` and `patch`, including patch move destinations. Claude Code: `Edit` and `Write`. pi: `edit` and `write`, with an `@` or `~` path read as pi reads it. The guard asks the target's own repository. |
+| File writes of `specs/*/tasks.md` | Refused: `edit` and `write`, with an `@` or `~` path read as pi reads it. The guard asks the target's own repository. |
 | Shell writes of `specs/*/tasks.md` | Refused: redirects, `tee`, `cp`/`mv` destinations, `sed -i`, `touch` and similar, resolved against the call's working directory. Reads run. |
-| Implement command | Becomes the beads route: work the task beads under the molecule's `implement` step. OpenCode rewrites the `speckit-implement` skill. pi rewrites a typed `/speckit.implement` or `/skill:speckit-implement`, and keeps the words after it. A `read` of the prompt or skill file returns the route too. |
-| Analyze command | Gets a beads preamble ahead of the upstream text. The preamble drops `--require-tasks --include-tasks` from the prerequisite script. It also says to read the task beads where the command reads tasks.md. The spec and plan analysis stays as upstream wrote it. OpenCode adds the preamble to the skill. pi sends it as a message with a typed `/speckit.analyze`, and adds it to a `read` of the prompt file. |
-| `speckit-taskstoissues`, `speckit-github-taskstoissues` | Refused. OpenCode: the `skill` tool does not load them, and their content becomes the refusal. pi: a typed command stops and shows the refusal. A `read` of the file returns it. |
+| Implement command | Becomes the beads route: work the task beads under the molecule's `implement` step. The extension rewrites a typed `/speckit.implement` or `/skill:speckit-implement`, and keeps the words after it. A `read` of the prompt or skill file returns the route too. |
+| Analyze command | Gets a beads preamble ahead of the upstream text. The preamble drops `--require-tasks --include-tasks` from the prerequisite script. It also says to read the task beads where the command reads tasks.md. The spec and plan analysis stays as upstream wrote it. It goes out as a message with a typed `/speckit.analyze`, and is added to a `read` of the prompt file. |
+| `speckit-taskstoissues`, `speckit-github-taskstoissues` | Refused: a typed command stops and shows the refusal. A `read` of the file returns it. |
 
 On interactive Pi, the main agent starts `speckit_watch` for the selected implement
 step, but only after you typed `/speckit.implement`, the step's prerequisites and
@@ -187,31 +176,21 @@ its preflight, for example on an authentication error. The watch never clears it
 time alone, since that could stack stale wakes. After two minutes with ready beads waiting, it
 warns once. Run `/reload`, which rebinds the extension and drops the watch, then run
 `/speckit.implement` again. Until then, finishing workers still prompt a readiness check.
-Other hosts check readiness after workers finish but do not watch in the background.
 
 Upstream writers the guard denies: `speckit-tasks`, `speckit-converge` (it appends a
 `## Phase N: Convergence` section), and the bugfix, cleanup, iterate, reconcile and
 refine extensions.
 
-On OpenCode, project skills load after plugins, so the skill transform registers again
-whenever a `skill.updated` event shows upstream content.
-
 ## Workflow instructions
 
-`opencode/instructions/speckit-workflow.md` holds the beads workflow contract and
+`shared/instructions/speckit-workflow.md` holds the beads workflow contract and
 command routing. Its BEADS section has the agent run `bd prime` once per session and
 load `speckit-ledger`.
 
-- **OpenCode:** a session gets it in its system prompt when it has a SpecKit workspace
-  (see Tools) at its first request. That decision holds for the whole session, also
-  across a server restart. The system prompt stays the same, and the prompt cache of the
-  provider holds. The two speckit subagents do not get it.
-- **pi:** every run in a SpecKit workspace gets it as the `speckit_workflow` system prompt
-  section. pi sends only the sections that change. A section that appears after setup
-  costs one patch message and keeps the prompt cache.
-- **OpenCode and pi:** a run that started without it and calls `speckit_setup` gets the
-  text in the tool result.
-- **Claude Code:** gets no workflow text, because the text names the OpenCode and pi tools.
+Every run in a SpecKit workspace gets it as the `speckit_workflow` system prompt
+section. pi sends only the sections that change. A section that appears after setup
+costs one patch message and keeps the prompt cache. A run that started without it and
+calls `speckit_setup` gets the text in the tool result.
 
 ## Agents
 
@@ -231,30 +210,19 @@ load `speckit-ledger`.
 It has three entry paths: a new spec, a resume of an existing spec id or run root (no
 new number), and a verify-return that routes verification to `speckit-verify`.
 
-On OpenCode it is a primary agent. It asks the user with the question tool the harness
-gives it, or in plain text if none.
+Its boundary is its prompt's, not a permission: pi has no per-path edit or shell rules, so
+only the tasks.md guard enforces part of it.
 
 | Boundary | Allowed |
 | --- | --- |
-| Steps | 100 |
-| Edits | Any file. Its prompt keeps it to spec artifacts, and commits go through `speckit_commit`, which stages only `specs/` and `.specify/` |
-| Shell | `bd` (including the beads write-lock runner), `specify`, `.specify/` scripts, and `git` status, diff, log, show, branch, rev-parse, ls-files, merge-base, switch. Branch deletion, renames and forced moves, and discarding or forced switches are denied. |
-| Tools | read, grep, glob, LSP, `question`, `execute` (for `parley_ask`, `speckit_setup`, `speckit_start`), `speckit_*` (commits go through `speckit_commit`) |
+| Edits | Spec artifacts only; commits go through `speckit_commit`, which stages only `specs/` and `.specify/` |
+| Shell | `bd` (including the beads write-lock runner), `specify`, `.specify/` scripts, and `git` status, diff, log, show, branch (listing), switch. Branch deletion, renames and forced moves, and discarding or forced switches are denied. |
 | Skills | `speckit-*` (this plugin's and spec-kit's), `quality-*` |
-| Subagents | `explore`, `researcher`, `architect`, `speckit-verify`, `speckit-sync` |
+| Subagents | `scout`, `researcher`, `architect`, `speckit-verify`, `speckit-sync` |
 
-Everything else is denied, including `git push` and web access. It writes spec artifacts
-and never implements product code; that boundary is its prompt's, not a permission.
+It never runs `git push` and never implements product code.
 
-It carries the `strong` model tier: the spec, plan and task breakdown decide what every
-implementer builds, and the agent writes no code, so its token volume stays small next
-to the implementation it directs.
-
-Each location runs its own plugin instance, so with `specAgent: "auto"` the agent is
-listed (and in the primary-agent cycle) only in SpecKit repositories. A `speckit_setup`
-that creates `.specify/` at the location registers it without a restart.
-
-On pi it is a pi-subagents agent, from `common/agents/spec.pi.md`. Its own session loads
+It is a pi-subagents agent, from `common/agents/spec.pi.md`. Its own session loads
 this package's extension (`subagentOnlyExtensions`). It has the `speckit_*` tools, the
 guard and the workflow section even where the parent session does not load the package.
 
@@ -264,49 +232,20 @@ guard and the workflow section even where the parent session does not load the p
 - Questions go to the user through `contact_supervisor`. It ends with a report for its
   supervisor.
 
-pi has no per-path edit or shell rules, so for this subagent the boundary above is an
-instruction. Only the tasks.md guard enforces part of it.
-
-#### Spec mode on pi
-
-With `@srobroek/pi-agent-modes` installed, this package also offers `spec` as a main-session
-mode: `/mode spec`, or `Ctrl+Alt+M` (Ctrl+Option+M), where it comes after `concept` in the
-cycle. The mode appears only in sessions that load this package. The modes extension
-enforces its rules on every tool call:
-
-- Edits under `specs/` and `.specify/` run. Any other edit asks you first.
-- The shell allowlist and the branch and switch denials above apply. Any other command asks
-  you first. The guard refuses `git push` and `rm -rf`.
-- The tools are pi's file tools, bash, `subagent` and the three `speckit_*` tools.
-- The helpers are the subagent's.
-- The role is this agent's prompt. A note tells it to ask you directly instead of through
-  `contact_supervisor`.
-
-`/mode off` restores your tools. The mode guards only the main session. A `spec` subagent
-keeps the instruction-only boundary.
-
 ### Subagents
 
 | Agent | Spawn with |
 | --- | --- |
-| `speckit-sync` (steps 60) | `scope: drift` / `conflicts` / `both` |
-| `speckit-verify` (steps 60) | `mode: requirements` / `tasks` / `review` |
+| `speckit-sync` | `scope: drift` / `conflicts` / `both` |
+| `speckit-verify` | `mode: requirements` / `tasks` / `review` |
 
-On OpenCode the two subagents are read-only (edits denied) and carry the `reviewer`
-model tier in `request.headers.x-opencode-model-role`. With the model-roles plugin they
-run on that tier's model, otherwise on the parent's. They pin no model. Both are hidden
-from the subagent catalog, since the formulas and the workflow instructions spawn them by
-id, and neither gets Code Mode. `speckit-verify` may load the `quality-*` skills, and
-`speckit-sync` only `speckit-ledger`.
-
-On pi each has the file-reading tools and bash, from `common/agents/<id>.pi.md`, and no
+Each has the file-reading tools and bash, from `common/agents/<id>.pi.md`, and no
 write tool. Both declare `acceptanceRole: read-only`, so pi-subagents asks them for no
 writer's acceptance report. pi-subagents saves the reply to `<id>.md` in the output
-directory of the run.
+directory of the run. Formulas and the workflow instructions spawn them by id.
+`speckit-verify` may load the `quality-*` skills, and `speckit-sync` only `speckit-ledger`.
 
-`speckit-verify` is composed by `bun run build` from `agents.src/speckit-verify.md` and
-the evidence and report parts of the shared review core (`lib/src/review-core.md`);
-edit the source, not `agents/`. Its reply starts with `VERDICT: PASS|GAPS`.
+`speckit-verify`'s reply starts with `VERDICT: PASS|GAPS`.
 
 Formula steps that spawn them set `execution_agent_type` to the agent id, with
 `execution_agent_mode` or `execution_agent_scope` beside it. A spawn for such a step
@@ -332,29 +271,6 @@ without it the skill reports the missing guidance.
 
 - Depth: `speckit-lean`, `speckit-feature`
 - Bonds: `mol-speckit-iterate`, `mol-speckit-fix-findings`, `mol-speckit-bugfix`, `mol-speckit-refine`
-
-## Claude Code
-
-Claude Code gets these parts:
-
-- the `speckit-setup`, `speckit-ledger` and `speckit-bugfix` skills, with the manual steps
-  for setup and spec start
-- the `speckit-sync` and `speckit-verify` subagents
-- the formulas, under `${CLAUDE_PLUGIN_ROOT}/formulas/`
-- the tasks.md guard, as a `PreToolUse` hook on `Edit`, `Write` and `Bash`, run by
-  `bun dist/claude-hook.js`
-
-These parts stay with OpenCode and pi:
-
-- the `spec` agent
-- the `speckit_setup`, `speckit_start` and `speckit_commit` tools
-- the command routes
-- the workflow instructions, which name those tools
-
-## Not ported
-
-- The omp `tools/spec-start.ts` CLI. Use `speckit_start`.
-- The `beadsPlugin` option. The lock implementation is bundled, so no installed beads package has to be found at runtime.
 
 ## License
 

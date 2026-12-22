@@ -12,9 +12,6 @@ Install the pi package from npm:
 pi install npm:@srobroek/pi-authoring
 ```
 
-The plugin is also in this repository's Claude Code marketplaces (`authoring@harness-plugins`).
-Claude Code gets the skill only; the tool and auto-lint are pi extension code.
-
 ## Skill
 
 `agentic-authoring` holds the shared standard (the writing style and the lint) and one reference

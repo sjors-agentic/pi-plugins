@@ -1,21 +1,20 @@
 # delivery
 
-Lands pull requests with proof, cleans up after them, and ships the delivery
-agents and instructions for fanning work out to subagents.
+Lands pull requests with proof, cleans up after them, and ships the `orchestrator`
+agent that fans work out to subagents.
 
-Ported from the omp-plugins `delivery` plugin (1.4.3 plus the land-fetch fix).
-`delivery_hygiene_report` and the `worktree-reaper` agent were not ported: use
-`git worktree list` for an inventory. A receipt for a branch whose worktree still exists
-means `delivery_cleanup` has not run yet (or `delivery_land` could not finish it).
+The earlier Oh My Pi `delivery` plugin also had a hygiene report
+(`delivery_hygiene_report`) and a `worktree-reaper` agent. Neither exists here: use
+`git worktree list` for an inventory. A receipt for a branch whose worktree still
+exists means `delivery_cleanup` has not run yet (or `delivery_land` could not finish it).
 
 ## Install
 
 ```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/delivery/opencode'
+pi install npm:@srobroek/pi-delivery
 ```
 
-The implementer agents spawn `explore`, `operator` and `researcher`. Nested
-subagents need `experimental.subagent_depth` of at least 2 in your config.
+The `orchestrator` agent needs `pi-subagents`; its web tools need `pi-web-access`.
 
 ## Tools
 
@@ -23,12 +22,14 @@ subagents need `experimental.subagent_depth` of at least 2 in your config.
 | --- | --- |
 | `delivery_land` | Proves a pull or merge request landed (merging it at most once) and writes one landing receipt. |
 | `delivery_cleanup` | Removes the receipt's worktree and local branch after proving the landing and the bead close-out, then writes a continuation receipt. |
+| `delivery_approve` | Approves one later merge ahead of time, for a run with no person at the terminal (see [Confirmation](#confirmation)). |
 
-Both tools take JSON Schema input and declare an output schema, so Code Mode
-callers get typed results. The same fields (without the full receipt) are stored
-in the tool result's `metadata`. Both tools honour cancellation: an interrupt ends
-the running `git`, `gh` or `glab` command. `delivery_cleanup` stops honouring it
-once `git worktree remove` starts, so a removal is never left half done.
+`delivery_land` and `delivery_cleanup` take a JSON Schema input and declare an output schema. The pi adapter
+returns the full typed output in the result's `structuredContent` and the same
+fields without the full receipt (which lives on disk) in `details`. Both land and
+cleanup honour cancellation: an interrupt ends the running `git`, `gh`
+or `glab` command. `delivery_cleanup` stops honouring it once `git worktree remove`
+starts, so a removal is never left half done.
 
 ### delivery_land
 
@@ -193,7 +194,7 @@ A receipt or worktree of another repository named without `repo` fails before an
 command runs in it. A `repo` of another repository is accepted once a remote of the
 clone you name with `repoPath` or `worktree` is shown to name `repo`: the cleanup then
 runs in that clone, under that repository's removal lock, and
-reads its bead ledger. On pi and OpenCode the call is
+reads its bead ledger. The call is
 `delivery_cleanup repo=<owner>/<name> repoPath=<clone>` (or `worktree=<its worktree>`).
 
 Before it removes the worktree, cleanup asks the operating system which processes still use it. A
@@ -297,7 +298,7 @@ files either. So no status proves that what is left belongs to the interrupted r
 
 A tree whose only changes are deleted tracked files is a removal that is running or
 stopped part-way. The cause can be another process that takes no delivery lock, such as
-a delivery plugin in another harness or `wt remove`. It can also be an earlier cleanup
+another tool such as `wt remove`. It can also be an earlier cleanup
 that failed. The refusal says so, names the path to inspect and says to save any changes.
 
 Cleanup deletes the receipt's branch ref only while it still points at the reviewed
@@ -316,92 +317,21 @@ A branch with no upstream (for example, the forge deleted it on merge and a fetc
 pruned it) counts as pushed. Its HEAD has already been checked against the merged
 PR's `headRefOid`. The receipt records this as `proof.evidence.pushed: "pr-head"`.
 
-Removal never forces and uses `git branch -d`, never `-D`. A worktree that
-OpenCode tracks (one made by `opencode_worktree_create` or a subagent-worktree
-lane) is removed through the host's `worktree.remove`, so OpenCode's registry
-drops the entry; the host refuses a dirty tree and cleanup reports its reason
-without falling back to git. Any other worktree is removed with
-`git worktree remove`.
-
-A registry entry goes stale only when a removal bypasses the host (a manual
-`git worktree remove` or a deleted folder). `worktree.list` still returns such
-entries, and the host's `remove` then fails because the directory is gone. The
-plugin leaves them alone: OpenCode's `worktree.refresh` drops registry entries
-whose directory no longer exists. Upstream, `remove` could drop the entry when
-the directory is already gone.
-
-## Permissions
-
-`delivery_land` asks permission for action `delivery_land` with resource
-`<owner>/<name>#<number>`. It asks after every read has passed and before the
-first write. `delivery_cleanup` asks for action `delivery_cleanup` with the
-worktree path, right before the removal. Your permission rules decide: an
-allowed request runs without a prompt, and a deny or ask rule always wins. Set the
-`confirm` option to `true` to make the plugin turn an allowed request into `ask`
-in a root session; a subagent session (one with a parent) keeps its allow, because it
-cannot answer, and a failed session lookup keeps the prompt. A subagent is still gated by its own `delivery_land` and
-`delivery_cleanup` permission, and by `delivery_land`'s own checks: a call that
-would merge must pass `expectHeadSha` naming the PR head, and it merges at most
-once. Approval and green checks are required only when the call sets
-`requireApproval` and `requireGreenChecks`; the `orchestrator` agent always hands both over as set.
+Removal never forces. It uses `git worktree remove` and `git branch -d`, never `-D`.
 
 ## Receipts
 
-Receipts are JSON files under `~/.omp/receipts/<repo-key>/<receiptId>.json`. That
-is the same directory, file name, schema (`omp.receipt.landing` v1) and repository
-key that the Oh My Pi delivery plugin uses, so either plugin can clean up the
-other's landings. `delivery.receipt.landing` is accepted on read as well. To use a
-different root, set `DELIVERY_RECEIPTS_DIR` or the `receiptsDirectory` option.
-`PI_CODING_AGENT_DIR` is not read. A directory scan reads at most 1000 receipts
-per repository.
+Receipts are JSON files under `~/.omp/receipts/<repo-key>/<receiptId>.json`, in the
+directory, file name, schema (`omp.receipt.landing` v1) and repository key that the Oh My
+Pi delivery plugin used, so receipts that plugin wrote stay readable.
+`delivery.receipt.landing` is accepted on read as well. To use a different root, set
+`DELIVERY_RECEIPTS_DIR`. `PI_CODING_AGENT_DIR` is not read. A directory scan reads at most
+1000 receipts per repository.
 
-## pi and OMP
+Both tools read `gitlabHosts` and `confirm` from the `delivery` key of the user
+`settings.json`: `~/.pi/agent/settings.json`, or the one under `PI_CODING_AGENT_DIR`.
 
-The pi package (`@srobroek/pi-delivery`, `plugins/delivery/pi`) ships these parts:
-
-- `delivery_land` and `delivery_approve`, in `extensions/delivery-land.js`.
-  `delivery_land` runs the same `landPullRequest` as the OpenCode tool, with the same
-  input, output and text.
-- `delivery_cleanup`, in `extensions/delivery-cleanup.js`, for an explicit call. It
-  runs the same `cleanupDelivery` as the OpenCode tool, with the same input and text.
-  It runs its proofs and its removal under the on-disk worktree lock that every
-  delivery remover takes, so two pi sessions that clean one worktree at once cannot
-  both remove it.
-- The `delivery-git-workflow` skill.
-- The `orchestrator` agent for pi-subagents, in `agents/`. Its source is the
-  hand-written `common/agents/orchestrator.pi.md`, not a translation of the
-  OpenCode form. It needs `pi-subagents`, and its web tools need `pi-web-access`.
-  - It asks the lead for decisions through `contact_supervisor`.
-  - It may launch these agents: `coder`, `mechanic`, `researcher`, `scout`,
-    `debug`, `code-reviewer` and `pr-reviewer`.
-  - It has neither `delivery_land` nor `delivery_cleanup`. A subagent has no UI,
-    and with `"delivery": {"confirm": false}` `delivery_land` would merge there
-    unasked.
-  - Before landing, it checks with read-only `gh` reads that the PR is ready:
-    - an approval at the exact head: the latest review per user, with its
-      `commit_id` matched to the head, or, for a self-authored PR, an author
-      comment `VERDICT: APPROVE` that names the head
-    - every check green at the head
-    - a mergeable state
-    - a merge method the repository allows
-  - It hands the exact `delivery_land` inputs and the target clone to the
-    interactive session as a progress report.
-  - The interactive lead then runs `delivery_land` itself and confirms the merge.
-  - The lead then runs the receipt's bead close-out in the target clone and calls
-    `delivery_cleanup` with the exact receipt plus `repo` and `repoPath` (the target
-    clone), as `next` lists them; the cleanup runs in that clone.
-  - It is told never to merge or clean up from the shell: no `gh pr merge`,
-    `glab mr merge`, `git worktree remove` or branch deletion. This is a workflow
-    guard, not a sandbox. The agent keeps `bash`, so nothing stops such a command
-    except the agent following its prompt.
-
-Both tools write and read receipts in the directory from [Receipts](#receipts):
-`DELIVERY_RECEIPTS_DIR`, then `~/.omp/receipts`. Pi has no `receiptsDirectory`
-option. Both tools read `gitlabHosts` from the `delivery` key of the user
-`settings.json`. That file is `~/.pi/agent/settings.json`, or the one under
-`PI_CODING_AGENT_DIR`.
-
-The pi tools differ from the OpenCode tools in these ways:
+## Confirmation
 
 - Before `delivery_land` writes to the forge, it asks the user to confirm. A write is
   a merge or `setupAutoDelete`. The dialog names the request, the head and the method.
@@ -454,178 +384,53 @@ The pi tools differ from the OpenCode tools in these ways:
 - `"delivery": {"confirm": false}` in the user `settings.json` skips the dialog, the
   grant and the refusal outside an autopilot run. With it, every such land writes
   unasked, also from a subagent.
-- The OMP approval mode gates both tools as `exec`, so OMP can also ask before a call.
 - No cleanup runs after a land, and nothing retries one. Call `delivery_cleanup` while
   `next` lists it.
 - `delivery_cleanup` cleans up the session's repository, or another repository's clone
   named by `repo` with `repoPath` or a `worktree` of it. It refuses a receipt or worktree
-  of another repository named without `repo`.
+  of another repository named without `repo`. It calls no UI, so a session without a UI
+  runs it the same way.
 - `delivery_land` can land a PR of another repository through `repoPath` or a
   `worktree` of that repository. Clean up that landing with the `delivery_cleanup repo=... repoPath=...`
   call its `next` lists.
-- `delivery_cleanup` calls no UI. A session without a UI runs it the same way.
 
-These parts stay OpenCode only:
+## Agent
 
-- Five of the seven agents:
-  - `pr-reviewer` and `researcher` already ship on pi, from `agent-reviewer` and
-    `agent-researcher`. A test keeps two pi packages from shipping different agents
-    of one name. So `piAgents` stays `false`: with `true`, the build would translate
-    every composed agent for pi, these two included.
-  - On pi, `coder` and `mechanic` fill the roles of `implementer`,
-    `implementer-high` and `operator`. The pi orchestrator launches `coder` with a
-    strong model and high thinking where OpenCode uses `implementer-high`.
-- The `delivery-fan-out` skill and its instructions. They dispatch to `implementer`
-  and `implementer-high`. They also read verdicts from `metadata.delivery`, which
-  only the OpenCode plugin fills. On pi, the orchestrator's own prompt carries the
-  writer caps and the review and land rules.
+The package ships one agent, `orchestrator`, for pi-subagents. Its source is
+`common/agents/orchestrator.pi.md`. It needs `pi-subagents`, and its web tools need
+`pi-web-access`.
 
-No harness got a port of the hygiene report (see the top of this file). The
-omp-plugins `delivery` package (1.4.5) is the only implementation left.
+- It asks the lead for decisions through `contact_supervisor`.
+- It may launch these agents: `coder`, `mechanic`, `researcher`, `scout`, `debug`,
+  `code-reviewer` and `pr-reviewer`. They come from other plugins
+  ([`agent-coder`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/agent-coder/README.md), [`agent-mechanic`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/agent-mechanic/README.md),
+  [`agent-researcher`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/agent-researcher/README.md), [`agent-reviewer`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/agent-reviewer/README.md)
+  and [`modes`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/modes/README.md)), and `scout` from pi-subagents.
+- It has neither `delivery_land` nor `delivery_cleanup`. A subagent has no UI, and with
+  `"delivery": {"confirm": false}` `delivery_land` would merge there unasked.
+- Before landing, it checks with read-only `gh` reads that the PR is ready:
+  - an approval at the exact head: the latest review per user, with its `commit_id`
+    matched to the head, or, for a self-authored PR, an author comment
+    `VERDICT: APPROVE` that names the head
+  - every check green at the head
+  - a mergeable state
+  - a merge method the repository allows
+- It hands the exact `delivery_land` inputs and the target clone to the interactive
+  session as a progress report.
+- The interactive lead then runs `delivery_land` itself and confirms the merge.
+- The lead then runs the receipt's bead close-out in the target clone and calls
+  `delivery_cleanup` with the exact receipt plus `repo` and `repoPath` (the target
+  clone), as `next` lists them; the cleanup runs in that clone.
+- It is told never to merge or clean up from the shell: no `gh pr merge`,
+  `glab mr merge`, `git worktree remove` or branch deletion. This is a workflow guard,
+  not a sandbox. The agent keeps `bash`, so nothing stops such a command except the
+  agent following its prompt.
 
-OMP loads pi extensions unchanged. To load these tools in OMP, add the bundle paths
-to `extensions:` in `~/.omp/agent/config.yml`:
+Its model comes from `subagents.agentOverrides.orchestrator.model` in the pi-subagents
+settings.
 
-- `plugins/delivery/pi/extensions/delivery-land.js`
-- `plugins/delivery/pi/extensions/delivery-cleanup.js`
+## Skill
 
-A file entry loads no sibling skills or agents. Only one tool of each name may load,
-so disable any other one. For the omp-plugins `delivery` package, add
-`extension-module:delivery-land-tool` and `extension-module:delivery-cleanup-tool` to
-`disabledExtensions`. Its hygiene report stays loaded.
-
-## Agents
-
-The plugin registers these subagents from `agents/*.md` through
-`ctx.agent.transform`, so they need no files in your project:
-
-| Agent | Job | Model tier | Fallback model |
-| --- | --- | --- | --- |
-| `implementer` (steps 150) | One bead or task in its own worktree; `DONE`/`BLOCKED`/`SPLIT` | `standard` | `amazon-bedrock/global.anthropic.claude-sonnet-5-5#medium` |
-| `implementer-high` (steps 200) | Root cause, concurrency, contracts, precision, design judgment | `strong` | `amazon-bedrock/global.anthropic.claude-opus-5-5#high` |
-| `researcher` (steps 80) | One cited answer; no product edits (fallback copy, see below) | `standard` | `amazon-bedrock/global.anthropic.claude-sonnet-5-5#medium` |
-| `pr-reviewer` (steps 80) | Read-only diff review through `gh pr view` / `gh pr diff`; `VERDICT:` first line (fallback copy, see below) | `reviewer` | `amazon-bedrock/global.anthropic.claude-opus-5-5#high` |
-| `operator` (steps 30) | One exact bounded command | `cheap` | `amazon-bedrock/global.anthropic.claude-haiku-5-5` |
-| `shepherd` (steps 60) | Lands one approved PR with `delivery_land` (approval and checks required), closes beads, cleans up | `standard` | `amazon-bedrock/global.anthropic.claude-sonnet-5-5#medium` |
-
-- `researcher` belongs to the [`agent-researcher`](../agent-researcher/README.md)
-  plugin. Delivery ships the same agent as a fallback, so `execution_agent_type=researcher`
-  beads still have an agent without that plugin. Delivery skips its copy when
-  `plugin.list` reports `srobroek.agent-researcher` or an earlier plugin already
-  registered `researcher`; if delivery's copy loads first anyway, the owner replaces
-  it, so either order leaves one agent. The logic is
-  `@srobroek/pi-lib/agent-fallback` and `FALLBACK_AGENTS` in `src/agents.ts`;
-  `plugins/agent-researcher` tests keep the two files in sync.
-- `pr-reviewer` belongs to the [`agent-reviewer`](../agent-reviewer/README.md) plugin
-  the same way, and is `hidden: true`: the fan-out and git-workflow skills name it, so
-  it stays out of the subagent catalog. Its prompt is composed from
-  `agents.src/pr-reviewer.md` and the shared review core by `bun run build`; edit the
-  source, not `agents/pr-reviewer.md`. Only this copy carries the fallback model.
-- Every agent names its tier in the `x-opencode-model-role` request header. With
-  the model-roles plugin installed (detected through `plugin.list`), the tier picks
-  the model and the plugin sets no model of its own.
-- Without model-roles, the agent uses its fallback model when it is available on
-  this machine, and otherwise inherits the session's model. The fallback is marked
-  in the `x-opencode-model-fallback` request header: if model-roles is installed
-  but was not detected, its tier still replaces the fallback. A model you pin in
-  config (`agents.<id>.model`) wins over the tier either way. Delivery keeps these
-  fallbacks, unlike the other plugins' agents, so `operator` stays on a cheap model
-  and the reviewer on a strong one for users without model-roles.
-The Bedrock IDs in the table are examples. The `models` option accepts any provider/model
-ID available to your host.
-
-- The `models` option overrides a model per agent (`"provider/model#variant"`),
-  with or without model-roles; `false` means no model.
-- Your own markdown or config agent with the same id loads after the plugin and
-  overrides it field by field, including the tier header.
-- `agents/roles.json` (`common/agents/roles.opencode.json` in the source) holds the same mapping as the headers, as a model-roles
-  `agents` fragment, for hosts that set tiers in config instead.
-
-The agents were converted with
-`bun scripts/convert-agent.ts --roles plugins/delivery/common/agents/roles.source.opencode.json`,
-then edited by hand. The roles file is keyed by model-roles tier (`cheap`, `standard`,
-`strong`, `reviewer`); the omp names `smol`, `task` and `slow` resolve to the same keys. The edits removed omp-only references, slimmed the
-shepherd, and limited the reviewer's shell to `gh pr view` and `gh pr diff`.
-
-Each agent's permissions are a tool allowlist: a deny on every action, then allows
-for what the agent needs, so other tools are left out of its requests. The
-implementers get read, grep, glob, edit, shell, the `lsp_*` tools and the coding skill
-families (`lang-*`, `quality-*`, `toolchain-*`, `architecture-*`, `trunk-dev-*`,
-`worktrunk-*`, `aws-guidance` and a few toolchain skills by id); their prompts carry the
-coding core's `standards` part (research first, compare with the `lang-<language>-libraries`
-standards, middleware, Powertools, OpenTelemetry); `operator` read, grep, glob, edit and
-shell, no skills; `researcher` read-only tools, shell, the `repomix` skill, Code Mode for
-`repomix_pack`, webfetch and websearch; `shepherd` read-only tools, shell, the
-`delivery-*` skills and Code Mode for `delivery_land` / `delivery_cleanup`;
-`pr-reviewer` the `quality-*` and `review-*` skills and its two `gh pr` commands. Only
-`researcher` and `shepherd` call Code Mode tools, so only they get `execute`.
-
-`implementer`, `implementer-high`, `operator`, `shepherd` and `pr-reviewer` are hidden
-from the subagent catalog: the fan-out and git-workflow skills and the Beads routing
-name them, so the parent spawns them by id. `researcher` stays listed. Reads
-outside the workspace (`external_directory`) still ask, and your own rules still
-apply after the agent's.
-
-### Verdicts
-
-Every delivery agent starts its reply with `VERDICT: <WORD>`. A verdict line that
-slips below a preamble or into a code fence still counts, marked `late: true`. Every agent except
-`pr-reviewer` ends it with one fenced `json` block. An `execute.after` hook on the
-`subagent` tool parses that into the result's `metadata.delivery`
-(`{ verdict, agent, summary?, late?, fields? }`).
-
-If a delivery agent's reply has no verdict line or otherwise breaks this format, the verdict is `MALFORMED` and the
-result gets a note naming the session to continue. Other agents' results are left
-alone. Background subagent completions arrive as synthetic messages rather than
-tool results, so the hook does not see them.
-
-## MCP tools
-
-`implementer`, `implementer-high` and the fallback `researcher` cannot call MCP tools unless a rule allows them. The `tools` option adds allow rules for MCP tool patterns after the agent's own rules. OpenCode names an MCP tool's permission action `<server>_<tool>`, so `context7_*` allows every tool of the `context7` server and `context7_query-docs` allows one. Characters outside letters, digits, `_` and `-` become `_`.
-
-| Option | Default | Effect |
-| --- | --- | --- |
-| `tools` | `["context7_*"]` | An array of patterns replaces the defaults. Add `aws-mcp_*` only when you have that server and want to allow its tools. `false` or `[]` adds no rules; the agent keeps its fixed allowlist. |
-
-```jsonc
-"options": { "tools": ["context7_*", "<server>_<tool>"] }
-```
-Patterns must name MCP server tools only (`<server>_<tool>`). The option refuses a pattern that could match a tool from a plugin in this repository or from OpenCode itself, such as `dep_*`, `delivery_*`, `quality_*`, `lsp_*` or `opencode_*`, and a pattern that starts with a wildcard, and logs a warning. Only add read-only tools: an allowed MCP tool runs without a prompt. The option refuses a pattern that matches a built-in action (`shell`, `edit`, `write`, `patch`, `external_directory`, `subagent`, `*` and the like) and logs a warning, so it cannot widen file or shell access. `pr-reviewer`, `operator` and `shepherd` get no MCP rules.
-
-This agent denies `execute`, so OpenCode lists its allowed MCP tools directly, even for a server configured for Code Mode: with `execute` wholly denied, every tool left active becomes a direct tool (`packages/core/src/tool.ts:260-264`, OpenCode v2.2.6; an MCP tool's `codemode` flag is set at `packages/core/src/tool/mcp.ts:57`).
-
-## Instructions and skill
-
-- **Fan-out rules.** `instructions/delivery-fan-out.md` is a short summary
-  (under 250 tokens) of the lead's fan-out rules. A `session.hook("context")` adds
-  it to the system prompt of every primary session whose agent can call
-  `subagent`, but not to subagent sessions or the delivery agents. The text is
-  static, so provider prompt caching keeps working. To manage it yourself, set
-  `fanOut: false` and copy the file into your `AGENTS.md`.
-- **Skill `delivery-fan-out`.** The full rules the summary points at: splitting
-  work into units, batched background dispatch, self-contained briefs, tier
-  routing, one worktree per writer, and verifying once after integration. The
-  summary sends the lead to it.
-- **Skill `delivery-git-workflow`.** Covers PR shipping, the review-loop owner,
-  squash titles, external-repository hygiene, merge-method choice, approval
-  artifacts, the land/close/cleanup order, and Beads linkage. Load it for PR or
-  landing work.
-
-## Options
-
-```jsonc
-{
-  "plugins": [{
-    "package": "github:sjors-agentic/harness-plugins::path:plugins/delivery/opencode",
-    "options": {
-      "confirm": false,             // true: prompt for every land and cleanup (default false)
-      "autoCleanup": true,          // delivery_land runs cleanup itself
-      "receiptsDirectory": null,    // default $DELIVERY_RECEIPTS_DIR, then ~/.omp/receipts
-      "agents": true,               // register the delivery agents
-      "models": { "operator": false },
-      "fanOut": true,               // fan-out instructions for primary sessions
-      "verdicts": true              // parse subagent verdicts into metadata
-    }
-  }]
-}
-```
+`delivery-git-workflow` covers PR shipping, the review-loop owner, squash titles,
+external-repository hygiene, merge-method choice, approval artifacts, the
+land/close/cleanup order, and Beads linkage. Load it for PR or landing work.
