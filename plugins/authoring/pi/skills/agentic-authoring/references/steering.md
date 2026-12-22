@@ -19,7 +19,7 @@ every session in its scope.
 Keep one source for the steering of a repository. Write `AGENTS.md`, and give Claude Code a
 `CLAUDE.md` that imports it with an `@AGENTS.md` line.
 
-The pi harness has no rules resource of its own. A harness-plugins package that ships
+The pi harness has no rules resource of its own. A package in this repository that ships
 `common/rules/` gets the `_kit/rules.ts` loader from harness-kit. The loader adds a system prompt
 section with each always-on rule in full and one index line for each other rule.
 

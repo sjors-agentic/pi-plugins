@@ -8,25 +8,19 @@ body loads when the agent is spawned.
 
 - Claude Code reads `agents/<name>.md` from a plugin, `.claude/agents/` or `~/.claude/agents/`.
 - pi runs agents through pi-subagents, from a package's `agents/` or the user's agent directory.
-- In harness-plugins, write `plugins/<name>/agents.src/<id>.md` in the OpenCode form. The build
-  composes `common/agents/<id>.opencode.md` and translates it to `<id>.claude.md`, `<id>.pi.md` and
-  `<id>.omp.md`; those files are output. A `{{include <fragment>}}` line inlines
-  `lib/src/<fragment>.md`, and `{{include shared/<id>}}` inlines a body several plugins share.
+- In pi-plugins, write `plugins/<name>/common/agents/<id>.pi.md` by hand. harness-kit copies it to
+  `plugins/<name>/pi/agents/<id>.md` without translation; that copy is output.
 
 ## Frontmatter
 
 - The description says what the agent does, when the parent spawns it and where its job ends, in at
-  most 150 characters in harness-plugins. An agent that only a pipeline spawns by name needs a few words.
+  most 150 characters in pi-plugins (`bun run descriptions`). An agent that only a pipeline spawns by
+  name needs a few words.
 - Give the agent the tools its role needs and no more. A reviewer reads, and an implementer also writes.
-- The pi translation drops each tool that has no pi counterpart. An agent that only OpenCode
-  permissions restrict needs a `.pi.md` variant or an explicit tool list.
-- In harness-plugins, pin no model. Name a model-roles tier (`cheap`, `standard`, `strong`,
-  `reviewer`, `orchestrate`) in the `x-opencode-model-role` request header. On pi, the model comes
-  from `subagents.agentOverrides.<name>.model` in the user's settings. Only `delivery` keeps fallback models.
-- In harness-plugins, set `steps` to a positive integer. `bun run agent-roles` checks the tier, the
-  model and `steps`. The `authoring_lint` tool runs these checks only on `agents.src/` and
-  `common/agents/` in a repository with a `harness-kit.json`. On any other agent it checks the
-  frontmatter and the description length.
+  A shipped pi agent carries no `tools` list (`scripts/pi-agents.test.ts` checks): its prompt states
+  the limits, and `subagentOnlyExtensions` loads the extensions whose tools it needs.
+- In pi-plugins, pin no model. On pi, the model comes from `subagents.agentOverrides.<name>.model` in
+  the user's settings.
 - Each skill in the `skills:` list of a pi agent ships in the agent's plugin or in a global pi
   package, as `scripts/pi-agents.test.ts` checks. The pi-subagents runner drops an unknown name without a message.
 
@@ -46,19 +40,12 @@ body loads when the agent is spawned.
 
 ```markdown
 ---
+name: <id>
 description: "<what it does>; <when to spawn it>; <where its job ends>."
-mode: subagent
-steps: 40
-request:
-  headers:
-    x-opencode-model-role: standard
-permissions:
-  - action: "*"
-    resource: "*"
-    effect: deny
-  - action: read
-    resource: "*"
-    effect: allow
+subagentOnlyExtensions: npm:<package>
+skills: <skill>, <skill>
+inheritProjectContext: true
+inheritSkills: false
 ---
 
 You are <role>. <Scope boundary.>
