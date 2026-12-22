@@ -1,7 +1,7 @@
 {
   "name": "@srobroek/pi-agent-mechanic",
   "version": "0.14.0",
-  "description": "mechanic subagent: cheap, exact mechanical edits (renames, bulk edits, formatting, moving code) that run the given check.",
+  "description": "mechanic subagent: cheap, exact mechanical edits (renames, bulk edits, formatting, moving code) that run the given check. ",
   "keywords": [
     "pi-package"
   ],
