@@ -24,7 +24,7 @@ The `orchestrator` agent needs `pi-subagents`; its web tools need `pi-web-access
 | `delivery_cleanup` | Removes the receipt's worktree and local branch after proving the landing and the bead close-out, then writes a continuation receipt. |
 | `delivery_approve` | Approves one later merge ahead of time, for a run with no person at the terminal (see [Confirmation](#confirmation)). |
 
-Both tools take a JSON Schema input and declare an output schema. The pi adapter
+`delivery_land` and `delivery_cleanup` take a JSON Schema input and declare an output schema. The pi adapter
 returns the full typed output in the result's `structuredContent` and the same
 fields without the full receipt (which lives on disk) in `details`. Both land and
 cleanup honour cancellation: an interrupt ends the running `git`, `gh`
