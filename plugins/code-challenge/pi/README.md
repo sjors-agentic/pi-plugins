@@ -65,14 +65,14 @@ Edit sources under `common/`, `pi-src/` and `shared/`, then run `bun run build` 
 | `challenge_setup` | tool | Copy the formulas into a beads workspace's `.beads/formulas/` |
 | `challenge_lib_facts` | tool | Registry, OSV and GitHub facts for 1 to 6 packages (npm, pypi, crates, go); facts only |
 | `challenge_validate` | tool | Check a run's `report.json` and `decisions.jsonl` against the shipped JSON Schemas |
-| `challenge_scan` | tool | Run the SCAN analyzers; return totals, then a page of normalised candidates. Recipes that run repository or downloaded code run only with `allowCode: true` |
+| `challenge_scan` | tool | Run the SCAN analyzers; return totals, then a page of normalised candidates. Recipes that run repository or downloaded code run only with `allowCode: true` and the operator's `CODE_CHALLENGE_ALLOW_CODE=1` |
 
 ## Code-running analyzers
 
 Some recipes execute repository or downloaded code: clippy, golangci-lint, deadcode, knip, import-linter and the one-off `bunx`, `uvx` and `go run` runs.
 
-- By default `challenge_scan` skips them. Each one is a coverage gap that names what it would run and says to pass `allowCode: true`.
-- With `allowCode: true`, every planned recipe runs.
+- By default `challenge_scan` skips them. Each one is a coverage gap that names what it would run and says that `allowCode: true` and the operator's `CODE_CHALLENGE_ALLOW_CODE=1` unlock it.
+- With `allowCode: true` and `CODE_CHALLENGE_ALLOW_CODE=1` in the environment the session started with, every planned recipe runs. The argument alone grants nothing, so the model cannot grant itself the run. The variable is read once, when the extension loads; setting it later in the session grants nothing.
 - The tool shows no dialog, so it behaves the same with and without an interactive UI.
 - The skill passes `allowCode` only for a repository the user trusts, or after asking them.
 

@@ -36,9 +36,24 @@
       }
     },
     "comment_draft": { "type": "string" },
-    "gaps": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+    "gaps": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "coverage": { "type": "array", "items": { "$ref": "#/$defs/coverage" } }
   },
   "$defs": {
+    "coverage": {
+      "type": "object",
+      "required": ["recipe", "tool", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "recipe": { "type": "string", "minLength": 1 },
+        "tool": { "type": "string", "minLength": 1 },
+        "language": { "type": "string" },
+        "analysisClass": { "enum": ["local", "relational", "global"] },
+        "status": { "enum": ["ran", "skipped", "gap", "not-applicable"] },
+        "reason": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
     "lens": {
       "enum": [
         "scope",
