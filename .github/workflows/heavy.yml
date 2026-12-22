@@ -35,7 +35,7 @@ jobs:
           node-version: "26"
           package-manager-cache: false
       # setup-ci installs bun and just from .mise.toml and runs the frozen install.
-      - uses: sjors-agentic/ci-workflows/actions/setup-ci@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
+      - uses: sjors-agentic/ci-workflows/actions/setup-ci@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
       - run: just verify-heavy
 
   heavy-gate:
