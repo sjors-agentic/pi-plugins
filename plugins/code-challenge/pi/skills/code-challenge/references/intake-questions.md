@@ -17,7 +17,7 @@ Phase INTAKE. Ask in one batch. Ask the user with parley_ask when available, els
 
 ## Target kinds and budget (questions 1 and 10)
 
-A PR, a diff range and a release name a file list, not a directory: resolve each to its changed files (`git diff --name-only <base>...<head>`, renames on both sides) and pass them as `files` to `challenge_scan`. A history window has no file list: log it as a limit of the run. Say in the report's `gaps` that global analyzers filter to those files and cannot see code made dead by a removed caller outside them.
+A PR, a diff range and a release name a file list, not a directory: resolve each to its changed files (`git diff --name-only <base>...<head>`, renames on both sides) and pass them as `files` to `challenge_scan`. When the range has no changed files, do not call `challenge_scan`: an empty `files` list means the whole repository. Log "no changed files in <range>" to `decisions.jsonl` and `intake.json`, report that result, and end the run there. A history window has no file list: log it as a limit of the run. Say in the report's `gaps` that global analyzers filter to those files and cannot see code made dead by a removed caller outside them.
 
 The budget has three numbers, each optional, and each is a limit on the run, not a target:
 - `maxAnalyzers`: how many recipes the scan may run; narrow `languages` and `lenses` to fit, and list the rest as gaps.

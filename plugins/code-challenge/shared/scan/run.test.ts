@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test"
-import { existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { writeExecutable } from "@srobroek/pi-lib/executable-fixture"
 import { cleanup, exited, fakeExec, pythonRepo, RUFF_HIT, temp, withTools } from "./fixtures.ts"
-import { readScanInput, SCAN_DESCRIPTION, SCAN_TOOL } from "./index.ts"
+import { readScanInput, SCAN_DESCRIPTION, SCAN_TOOL, select } from "./index.ts"
 import { RECIPES } from "./recipes.ts"
 import { type Exec, runScan } from "./run.ts"
 
@@ -153,6 +153,27 @@ describe("runScan", () => {
     expect(readFileSync(join(report.rawDir as string, "ruff_lenses.stdout"), "utf8")).toBe(RUFF_HIT)
   })
 
+  test("a run that timed out keeps its diagnostic stdout but records no success marker, and a reused runId drops the earlier marker", async () => {
+    const root = pythonRepo()
+    const gitDir = join(temp(), ".git")
+    mkdirSync(gitDir)
+    const git = { "rev-parse": exited(`${gitDir}\n`), "--show-settings": exited("") }
+    const which = withTools("ruff", "git")
+    const ok = await runScan(
+      { root, languages: ["python"], runId: "again" },
+      { exec: fakeExec({ ...git, "check --isolated": exited(RUFF_HIT, 1) }), which },
+    )
+    const raw = ok.rawDir as string
+    expect(existsSync(join(raw, "ruff_lenses.ran"))).toBe(true)
+
+    const slow: Exec = async (argv, options) =>
+      argv.includes("--isolated") ? { kind: "timeout", stdout: "partial output", stderr: "" } : fakeExec(git)(argv, options)
+    const failed = await runScan({ root, languages: ["python"], runId: "again" }, { exec: slow, which })
+    expect(failed.coverage.find((c) => c.recipe === "ruff:lenses")).toMatchObject({ status: "gap" })
+    expect(readFileSync(join(raw, "ruff_lenses.stdout"), "utf8")).toBe("partial output")
+    expect(existsSync(join(raw, "ruff_lenses.ran"))).toBe(false)
+  })
+
   test("without a run id rawDir is null", async () => {
     const root = pythonRepo()
     const report = await runScan({ root, languages: ["python"] }, { exec: fakeExec({}), which: withTools("ruff") })
@@ -187,32 +208,69 @@ describe("clippy recipe", () => {
   }
   const tools = withTools("cargo", "git")
 
-  test("builds all features into a fresh target directory that is gone after the run", async () => {
-    const root = rustRepo()
-    const gitDir = join(temp(), ".git")
-    mkdirSync(gitDir)
-    const inner = fakeExec({ "rev-parse": exited(`${gitDir}\n`), clippy: exited(COMPILED) })
-    let target = ""
-    let seenWarm = false
-    const exec: Exec = async (argv, options) => {
+  /** An exec that records each clippy `--target-dir`, whether it was empty on arrival, and builds into it. */
+  const buildingExec = (inner: Exec, targets: Array<{ dir: string; warm: boolean }>, during: () => Promise<void> = async () => {}): Exec =>
+    async (argv, options) => {
       const at = argv.indexOf("--target-dir")
       if (at >= 0) {
-        target = argv[at + 1] as string
-        seenWarm = existsSync(target)
-        mkdirSync(target, { recursive: true })
-        writeFileSync(join(target, "warm"), "x")
+        const dir = argv[at + 1] as string
+        targets.push({ dir, warm: existsSync(dir) && readdirSync(dir).length > 0 })
+        mkdirSync(dir, { recursive: true })
+        writeFileSync(join(dir, "built"), "x")
+        await during()
+        expect(existsSync(join(dir, "built"))).toBe(true)
       }
       return inner(argv, options)
     }
-    const stale = join(gitDir, "code-challenge", "r1", "scan", "out", "clippy_lenses", "target")
-    mkdirSync(stale, { recursive: true })
-    writeFileSync(join(stale, "warm"), "x")
+
+  test("builds all features into a fresh temporary target outside the repository and the git dir, gone after the run", async () => {
+    const root = rustRepo()
+    const gitDir = join(temp(), ".git")
+    mkdirSync(gitDir)
+    const targets: Array<{ dir: string; warm: boolean }> = []
+    const exec = buildingExec(fakeExec({ "rev-parse": exited(`${gitDir}\n`), clippy: exited(COMPILED) }), targets)
     const report = await runScan({ root, languages: ["rust"], allowCode: true, runId: "r1" }, { exec, which: tools })
     expect(report.coverage.find((c) => c.recipe === "clippy:lenses")).toMatchObject({ status: "ran", analysisClass: "global" })
-    expect(target).toBe(stale)
-    expect(seenWarm).toBe(false)
-    expect(existsSync(target)).toBe(false)
-    expect(target.startsWith(realpathSync(root))).toBe(false)
+    expect(targets).toHaveLength(1)
+    const dir = targets[0]?.dir ?? ""
+    expect(targets[0]?.warm).toBe(false)
+    expect(dir).not.toBe("")
+    expect(existsSync(dir)).toBe(false)
+    expect(dir.startsWith(realpathSync(root))).toBe(false)
+    expect(dir.startsWith(gitDir)).toBe(false)
+  })
+
+  test("concurrent calls with the same runId build into different targets, and one finishing leaves the other's build alone", async () => {
+    const gitDir = join(temp(), ".git")
+    mkdirSync(gitDir)
+    const targets: Array<{ dir: string; warm: boolean }> = []
+    const inner = fakeExec({ "rev-parse": exited(`${gitDir}\n`), clippy: exited(COMPILED) })
+    let release = (): void => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    // The first call's build waits; the second call runs to completion meanwhile and checks the first target is untouched.
+    const first = runScan(
+      { root: rustRepo(), languages: ["rust"], allowCode: true, runId: "same" },
+      { exec: buildingExec(inner, targets, () => held), which: tools },
+    )
+    while (targets.length < 1) await new Promise((resolve) => setTimeout(resolve, 1))
+    await runScan({ root: rustRepo(), languages: ["rust"], allowCode: true, runId: "same" }, { exec: buildingExec(inner, targets), which: tools })
+    const [one, two] = targets
+    expect(one?.dir).not.toBe(two?.dir)
+    expect(existsSync(join(one?.dir as string, "built"))).toBe(true)
+    release()
+    await first
+    expect(existsSync(one?.dir as string)).toBe(false)
+  })
+
+  test("the target is removed when the analyzer throws", async () => {
+    const targets: Array<{ dir: string; warm: boolean }> = []
+    const exec = buildingExec(fakeExec({ clippy: exited(COMPILED) }), targets, async () => {
+      throw new Error("boom")
+    })
+    await expect(runScan({ root: rustRepo(), languages: ["rust"], allowCode: true }, { exec, which: tools })).rejects.toThrow("boom")
+    expect(existsSync(targets[0]?.dir as string)).toBe(false)
   })
 
   test("passes --all-features", async () => {
@@ -260,6 +318,16 @@ describe("jscpd recipe (relational)", () => {
       ["b.ts", "9 duplicated lines also in c.ts:2"],
     ])
     expect(calls.find((a) => a.includes("--output"))?.at(-1)).toBe(".")
+  })
+
+  test("a path selection finds a kept clone through its second file, and still finds it through its first", async () => {
+    const result = await runScan(
+      { root: repo(), files: ["b.ts"], languages: ["ts"], lenses: ["structure"] },
+      { exec: exec(report(["a.ts", "b.ts"])), which: withTools("jscpd") },
+    )
+    expect(result.candidates.map((c) => [c.file, c.related])).toEqual([["a.ts", ["b.ts"]]])
+    for (const path of ["b.ts", "a.ts", "."]) expect(select(result.candidates, { path })).toHaveLength(1)
+    expect(select(result.candidates, { path: "c.ts" })).toHaveLength(0)
   })
 
   test("an unscoped scan keeps every clone", async () => {

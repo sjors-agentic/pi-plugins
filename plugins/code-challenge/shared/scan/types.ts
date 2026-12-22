@@ -19,6 +19,8 @@ export type Candidate = {
   file: string | null
   line: number | null
   message: string
+  /** The other files the candidate involves (the second copy of a duplicate); a `path` selection matches them too. Absent when none. */
+  related?: string[]
   /** Whether the repo's own config enables the rule; null when that is not cheap to tell. */
   ruleEnabledInRepo: boolean | null
 }
@@ -90,16 +92,16 @@ export type Recipe = {
   subpath?: string
   /**
    * Arguments. Tokens: `{cfg}` the isolated config directory, `{files}` the scoped files
-   * (or `.`), `{out}` a per-run output directory.
+   * (or `.`), `{out}` a per-run output directory, `{scratch}` the recipe's scratch directory (see `scratch`).
    */
   args: readonly string[]
   /** Files written into the isolated config directory before the run. */
   configFiles?: (ctx: RecipeContext) => Record<string, string>
   /**
-   * A directory under `{out}` the tool builds into. It is removed before and after the run, so a warm cache
-   * cannot hide hits and the build output never stays in the run directory.
+   * The tool builds into `{scratch}`: a new temporary directory for each invocation (never under the repository or the
+   * run directory, and never shared by concurrent calls), removed when the recipe finishes. A warm cache cannot hide hits.
    */
-  scratchDir?: string
+  scratch?: true
   /** The recipe reads this file under `{out}` instead of stdout. */
   outputFile?: string
   /**

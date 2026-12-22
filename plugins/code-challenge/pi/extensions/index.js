@@ -2136,14 +2136,15 @@ function targetOf(file) {
   const directory = file.split("/").slice(0, -1).slice(0, 2);
   return directory.length === 0 ? "." : directory.join("/");
 }
-function insidePath(file, path) {
+function insidePath(candidate, path) {
   const wanted = path.replace(/^(\.\/)+/, "").replace(/\/+$/, "");
   if (wanted === "" || wanted === ".")
     return true;
-  return file !== null && (file === wanted || file.startsWith(`${wanted}/`));
+  const within = (file) => file === wanted || file.startsWith(`${wanted}/`);
+  return candidate.file !== null && within(candidate.file) || (candidate.related ?? []).some(within);
 }
 function select(candidates, by) {
-  return candidates.filter((c) => (by.lens === undefined || c.lens === by.lens) && (by.rule === undefined || c.rule === by.rule) && (by.path === undefined || insidePath(c.file, by.path)));
+  return candidates.filter((c) => (by.lens === undefined || c.lens === by.lens) && (by.rule === undefined || c.rule === by.rule) && (by.path === undefined || insidePath(c, by.path)));
 }
 function tally(keys) {
   const counts = new Map;
@@ -3246,6 +3247,7 @@ var LIZARD_EXT = [
   ".php",
   ".swift"
 ];
+var RAN_SUFFIX = ".ran";
 var recipeSlug = (id) => id.replace(/[^\w.-]/g, "_");
 var OXLINT_CONFIG = `{}
 `;
@@ -3505,7 +3507,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
       "clippy",
       "--all-features",
       "--target-dir",
-      "{out}/target",
+      "{scratch}",
       "--message-format=json",
       "--",
       "-A",
@@ -3531,8 +3533,8 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
       "-W",
       "clippy::manual_ok_or"
     ],
-    scratchDir: "target",
-    executes: "builds the crate with all features into a fresh target directory outside the repository: runs its build scripts and procedural macros, fetches crates; writes the cargo caches",
+    scratch: true,
+    executes: "builds the crate with all features into a fresh temporary target directory outside the repository: runs its build scripts and procedural macros, fetches crates; writes the cargo caches",
     needsBuild: true,
     acceptedExitCodes: [0],
     parser: "clippy-json",
@@ -3677,11 +3679,11 @@ function risksOf(recipe, resolved) {
   }
   return risks;
 }
-function expandArgs(recipe, cfg, out, files, root) {
+function expandArgs(recipe, cfg, out, scratch, files, root) {
   return recipe.args.flatMap((arg) => {
     if (arg === "{files}")
       return files.length > 0 ? files.map((f) => join9(root, f)) : ["."];
-    return [arg.replaceAll("{cfg}", cfg).replaceAll("{out}", out)];
+    return [arg.replaceAll("{cfg}", cfg).replaceAll("{out}", out).replaceAll("{scratch}", scratch)];
   });
 }
 function lensOf(recipe, rule) {
@@ -3835,6 +3837,7 @@ async function runScan(input, deps = {}, signal) {
   try {
     for (const item of plan(p)) {
       const { recipe } = item;
+      rmSync(join9(base, `${recipeSlug(recipe.id)}${RAN_SUFFIX}`), { force: true });
       const entry = (status, reason) => {
         coverage.push({
           recipe: recipe.id,
@@ -3884,8 +3887,6 @@ async function runScan(input, deps = {}, signal) {
         out = ensureDir(base, "out", name);
         if (recipe.outputFile)
           rmSync(join9(out, recipe.outputFile), { recursive: true, force: true });
-        if (recipe.scratchDir)
-          rmSync(join9(out, recipe.scratchDir), { recursive: true, force: true });
         for (const [file, content] of Object.entries(recipe.configFiles?.({ root, hasGitignore: p.hasGitignore, toolsDir: p.toolsDir, fromConfigDir }) ?? {})) {
           writeFileNoFollow(join9(cfg, file), content);
         }
@@ -3893,11 +3894,23 @@ async function runScan(input, deps = {}, signal) {
         entry("gap", `could not prepare the recipe's directories: ${error instanceof Error ? error.message : String(error)}`);
         continue;
       }
-      const argv = [...item.resolved.prefix, ...expandArgs(recipe, cfg, out, files, root)];
+      let scratch = "";
+      try {
+        if (recipe.scratch)
+          scratch = mkdtempSync(join9(tmpdir(), "code-challenge-scratch-"));
+      } catch (error) {
+        entry("gap", `could not create the scratch directory: ${error instanceof Error ? error.message : String(error)}`);
+        continue;
+      }
+      const argv = [...item.resolved.prefix, ...expandArgs(recipe, cfg, out, scratch, files, root)];
       const started = p.now();
-      const run = await exec(argv, { cwd: fromConfigDir ? cfg : root, timeoutMs: p.timeoutMs, signal });
-      if (recipe.scratchDir)
-        rmSync(join9(out, recipe.scratchDir), { recursive: true, force: true });
+      let run;
+      try {
+        run = await exec(argv, { cwd: fromConfigDir ? cfg : root, timeoutMs: p.timeoutMs, signal });
+      } finally {
+        if (scratch !== "")
+          rmSync(scratch, { recursive: true, force: true });
+      }
       timings.push({ recipe: recipe.id, tool: recipe.tool, ms: p.now() - started, exitCode: run.kind === "exited" ? run.exitCode : null });
       try {
         writeFileNoFollow(join9(base, `${name}.stdout`), run.stdout);
@@ -3969,8 +3982,16 @@ async function runScan(input, deps = {}, signal) {
           file: hit.file,
           line: hit.line,
           message: hit.message,
+          ...hit.related && hit.related.length > 0 ? { related: hit.related } : {},
           ruleEnabledInRepo: enabled ? enabled(hit) : null
         });
+      }
+      try {
+        writeFileNoFollow(join9(base, `${name}${RAN_SUFFIX}`), `exit ${run.exitCode}
+`);
+      } catch (error) {
+        entry("gap", `outcome not recorded: ${error instanceof Error ? error.message : String(error)}`);
+        continue;
       }
       entry("ran");
     }
@@ -4075,7 +4096,10 @@ function formatScan(report, view = { page: 1, pageSize: DEFAULT_PAGE_SIZE }) {
   const truncated = candidates.length < selection.matched;
   return JSON.stringify({ root, languages, depth, selection, totals, candidates, candidateCount, truncated, coverage, timings, rawDir }, null, 1);
 }
-async function runScanTool(raw, call, deps = {}) {
+function operatorAllowsCode(env = process.env) {
+  return env[ALLOW_CODE_ENV] === "1";
+}
+async function runScanTool(raw, call, operatorGrant, deps = {}) {
   const base = await call.directory();
   const parsed = readScanInput(raw, base);
   if (typeof parsed === "string")
@@ -4083,9 +4107,8 @@ async function runScanTool(raw, call, deps = {}) {
   const view = readScanView(raw);
   if (typeof view === "string")
     return { content: `${SCAN_TOOL}: ${view}`, metadata: { ok: false } };
-  const granted = (deps.env ?? process.env)[ALLOW_CODE_ENV] === "1";
   try {
-    const report = await runScan({ ...parsed, root: realpathSync3(parsed.root ?? base), allowCode: parsed.allowCode === true && granted ? true : undefined }, deps, call.signal);
+    const report = await runScan({ ...parsed, root: realpathSync3(parsed.root ?? base), allowCode: parsed.allowCode === true && operatorGrant ? true : undefined }, deps, call.signal);
     return { content: formatScan(report, view), metadata: { ok: true, candidates: report.candidates.length, coverage: report.coverage } };
   } catch (error) {
     return { content: `${SCAN_TOOL}: ${error.message}`, metadata: { ok: false } };
@@ -4203,9 +4226,9 @@ function coverageErrors(runDir, report) {
       return;
     const at = `report.json $.coverage[${index}]`;
     if (row.status === "ran") {
-      const raw = join10(runDir, "scan", `${recipeSlug(row.recipe)}.stdout`);
-      if (!lstatSync7(raw, { throwIfNoEntry: false })?.isFile()) {
-        errors.push(`${at}: status ran, but scan/${recipeSlug(row.recipe)}.stdout is missing; pass runId to challenge_scan so the raw output is kept`);
+      const marker = `${recipeSlug(row.recipe)}${RAN_SUFFIX}`;
+      if (!lstatSync7(join10(runDir, "scan", marker), { throwIfNoEntry: false })?.isFile()) {
+        errors.push(`${at}: status ran, but scan/${marker} is missing, so no invocation of that recipe is recorded as having run; pass runId to challenge_scan so the outcome is kept`);
       }
     } else if (typeof row.reason !== "string" || row.reason === "") {
       errors.push(`${at}: status ${String(row.status)} needs a reason`);
@@ -4313,6 +4336,7 @@ function toolCall(ctx, signal) {
 }
 var schema = (input) => input;
 function challengeTools(deps = {}) {
+  const operatorGrant = operatorAllowsCode(deps.env);
   return [
     {
       name: SETUP_TOOL,
@@ -4344,7 +4368,7 @@ function challengeTools(deps = {}) {
       description: SCAN_DESCRIPTION,
       parameters: schema(SCAN_INPUT),
       approval: "exec",
-      execute: async (_id, params, signal, _onUpdate, ctx) => toToolResult(await runScanTool(params, toolCall(ctx, signal), deps))
+      execute: async (_id, params, signal, _onUpdate, ctx) => toToolResult(await runScanTool(params, toolCall(ctx, signal), operatorGrant, deps))
     }
   ];
 }

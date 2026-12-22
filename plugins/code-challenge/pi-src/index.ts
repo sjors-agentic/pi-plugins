@@ -10,7 +10,7 @@ import type { TSchema } from "typebox"
 import { COMMAND, COMMAND_DESCRIPTION, challengePrompt } from "../shared/command.ts"
 import { runSetup, SETUP_DESCRIPTION, SETUP_INPUT, SETUP_TOOL } from "../shared/formulas.ts"
 import { LIB_FACTS_DESCRIPTION, LIB_FACTS_INPUT, LIB_FACTS_TOOL, runLibFacts } from "../shared/lib-facts/index.ts"
-import { runScanTool, SCAN_DESCRIPTION, SCAN_INPUT, SCAN_TOOL, type ScanDeps } from "../shared/scan/index.ts"
+import { operatorAllowsCode, runScanTool, SCAN_DESCRIPTION, SCAN_INPUT, SCAN_TOOL, type ScanDeps } from "../shared/scan/index.ts"
 import type { ToolCall, ToolOutcome } from "../shared/tool-call.ts"
 import { runValidate, VALIDATE_DESCRIPTION, VALIDATE_INPUT, VALIDATE_TOOL } from "../shared/validate.ts"
 
@@ -38,6 +38,8 @@ const schema = (input: object) => input as TSchema
 
 /** The four tools; `deps` are the scan's test seams, which no host passes. */
 export function challengeTools(deps: ScanDeps = {}): ChallengeTool[] {
+  // The operator's grant is fixed here, when the extension loads: an environment change later in the session grants nothing.
+  const operatorGrant = operatorAllowsCode(deps.env)
   return [
     {
       name: SETUP_TOOL,
@@ -72,7 +74,7 @@ export function challengeTools(deps: ScanDeps = {}): ChallengeTool[] {
       // Analyzers execute, so OMP's tier is exec and its approval mode governs the call. Recipes that
       // run repository or downloaded code run only with allowCode and the operator's CODE_CHALLENGE_ALLOW_CODE=1.
       approval: "exec",
-      execute: async (_id, params, signal, _onUpdate, ctx) => toToolResult(await runScanTool(params, toolCall(ctx, signal), deps)),
+      execute: async (_id, params, signal, _onUpdate, ctx) => toToolResult(await runScanTool(params, toolCall(ctx, signal), operatorGrant, deps)),
     },
   ]
 }

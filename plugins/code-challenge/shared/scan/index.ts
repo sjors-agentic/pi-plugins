@@ -111,23 +111,28 @@ export function formatScan(report: ScanReport, view: PageRequest = { page: 1, pa
   return JSON.stringify({ root, languages, depth, selection, totals, candidates, candidateCount, truncated, coverage, timings, rawDir }, null, 1)
 }
 
+/** Whether the operator's environment grants `allowCode`: only `CODE_CHALLENGE_ALLOW_CODE=1`. A host calls this once, when it loads. */
+export function operatorAllowsCode(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
+  return env[ALLOW_CODE_ENV] === "1"
+}
+
 /**
  * `challenge_scan` for any host. Without allowCode, a recipe that executes repository or downloaded code
  * is a coverage gap; with it, every planned recipe runs. The model never grants that itself: `allowCode: true`
- * counts only when the operator set `CODE_CHALLENGE_ALLOW_CODE=1` in the environment the session started with.
+ * counts only when `operatorGrant` is true, which the host fixes once at load from `CODE_CHALLENGE_ALLOW_CODE=1`
+ * (see `operatorAllowsCode`), so changing the environment later in the session grants nothing.
  * Nothing is asked: the host's own approval of the tool call is the other gate.
  */
-export async function runScanTool(raw: unknown, call: ToolCall, deps: ScanDeps = {}): Promise<ToolOutcome> {
+export async function runScanTool(raw: unknown, call: ToolCall, operatorGrant: boolean, deps: ScanDeps = {}): Promise<ToolOutcome> {
   // The session's directory, not the plugin's: a default or relative root means the project being worked on.
   const base = await call.directory()
   const parsed = readScanInput(raw, base)
   if (typeof parsed === "string") return { content: `${SCAN_TOOL}: ${parsed}`, metadata: { ok: false } }
   const view = readScanView(raw)
   if (typeof view === "string") return { content: `${SCAN_TOOL}: ${view}`, metadata: { ok: false } }
-  const granted = (deps.env ?? process.env)[ALLOW_CODE_ENV] === "1"
   try {
     const report = await runScan(
-      { ...parsed, root: realpathSync(parsed.root ?? base), allowCode: parsed.allowCode === true && granted ? true : undefined },
+      { ...parsed, root: realpathSync(parsed.root ?? base), allowCode: parsed.allowCode === true && operatorGrant ? true : undefined },
       deps,
       call.signal,
     )

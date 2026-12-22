@@ -115,17 +115,24 @@ describe("validateRun", () => {
     const withCoverage = (coverage: unknown[]) => ({ ...good, "report.json": JSON.stringify({ ...report, coverage }) })
     const ran = { recipe: "ruff:lenses", tool: "ruff", language: "python", analysisClass: "local", status: "ran" }
 
-    test("a ran row with its raw output in scan/ passes, and a gap with a reason passes", () => {
+    test("a ran row with its success marker in scan/ passes, and a gap with a reason passes", () => {
       const dir = runDir("cov-ok", withCoverage([ran, { ...ran, recipe: "clippy:lenses", tool: "clippy", status: "gap", reason: "not installed" }]))
       mkdirSync(join(dir, "scan"))
-      writeFileSync(join(dir, "scan", "ruff_lenses.stdout"), "[]")
+      writeFileSync(join(dir, "scan", "ruff_lenses.ran"), "exit 0\n")
       expect(validateRun(dir)).toEqual([])
     })
 
-    test("a ran row without raw output is an error that tells how to keep it", () => {
+    test("a ran row without a success marker is an error that tells how to keep it", () => {
       const errors = validateRun(runDir("cov-no-raw", withCoverage([ran])))
       expect(errors).toHaveLength(1)
-      expect(errors[0]).toStartWith("report.json $.coverage[0]: status ran, but scan/ruff_lenses.stdout is missing")
+      expect(errors[0]).toStartWith("report.json $.coverage[0]: status ran, but scan/ruff_lenses.ran is missing")
+    })
+
+    test("raw stdout alone, left by a failed or timed-out analyzer, does not validate a ran row", () => {
+      const dir = runDir("cov-stdout-only", withCoverage([ran]))
+      mkdirSync(join(dir, "scan"))
+      writeFileSync(join(dir, "scan", "ruff_lenses.stdout"), "partial")
+      expect(validateRun(dir)).toHaveLength(1)
     })
 
     test.each(["skipped", "gap", "not-applicable"])("a %s row without a reason is an error", (status) => {

@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { type BoundedBytes, readBoundedBytes } from "@srobroek/pi-lib/bounded-read"
 import { type Schema, validate } from "./json-schema.ts"
-import { recipeSlug } from "./scan/recipes.ts"
+import { RAN_SUFFIX, recipeSlug } from "./scan/recipes.ts"
 import type { ToolCall, ToolOutcome } from "./tool-call.ts"
 
 export const VALIDATE_TOOL = "challenge_validate"
@@ -49,8 +49,8 @@ function readBoundedText(path: string): string {
 const reason = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
 /**
- * Errors of a report's `coverage` rows that the schema cannot express: a `ran` row needs the raw output of its
- * recipe in `scan/` (so the claim can be checked), and any other status needs the reason.
+ * Errors of a report's `coverage` rows that the schema cannot express: a `ran` row needs the success marker of its
+ * recipe in `scan/` (so the claim can be checked; a recipe that failed leaves raw output but no marker), and any other status needs the reason.
  */
 function coverageErrors(runDir: string, report: unknown): string[] {
   const rows = (report as { coverage?: unknown } | null)?.coverage
@@ -60,9 +60,9 @@ function coverageErrors(runDir: string, report: unknown): string[] {
     if (typeof row !== "object" || row === null || typeof row.recipe !== "string") return
     const at = `report.json $.coverage[${index}]`
     if (row.status === "ran") {
-      const raw = join(runDir, "scan", `${recipeSlug(row.recipe)}.stdout`)
-      if (!lstatSync(raw, { throwIfNoEntry: false })?.isFile()) {
-        errors.push(`${at}: status ran, but scan/${recipeSlug(row.recipe)}.stdout is missing; pass runId to challenge_scan so the raw output is kept`)
+      const marker = `${recipeSlug(row.recipe)}${RAN_SUFFIX}`
+      if (!lstatSync(join(runDir, "scan", marker), { throwIfNoEntry: false })?.isFile()) {
+        errors.push(`${at}: status ran, but scan/${marker} is missing, so no invocation of that recipe is recorded as having run; pass runId to challenge_scan so the outcome is kept`)
       }
     } else if (typeof row.reason !== "string" || row.reason === "") {
       errors.push(`${at}: status ${String(row.status)} needs a reason`)

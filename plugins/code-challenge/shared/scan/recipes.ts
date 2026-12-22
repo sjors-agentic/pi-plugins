@@ -17,6 +17,12 @@ const LIZARD_EXT = [
   ".swift",
 ] as const
 
+/**
+ * The file `<stem>.ran` in the scan directory records that this invocation's recipe ran to a usable result; the raw
+ * `<stem>.stdout` is kept for diagnosis even when the run failed, so only this marker proves a `ran` coverage row.
+ */
+export const RAN_SUFFIX = ".ran"
+
 /** The file stem of a recipe's raw output in the scan directory (`<stem>.stdout`). */
 export const recipeSlug = (id: string): string => id.replace(/[^\w.-]/g, "_")
 
@@ -293,12 +299,12 @@ export const RECIPES: readonly Recipe[] = [
     binary: "cargo",
     install: "local",
     // -A clippy::all first isolates from the repo's lint levels; the groups and manual_* lints are then warned.
-    // --target-dir points at a scratch directory so no cached build can hide hits, and --all-features lints feature-gated code.
+    // --target-dir points at a fresh temporary directory so no cached build can hide hits, and --all-features lints feature-gated code.
     args: [
       "clippy",
       "--all-features",
       "--target-dir",
-      "{out}/target",
+      "{scratch}",
       "--message-format=json",
       "--",
       "-A",
@@ -324,9 +330,9 @@ export const RECIPES: readonly Recipe[] = [
       "-W",
       "clippy::manual_ok_or",
     ],
-    scratchDir: "target",
+    scratch: true,
     executes:
-      "builds the crate with all features into a fresh target directory outside the repository: runs its build scripts and procedural macros, fetches crates; writes the cargo caches",
+      "builds the crate with all features into a fresh temporary target directory outside the repository: runs its build scripts and procedural macros, fetches crates; writes the cargo caches",
     needsBuild: true,
     acceptedExitCodes: [0],
     parser: "clippy-json",

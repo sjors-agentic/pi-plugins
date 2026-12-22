@@ -6,7 +6,7 @@ Run analyzers through `challenge_scan`. It plans per language, lens and depth, r
 
 Input (all optional):
 - `root`: target root; default the session directory.
-- `files`: files, directories or globs inside the root to scope the scan.
+- `files`: files, directories or globs inside the root to scope the scan. Omitted or empty means the whole repository, so never pass the empty list of a diff with no changed files: skip the scan instead.
 - `languages`: `ts`, `python`, `go`, `rust`; by default detected from the root markers and from the extensions of the repository's files, so Python under a TypeScript root is found and more recipes can run than when only root markers counted. A default call returns as many candidates as before, up to 500 per page. When the git file listing fails or the sample outside git stops short (the file or directory-entry cap, the depth bound, or an unreadable directory), `coverage` holds a `gap` entry with recipe `*` saying so, and you pass `languages` explicitly. Outside git, detection reads at most 5,000 files, 20,000 directory entries and 6 directory levels.
 - `lenses`: lenses to keep; all by default.
 - `depth`: `quick`, `standard` (default) or `deep`.
@@ -36,7 +36,7 @@ Rules:
 - `quick` depth runs no analyzer that needs a build.
 - A missing analyzer is a gap in the report, never an install. Install commands live in `lang-*-quality`.
 - `challenge_scan` runs the analyzer on `PATH`, else a one-off runner at the pin in `scan/pins.ts`. When the repository pins another version of that analyzer (its lockfile or toolchain file), say so in `gaps`: rules and defaults can differ, so treat a hit or a miss as a lead. A tool that fails to start (a version shim that wants another version, a checkout with no `node_modules` or virtualenv) is a gap with the tool's error. Never run `bun install`, `npm ci`, `uv sync` or the like to fill it; ask the user to install, or report the gap.
-- Zero hits from a run whose tools did not start is a gap, never a clean result. Clippy builds into a fresh target directory outside the repository with `--all-features`, so the first run compiles every dependency: raise `timeoutSeconds` for a large crate. A clippy run that compiled no crate and printed no hits is a gap ("compiled no crate"), because a cached run lints nothing.
+- Zero hits from a run whose tools did not start is a gap, never a clean result. Clippy builds into a fresh temporary target directory outside the repository (a new one per call, removed afterwards) with `--all-features`, so the first run compiles every dependency: raise `timeoutSeconds` for a large crate. A clippy run that compiled no crate and printed no hits is a gap ("compiled no crate"), because a cached run lints nothing.
 - Output a tool did not produce in its format is a gap, never "no findings".
 - A hit is a lead for CHALLENGE; it becomes a finding only with its own evidence.
 - Record per hit: tool, rule, `path:line` (null when unknown), message, `rule_enabled_in_repo` (from `ruleEnabledInRepo`).
