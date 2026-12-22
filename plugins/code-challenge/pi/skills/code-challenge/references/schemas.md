@@ -4,7 +4,7 @@ Two JSON Schemas (draft 2020-12) ship beside this file. Validate before DELIVER 
 
 | File | Validates |
 |---|---|
-| [report.schema.json](report.schema.json) | `report.json`: the run header, a summary, and one object per finding |
+| [report.schema.json](report.schema.json) | `report.json`: the run header, a summary, one object per finding, and optional typed `coverage` rows |
 | [decisions.schema.json](decisions.schema.json) | each line of `decisions.jsonl` |
 
 ## Finding
@@ -25,6 +25,21 @@ A finding is one root cause. When the same cause recurs, report it once: `locati
 | `refute` | the REFUTE verdict and rationale; absent at `quick` depth |
 | `status` | `accepted`, `deferred`, `rejected` (the user said no) or `dropped` (REFUTE said DROP) |
 | `decided_by` | `user`, or `autonomous-rule` when the autonomous acceptance rule fired |
+
+## Coverage
+
+`coverage` is optional and replaces nothing in `gaps`: it records what each analyzer did, so a reader can tell "checked, no hits" from "not checkable". Write one row per entry of the scan's `coverage` list.
+
+| Field | Meaning |
+|---|---|
+| `recipe`, `tool` | the recipe id and its tool, as `challenge_scan` printed them (`*` and `-` for the scan-wide entry) |
+| `language` | the recipe's language, when it has one |
+| `analysisClass` | `local`, `relational` or `global`: see [scan.md](scan.md) |
+| `status` | `ran`, `skipped`, `gap` or `not-applicable` |
+| `reason` | required unless `status` is `ran`: why it did not run |
+| `version` | the analyzer version, when known |
+
+`challenge_validate` checks every `ran` row against the raw output file of its recipe in `scan/` (recipe `ruff:lenses` is `scan/ruff_lenses.stdout`: each character other than a letter, digit, underscore, dot or dash becomes an underscore) and every other row for its reason. Pass `runId` to `challenge_scan` so that raw output is kept.
 
 ## Decisions line
 

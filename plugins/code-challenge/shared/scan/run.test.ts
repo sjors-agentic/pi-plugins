@@ -39,6 +39,7 @@ describe("runScan", () => {
       recipe: "vulture:dead",
       tool: "vulture",
       language: "python",
+      analysisClass: "local",
       status: "skipped",
       reason: "serves none of the requested lenses",
     })
@@ -174,6 +175,99 @@ describe("runScan", () => {
     const withIgnore = await runScan({ root, languages: ["ts"], runId: "cfg2" }, { exec, which })
     const biome = JSON.parse(readFileSync(join(withIgnore.rawDir as string, "cfg", "biome_lenses", "biome.json"), "utf8"))
     expect(biome.vcs).toEqual({ enabled: true, clientKind: "git", useIgnoreFile: true, root: realpathSync(root) })
+  })
+})
+
+describe("clippy recipe", () => {
+  const COMPILED = '{"reason":"compiler-artifact","fresh":false}\n{"reason":"build-finished","success":true}\n'
+  const rustRepo = () => {
+    const root = temp()
+    writeFileSync(join(root, "Cargo.toml"), '[package]\nname="x"\nversion="0.1.0"\n')
+    return root
+  }
+  const tools = withTools("cargo", "git")
+
+  test("builds all features into a fresh target directory that is gone after the run", async () => {
+    const root = rustRepo()
+    const gitDir = join(temp(), ".git")
+    mkdirSync(gitDir)
+    const inner = fakeExec({ "rev-parse": exited(`${gitDir}\n`), clippy: exited(COMPILED) })
+    let target = ""
+    let seenWarm = false
+    const exec: Exec = async (argv, options) => {
+      const at = argv.indexOf("--target-dir")
+      if (at >= 0) {
+        target = argv[at + 1] as string
+        seenWarm = existsSync(target)
+        mkdirSync(target, { recursive: true })
+        writeFileSync(join(target, "warm"), "x")
+      }
+      return inner(argv, options)
+    }
+    const stale = join(gitDir, "code-challenge", "r1", "scan", "out", "clippy_lenses", "target")
+    mkdirSync(stale, { recursive: true })
+    writeFileSync(join(stale, "warm"), "x")
+    const report = await runScan({ root, languages: ["rust"], allowCode: true, runId: "r1" }, { exec, which: tools })
+    expect(report.coverage.find((c) => c.recipe === "clippy:lenses")).toMatchObject({ status: "ran", analysisClass: "global" })
+    expect(target).toBe(stale)
+    expect(seenWarm).toBe(false)
+    expect(existsSync(target)).toBe(false)
+    expect(target.startsWith(realpathSync(root))).toBe(false)
+  })
+
+  test("passes --all-features", async () => {
+    const calls: Parameters<typeof fakeExec>[1] = []
+    await runScan({ root: rustRepo(), languages: ["rust"], allowCode: true }, { exec: fakeExec({ clippy: exited(COMPILED) }, calls), which: tools })
+    expect(calls.find((c) => c.argv.includes("clippy"))?.argv).toContain("--all-features")
+  })
+
+  test("a run that compiled no crate and printed no hits is a gap, not a clean result", async () => {
+    const warm = '{"reason":"compiler-artifact","fresh":true}\n{"reason":"build-finished","success":true}\n'
+    for (const stdout of ["", warm]) {
+      const report = await runScan({ root: rustRepo(), languages: ["rust"], allowCode: true }, { exec: fakeExec({ clippy: exited(stdout) }), which: tools })
+      expect(report.coverage.find((c) => c.recipe === "clippy:lenses")).toMatchObject({
+        status: "gap",
+        reason: expect.stringContaining("compiled no crate"),
+      })
+    }
+  })
+})
+
+describe("jscpd recipe (relational)", () => {
+  const report = (...clones: Array<[string, string]>) =>
+    JSON.stringify({ duplicates: clones.map(([a, b]) => ({ lines: 9, firstFile: { name: a, start: 1 }, secondFile: { name: b, start: 2 } })) })
+  const exec = (json: string): Exec => async (argv) => {
+    const at = argv.indexOf("--output")
+    if (at >= 0) writeFileSync(join(argv[at + 1] as string, "jscpd-report.json"), json)
+    return exited("")
+  }
+  const repo = () => {
+    const root = temp()
+    for (const f of ["a.ts", "b.ts", "c.ts", "d.ts"]) writeFileSync(join(root, f), "export {}\n")
+    return root
+  }
+
+  test("reads the whole repository and keeps a clone that touches the scoped file on either side", async () => {
+    const calls: string[][] = []
+    const inner = exec(report(["a.ts", "b.ts"], ["b.ts", "c.ts"], ["c.ts", "d.ts"]))
+    const spy: Exec = (argv, options) => {
+      calls.push(argv)
+      return inner(argv, options)
+    }
+    const result = await runScan({ root: repo(), files: ["b.ts"], languages: ["ts"], lenses: ["structure"] }, { exec: spy, which: withTools("jscpd") })
+    expect(result.candidates.map((c) => [c.file, c.message])).toEqual([
+      ["a.ts", "9 duplicated lines also in b.ts:2"],
+      ["b.ts", "9 duplicated lines also in c.ts:2"],
+    ])
+    expect(calls.find((a) => a.includes("--output"))?.at(-1)).toBe(".")
+  })
+
+  test("an unscoped scan keeps every clone", async () => {
+    const result = await runScan(
+      { root: repo(), languages: ["ts"], lenses: ["structure"] },
+      { exec: exec(report(["a.ts", "b.ts"], ["c.ts", "d.ts"])), which: withTools("jscpd") },
+    )
+    expect(result.candidates).toHaveLength(2)
   })
 })
 

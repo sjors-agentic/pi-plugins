@@ -111,6 +111,39 @@ describe("validateRun", () => {
     expect(validateRun(dir)).toEqual([`report.json: larger than ${MAX_RUN_FILE_BYTES} bytes`])
   })
 
+  describe("typed coverage", () => {
+    const withCoverage = (coverage: unknown[]) => ({ ...good, "report.json": JSON.stringify({ ...report, coverage }) })
+    const ran = { recipe: "ruff:lenses", tool: "ruff", language: "python", analysisClass: "local", status: "ran" }
+
+    test("a ran row with its raw output in scan/ passes, and a gap with a reason passes", () => {
+      const dir = runDir("cov-ok", withCoverage([ran, { ...ran, recipe: "clippy:lenses", tool: "clippy", status: "gap", reason: "not installed" }]))
+      mkdirSync(join(dir, "scan"))
+      writeFileSync(join(dir, "scan", "ruff_lenses.stdout"), "[]")
+      expect(validateRun(dir)).toEqual([])
+    })
+
+    test("a ran row without raw output is an error that tells how to keep it", () => {
+      const errors = validateRun(runDir("cov-no-raw", withCoverage([ran])))
+      expect(errors).toHaveLength(1)
+      expect(errors[0]).toStartWith("report.json $.coverage[0]: status ran, but scan/ruff_lenses.stdout is missing")
+    })
+
+    test.each(["skipped", "gap", "not-applicable"])("a %s row without a reason is an error", (status) => {
+      expect(validateRun(runDir(`cov-${status}`, withCoverage([{ ...ran, status }])))).toEqual([
+        `report.json $.coverage[0]: status ${status} needs a reason`,
+      ])
+    })
+
+    test("the schema refuses an unknown status and an unknown analysis class", () => {
+      const errors = validateRun(runDir("cov-schema", withCoverage([{ ...ran, status: "ok", analysisClass: "wide", reason: "r" }])))
+      expect(errors.map((e) => e.split(":")[0])).toEqual(["report.json $.coverage[0].analysisClass", "report.json $.coverage[0].status"])
+    })
+
+    test("a report without coverage still validates", () => {
+      expect(validateRun(runDir("cov-absent", good))).toEqual([])
+    })
+  })
+
   test("a FIFO is refused and never blocks the read", () => {
     const dir = runDir("fifo", { "decisions.jsonl": good["decisions.jsonl"] })
     execFileSync("mkfifo", [join(dir, "report.json")])

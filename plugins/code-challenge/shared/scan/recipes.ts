@@ -17,6 +17,9 @@ const LIZARD_EXT = [
   ".swift",
 ] as const
 
+/** The file stem of a recipe's raw output in the scan directory (`<stem>.stdout`). */
+export const recipeSlug = (id: string): string => id.replace(/[^\w.-]/g, "_")
+
 const OXLINT_CONFIG = "{}\n"
 
 /**
@@ -31,6 +34,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "biome:lenses",
     tool: "biome",
     language: "ts",
+    analysisClass: "local",
     lenses: ["simplification", "performance", "stability"],
     lensRules: [
       [/^performance\//, "performance"],
@@ -61,6 +65,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "oxlint:perf",
     tool: "oxlint",
     language: "ts",
+    analysisClass: "local",
     lenses: ["performance", "stability"],
     lensRules: [
       [/no-accumulating-spread|no-array-index-key|no-map-spread/, "performance"],
@@ -82,6 +87,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "eslint:e18e",
     tool: "eslint",
     language: "ts",
+    analysisClass: "local",
     lenses: ["hand-rolled-stdlib", "hand-rolled-library"],
     lensRules: [
       [/ban-dependencies/, "hand-rolled-library"],
@@ -108,6 +114,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "knip:unused",
     tool: "knip",
     language: "ts",
+    analysisClass: "global",
     lenses: ["dead-code"],
     binary: "knip",
     install: "bunx",
@@ -125,6 +132,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "depcruise:cycles",
     tool: "dependency-cruiser",
     language: "ts",
+    analysisClass: "global",
     lenses: ["structure"],
     binary: "depcruise",
     install: "bunx",
@@ -150,6 +158,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "ruff:lenses",
     tool: "ruff",
     language: "python",
+    analysisClass: "local",
     lenses: ["simplification", "performance", "stability", "dead-code", "observability", "hand-rolled-stdlib"],
     lensRules: [
       [/^PERF/, "performance"],
@@ -182,6 +191,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "vulture:dead",
     tool: "vulture",
     language: "python",
+    analysisClass: "local",
     lenses: ["dead-code"],
     binary: "vulture",
     install: "uvx",
@@ -197,6 +207,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "import-linter:contracts",
     tool: "import-linter",
     language: "python",
+    analysisClass: "global",
     lenses: ["structure"],
     binary: "lint-imports",
     install: "uvx",
@@ -215,6 +226,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "golangci:lenses",
     tool: "golangci-lint",
     language: "go",
+    analysisClass: "global",
     lenses: ["simplification", "performance", "stability", "dead-code", "observability", "hand-rolled-stdlib"],
     lensRules: [
       [/^(prealloc|perfsprint|bodyclose)$/, "performance"],
@@ -252,6 +264,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "deadcode:go",
     tool: "deadcode",
     language: "go",
+    analysisClass: "global",
     lenses: ["dead-code"],
     binary: "deadcode",
     install: "go-run",
@@ -270,6 +283,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "clippy:lenses",
     tool: "clippy",
     language: "rust",
+    analysisClass: "global",
     lenses: ["performance", "simplification", "dead-code"],
     lensRules: [
       [/clippy::(perf|redundant_clone|useless_vec|manual_memcpy)/, "performance"],
@@ -279,8 +293,12 @@ export const RECIPES: readonly Recipe[] = [
     binary: "cargo",
     install: "local",
     // -A clippy::all first isolates from the repo's lint levels; the groups and manual_* lints are then warned.
+    // --target-dir points at a scratch directory so no cached build can hide hits, and --all-features lints feature-gated code.
     args: [
       "clippy",
+      "--all-features",
+      "--target-dir",
+      "{out}/target",
       "--message-format=json",
       "--",
       "-A",
@@ -306,8 +324,9 @@ export const RECIPES: readonly Recipe[] = [
       "-W",
       "clippy::manual_ok_or",
     ],
+    scratchDir: "target",
     executes:
-      "builds the crate: runs its build scripts and procedural macros, fetches crates; writes target/ and the cargo caches",
+      "builds the crate with all features into a fresh target directory outside the repository: runs its build scripts and procedural macros, fetches crates; writes the cargo caches",
     needsBuild: true,
     acceptedExitCodes: [0],
     parser: "clippy-json",
@@ -318,6 +337,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "machete:rust",
     tool: "cargo-machete",
     language: "rust",
+    analysisClass: "global",
     lenses: ["dead-code"],
     binary: "cargo-machete",
     install: "local",
@@ -332,6 +352,7 @@ export const RECIPES: readonly Recipe[] = [
     id: "lizard:complexity",
     tool: "lizard",
     language: "any",
+    analysisClass: "local",
     lenses: ["simplification", "over-engineering"],
     lensRules: [[/lizard\/(params|nloc)/, "over-engineering"]],
     binary: "lizard",
@@ -348,16 +369,18 @@ export const RECIPES: readonly Recipe[] = [
     id: "jscpd:duplication",
     tool: "jscpd",
     language: "any",
+    analysisClass: "relational",
     lenses: ["structure"],
     binary: "jscpd",
     install: "bunx",
     package: "jscpd",
+    // Duplication is relational: the whole repository is read, so a clone of untouched code is found, and only
+    // clones that touch a scoped file are kept. jscpd honours the repo's .gitignore by itself.
     args: ["--min-lines", "5", "--min-tokens", "50", "--reporters", "json", "--output", "{out}", "--silent", "--", "{files}"],
     outputFile: "jscpd-report.json",
     needsBuild: false,
     acceptedExitCodes: [0, 1],
     parser: "jscpd-json",
-    scope: "files",
-    extensions: LIZARD_EXT,
+    scope: "repo",
   },
 ]

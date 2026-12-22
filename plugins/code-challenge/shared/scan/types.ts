@@ -23,8 +23,11 @@ export type Candidate = {
   ruleEnabledInRepo: boolean | null
 }
 
-/** What a parser extracts before lens and repo-config tagging. */
-export type Hit = { rule: string; file: string | null; line: number | null; message: string }
+/**
+ * What a parser extracts before lens and repo-config tagging. `related` names the other files a hit
+ * involves (the second copy of a duplicate), so a scoped scan keeps a hit that touches the scope from either side.
+ */
+export type Hit = { rule: string; file: string | null; line: number | null; message: string; related?: string[] }
 
 export type ParserId =
   | "biome-json"
@@ -51,6 +54,16 @@ export type ParserId =
  */
 export type InstallKind = "local" | "bunx" | "uvx" | "go-run" | "tool-dir"
 
+/**
+ * How much of the repository a recipe must see to judge the scoped files.
+ * - `local`: each file alone; the scoped files are passed as arguments.
+ * - `relational`: the scoped files against the rest of the repository (duplication); the whole repository is read
+ *   and a hit stays when it touches a scoped file on either side.
+ * - `global`: a whole-program result (builds, unused code, dependency graphs); the whole repository runs and hits
+ *   are filtered to the scoped files. Code made dead by a removed caller outside the scope is not seen.
+ */
+export type AnalysisClass = "local" | "relational" | "global"
+
 export type RecipeContext = {
   root: string
   hasGitignore: boolean
@@ -64,6 +77,7 @@ export type Recipe = {
   tool: string
   /** `any` runs once for the whole scan, whatever languages were selected. */
   language: Language | "any"
+  analysisClass: AnalysisClass
   lenses: readonly Lens[]
   /** Lens for a rule, first match wins; `lenses[0]` otherwise. */
   lensRules?: ReadonlyArray<readonly [RegExp, Lens]>
@@ -81,6 +95,11 @@ export type Recipe = {
   args: readonly string[]
   /** Files written into the isolated config directory before the run. */
   configFiles?: (ctx: RecipeContext) => Record<string, string>
+  /**
+   * A directory under `{out}` the tool builds into. It is removed before and after the run, so a warm cache
+   * cannot hide hits and the build output never stays in the run directory.
+   */
+  scratchDir?: string
   /** The recipe reads this file under `{out}` instead of stdout. */
   outputFile?: string
   /**
@@ -97,7 +116,7 @@ export type Recipe = {
   needsBuild: boolean
   acceptedExitCodes: readonly number[]
   parser: ParserId
-  /** `files`: scoped files are passed as arguments. `repo`: runs on the whole repo and hits are filtered. */
+  /** `files`: scoped files are passed as arguments (analysisClass `local`). `repo`: runs on the whole repo and hits are filtered. */
   scope: "files" | "repo"
   /** Extensions a `files` recipe accepts. */
   extensions?: readonly string[]
@@ -106,7 +125,15 @@ export type Recipe = {
 }
 
 export type CoverageStatus = "ran" | "skipped" | "gap"
-export type CoverageEntry = { recipe: string; tool: string; language: string; status: CoverageStatus; reason?: string }
+/** One recipe's outcome. `analysisClass` is absent on a scan-wide entry (recipe `*`). */
+export type CoverageEntry = {
+  recipe: string
+  tool: string
+  language: string
+  analysisClass?: AnalysisClass
+  status: CoverageStatus
+  reason?: string
+}
 export type Timing = { recipe: string; tool: string; ms: number; exitCode: number | null }
 
 export type ScanInput = {
@@ -117,7 +144,7 @@ export type ScanInput = {
   depth?: Depth
   timeoutSeconds?: number
   runId?: string
-  /** Also run recipes that execute repository or downloaded code; without it they are coverage gaps. */
+  /** Also run recipes that execute repository or downloaded code; without it they are coverage gaps. The tool honours it only with the operator's grant (see `ALLOW_CODE_ENV`). */
   allowCode?: boolean
 }
 

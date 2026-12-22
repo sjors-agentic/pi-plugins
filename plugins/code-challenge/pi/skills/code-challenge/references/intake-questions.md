@@ -4,7 +4,7 @@ Phase INTAKE. Ask in one batch. Ask the user with parley_ask when available, els
 
 | # | Question | Default when unanswered | Inferred from (autonomous) |
 |---|---|---|---|
-| 1 | Target: which paths, packages or diff range? | the whole repository | command argument, current branch diff |
+| 1 | Target: which paths, packages, PR, diff range, release (tag to tag) or history window? | the whole repository | command argument, current branch diff, an open PR for the branch |
 | 2 | Depth: `quick`, `standard` or `deep`? | `standard` | argument; `quick` for a diff under 300 lines |
 | 3 | Lenses: all 13, or a subset? | all 13 | a lens named in the request |
 | 4 | Is pluggability expected (more backends or providers, or frequent change in this area)? | no | see the seam signals below |
@@ -13,6 +13,18 @@ Phase INTAKE. Ask in one batch. Ask the user with parley_ask when available, els
 | 7 | How are tests run, and how long do they take? | the repo's check command | `package.json` scripts, `justfile`, CI |
 | 8 | Deliver beads for accepted findings and a PR comment draft? | beads yes, comment no | an open PR for the branch |
 | 9 | Which documents define what the target must do (spec, plan, decision record, bead, issue, PR description)? | every design source that the search below finds | see the design sources below |
+| 10 | Budget: the most analyzers, minutes and files the run may use? | no cap beyond the per-analyzer timeout (120 s) | a time or cost limit in the request; `quick` for a small one |
+
+## Target kinds and budget (questions 1 and 10)
+
+A PR, a diff range and a release name a file list, not a directory: resolve each to its changed files (`git diff --name-only <base>...<head>`, renames on both sides) and pass them as `files` to `challenge_scan`. A history window has no file list: log it as a limit of the run. Say in the report's `gaps` that global analyzers filter to those files and cannot see code made dead by a removed caller outside them.
+
+The budget has three numbers, each optional, and each is a limit on the run, not a target:
+- `maxAnalyzers`: how many recipes the scan may run; narrow `languages` and `lenses` to fit, and list the rest as gaps.
+- `maxMinutes`: the total wall time; set `timeoutSeconds` and `depth` to fit, and list what did not run as gaps.
+- `maxFiles`: the size of the `files` scope; a larger scope is cut by directory and the cut is named in `gaps`.
+
+Log the budget to `intake.json` and a `choice` line to `decisions.jsonl` for every cut.
 
 ## Public surface (question 5 default)
 
@@ -46,4 +58,4 @@ Answer no otherwise. With no signal, an extra abstraction layer is an OVER-ENGIN
 
 ## Output
 
-Write `intake.json` in the run directory (see [run-storage.md](run-storage.md)): target, depth, lenses, pluggable (bool plus the signal), frozen surfaces, benchmark allowance, test command, delivery choices, design sources.
+Write `intake.json` in the run directory (see [run-storage.md](run-storage.md)): target, depth, lenses, pluggable (bool plus the signal), frozen surfaces, benchmark allowance, test command, delivery choices, design sources, budget.

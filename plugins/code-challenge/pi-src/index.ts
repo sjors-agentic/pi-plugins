@@ -70,7 +70,7 @@ export function challengeTools(deps: ScanDeps = {}): ChallengeTool[] {
       description: SCAN_DESCRIPTION,
       parameters: schema(SCAN_INPUT),
       // Analyzers execute, so OMP's tier is exec and its approval mode governs the call. Recipes that
-      // run repository or downloaded code run only with allowCode; the tool itself asks nothing.
+      // run repository or downloaded code run only with allowCode and the operator's CODE_CHALLENGE_ALLOW_CODE=1.
       approval: "exec",
       execute: async (_id, params, signal, _onUpdate, ctx) => toToolResult(await runScanTool(params, toolCall(ctx, signal), deps)),
     },

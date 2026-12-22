@@ -2932,7 +2932,8 @@ function jscpd(text) {
       rule: "duplication",
       file: str2(first.name),
       line: num2(first.start),
-      message: `${lines} duplicated lines also in ${str2(second.name)}:${num2(second.start) ?? "?"}`
+      message: `${lines} duplicated lines also in ${str2(second.name)}:${num2(second.start) ?? "?"}`,
+      related: [str2(second.name)]
     };
   });
 }
@@ -3023,11 +3024,14 @@ function deadcode(text) {
 }
 function clippy(text) {
   const hits = [];
+  let compiled = false;
   for (const line of text.split(`
 `)) {
     if (!line.startsWith("{"))
       continue;
     const event = obj2(parseJson(line));
+    if (event.reason === "compiler-artifact" && event.fresh === false)
+      compiled = true;
     if (event.reason !== "compiler-message")
       continue;
     const message = obj2(event.message);
@@ -3039,6 +3043,8 @@ function clippy(text) {
       continue;
     hits.push({ rule: code, file: str2(span.file_name), line: num2(span.line_start), message: str2(message.message) });
   }
+  if (!compiled && hits.length === 0)
+    throw new OutputError("clippy compiled no crate (no compiler-artifact record with fresh=false), so its zero hits are not a clean result");
   return hits;
 }
 function machete(text) {
@@ -3114,7 +3120,11 @@ var PARSERS = {
   "lizard-csv": lizard
 };
 function parseOutput(parser, text, ctx) {
-  return PARSERS[parser](text, ctx).map((hit) => ({ ...hit, file: hit.file === null ? null : relativeTo(ctx.root, hit.file, ctx.cwd) }));
+  return PARSERS[parser](text, ctx).map((hit) => ({
+    ...hit,
+    file: hit.file === null ? null : relativeTo(ctx.root, hit.file, ctx.cwd),
+    ...hit.related ? { related: hit.related.map((file) => relativeTo(ctx.root, file, ctx.cwd)) } : {}
+  }));
 }
 
 // plugins/code-challenge/shared/scan/pins.ts
@@ -3236,6 +3246,7 @@ var LIZARD_EXT = [
   ".php",
   ".swift"
 ];
+var recipeSlug = (id) => id.replace(/[^\w.-]/g, "_");
 var OXLINT_CONFIG = `{}
 `;
 var RECIPES = [
@@ -3243,6 +3254,7 @@ var RECIPES = [
     id: "biome:lenses",
     tool: "biome",
     language: "ts",
+    analysisClass: "local",
     lenses: ["simplification", "performance", "stability"],
     lensRules: [
       [/^performance\//, "performance"],
@@ -3271,6 +3283,7 @@ var RECIPES = [
     id: "oxlint:perf",
     tool: "oxlint",
     language: "ts",
+    analysisClass: "local",
     lenses: ["performance", "stability"],
     lensRules: [
       [/no-accumulating-spread|no-array-index-key|no-map-spread/, "performance"],
@@ -3291,6 +3304,7 @@ var RECIPES = [
     id: "eslint:e18e",
     tool: "eslint",
     language: "ts",
+    analysisClass: "local",
     lenses: ["hand-rolled-stdlib", "hand-rolled-library"],
     lensRules: [
       [/ban-dependencies/, "hand-rolled-library"],
@@ -3315,6 +3329,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     id: "knip:unused",
     tool: "knip",
     language: "ts",
+    analysisClass: "global",
     lenses: ["dead-code"],
     binary: "knip",
     install: "bunx",
@@ -3331,6 +3346,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     id: "depcruise:cycles",
     tool: "dependency-cruiser",
     language: "ts",
+    analysisClass: "global",
     lenses: ["structure"],
     binary: "depcruise",
     install: "bunx",
@@ -3355,6 +3371,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     id: "ruff:lenses",
     tool: "ruff",
     language: "python",
+    analysisClass: "local",
     lenses: ["simplification", "performance", "stability", "dead-code", "observability", "hand-rolled-stdlib"],
     lensRules: [
       [/^PERF/, "performance"],
@@ -3388,6 +3405,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     id: "vulture:dead",
     tool: "vulture",
     language: "python",
+    analysisClass: "local",
     lenses: ["dead-code"],
     binary: "vulture",
     install: "uvx",
@@ -3403,6 +3421,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     id: "import-linter:contracts",
     tool: "import-linter",
     language: "python",
+    analysisClass: "global",
     lenses: ["structure"],
     binary: "lint-imports",
     install: "uvx",
@@ -3419,6 +3438,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     id: "golangci:lenses",
     tool: "golangci-lint",
     language: "go",
+    analysisClass: "global",
     lenses: ["simplification", "performance", "stability", "dead-code", "observability", "hand-rolled-stdlib"],
     lensRules: [
       [/^(prealloc|perfsprint|bodyclose)$/, "performance"],
@@ -3454,6 +3474,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     id: "deadcode:go",
     tool: "deadcode",
     language: "go",
+    analysisClass: "global",
     lenses: ["dead-code"],
     binary: "deadcode",
     install: "go-run",
@@ -3471,6 +3492,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     id: "clippy:lenses",
     tool: "clippy",
     language: "rust",
+    analysisClass: "global",
     lenses: ["performance", "simplification", "dead-code"],
     lensRules: [
       [/clippy::(perf|redundant_clone|useless_vec|manual_memcpy)/, "performance"],
@@ -3481,6 +3503,9 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     install: "local",
     args: [
       "clippy",
+      "--all-features",
+      "--target-dir",
+      "{out}/target",
       "--message-format=json",
       "--",
       "-A",
@@ -3506,7 +3531,8 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
       "-W",
       "clippy::manual_ok_or"
     ],
-    executes: "builds the crate: runs its build scripts and procedural macros, fetches crates; writes target/ and the cargo caches",
+    scratchDir: "target",
+    executes: "builds the crate with all features into a fresh target directory outside the repository: runs its build scripts and procedural macros, fetches crates; writes the cargo caches",
     needsBuild: true,
     acceptedExitCodes: [0],
     parser: "clippy-json",
@@ -3517,6 +3543,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     id: "machete:rust",
     tool: "cargo-machete",
     language: "rust",
+    analysisClass: "global",
     lenses: ["dead-code"],
     binary: "cargo-machete",
     install: "local",
@@ -3531,6 +3558,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     id: "lizard:complexity",
     tool: "lizard",
     language: "any",
+    analysisClass: "local",
     lenses: ["simplification", "over-engineering"],
     lensRules: [[/lizard\/(params|nloc)/, "over-engineering"]],
     binary: "lizard",
@@ -3547,6 +3575,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     id: "jscpd:duplication",
     tool: "jscpd",
     language: "any",
+    analysisClass: "relational",
     lenses: ["structure"],
     binary: "jscpd",
     install: "bunx",
@@ -3556,8 +3585,7 @@ export default [{ ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "
     needsBuild: false,
     acceptedExitCodes: [0, 1],
     parser: "jscpd-json",
-    scope: "files",
-    extensions: LIZARD_EXT
+    scope: "repo"
   }
 ];
 
@@ -3601,6 +3629,8 @@ function whichOnPath(name) {
   }
   return null;
 }
+var ALLOW_CODE_ENV = "CODE_CHALLENGE_ALLOW_CODE";
+var ALLOW_CODE_HINT = `it runs only when the operator started the session with ${ALLOW_CODE_ENV}=1 and the call passes allowCode: true`;
 var DEFAULT_TIMEOUT_SECONDS = 120;
 var MAX_TIMEOUT_SECONDS = 900;
 function validRunId(runId) {
@@ -3662,7 +3692,6 @@ function lensOf(recipe, rule) {
 }
 var firstLine = (text) => text.trim().split(`
 `)[0]?.slice(0, 200) ?? "";
-var slug = (id) => id.replace(/[^\w.-]/g, "_");
 async function presentFiles(root, named, listing) {
   if (named.length > 0)
     return { files: [], partial: null };
@@ -3807,21 +3836,28 @@ async function runScan(input, deps = {}, signal) {
     for (const item of plan(p)) {
       const { recipe } = item;
       const entry = (status, reason) => {
-        coverage.push({ recipe: recipe.id, tool: recipe.tool, language: recipe.language, status, ...reason ? { reason } : {} });
+        coverage.push({
+          recipe: recipe.id,
+          tool: recipe.tool,
+          language: recipe.language,
+          analysisClass: recipe.analysisClass,
+          status,
+          ...reason ? { reason } : {}
+        });
       };
       if (item.status !== "ready") {
         entry(item.status, item.reason);
         continue;
       }
       if (item.risks.length > 0 && input.allowCode !== true) {
-        entry("gap", `not run without allowCode: ${item.risks.join("; ")}; pass allowCode: true to run it`);
+        entry("gap", `not run without allowCode: ${item.risks.join("; ")}; ${ALLOW_CODE_HINT}`);
         continue;
       }
       if (signal?.aborted) {
         entry("skipped", "scan aborted");
         continue;
       }
-      const name = slug(recipe.id);
+      const name = recipeSlug(recipe.id);
       const fromConfigDir = (recipe.repoConfigNames ?? []).some((n) => lstatOrNull(join9(root, n)) !== null);
       let files = item.scoped;
       if (fromConfigDir) {
@@ -3848,6 +3884,8 @@ async function runScan(input, deps = {}, signal) {
         out = ensureDir(base, "out", name);
         if (recipe.outputFile)
           rmSync(join9(out, recipe.outputFile), { recursive: true, force: true });
+        if (recipe.scratchDir)
+          rmSync(join9(out, recipe.scratchDir), { recursive: true, force: true });
         for (const [file, content] of Object.entries(recipe.configFiles?.({ root, hasGitignore: p.hasGitignore, toolsDir: p.toolsDir, fromConfigDir }) ?? {})) {
           writeFileNoFollow(join9(cfg, file), content);
         }
@@ -3858,6 +3896,8 @@ async function runScan(input, deps = {}, signal) {
       const argv = [...item.resolved.prefix, ...expandArgs(recipe, cfg, out, files, root)];
       const started = p.now();
       const run = await exec(argv, { cwd: fromConfigDir ? cfg : root, timeoutMs: p.timeoutMs, signal });
+      if (recipe.scratchDir)
+        rmSync(join9(out, recipe.scratchDir), { recursive: true, force: true });
       timings.push({ recipe: recipe.id, tool: recipe.tool, ms: p.now() - started, exitCode: run.kind === "exited" ? run.exitCode : null });
       try {
         writeFileNoFollow(join9(base, `${name}.stdout`), run.stdout);
@@ -3910,11 +3950,12 @@ async function runScan(input, deps = {}, signal) {
       } catch (error) {
         if (!(error instanceof OutputError))
           throw error;
-        entry("gap", `unparseable output: ${error.message}`);
+        entry("gap", `unusable output: ${error.message}`);
         continue;
       }
-      if (fileSet.size > 0 && recipe.scope === "repo")
-        hits = hits.filter((h) => h.file !== null && fileSet.has(h.file));
+      if (fileSet.size > 0 && recipe.scope === "repo") {
+        hits = hits.filter((h) => h.file !== null && fileSet.has(h.file) || (h.related ?? []).some((f) => fileSet.has(f)));
+      }
       const probe = hits.length > 0 ? probeFor(recipe, { root, prefix: item.resolved.prefix, exec, timeoutMs: p.timeoutMs, signal }) : null;
       const enabled = probe ? await probe(hits) : null;
       for (const hit of hits) {
@@ -3945,7 +3986,7 @@ async function runScan(input, deps = {}, signal) {
 // plugins/code-challenge/shared/scan/index.ts
 var SCAN_TOOL = "challenge_scan";
 var SCAN_DESCRIPTION = `Run existing static analyzers in a lens profile and return normalised code-challenge candidates.
-` + "By default only analyzers that execute no repository or downloaded code run; the others are coverage gaps. " + "allowCode=true also runs them (builds, repo config code, downloaded packages): only for a repository the user trusts. " + "Returns languages, totals and one page of up to 500 candidates (lens, rule, path narrow it; page, pageSize walk it; every call re-runs the analyzers). " + 'A coverage gap with recipe "*" means language detection was partial: pass languages.';
+` + "By default only analyzers that execute no repository or downloaded code run; the others are coverage gaps. " + "allowCode=true also runs them (builds, repo config code, downloaded packages), but only when the operator started the session with CODE_CHALLENGE_ALLOW_CODE=1; the argument alone grants nothing. " + "Returns languages, totals and one page of up to 500 candidates (lens, rule, path narrow it; page, pageSize walk it; every call re-runs the analyzers). " + 'A coverage gap with recipe "*" means language detection was partial: pass languages.';
 var SCAN_INPUT = {
   type: "object",
   properties: {
@@ -3956,7 +3997,7 @@ var SCAN_INPUT = {
     depth: { enum: [...DEPTHS2], description: "quick skips build-needing analyzers" },
     timeoutSeconds: { type: "number", maximum: 900, description: "Per analyzer; default 120" },
     runId: { type: "string", description: "Outputs go to <git-dir>/code-challenge/<runId>/scan/" },
-    allowCode: { type: "boolean", description: "Trusted repo only" },
+    allowCode: { type: "boolean", description: "Needs the operator's CODE_CHALLENGE_ALLOW_CODE=1" },
     lens: { enum: [...LENSES] },
     rule: { type: "string" },
     path: { type: "string", description: "Root-relative file or dir" },
@@ -4042,8 +4083,9 @@ async function runScanTool(raw, call, deps = {}) {
   const view = readScanView(raw);
   if (typeof view === "string")
     return { content: `${SCAN_TOOL}: ${view}`, metadata: { ok: false } };
+  const granted = (deps.env ?? process.env)[ALLOW_CODE_ENV] === "1";
   try {
-    const report = await runScan({ ...parsed, root: realpathSync3(parsed.root ?? base) }, deps, call.signal);
+    const report = await runScan({ ...parsed, root: realpathSync3(parsed.root ?? base), allowCode: parsed.allowCode === true && granted ? true : undefined }, deps, call.signal);
     return { content: formatScan(report, view), metadata: { ok: true, candidates: report.candidates.length, coverage: report.coverage } };
   } catch (error) {
     return { content: `${SCAN_TOOL}: ${error.message}`, metadata: { ok: false } };
@@ -4052,7 +4094,7 @@ async function runScanTool(raw, call, deps = {}) {
 
 // plugins/code-challenge/shared/validate.ts
 import { execFileSync } from "child_process";
-import { existsSync as existsSync3, realpathSync as realpathSync4 } from "fs";
+import { existsSync as existsSync3, lstatSync as lstatSync7, realpathSync as realpathSync4 } from "fs";
 import { dirname as dirname3, isAbsolute as isAbsolute5, join as join10, relative as relative3, sep as sep2 } from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 
@@ -4151,6 +4193,26 @@ function readBoundedText(path) {
   return read.bytes.toString("utf8");
 }
 var reason = (cause) => cause instanceof Error ? cause.message : String(cause);
+function coverageErrors(runDir, report) {
+  const rows = report?.coverage;
+  if (!Array.isArray(rows))
+    return [];
+  const errors = [];
+  rows.forEach((row, index) => {
+    if (typeof row !== "object" || row === null || typeof row.recipe !== "string")
+      return;
+    const at = `report.json $.coverage[${index}]`;
+    if (row.status === "ran") {
+      const raw = join10(runDir, "scan", `${recipeSlug(row.recipe)}.stdout`);
+      if (!lstatSync7(raw, { throwIfNoEntry: false })?.isFile()) {
+        errors.push(`${at}: status ran, but scan/${recipeSlug(row.recipe)}.stdout is missing; pass runId to challenge_scan so the raw output is kept`);
+      }
+    } else if (typeof row.reason !== "string" || row.reason === "") {
+      errors.push(`${at}: status ${String(row.status)} needs a reason`);
+    }
+  });
+  return errors;
+}
 function validateRun(runDir) {
   const errors = [];
   const read = (name) => {
@@ -4163,8 +4225,10 @@ function validateRun(runDir) {
   const report = read("report.json");
   if (report !== undefined) {
     try {
-      for (const error of validate(load("report.schema.json"), JSON.parse(report)))
+      const parsed = JSON.parse(report);
+      for (const error of validate(load("report.schema.json"), parsed))
         errors.push(`report.json ${error}`);
+      errors.push(...coverageErrors(runDir, parsed));
     } catch (cause) {
       errors.push(`report.json: ${reason(cause)}`);
     }
