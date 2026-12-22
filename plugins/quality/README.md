@@ -29,7 +29,7 @@ the session directory and pi's temporary directory.
 ## Agent
 
 Quality ships no agent. `adversarial-challenger`, which the skills spawn, comes from the
-[`agent-reviewer`](../agent-reviewer/README.md) plugin (`pi-agent-reviewer`). pi-subagents keeps
+[`agent-reviewer`](https://github.com/sjors-agentic/pi-plugins/blob/main/plugins/agent-reviewer/README.md) plugin (`pi-agent-reviewer`). pi-subagents keeps
 the first package's copy of an agent name and skips the rest, so a second copy here would never run.
 
 ## Attribution
