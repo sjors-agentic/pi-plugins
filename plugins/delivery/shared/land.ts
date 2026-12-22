@@ -1539,6 +1539,10 @@ export async function landPullRequest(params: LandParams, deps: LandDeps = {}): 
       `botCommentsReviewed: observed ${show(reviewed)}, expected an array of tokens from a bot-comment refusal; no merge was issued and no receipt was written`,
     )
   }
+  // A user id's classification (GitLab `users/<id>`) does not change within this call, so the
+  // first gate and the pre-merge gate share one cache: the second needs no lookups, and its
+  // discussions snapshot is not stale by the time the merge is issued.
+  const botAuthors = new Map<string, boolean>()
   const botGate = async (): Promise<string | null> => {
     const checked = await checkBotComments(
       run,
@@ -1553,6 +1557,7 @@ export async function landPullRequest(params: LandParams, deps: LandDeps = {}): 
         prUrl: first.pr.url,
       },
       (reviewed as string[] | undefined) ?? [],
+      botAuthors,
     )
     return checked.ok ? null : `${checked.reason}; no merge was issued and no receipt was written`
   }

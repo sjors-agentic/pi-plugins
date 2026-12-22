@@ -45,7 +45,13 @@ Requires Git 2.38 or newer: the content proof compares the landed tree with
 - Before it merges or enqueues (never for an already MERGED request), the call reads every
   comment a bot posted: conversation comments, non-empty review bodies and review threads.
   A bot is a GitHub account with `user.type` `Bot` or a login ending `[bot]` (GraphQL
-  `__typename` `Bot`), or a GitLab author with `bot: true`; system notes are never a bot's.
+  `__typename` `Bot`). A GitLab author is a bot when `GET /users/:id` says `bot: true`, or when
+  the username is `project_<id>_bot_<hash>` or `group_<id>_bot_<hash>` (a project or group access
+  token); a `bot` field inside the discussions is ignored. Each distinct author is looked up once
+  per call, four at a time, and the discussions are read again after the lookups so the judged
+  snapshot is current. When classification is unavailable (a failed lookup, a `bot` that is not a
+  boolean, an author without an id, authors still changing after three reads) the land refuses as
+  incomplete. System notes are never a bot's.
   - A review thread with a bot comment (the bot started it or replied in it) must be resolved; the refusal lists the unresolved ones by URL and names the bot comments.
   - A conversation comment or review body (a GitLab note) cannot be resolved, so the refusal
     lists each with a token `<kind>:<id>:<digest>`, its author, URL, update time and the first

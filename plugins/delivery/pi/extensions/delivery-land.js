@@ -1657,12 +1657,8 @@ function gitlabUnreadableState(notes) {
     return null;
   return { reason: `${GITLAB_LABEL}: observed note ${itemId(own(broken, "id")) ?? "(no id)"} with resolvable true and no boolean resolved, expected a boolean` };
 }
-function gitlabInlineBot(note) {
-  const author = own(note, "author");
-  if (isBotAccount({ login: str(author, "username") }))
-    return true;
-  const bot = own(author, "bot");
-  return typeof bot === "boolean" ? bot : null;
+function gitlabTokenBotAuthor(note) {
+  return isBotAccount({ login: str(own(note, "author"), "username") });
 }
 function gitlabNotes(discussions) {
   const all = [];
@@ -1674,18 +1670,19 @@ function gitlabNotes(discussions) {
   }
   return all;
 }
-function gitlabAuthorIdsToLookUp(discussions) {
+function gitlabAuthorIdsToLookUp(discussions, classified) {
   const notes = gitlabNotes(discussions);
   if (!Array.isArray(notes))
     return notes;
   const ids = new Set;
   for (const note of notes) {
-    if (own(note, "system") === true || gitlabInlineBot(note) !== null)
+    if (own(note, "system") === true || gitlabTokenBotAuthor(note))
       continue;
     const id = itemId(own(own(note, "author"), "id"));
     if (id === null)
-      return { reason: `${GITLAB_LABEL}: observed note ${itemId(own(note, "id")) ?? "(no id)"} whose author has no id and no bot flag, expected one of them` };
-    ids.add(id);
+      return { reason: `${GITLAB_LABEL}: observed note ${itemId(own(note, "id")) ?? "(no id)"} whose author has no id and no project or group bot username, expected an id to look up` };
+    if (!classified.has(id))
+      ids.add(id);
   }
   return [...ids];
 }
@@ -1702,7 +1699,7 @@ function gitlabBotComments(discussions, mrUrl, authors) {
     if (own(note, "system") === true)
       return null;
     const login = str(own(note, "author"), "username");
-    const bot = gitlabInlineBot(note) ?? authors.get(itemId(own(own(note, "author"), "id")) ?? "");
+    const bot = gitlabTokenBotAuthor(note) || authors.get(itemId(own(own(note, "author"), "id")) ?? "");
     if (bot === undefined)
       return { reason: `${GITLAB_LABEL}: observed note ${itemId(own(note, "id")) ?? "(no id)"} by ${login ?? "an unknown author"} whose bot status was not looked up, expected it` };
     return bot ? { login: login ?? "unknown" } : null;
@@ -1777,24 +1774,72 @@ Read each comment in full at its URL. Fix or reply to anything actionable: a Cod
 }
 var GITLAB_PAGE_SIZE = 100;
 var GITLAB_MAX_PAGES = 50;
-async function readGitlabAuthors(run, bound, discussions, options) {
-  const ids = gitlabAuthorIdsToLookUp(discussions);
-  if (!Array.isArray(ids))
-    return { ok: false, reason: ids.reason };
-  const authors = new Map;
-  for (const id of ids) {
-    const argv = ["glab", "api", `users/${encodeURIComponent(id)}`, "--hostname", bound.forgeHost];
+var GITLAB_LOOKUP_CONCURRENCY = 4;
+var GITLAB_MAX_ROUNDS = 3;
+async function lookUpGitlabAuthors(run, bound, ids, classified, options) {
+  let failure = null;
+  let next = 0;
+  const worker = async () => {
+    while (failure === null && next < ids.length) {
+      const id = ids[next++];
+      const argv = ["glab", "api", `users/${encodeURIComponent(id)}`, "--hostname", bound.forgeHost];
+      const read = parse(argv, await run(argv, options));
+      if (!read.ok) {
+        failure ??= read;
+        return;
+      }
+      const bot = own(read.value, "bot");
+      if (typeof bot !== "boolean") {
+        failure ??= { ok: false, reason: `${argv.join(" ")}: observed ${bot === undefined ? "no bot field" : "a bot field that is not a boolean"}, expected a boolean` };
+        return;
+      }
+      classified.set(id, bot);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(GITLAB_LOOKUP_CONCURRENCY, ids.length) }, worker));
+  return failure ?? { ok: true };
+}
+async function readGitlabDiscussions(run, bound, options) {
+  const project = encodeURIComponent(bound.nameWithOwner);
+  const discussions = [];
+  for (let page = 1;page <= GITLAB_MAX_PAGES; page++) {
+    const argv = [
+      "glab",
+      "api",
+      `projects/${project}/merge_requests/${bound.number}/discussions?per_page=${GITLAB_PAGE_SIZE}&page=${page}`,
+      "--hostname",
+      bound.forgeHost
+    ];
     const read = parse(argv, await run(argv, options));
     if (!read.ok)
       return read;
-    const bot = own(read.value, "bot");
-    if (typeof bot !== "boolean")
-      return { ok: false, reason: `${argv.join(" ")}: observed ${bot === undefined ? "no bot field" : "a bot field that is not a boolean"}, expected a boolean` };
-    authors.set(id, bot);
+    if (!Array.isArray(read.value))
+      return { ok: false, reason: `${argv.join(" ")}: observed ${typeof read.value}, expected an array of discussions` };
+    discussions.push(...read.value);
+    if (read.value.length < GITLAB_PAGE_SIZE)
+      return { ok: true, discussions };
   }
-  return { ok: true, authors };
+  return { ok: false, reason: `glab api (merge request discussions): observed more than ${GITLAB_MAX_PAGES * GITLAB_PAGE_SIZE} discussions, expected a complete read` };
 }
-async function readBotComments(run, bound) {
+async function readGitlabBotComments(run, bound, classified, options) {
+  for (let round = 1;round <= GITLAB_MAX_ROUNDS; round++) {
+    const read = await readGitlabDiscussions(run, bound, options);
+    if (!read.ok)
+      return read;
+    const ids = gitlabAuthorIdsToLookUp(read.discussions, classified);
+    if (!Array.isArray(ids))
+      return { ok: false, reason: ids.reason };
+    if (ids.length === 0) {
+      const parsed = gitlabBotComments(read.discussions, bound.prUrl, classified);
+      return "reason" in parsed ? { ok: false, reason: parsed.reason } : { ok: true, ...parsed };
+    }
+    const looked = await lookUpGitlabAuthors(run, bound, ids, classified, options);
+    if (!looked.ok)
+      return looked;
+  }
+  return { ok: false, reason: `glab api (merge request discussions): observed new note authors in each of ${GITLAB_MAX_ROUNDS} reads, expected a read whose authors were all classified` };
+}
+async function readBotComments(run, bound, classified = new Map) {
   const options = { timeoutMs: bound.timeoutMs, env: bound.env };
   if (bound.forge === "github") {
     const [owner = "", name = ""] = bound.nameWithOwner.split("/");
@@ -1843,34 +1888,10 @@ async function readBotComments(run, bound) {
       return { ok: false, reason: botThreads.reason };
     return { ok: true, items: [...commentItems, ...reviewItems], threads: botThreads };
   }
-  const project = encodeURIComponent(bound.nameWithOwner);
-  const discussions = [];
-  for (let page = 1;page <= GITLAB_MAX_PAGES; page++) {
-    const argv = [
-      "glab",
-      "api",
-      `projects/${project}/merge_requests/${bound.number}/discussions?per_page=${GITLAB_PAGE_SIZE}&page=${page}`,
-      "--hostname",
-      bound.forgeHost
-    ];
-    const read = parse(argv, await run(argv, options));
-    if (!read.ok)
-      return read;
-    if (!Array.isArray(read.value))
-      return { ok: false, reason: `${argv.join(" ")}: observed ${typeof read.value}, expected an array of discussions` };
-    discussions.push(...read.value);
-    if (read.value.length < GITLAB_PAGE_SIZE) {
-      const looked = await readGitlabAuthors(run, bound, discussions, options);
-      if (!looked.ok)
-        return looked;
-      const parsed = gitlabBotComments(discussions, bound.prUrl, looked.authors);
-      return "reason" in parsed ? { ok: false, reason: parsed.reason } : { ok: true, ...parsed };
-    }
-  }
-  return { ok: false, reason: `glab api (merge request discussions): observed more than ${GITLAB_MAX_PAGES * GITLAB_PAGE_SIZE} discussions, expected a complete read` };
+  return readGitlabBotComments(run, bound, classified, options);
 }
-async function checkBotComments(run, bound, acknowledged) {
-  const read = await readBotComments(run, bound);
+async function checkBotComments(run, bound, acknowledged, classified = new Map) {
+  const read = await readBotComments(run, bound, classified);
   return read.ok ? judgeBotComments(read, acknowledged) : {
     ok: false,
     reason: `bot comments: could not be read completely, so none can be trusted: ${read.reason}. Restore the forge read (check authentication and network access), then run delivery_land again. Do not merge around this refusal with gh pr merge, glab, the forge API or another tool; if the read keeps failing, ask the user`
@@ -3837,6 +3858,7 @@ async function landPullRequest(params, deps = {}) {
   if (reviewed !== undefined && (!Array.isArray(reviewed) || !reviewed.every((token) => typeof token === "string"))) {
     return refuse(`botCommentsReviewed: observed ${show2(reviewed)}, expected an array of tokens from a bot-comment refusal; no merge was issued and no receipt was written`);
   }
+  const botAuthors = new Map;
   const botGate = async () => {
     const checked = await checkBotComments(run, {
       forge,
@@ -3847,7 +3869,7 @@ async function landPullRequest(params, deps = {}) {
       env: forgeCommandEnv,
       timeoutMs: FORGE_TIMEOUT_MS,
       prUrl: first.pr.url
-    }, reviewed ?? []);
+    }, reviewed ?? [], botAuthors);
     return checked.ok ? null : `${checked.reason}; no merge was issued and no receipt was written`;
   };
   if (!alreadyMerged) {

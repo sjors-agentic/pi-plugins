@@ -4639,12 +4639,14 @@ describe("delivery_land bot-comment gate", () => {
     const gitlab = (extra: Answers) => ({
       remoteUrl: "https://gitlab.com/group/project.git",
       prView: [completed(gitlabMr({ state: "opened", merge_commit_sha: null })), completed(gitlabMr())],
+      // `note` authors: user 7 is a bot and user 8 a person, as the Users API answers.
+      gitlabUsers: { "7": completed(JSON.stringify({ id: 7, bot: true })), "8": completed(JSON.stringify({ id: 8, bot: false })) },
       ...extra,
     })
     const note = (id: number, username: string, bot: boolean, body: string, extra: Record<string, unknown> = {}) => ({
       id,
       body,
-      author: { username, bot },
+      author: { id: bot ? 7 : 8, username, bot },
       system: false,
       resolvable: false,
       updated_at: "2026-02-03T04:05:06Z",
@@ -4728,6 +4730,40 @@ describe("delivery_land bot-comment gate", () => {
       expect(passed.outcome.ok).toBe(true)
     })
 
+    test("an inline author.bot never classifies an author: the Users API wins when they disagree", async () => {
+      const claimsPerson = basic(140, 7, "review-app", "Quality gate failed", { author: { id: 7, username: "review-app", bot: false } })
+      const claimsBot = basic(141, 8, "dev", "looks good", { author: { id: 8, username: "dev", bot: true } })
+      const discussions = [completed(JSON.stringify([discussion(claimsPerson), discussion(claimsBot)]))]
+      const gitlabUsers = { "7": completed(JSON.stringify({ id: 7, bot: true })), "8": completed(JSON.stringify({ id: 8, bot: false })) }
+      const refused = await land(gitlab({ discussions, gitlabUsers }), { ...REVIEWED, pr: 12 })
+      const reason = refusal(refused.outcome)
+      expect(reason).toContain("note:140:")
+      expect(reason).not.toContain("note:141:")
+      expect(refused.calls.some((call) => merged(call.argv))).toBe(false)
+      const passed = await land(gitlab({ discussions, gitlabUsers }), {
+        ...REVIEWED,
+        pr: 12,
+        botCommentsReviewed: [ackToken({ kind: "note", id: "140", body: claimsPerson.body })],
+      })
+      expect(passed.outcome.ok).toBe(true)
+    })
+
+    test("a note edited while the author lookups run is judged at its new digest and never merges on the old token", async () => {
+      const posted = (body: string) => discussion(basic(150, 7, "review-app", body))
+      const first = completed(JSON.stringify([posted("Report v1")]))
+      const edited = completed(JSON.stringify([posted("Report v2")]))
+      const gitlabUsers = { "7": completed(JSON.stringify({ id: 7, bot: true })) }
+      const { outcome, calls } = await land(gitlab({ discussions: [first, edited], gitlabUsers }), {
+        ...REVIEWED,
+        pr: 12,
+        botCommentsReviewed: [ackToken({ kind: "note", id: "150", body: "Report v1" })],
+      })
+      const reason = refusal(outcome)
+      expect(reason).toContain(ackToken({ kind: "note", id: "150", body: "Report v2" }))
+      expect(calls.some((call) => merged(call.argv))).toBe(false)
+      expect(calls.filter((call) => call.argv[2]?.startsWith("users/"))).toHaveLength(1)
+    })
+
     test("a project bot user's reply in a discussion a person started refuses until the discussion is resolved", async () => {
       const started = (resolved: boolean) =>
         discussion(
@@ -4771,7 +4807,9 @@ describe("delivery_land bot-comment gate", () => {
       const full = Array.from({ length: 100 }, (_, index) => discussion(note(1000 + index, "dev", false, "hi")))
       const late = note(2000, "sonar-bot", true, "Quality gate failed")
       const refused = await land(
-        gitlab({ discussions: [completed(JSON.stringify(full)), completed(JSON.stringify([discussion(late)]))] }),
+        gitlab({
+          discussions: [completed(JSON.stringify(full)), completed(JSON.stringify([discussion(late)])), completed(JSON.stringify(full)), completed(JSON.stringify([discussion(late)]))],
+        }),
         { ...REVIEWED, pr: 12 },
       )
       expect(refusal(refused.outcome)).toContain("note:2000:")

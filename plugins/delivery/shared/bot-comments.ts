@@ -18,8 +18,9 @@
  *
  * Reads: GitHub REST `issues/<n>/comments` and `pulls/<n>/reviews` (with `--paginate --slurp`) and
  * GraphQL `reviewThreads` (paginated the same way); GitLab `merge_requests/<n>/discussions`, paged
- * by hand, plus `users/<id>` once per distinct note author, because the discussions carry no `bot`
- * flag. The judgments are pure functions of the payloads.
+ * by hand, plus `users/<id>` once per distinct note author (the only source of `bot`; a `bot` inside
+ * the discussions is ignored), then the discussions again so the judged snapshot postdates the
+ * lookups. The judgments are pure functions of the payloads.
  */
 
 import { createHash } from "node:crypto"
@@ -211,14 +212,12 @@ function gitlabUnreadableState(notes: readonly unknown[]): Reason | null {
 }
 
 /**
- * Whether the note itself says its author is a bot: a project or group bot username, or a boolean
- * `author.bot`. The discussions API carries no `bot`, so `null` means only the Users API can tell.
+ * Whether the note's author is named like a project or group access token's bot user. Nothing else
+ * in the discussions classifies an author: a `bot` field there is not trusted, so every other
+ * author is classified by the Users API alone.
  */
-function gitlabInlineBot(note: unknown): boolean | null {
-  const author = own(note, "author")
-  if (isBotAccount({ login: str(author, "username") })) return true
-  const bot = own(author, "bot")
-  return typeof bot === "boolean" ? bot : null
+function gitlabTokenBotAuthor(note: unknown): boolean {
+  return isBotAccount({ login: str(own(note, "author"), "username") })
 }
 
 /** The notes of every discussion, or a reason when one has no notes array. */
@@ -233,19 +232,19 @@ function gitlabNotes(discussions: readonly unknown[]): unknown[] | Reason {
 }
 
 /**
- * The distinct ids of the note authors (system notes excluded) that the discussions do not identify
- * as a bot or a person, for the Users API to classify. An author without an id cannot be looked up,
- * so the read is incomplete.
+ * The distinct ids of the note authors (system notes and project or group bot usernames excluded)
+ * that `classified` does not hold yet, for the Users API to classify. An author without an id
+ * cannot be looked up, so the read is incomplete.
  */
-export function gitlabAuthorIdsToLookUp(discussions: readonly unknown[]): string[] | Reason {
+export function gitlabAuthorIdsToLookUp(discussions: readonly unknown[], classified: ReadonlyMap<string, boolean>): string[] | Reason {
   const notes = gitlabNotes(discussions)
   if (!Array.isArray(notes)) return notes
   const ids = new Set<string>()
   for (const note of notes) {
-    if (own(note, "system") === true || gitlabInlineBot(note) !== null) continue
+    if (own(note, "system") === true || gitlabTokenBotAuthor(note)) continue
     const id = itemId(own(own(note, "author"), "id"))
-    if (id === null) return { reason: `${GITLAB_LABEL}: observed note ${itemId(own(note, "id")) ?? "(no id)"} whose author has no id and no bot flag, expected one of them` }
-    ids.add(id)
+    if (id === null) return { reason: `${GITLAB_LABEL}: observed note ${itemId(own(note, "id")) ?? "(no id)"} whose author has no id and no project or group bot username, expected an id to look up` }
+    if (!classified.has(id)) ids.add(id)
   }
   return [...ids]
 }
@@ -270,7 +269,7 @@ export function gitlabBotComments(discussions: readonly unknown[], mrUrl: string
   const botNote = (note: unknown): { login: string } | null | Reason => {
     if (own(note, "system") === true) return null
     const login = str(own(note, "author"), "username")
-    const bot = gitlabInlineBot(note) ?? authors.get(itemId(own(own(note, "author"), "id")) ?? "")
+    const bot = gitlabTokenBotAuthor(note) || authors.get(itemId(own(own(note, "author"), "id")) ?? "")
     if (bot === undefined) return { reason: `${GITLAB_LABEL}: observed note ${itemId(own(note, "id")) ?? "(no id)"} by ${login ?? "an unknown author"} whose bot status was not looked up, expected it` }
     return bot ? { login: login ?? "unknown" } : null
   }
@@ -361,29 +360,105 @@ const GITLAB_PAGE_SIZE = 100
 /** More pages than this is not a pull request anyone reviewed; the read refuses as incomplete. */
 const GITLAB_MAX_PAGES = 50
 
-/** The `bot` field of each note author the discussions leave unidentified, from one `users/<id>` read each; a failed or flagless read is incomplete. */
-async function readGitlabAuthors(
+/** How many `users/<id>` reads run at once: few enough to spare the forge, many enough to keep the discussions snapshot fresh. */
+const GITLAB_LOOKUP_CONCURRENCY = 4
+/** How many times the discussions are read again after lookups; more than this and the read refuses as incomplete. */
+const GITLAB_MAX_ROUNDS = 3
+
+/** Look up the `bot` field of each id through `users/<id>` and record it in `classified`; a failed or flagless read is incomplete. */
+async function lookUpGitlabAuthors(
   run: CliRunner,
   bound: BotBound,
-  discussions: readonly unknown[],
+  ids: readonly string[],
+  classified: Map<string, boolean>,
   options: { timeoutMs: number; env: BotBound["env"] },
-): Promise<{ ok: true; authors: Map<string, boolean> } | { ok: false; reason: string }> {
-  const ids = gitlabAuthorIdsToLookUp(discussions)
-  if (!Array.isArray(ids)) return { ok: false, reason: ids.reason }
-  const authors = new Map<string, boolean>()
-  for (const id of ids) {
-    const argv = ["glab", "api", `users/${encodeURIComponent(id)}`, "--hostname", bound.forgeHost]
-    const read = parse(argv, await run(argv, options))
-    if (!read.ok) return read
-    const bot = own(read.value, "bot")
-    if (typeof bot !== "boolean") return { ok: false, reason: `${argv.join(" ")}: observed ${bot === undefined ? "no bot field" : "a bot field that is not a boolean"}, expected a boolean` }
-    authors.set(id, bot)
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  let failure: { ok: false; reason: string } | null = null
+  let next = 0
+  const worker = async (): Promise<void> => {
+    while (failure === null && next < ids.length) {
+      const id = ids[next++] as string
+      const argv = ["glab", "api", `users/${encodeURIComponent(id)}`, "--hostname", bound.forgeHost]
+      const read = parse(argv, await run(argv, options))
+      if (!read.ok) {
+        failure ??= read
+        return
+      }
+      const bot = own(read.value, "bot")
+      if (typeof bot !== "boolean") {
+        failure ??= { ok: false, reason: `${argv.join(" ")}: observed ${bot === undefined ? "no bot field" : "a bot field that is not a boolean"}, expected a boolean` }
+        return
+      }
+      classified.set(id, bot)
+    }
   }
-  return { ok: true, authors }
+  await Promise.all(Array.from({ length: Math.min(GITLAB_LOOKUP_CONCURRENCY, ids.length) }, worker))
+  return failure ?? { ok: true }
 }
 
-/** Read every bot comment, review body and thread with a bot comment of the pull request, with full pagination. */
-export async function readBotComments(run: CliRunner, bound: BotBound): Promise<({ ok: true } & BotComments) | { ok: false; reason: string }> {
+/** Every discussion of the merge request, paged by hand; more pages than `GITLAB_MAX_PAGES` is an incomplete read. */
+async function readGitlabDiscussions(
+  run: CliRunner,
+  bound: BotBound,
+  options: { timeoutMs: number; env: BotBound["env"] },
+): Promise<{ ok: true; discussions: unknown[] } | { ok: false; reason: string }> {
+  const project = encodeURIComponent(bound.nameWithOwner)
+  const discussions: unknown[] = []
+  for (let page = 1; page <= GITLAB_MAX_PAGES; page++) {
+    const argv = [
+      "glab",
+      "api",
+      `projects/${project}/merge_requests/${bound.number}/discussions?per_page=${GITLAB_PAGE_SIZE}&page=${page}`,
+      "--hostname",
+      bound.forgeHost,
+    ]
+    const read = parse(argv, await run(argv, options))
+    if (!read.ok) return read
+    if (!Array.isArray(read.value)) return { ok: false, reason: `${argv.join(" ")}: observed ${typeof read.value}, expected an array of discussions` }
+    discussions.push(...read.value)
+    if (read.value.length < GITLAB_PAGE_SIZE) return { ok: true, discussions }
+  }
+  return { ok: false, reason: `glab api (merge request discussions): observed more than ${GITLAB_MAX_PAGES * GITLAB_PAGE_SIZE} discussions, expected a complete read` }
+}
+
+/**
+ * The bot comments of a GitLab merge request. Author lookups take time, so the discussions that
+ * are judged are always a snapshot read after the last lookup: when it names an author not yet in
+ * `classified`, that author is looked up and the discussions are read again, up to
+ * `GITLAB_MAX_ROUNDS` times.
+ */
+async function readGitlabBotComments(
+  run: CliRunner,
+  bound: BotBound,
+  classified: Map<string, boolean>,
+  options: { timeoutMs: number; env: BotBound["env"] },
+): Promise<({ ok: true } & BotComments) | { ok: false; reason: string }> {
+  for (let round = 1; round <= GITLAB_MAX_ROUNDS; round++) {
+    const read = await readGitlabDiscussions(run, bound, options)
+    if (!read.ok) return read
+    const ids = gitlabAuthorIdsToLookUp(read.discussions, classified)
+    if (!Array.isArray(ids)) return { ok: false, reason: ids.reason }
+    if (ids.length === 0) {
+      const parsed = gitlabBotComments(read.discussions, bound.prUrl, classified)
+      return "reason" in parsed ? { ok: false, reason: parsed.reason } : { ok: true, ...parsed }
+    }
+    const looked = await lookUpGitlabAuthors(run, bound, ids, classified, options)
+    if (!looked.ok) return looked
+  }
+  return { ok: false, reason: `glab api (merge request discussions): observed new note authors in each of ${GITLAB_MAX_ROUNDS} reads, expected a read whose authors were all classified` }
+}
+
+/**
+ * Read every bot comment, review body and thread with a bot comment of the pull request, with full
+ * pagination. `classified` holds GitLab note authors' `bot` by user id and is filled by the lookups;
+ * a caller that reads again within one landing passes the same map, because a user id's
+ * classification does not change meanwhile.
+ */
+export async function readBotComments(
+  run: CliRunner,
+  bound: BotBound,
+  classified: Map<string, boolean> = new Map(),
+): Promise<({ ok: true } & BotComments) | { ok: false; reason: string }> {
   const options = { timeoutMs: bound.timeoutMs, env: bound.env }
   if (bound.forge === "github") {
     const [owner = "", name = ""] = bound.nameWithOwner.split("/")
@@ -426,28 +501,7 @@ export async function readBotComments(run: CliRunner, bound: BotBound): Promise<
     if ("reason" in botThreads) return { ok: false, reason: botThreads.reason }
     return { ok: true, items: [...commentItems, ...reviewItems], threads: botThreads }
   }
-  const project = encodeURIComponent(bound.nameWithOwner)
-  const discussions: unknown[] = []
-  for (let page = 1; page <= GITLAB_MAX_PAGES; page++) {
-    const argv = [
-      "glab",
-      "api",
-      `projects/${project}/merge_requests/${bound.number}/discussions?per_page=${GITLAB_PAGE_SIZE}&page=${page}`,
-      "--hostname",
-      bound.forgeHost,
-    ]
-    const read = parse(argv, await run(argv, options))
-    if (!read.ok) return read
-    if (!Array.isArray(read.value)) return { ok: false, reason: `${argv.join(" ")}: observed ${typeof read.value}, expected an array of discussions` }
-    discussions.push(...read.value)
-    if (read.value.length < GITLAB_PAGE_SIZE) {
-      const looked = await readGitlabAuthors(run, bound, discussions, options)
-      if (!looked.ok) return looked
-      const parsed = gitlabBotComments(discussions, bound.prUrl, looked.authors)
-      return "reason" in parsed ? { ok: false, reason: parsed.reason } : { ok: true, ...parsed }
-    }
-  }
-  return { ok: false, reason: `glab api (merge request discussions): observed more than ${GITLAB_MAX_PAGES * GITLAB_PAGE_SIZE} discussions, expected a complete read` }
+  return readGitlabBotComments(run, bound, classified, options)
 }
 
 /** Read the bot comments and judge them against the caller's tokens; a failed read refuses. */
@@ -455,8 +509,9 @@ export async function checkBotComments(
   run: CliRunner,
   bound: BotBound,
   acknowledged: readonly string[],
+  classified: Map<string, boolean> = new Map(),
 ): Promise<{ ok: true; evidence: { items: number; threads: number } } | { ok: false; reason: string }> {
-  const read = await readBotComments(run, bound)
+  const read = await readBotComments(run, bound, classified)
   return read.ok ? judgeBotComments(read, acknowledged) : {
         ok: false,
         reason: `bot comments: could not be read completely, so none can be trusted: ${read.reason}. Restore the forge read (check authentication and network access), then run delivery_land again. Do not merge around this refusal with gh pr merge, glab, the forge API or another tool; if the read keeps failing, ask the user`,
