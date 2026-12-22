@@ -27,6 +27,24 @@ Checked 2026-11-16.
 | Library docs lint | `missing_docs` for published libraries; docs.rs metadata | Private crates | `#![deny(missing_docs)]` on binaries. |
 | Unsafe policy | `#![forbid(unsafe_code)]` where no unsafe is needed | Audited unsafe modules with Miri coverage | Blanket `allow(unsafe_code)`. |
 
+## Placement
+
+Where each check runs: (a) pre-commit, (b) pull request, (c) nightly or RC, (d) skill or agent only. The places, analysis classes and overlap map are in `toolchain-languages`' `concerns.md`.
+
+| Concern | (a) pre-commit | (b) pull request | (c) nightly or RC | (d) skill only |
+| --- | --- | --- | --- | --- |
+| `format` | `cargo fmt` | `cargo fmt --check` | - | - |
+| `lint` | - (needs a build) | Clippy, all targets and features, `-D warnings` | - | `challenge_scan` Clippy lens: fresh target directory, `--all-features` |
+| `types` | - | `cargo check --all-targets` | - | - |
+| `memory-safety` | - | - | Miri (nightly component) | `cargo-geiger` for review targeting |
+| `dep-audit` | - | `cargo-deny` | `cargo-deny` rescan | `cargo-vet` |
+| `dead-code` | - | rustc `dead_code` through Clippy | - | - |
+| `unused-deps` | - (`cargo-shear` calls `cargo metadata`: keep it out of hooks) | `cargo-shear` when `Cargo.toml`, `Cargo.lock` or `*.rs` change; report first, then gate | `cargo-udeps` (nightly toolchain) only to settle a shear dispute | `cargo-machete` as a local quick pass, never a second gate |
+| `complexity` | - | Lizard `-Ecognitive --CogC 15`, report only | Whole repository against a baseline | - |
+| `duplication` | - | `jscpd`, report only | Whole repository against a baseline | - |
+| `api-break` | - | `cargo-semver-checks` for a published library | - | - |
+| `docs` | - | `cargo doc --no-deps --all-features` with `-D warnings` | - | - |
+
 ## Rules
 
 - Skip memory-safety tooling for a crate with `#![forbid(unsafe_code)]` and no unsafe dependency in scope; report it as not applicable.

@@ -27,6 +27,25 @@ Checked 2026-11-16.
 | Package correctness | `@arethetypeswrong/cli` (>= 0.18.5) and `publint` (>= 0.3.25) before publishing and on every PR for a library | None | Hand-reviewing `exports` maps only; see `lang-typescript-packaging` |
 | TypeScript 6 API alias | A `@typescript/typescript6` alias (or `typescript@^6`) beside `typescript` 7 for typescript-eslint, TypeDoc, API Extractor and the Bun Stryker runner | Drop it once each tool supports the TypeScript 7 API | Pinning the whole project to TypeScript 6 for one tool; TypeScript 7.0 has no stable programmatic API |
 
+## Placement
+
+Where each check runs: (a) pre-commit, (b) pull request, (c) nightly or RC, (d) skill or agent only. The places, analysis classes and overlap map are in `toolchain-languages`' `concerns.md`.
+
+| Concern | (a) pre-commit | (b) pull request | (c) nightly or RC | (d) skill only |
+| --- | --- | --- | --- | --- |
+| `format` | `biome format` | `biome ci` | - | - |
+| `lint` | `biome check` (`biome ci` in hooks) | `biome ci` | - | ESLint only for a named gap |
+| `types` | - | `tsc --noEmit` or `tsc -b` | - | - |
+| `dep-audit` | - | `bun audit` or `npm audit` | Rescan on a schedule | - |
+| `dead-code` | - | Knip, whole repository, findings kept in changed files; trusted PRs only (it loads the repository's config and plugins) | Knip whole repository against a baseline | `ts-prune`, `depcheck` and `unimported` are stale or covered by Knip |
+| `unused-deps` | - | Knip, as above | - | - |
+| `complexity` | - | Biome `noExcessiveCognitiveComplexity` 15 as error | Whole repository against a baseline | ESLint with sonarjs, only for a named gap |
+| `duplication` | - | `jscpd`, report only | Whole repository against a baseline | - |
+| `api-break` | - | API Extractor report diff | - | - |
+| `docs` | - | `typedoc` with `treatWarningsAsErrors` | - | - |
+
+Import cycles: dependency-cruiser (c), only when the repository has a `.dependency-cruiser.*` config. Madge is stale: do not add it.
+
 ## Rules
 
 - One tool per gate. Every finding or suppression needs an owner, reason and expiry; scan periodically because advisories change.
