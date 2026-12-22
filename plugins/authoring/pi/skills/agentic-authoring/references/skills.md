@@ -23,7 +23,7 @@ skills/<name>/
 
 The description is the trigger. It sits in every request, so keep it short. Say what the skill
 does and when to use it, at the narrowest trigger that is still right. The format allows 1024
-characters, and harness-plugins caps it at 160 (`bun run descriptions`).
+characters, and pi-plugins caps it at 160 (`bun run descriptions`).
 
 ```yaml
 description: Create and validate Postgres schema migrations. Use when adding or changing a migration, or reviewing its rollout.
@@ -42,13 +42,12 @@ description: Create and validate Postgres schema migrations. Use when adding or 
   different text, ship a variant next to the plain file.
 - Pin versions exactly (`uvx pkg@1.2.3`, `npx -y pkg@5.8.1`), so Renovate's managers find and update them.
 
-## Variants in harness-plugins
+## Variants in pi-plugins
 
-The build copies `common/skills/` into every harness tree. An `x.<harness>.md` variant replaces
-the plain `x.md` in one tree: `SKILL.pi.md` for pi, `SKILL.claude.md` for Claude Code, and the
-same suffixes for references. The plain file carries no
-harness-specific syntax, which the `omp-syntax` lint enforces. A language skill fills every concern
-of the toolchain spec (`bun run concerns`).
+The build copies `common/skills/` into the pi package. An `x.pi.md` variant replaces the plain `x.md`
+there; only the vendored impeccable skill uses them. The plain file carries no harness-specific
+syntax, which the `omp-syntax` lint enforces. A language skill fills every concern of the toolchain
+spec (`bun run concerns`).
 
 ## Pitfalls
 
@@ -56,11 +55,11 @@ A skill keeps the failures it has hit in `references/pitfalls.md`, and `SKILL.md
 Each entry has a `## <title>` heading and three lines in this order:
 
 ```markdown
-## Per-plugin updates restart the running service
+## A frozen install rejects a changed lockfile
 
-**Symptom:** `ClientError ECONNRESET` during `opencode plugin update <spec>`.
-**Cause:** The update loop restarted the background service mid-loop.
-**Fix:** Run one `opencode plugin update` with no target.
+**Symptom:** `error: lockfile had changes, but lockfile is frozen`.
+**Cause:** A dependency changed in `package.json` without a lockfile update.
+**Fix:** Run `bun install`, then commit the lockfile.
 ```
 
 The Symptom quotes the exact error text in a code span, so a search for the error finds the entry.

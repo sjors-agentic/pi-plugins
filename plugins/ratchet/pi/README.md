@@ -5,7 +5,7 @@ round makes one change. The plugin measures it and keeps it only when a target m
 beyond noise and the guard metrics stay within their budgets. The plugin, not the agent, decides
 whether a round is kept, and it decides from repeated measurements with stated noise.
 
-The design is in [`docs/design/pi/ratchet.md`](../../docs/design/pi/ratchet.md). Two policies exist: `ratchet` (one best variant, the default) and `frontier` (several targets on a Pareto front, with a pick at finish; see [Frontier policy](#frontier-policy)).
+Two policies exist: `ratchet` (one best variant, the default) and `frontier` (several targets on a Pareto front, with a pick at finish; see [Frontier policy](#frontier-policy)).
 
 ## Quick start
 
@@ -15,14 +15,14 @@ Install the package in pi, and the companion that runs the analyzer:
 
 ```sh
 pi install npm:pi-subagents
-pi install npm:@srobroek/pi-ratchet        # or, from a checkout: pi install /path/to/harness-plugins/plugins/ratchet/pi
+pi install npm:@srobroek/pi-ratchet        # or, from a checkout: pi install /path/to/pi-plugins/plugins/ratchet/pi
 ```
 
 `git` is required. `wt` (Worktrunk) is optional: without it the run worktree comes from `git worktree add`. `gh` or `glab` is optional and opens the pull request at finish. The measurement worker runs under `node`, so `node` must be on `PATH`.
 
 ### Walkthrough on `examples/ratchet-search`
 
-The example is a small search engine with four levers in four files (`index`, `cache`, `rank` and `batch`), twelve benchmark cases, two targets (`ops` and `wall_s`), a memory guard and a checksum gate. Its README lists what an analyzer can try and what ratchet should keep or revert. The one-constant [`examples/ratchet-toy`](../../examples/ratchet-toy) is the minimal case.
+The example is a small search engine with four levers in four files (`index`, `cache`, `rank` and `batch`), twelve benchmark cases, two targets (`ops` and `wall_s`), a memory guard and a checksum gate. Its README lists what an analyzer can try and what ratchet should keep or revert. The one-constant [`examples/ratchet-toy`](https://github.com/sjors-agentic/pi-plugins/tree/main/examples/ratchet-toy) is the minimal case.
 
 1. Copy the example into a scratch repository, so the run changes nothing you care about:
 

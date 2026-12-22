@@ -19,53 +19,16 @@ the skill to read.
 | `ops-toolchain-cache-policy` | Shared, bounded download and compiler caches; worktree build output |
 | `ops-no-global-cargo-target` | Setting `CARGO_TARGET_DIR` or `[build].target-dir` to a global directory |
 
-## Changes from omp
+## No hooks
 
-On omp these were rules. Three were tool-triggered (TTSR) rules that fired on a
-matching shell command or file edit; here every rule is a skill, and the regex
-triggers are gone.
-
-- `infrastructure-tfstate-guard` interrupted `terraform state rm/mv/push`, `rm`
-  of a `*.tfstate` file, and redirects over `terraform.tfstate`. To keep a hard
-  gate, add permission rules (test each pattern before relying on it):
-
-  ```jsonc
-  {
-    "permissions": [
-      { "action": "edit", "resource": "**/*.tfstate", "effect": "deny" },
-      { "action": "edit", "resource": "**/*.tfstate.*", "effect": "deny" },
-      { "action": "shell", "resource": "terraform state rm *", "effect": "ask" },
-      { "action": "shell", "resource": "terraform state mv *", "effect": "ask" },
-      { "action": "shell", "resource": "terraform state push *", "effect": "ask" },
-      { "action": "shell", "resource": "tofu state rm *", "effect": "ask" },
-      { "action": "shell", "resource": "tofu state mv *", "effect": "ask" },
-      { "action": "shell", "resource": "tofu state push *", "effect": "ask" }
-    ]
-  }
-  ```
-
-- `ops-no-global-cargo-target` advised on edits that set a global Cargo target
-  directory in `.cargo/config.toml`, shell profiles, mise config or CI workflows.
-- `toolchain-guide` no longer mentions the omp `prefer-tools-advisory` and
-  `dep-manifest-advisory` extensions, which are not ported.
-- References to other rules and skills name the skill (`quality-code-design` is in
-  the quality plugin; `chezmoi-editor` is not in this repository).
+The plugin ships no extension: `infrastructure-tfstate-guard` and `ops-no-global-cargo-target` are
+guidance only. To keep a hard gate on Terraform state, add a `tool_call` gate or a permission rule in
+your own pi setup.
 
 ## Install
-Install the Pi package from npm:
+
+Install the pi package from npm:
 
 ```sh
 pi install npm:@srobroek/pi-toolchain
-```
-
-```sh
-opencode plugin add 'github:sjors-agentic/harness-plugins::path:plugins/toolchain/opencode'
-```
-
-Claude Code install the same skills from this repository's marketplace:
-
-```sh
-claude plugin marketplace add sjors-agentic/harness-plugins
-claude plugin install toolchain@harness-plugins
-
 ```
