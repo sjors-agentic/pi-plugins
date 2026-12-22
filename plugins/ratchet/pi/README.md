@@ -15,7 +15,7 @@ Install the package in pi, and the companion that runs the analyzer:
 
 ```sh
 pi install npm:pi-subagents
-pi install npm:@srobroek/pi-ratchet        # or, from a checkout: pi install /path/to/harness-plugins/plugins/ratchet/pi
+pi install npm:@srobroek/pi-ratchet        # or, from a checkout: pi install /path/to/pi-plugins/plugins/ratchet/pi
 ```
 
 `git` is required. `wt` (Worktrunk) is optional: without it the run worktree comes from `git worktree add`. `gh` or `glab` is optional and opens the pull request at finish. The measurement worker runs under `node`, so `node` must be on `PATH`.
