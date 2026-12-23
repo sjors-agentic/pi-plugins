@@ -20,7 +20,7 @@ const git = (cwd: string, args: string[]): string => runGit(cwd, args)
  * detached at `base`. Anything else (a redirected git, a reused path) stops the replay before it can
  * touch a repository.
  */
-export function assertTempCheckout(repo: string, wt: string, base: string): void {
+function assertTempCheckout(repo: string, wt: string, base: string): void {
   const top = realpathSync(git(wt, ["rev-parse", "--show-toplevel"]))
   if (top !== realpathSync(wt)) throw new Error(`the temporary checkout resolves to ${top}, not ${wt}`)
   const common = (d: string) => realpathSync(resolve(d, git(d, ["rev-parse", "--git-common-dir"])))
@@ -61,7 +61,7 @@ export function groupByFiles(commits: readonly KeptCommit[]): Group[] {
   return [...groups.values()].map((g) => ({ ...g, files: [...g.files].sort() })).sort((a, b) => commits.indexOf(a.commits[0] as KeptCommit) - commits.indexOf(b.commits[0] as KeptCommit))
 }
 
-export const branchName = (run: string, n: number): string => `ratchet/${run}-f${n}`
+const branchName = (run: string, n: number): string => `ratchet/${run}-f${n}`
 
 export function proposalText(run: string, groups: readonly Group[]): string {
   const lines = [`Split ${groups.reduce((n, g) => n + g.commits.length, 0)} kept change(s) into ${groups.length} branch(es) that share no file:`, ""]

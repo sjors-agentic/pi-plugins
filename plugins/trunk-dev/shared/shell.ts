@@ -128,12 +128,3 @@ export function gitInvocation(invocation: Invocation, wrappers: readonly string[
   }
   return undefined
 }
-
-/** Whether `name=1` is set for the command, by its own assignments or the process environment. */
-export function overridden(
-  invocation: Invocation,
-  name: string,
-  processEnv: Readonly<Record<string, string | undefined>>,
-): boolean {
-  return processEnv[name] === "1" || invocation.environment.get(name) === "1"
-}

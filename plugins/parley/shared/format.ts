@@ -8,7 +8,7 @@ export interface ToolResult extends RoundResult {
   readonly channel?: "tui" | "question"
 }
 
-export type ContentPart =
+type ContentPart =
   | { readonly type: "text"; readonly text: string }
   | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
 
@@ -61,7 +61,7 @@ function describe(question: Question | undefined, answer: Answer, position: numb
   return describeAnswer(question, answer, position >= 0 ? position : fallback)
 }
 
-export const MAX_INLINE_TEXT = 20_000
+const MAX_INLINE_TEXT = 20_000
 const TEXT_MIME = /^(text\/|application\/(json|xml|yaml|x-yaml|toml|javascript|typescript))/
 
 export const baseMime = (mime: string) => mime.split(";")[0]?.trim().toLowerCase() || "application/octet-stream"

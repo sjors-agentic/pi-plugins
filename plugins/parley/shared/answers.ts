@@ -8,7 +8,7 @@ export { canonical } from "./value-json.ts"
 export const ANSWER_STATUSES = ["answered", "accepted", "noted", "deferred"] as const
 export type AnswerStatus = (typeof ANSWER_STATUSES)[number]
 
-export const MAX_FILE_BYTES = 10 * 1024 * 1024
+const MAX_FILE_BYTES = 10 * 1024 * 1024
 
 export interface FileValue {
   readonly name: string

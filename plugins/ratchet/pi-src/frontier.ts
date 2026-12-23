@@ -96,7 +96,7 @@ export function seedFrontier(baselineSha: string, values: number[], seed: number
 export const memberById = (f: FrontierState, id: string): FrontierMember | undefined => f.members.find((m) => m.id === id)
 
 /** The members whose estimate is validated: the only ones that count for dominance, recommendation, pick and publication. */
-export const validMembers = (f: FrontierState): FrontierMember[] => f.members.filter((m) => !m.stale)
+const validMembers = (f: FrontierState): FrontierMember[] => f.members.filter((m) => !m.stale)
 
 export type JoinOutcome = { joined: boolean; id?: string; note: string; left: FrontierMember[] }
 

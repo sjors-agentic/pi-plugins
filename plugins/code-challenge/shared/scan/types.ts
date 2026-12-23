@@ -54,7 +54,7 @@ export type ParserId =
  * - `tool-dir`: a binary under the scan tools directory (eslint needs its plugin beside it).
  * Nothing is ever installed globally; an unavailable tool is reported as a coverage gap.
  */
-export type InstallKind = "local" | "bunx" | "uvx" | "go-run" | "tool-dir"
+type InstallKind = "local" | "bunx" | "uvx" | "go-run" | "tool-dir"
 
 /**
  * How much of the repository a recipe must see to judge the scoped files.
@@ -64,9 +64,9 @@ export type InstallKind = "local" | "bunx" | "uvx" | "go-run" | "tool-dir"
  * - `global`: a whole-program result (builds, unused code, dependency graphs); the whole repository runs and hits
  *   are filtered to the scoped files. Code made dead by a removed caller outside the scope is not seen.
  */
-export type AnalysisClass = "local" | "relational" | "global"
+type AnalysisClass = "local" | "relational" | "global"
 
-export type RecipeContext = {
+type RecipeContext = {
   root: string
   hasGitignore: boolean
   toolsDir: string
@@ -126,7 +126,7 @@ export type Recipe = {
   requiresMarker?: readonly string[]
 }
 
-export type CoverageStatus = "ran" | "skipped" | "gap"
+type CoverageStatus = "ran" | "skipped" | "gap"
 /** One recipe's outcome. `analysisClass` is absent on a scan-wide entry (recipe `*`). */
 export type CoverageEntry = {
   recipe: string

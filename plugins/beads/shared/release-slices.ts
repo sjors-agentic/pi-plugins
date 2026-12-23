@@ -28,7 +28,7 @@ import {
 export const FEATURE_ROOT_TYPES: ReadonlySet<string> = new Set(["feature", "molecule"])
 
 /** Issue types that need a slice (or `release:backlog`) while open, unless inside a feature root. */
-export const SLICED_TYPES: ReadonlySet<string> = new Set(["epic", "bug", "task", ...FEATURE_ROOT_TYPES])
+const SLICED_TYPES: ReadonlySet<string> = new Set(["epic", "bug", "task", ...FEATURE_ROOT_TYPES])
 
 export type SliceIssue = {
   id: string
@@ -40,11 +40,11 @@ export type SliceIssue = {
 }
 
 /** A dependency edge: `from` depends on `to` (`bd dep add FROM TO`). */
-export type SliceEdge = { from: string; to: string; type: string }
+type SliceEdge = { from: string; to: string; type: string }
 
 export type LedgerSnapshot = { issues: SliceIssue[]; edges: SliceEdge[]; current?: string }
 
-export type SliceRule =
+type SliceRule =
   | "slice"
   | "feature-step"
   | "label-grammar"
@@ -123,7 +123,7 @@ export function snapshotFrom(value: unknown, current?: string): LedgerSnapshot |
 const closed = (issue: SliceIssue): boolean => issue.status === "closed"
 
 /** The `release_cut` value of a cut bead: a slice number, `final`, `invalid`, or undefined for a bead that is no cut. */
-export function cutValue(issue: SliceIssue): number | "final" | "invalid" | undefined {
+function cutValue(issue: SliceIssue): number | "final" | "invalid" | undefined {
   // Only a missing key means "not a cut"; a present key with any other value ("", null) is an invalid cut.
   if (!Object.hasOwn(issue.metadata, CUT_METADATA_KEY)) return undefined
   const raw = issue.metadata[CUT_METADATA_KEY]
@@ -133,7 +133,7 @@ export function cutValue(issue: SliceIssue): number | "final" | "invalid" | unde
 }
 
 /** Why a bead with `release_cut` metadata is not a valid cut bead: a task whose labels are `release:X.Y.Z` alone. */
-export function cutProblems(issue: SliceIssue): string[] {
+function cutProblems(issue: SliceIssue): string[] {
   const value = cutValue(issue)
   if (value === undefined) return []
   const problems: string[] = []
@@ -143,7 +143,7 @@ export function cutProblems(issue: SliceIssue): string[] {
 }
 
 /** The slice a valid cut bead cuts, or undefined for any other bead, an invalid cut record included. */
-export function validCut(issue: SliceIssue): number | "final" | undefined {
+function validCut(issue: SliceIssue): number | "final" | undefined {
   const value = cutValue(issue)
   if (value === undefined || value === "invalid" || cutProblems(issue).length > 0) return undefined
   return value
@@ -282,7 +282,7 @@ export function scope(snapshot: LedgerSnapshot, slice: number | "final"): SliceS
 }
 
 /** Beads the cut must cover without an edge (`missing`), and cut edges to beads it must not cover (`extra`). */
-export function scopeMismatch(found: SliceScope): { missing: string[]; extra: string[] } {
+function scopeMismatch(found: SliceScope): { missing: string[]; extra: string[] } {
   const edges = new Set(found.scope)
   const labels = new Set(found.labelled)
   return { missing: found.labelled.filter((id) => !edges.has(id)), extra: found.scope.filter((id) => !labels.has(id)) }

@@ -16,7 +16,7 @@ import { readSessionHeader, type SessionHeaderView } from "@srobroek/pi-lib/pi-s
 const SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 
 /** The deepest parent chain followed; pi-subagents' own nesting limit is far lower. */
-export const MAX_LINEAGE_DEPTH = 16
+const MAX_LINEAGE_DEPTH = 16
 
 /**
  * Session ids from the root session down to `session`, following each `parentSession` header.
@@ -55,7 +55,7 @@ export function actorCovers(actor: string, assignee: string): boolean {
 }
 
 /** The env variable pi-subagents sets in a detached runner, which hosts only child sessions. */
-export const SUBAGENT_CHILD_ENV = "PI_SUBAGENT_CHILD"
+const SUBAGENT_CHILD_ENV = "PI_SUBAGENT_CHILD"
 
 /**
  * Whether pi-subagents started this session. A detached runner marks its whole process. A

@@ -24,9 +24,9 @@ import { join } from "node:path"
 import { type CliRunner, FORGE_TIMEOUT_MS, MERGE_METHODS, type MergeMethod } from "./forge-adapter.ts"
 
 /** The default wait for the queue to merge an entry, in seconds. */
-export const DEFAULT_QUEUE_WAIT_SECONDS = 600
+const DEFAULT_QUEUE_WAIT_SECONDS = 600
 /** The largest wait one call may ask for, in seconds. */
-export const MAX_QUEUE_WAIT_SECONDS = 3600
+const MAX_QUEUE_WAIT_SECONDS = 3600
 /** Delays between polls double from the first and stop growing at the last. */
 const FIRST_POLL_DELAY_MS = 5_000
 const MAX_POLL_DELAY_MS = 60_000
@@ -102,13 +102,13 @@ export function queueRuleFrom(payload: unknown): QueueRule | { reason: string } 
 const NO_QUEUE_QUERY = `query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { nameWithOwner mergeQueue(branch: $branch) { id } } }`
 
 /** The argv that asks GraphQL for the merge queue of `branch`; the answer is null when it has none. */
-export function mergeQueueArgv(repoPath: string, branch: string): string[] {
+function mergeQueueArgv(repoPath: string, branch: string): string[] {
   const [owner = "", name = ""] = repoPath.split("/")
   return ["gh", "api", "graphql", "-f", `query=${NO_QUEUE_QUERY}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-f", `branch=${branch}`]
 }
 
 /** The argv that lists the repository's rulesets, which proves the caller may read them. */
-export function rulesetsArgv(repoPath: string): string[] {
+function rulesetsArgv(repoPath: string): string[] {
   return ["gh", "api", `repos/${repoPath}/rulesets?per_page=${RULES_PAGE}`]
 }
 
@@ -209,7 +209,7 @@ const STATE_QUERY = `query($owner: String!, $name: String!, $number: Int!) { rep
 const ENQUEUE_MUTATION = `mutation($id: ID!, $head: GitObjectID!) { enqueuePullRequest(input: { pullRequestId: $id, expectedHeadOid: $head }) { mergeQueueEntry { ${ENTRY_FIELDS} } } }`
 
 /** The argv that reads the pull request's state and queue entry. */
-export function stateArgv(owner: string, name: string, number: string): string[] {
+function stateArgv(owner: string, name: string, number: string): string[] {
   return [
     "gh",
     "api",
@@ -230,7 +230,7 @@ export function enqueueArgv(pullRequestId: string, head: string): string[] {
   return ["gh", "api", "graphql", "-f", `query=${ENQUEUE_MUTATION}`, "-f", `id=${pullRequestId}`, "-f", `head=${head}`]
 }
 
-export type QueueEntry = { state: string; position: number | null }
+type QueueEntry = { state: string; position: number | null }
 
 /** One observation of the pull request: its state, its head, and its queue entry if any. */
 export type QueueSnapshot = {
@@ -251,7 +251,7 @@ function entryFrom(value: unknown): QueueEntry | null {
 }
 
 /** The GraphQL `errors` of a response as a refusal reason, or null when there are none. */
-export function graphqlErrors(payload: unknown): string | null {
+function graphqlErrors(payload: unknown): string | null {
   const errors = own(payload, "errors")
   return Array.isArray(errors) && errors.length > 0
     ? `graphql: observed errors ${JSON.stringify(errors).slice(0, 300)}`
@@ -259,7 +259,7 @@ export function graphqlErrors(payload: unknown): string | null {
 }
 
 /** The queue entry an enqueue mutation reports, or null when the response names none. */
-export function enqueuedEntry(payload: unknown): QueueEntry | null {
+function enqueuedEntry(payload: unknown): QueueEntry | null {
   return entryFrom(own(own(own(payload, "data"), "enqueuePullRequest"), "mergeQueueEntry"))
 }
 
@@ -524,7 +524,7 @@ export type PendingRead =
   | { kind: "record"; record: PendingRecord }
   | { kind: "unreadable"; path: string; reason: string }
 
-export function pendingPath(directory: string, number: number, head: string): string {
+function pendingPath(directory: string, number: number, head: string): string {
   return join(directory, `pending-queue-${number}-${head.slice(0, 12)}.json`)
 }
 
@@ -621,7 +621,7 @@ export function writePending(
   return publishExclusive(pendingPath(directory, record.number, record.head), `${JSON.stringify(content)}\n`)
 }
 
-export function enqueueLockPath(directory: string, number: number, head: string): string {
+function enqueueLockPath(directory: string, number: number, head: string): string {
   return join(directory, `pending-queue-${number}-${head.slice(0, 12)}.lock`)
 }
 

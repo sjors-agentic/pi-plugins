@@ -7,7 +7,7 @@ import { stableMean } from "./numeric.ts"
 
 export type Slot = { case: string; rep: number }
 
-export type Usage = { input?: number; output?: number; [key: string]: number | undefined }
+type Usage = { input?: number; output?: number; [key: string]: number | undefined }
 
 export type ResultRow = {
   case: string
@@ -22,7 +22,7 @@ export type ResultRow = {
 
 export type ErrorRow = { case: string; rep: number; class: string; message?: string }
 
-export type RowIssueCode =
+type RowIssueCode =
   | "invalid_json"
   | "not_object"
   | "bad_case"

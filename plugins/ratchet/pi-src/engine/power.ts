@@ -169,7 +169,7 @@ export function pairedPart(sd: number, n: number, scale: number): MdePart {
 }
 
 /** Smallest arm size for which a Welch comparison has a standard deviation, and so an MDE. */
-export const MIN_WELCH_N = 2
+const MIN_WELCH_N = 2
 
 /**
  * The test of a Welch comparison of two arms. The Welch-Satterthwaite df is random and never below

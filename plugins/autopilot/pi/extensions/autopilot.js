@@ -4655,8 +4655,6 @@ class Autopilot {
 var STATUS_DESCRIPTION = `Autopilot run state: rebuilds it from beads, git and the journal, evaluates stop conditions.
 ` + 'action "status" (default) reports; "arm" ends setup with the answered values and starts the 4-minute tick; ' + '"tick" is what the tick calls; "fallback" restarts it; "stop" ends the run and writes summary.md and the handoff bead.';
 var LOG_DESCRIPTION = "Append one validated entry (decision, blocker, issue, ambiguity, stop, progress, action) to the autopilot journal.";
-var REVIEW_DESCRIPTION = `Start a plugin-run review of one PR head by a code-reviewer session; returns at once.
-` + "Under --allow self-review a merge may rest on its APPROVE for that exact head; autopilot_status reports the verdict.";
 var COMMAND_DESCRIPTION = "Run this session unattended: /autopilot [scope] [flags] | resume | review | stop";
 var STATUS_INPUT = {
   type: "object",

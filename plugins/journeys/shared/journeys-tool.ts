@@ -10,7 +10,7 @@ import { promisify } from "node:util"
 import { type FormulaFailure, installFormulas as installShipped } from "@srobroek/pi-lib/formulas"
 
 const execFileAsync = promisify(execFile)
-export const TIMEOUT_MS = 600_000
+const TIMEOUT_MS = 600_000
 const MAX_BUFFER = 10 * 1024 * 1024
 
 function pluginAsset(path: string): string {
@@ -24,8 +24,8 @@ function pluginAsset(path: string): string {
   return asset
 }
 
-export const JOURNEYS_SCRIPT = pluginAsset("journey-init/scripts/journeys.py")
-export const FORMULAS_DIR = pluginAsset("journey-verify/formulas/")
+const JOURNEYS_SCRIPT = pluginAsset("journey-init/scripts/journeys.py")
+const FORMULAS_DIR = pluginAsset("journey-verify/formulas/")
 export const REQUIRED_FORMULAS = ["journey-step-agentic-verification", "journey-step-human-verification"] as const
 
 export type Exec = (
@@ -39,7 +39,7 @@ const exec: Exec = async (file, args, options) => {
   return { stdout: result.stdout, stderr: result.stderr }
 }
 
-export type JourneysCommand = "index" | "lint" | "prune"
+type JourneysCommand = "index" | "lint" | "prune"
 
 export type JourneysIndexParams = {
   command: JourneysCommand
@@ -71,18 +71,13 @@ export function readIndexParams(input: unknown): JourneysIndexParams | string {
 }
 
 /** Retention `journeys.py prune` applies when `--keep` is omitted. */
-export const DEFAULT_PRUNE_KEEP = 20
+const DEFAULT_PRUNE_KEEP = 20
 
 /** What the user confirms for a prune: the exact journey or all of them, and the retention count. */
 export function prunePrompt(params: JourneysIndexParams): string {
   const scope = params.journey === undefined ? `ALL journeys in ${params.journeysDir}` : `journey ${params.journey} in ${params.journeysDir}`
   const keep = `keep the newest ${params.keep ?? DEFAULT_PRUNE_KEEP} runs of each`
   return params.yes === true ? `delete older run files of ${scope}; ${keep}` : `show prune candidates for ${scope}; ${keep}`
-}
-
-export function indexResource(params: JourneysIndexParams): string {
-  if (params.command !== "prune") return `${params.command} ${params.journeysDir}`
-  return `prune ${params.journeysDir} ${params.journey ?? "*all*"}`
 }
 
 export type JourneysExecution =
@@ -95,7 +90,7 @@ export function journeysWrites(params: Pick<JourneysIndexParams, "command" | "ye
   return true
 }
 
-export function journeysArgs(params: JourneysIndexParams, script = JOURNEYS_SCRIPT): string[] {
+function journeysArgs(params: JourneysIndexParams, script = JOURNEYS_SCRIPT): string[] {
   const args = [script, params.command, params.journeysDir]
   if (params.command !== "prune") return args
   if (params.keep !== undefined) args.push("--keep", String(params.keep))
@@ -144,7 +139,7 @@ function localPath(raw: string): string | null {
 }
 
 /** Resolve a local path or file URL and reject `..` before normalizing symlinks. */
-export function managedRoot(dir: string, base: string): string | null {
+function managedRoot(dir: string, base: string): string | null {
   const local = localPath(dir)
   if (local === null) return null
   if (local.split(sep === "\\" ? /[\\/]/ : "/").includes("..")) return null
@@ -155,7 +150,7 @@ export function managedRoot(dir: string, base: string): string | null {
   }
 }
 
-export function formulaSources(dir: string): string[] {
+function formulaSources(dir: string): string[] {
   if (!existsSync(dir)) return []
   return readdirSync(dir).filter((name) => name.endsWith(".formula.toml")).sort().map((name) => join(dir, name))
 }

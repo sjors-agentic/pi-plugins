@@ -3,9 +3,9 @@ import { visibleQuestions } from "./conditions.ts"
 import type { RoundDelivery } from "./outbox.ts"
 import { type Question, validateQuestions } from "./questions.ts"
 
-export type RoundStatus = "open" | "submitted" | "cancelled"
+type RoundStatus = "open" | "submitted" | "cancelled"
 export type WaitMode = "all" | "any" | "none"
-export type ResultStatus = "submitted" | "open" | "partial" | "timeout" | "cancelled" | "unavailable" | "none"
+type ResultStatus = "submitted" | "open" | "partial" | "timeout" | "cancelled" | "unavailable" | "none"
 
 export interface Round {
   readonly id: string
@@ -79,7 +79,7 @@ export const TIMEOUT = "timeout"
 /** Reason of the `unavailable` result a waiting call gets when the plugin reloads under it. */
 export const RELOADED_REASON = "parley reloaded; the round stays open and its answers will arrive as a message"
 
-export const DEFAULT_TIMEOUT_S = 1800
+const DEFAULT_TIMEOUT_S = 1800
 
 /** `timeout_s` as seconds: the default when missing, numbers sent as strings repaired, 0 for no limit. */
 export function timeoutSeconds(value: unknown): number {
@@ -281,7 +281,7 @@ const scoped = (round: Round, ids?: readonly string[]) =>
   visibleQuestions(round.questions, (id) => round.answers.get(id)?.value).map((question) => question.id).filter((id) => ids === undefined || ids.includes(id))
 
 /** Whether a wait in `mode` is satisfied for the given ids. */
-export function settled(round: Round, mode: WaitMode, ids?: readonly string[]): boolean {
+function settled(round: Round, mode: WaitMode, ids?: readonly string[]): boolean {
   if (round.status !== "open" || mode === "none") return true
   const wanted = scoped(round, ids)
   if (wanted.length === 0) return true

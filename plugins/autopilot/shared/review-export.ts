@@ -20,10 +20,10 @@ import { readBoundedBytes } from "@srobroek/pi-lib/bounded-read"
 import { SAFE_GIT_ARGS } from "@srobroek/pi-lib/safe-git"
 import type { Run } from "./rundir.ts"
 
-export const REVIEW_DIR = "review"
-export const MANIFEST = "manifest.json"
+const REVIEW_DIR = "review"
+const MANIFEST = "manifest.json"
 
-export type ReviewLimits = {
+type ReviewLimits = {
   /** Most changed files at head one export may hold. */
   files: number
   /** Largest `round.diff`, in bytes. */
@@ -34,11 +34,11 @@ export type ReviewLimits = {
   totalBytes: number
 }
 
-export const DEFAULT_LIMITS: ReviewLimits = { files: 300, diffBytes: 4 * 1024 * 1024, fileBytes: 512 * 1024, totalBytes: 8 * 1024 * 1024 }
+const DEFAULT_LIMITS: ReviewLimits = { files: 300, diffBytes: 4 * 1024 * 1024, fileBytes: 512 * 1024, totalBytes: 8 * 1024 * 1024 }
 
-export type ExportedFile = { path: string; bytes: number; sha256: string }
-export type SkippedFile = { path: string; reason: string }
-export type Manifest = {
+type ExportedFile = { path: string; bytes: number; sha256: string }
+type SkippedFile = { path: string; reason: string }
+type Manifest = {
   version: 1
   base: string
   head: string

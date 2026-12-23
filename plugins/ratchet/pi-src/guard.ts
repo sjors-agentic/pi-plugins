@@ -9,7 +9,7 @@ import { realpathSync } from "node:fs"
 import { dirname, isAbsolute, join, relative, resolve } from "node:path"
 
 /** The real path of `path`, resolving the deepest ancestor that exists, so a new file below a symlink is caught. */
-export function realPathDeep(path: string): string {
+function realPathDeep(path: string): string {
   let rest = ""
   let cur = resolve(path)
   for (;;) {
@@ -25,7 +25,7 @@ export function realPathDeep(path: string): string {
 }
 
 /** Whether `path` is `dir` or below it, both by real path. */
-export function isUnder(dir: string, path: string): boolean {
+function isUnder(dir: string, path: string): boolean {
   const rel = relative(realPathDeep(dir), realPathDeep(path))
   return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel))
 }

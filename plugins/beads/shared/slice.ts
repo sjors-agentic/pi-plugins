@@ -70,7 +70,7 @@ export type SliceDeps = {
   exclusive?: <T>(work: () => Promise<T>) => Promise<{ kind: "done"; value: T } | { kind: "failed"; reason: string }>
 }
 
-export type WriteReport = {
+type WriteReport = {
   ran: string[]
   failed?: string
   /** The bead whose write failed; `repair` reads it first. */
@@ -80,7 +80,7 @@ export type WriteReport = {
   repair?: string[]
 }
 
-export type SliceDetails = {
+type SliceDetails = {
   ok: boolean
   action?: string
   error?: string
@@ -92,10 +92,10 @@ export type SliceDetails = {
 export type SliceOutcome = { content: string; metadata: SliceDetails }
 
 /** One `bd` argv as a command a person can run. */
-export const bdCommand = (args: readonly string[]): string => ["bd", ...args.map(shellQuote)].join(" ")
+const bdCommand = (args: readonly string[]): string => ["bd", ...args.map(shellQuote)].join(" ")
 
 /** Bound on one bd or git call; a cold embedded store takes 30-50 s to open. */
-export const SLICE_COMMAND_MS = 120_000
+const SLICE_COMMAND_MS = 120_000
 
 /**
  * The deps that reach the real `bd` and `git` from `cwd` with `env`, the session's store pin and
@@ -136,7 +136,7 @@ async function readLedgerConfig(deps: SliceDeps, key: string): Promise<string | 
 }
 
 /** The ledger snapshot, or why it cannot be read; refuses unless `release.model` is `rc`. */
-export async function readSnapshot(deps: SliceDeps): Promise<LedgerSnapshot | string> {
+async function readSnapshot(deps: SliceDeps): Promise<LedgerSnapshot | string> {
   const model = await readLedgerConfig(deps, RELEASE_MODEL_KEY)
   if (typeof model === "object") return model.failure
   if (model !== RC_MODEL)
@@ -149,22 +149,12 @@ export async function readSnapshot(deps: SliceDeps): Promise<LedgerSnapshot | st
 }
 
 /** The bead a write changes: the labelled bead, the bead a cut edge points at, or the cut bead updated or closed. */
-export function writeBead(write: readonly string[]): string {
+function writeBead(write: readonly string[]): string {
   return (write[0] === "dep" ? write[3] : write[0] === "label" ? write[2] : write[1]) ?? ""
 }
 
-/** Every bead a list of writes changes, in first-write order: a moved bead, its epic, and the cut beads whose edges move. */
-export function changedBeads(writes: readonly string[][]): string[] {
-  const beads = new Set<string>()
-  for (const write of writes) {
-    beads.add(writeBead(write))
-    if (write[0] === "dep" && write[2] !== undefined) beads.add(write[2])
-  }
-  return [...beads]
-}
-
 /** Run `writes` in order, stopping at the first failure; `repair` reads the bead whose write failed and lists what is left. */
-export async function runWrites(deps: SliceDeps, writes: readonly string[][]): Promise<WriteReport> {
+async function runWrites(deps: SliceDeps, writes: readonly string[][]): Promise<WriteReport> {
   const ran: string[] = []
   for (const [index, write] of writes.entries()) {
     const result = await deps.bd([...write])
@@ -223,7 +213,7 @@ async function readTagPrefix(deps: SliceDeps): Promise<string | { failure: strin
 }
 
 /** The tag a cut must name: `<prefix><release>-rc.N`, or `<prefix><release>` for the final cut (prefix `v` by default). */
-export function expectedTag(release: string, slice: number | "final", prefix: string = DEFAULT_TAG_PREFIX): string {
+function expectedTag(release: string, slice: number | "final", prefix: string = DEFAULT_TAG_PREFIX): string {
   return slice === "final" ? `${prefix}${release}` : `${prefix}${release}-rc.${slice}`
 }
 

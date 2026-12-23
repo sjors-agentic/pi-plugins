@@ -53,7 +53,7 @@ const PROBE_ARGS: readonly (readonly string[])[] = [["--version"], ["version"], 
  * every probe. Returns null when `bin` runs, else the failure detail; a probe cut
  * off by the phase deadline says so, because the binary may well be on PATH.
  */
-export async function unavailable(bin: string, deadline: number, signal?: AbortSignal): Promise<string | null> {
+async function unavailable(bin: string, deadline: number, signal?: AbortSignal): Promise<string | null> {
   for (const args of PROBE_ARGS) {
     const r = await run([bin, ...args], undefined, deadline, signal)
     if (r.exitCode === 0) return null
@@ -106,7 +106,7 @@ export function setPluginRootForTests(root: string | null): void {
 }
 
 /** The package root: `src/` and the bundled `dist/` both sit one level below it. */
-export function pluginRoot(): string {
+function pluginRoot(): string {
   if (testPluginRoot) return testPluginRoot
   return join(dirname(fileURLToPath(import.meta.url)), "..")
 }
@@ -193,14 +193,14 @@ export function installFormulas(repo: string, srcDir: string): string[] {
  * A note when the beads plugin's `beads-feature` formula is missing: user stories can then not
  * become features. The beads plugin ships and installs it; no plugin imports another.
  */
-export function storyFormulaNote(repo: string): string | undefined {
+function storyFormulaNote(repo: string): string | undefined {
   if (lstatSync(join(repo, ".beads", "formulas", "beads-feature.formula.toml"), { throwIfNoEntry: false })?.isFile())
     return undefined
   return "beads-feature is not installed; run the beads plugin's beads_formulas tool to split user stories into features"
 }
 
 /** Extension ids `specify` records as installed in `.specify/extensions/.registry`. */
-export function installedExtensions(repo: string): Set<string> {
+function installedExtensions(repo: string): Set<string> {
   const registry = join(repo, ".specify", "extensions", ".registry")
   safePath(registry, repo)
   if (!existsSync(registry)) return new Set()
@@ -219,7 +219,7 @@ export function installedExtensions(repo: string): Set<string> {
  * The community catalog's state in `.specify/extension-catalogs.yml`: registered as an
  * install source, absent, or present with other settings that only the user may change.
  */
-export function communityCatalogState(repo: string): "trusted" | "absent" | "conflict" {
+function communityCatalogState(repo: string): "trusted" | "absent" | "conflict" {
   const config = join(repo, ".specify", "extension-catalogs.yml")
   safePath(config, repo)
   if (!existsSync(config)) return "absent"
@@ -253,7 +253,7 @@ export type SetupParams = {
   skipSpecify?: boolean
 }
 
-export type PhaseResult = { phase: string; status: "done" | "skipped" | "failed"; detail: string }
+type PhaseResult = { phase: string; status: "done" | "skipped" | "failed"; detail: string }
 export type SetupResult = { ok: boolean; text: string; phases: PhaseResult[] }
 
 /** A failed command's own words: specify prints warnings on stderr and the error on stdout. */

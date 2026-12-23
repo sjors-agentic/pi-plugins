@@ -33,7 +33,7 @@ const option = {
   },
 } as const
 
-export const questionSchema = {
+const questionSchema = {
   type: "object",
   required: ["id", "title", "kind"],
   properties: {

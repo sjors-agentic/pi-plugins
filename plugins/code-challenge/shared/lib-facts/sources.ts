@@ -1,11 +1,11 @@
 import type { Http, Projection } from "./http.ts"
 import type { Ecosystem } from "./types.ts"
 
-export const DEPS_DEV = "https://api.deps.dev"
-export const OSV = "https://api.osv.dev/v1/querybatch"
-export const GITHUB = "https://api.github.com"
+const DEPS_DEV = "https://api.deps.dev"
+const OSV = "https://api.osv.dev/v1/querybatch"
+const GITHUB = "https://api.github.com"
 
-export const DEPS_SYSTEM: Record<Ecosystem, string> = { npm: "NPM", pypi: "PYPI", crates: "CARGO", go: "GO" }
+const DEPS_SYSTEM: Record<Ecosystem, string> = { npm: "NPM", pypi: "PYPI", crates: "CARGO", go: "GO" }
 const OSV_ECOSYSTEM: Record<Ecosystem, string> = { npm: "npm", pypi: "PyPI", crates: "crates.io", go: "Go" }
 
 type Json = Record<string, unknown>
@@ -98,7 +98,7 @@ export type RegistryFacts = {
   downloads: Downloads | null
 }
 
-export const EMPTY_REGISTRY: RegistryFacts = {
+const EMPTY_REGISTRY: RegistryFacts = {
   version: null,
   publishedAt: null,
   licence: null,
@@ -113,14 +113,14 @@ export const EMPTY_REGISTRY: RegistryFacts = {
 }
 
 /** ESM/CJS from the manifest. A heuristic: `exports` conditions and the `type` field decide. */
-export function moduleFormat(manifest: Json): "esm" | "cjs" | "dual" {
+function moduleFormat(manifest: Json): "esm" | "cjs" | "dual" {
   const exportsText = JSON.stringify(manifest.exports ?? "")
   const esm = manifest.type === "module" || manifest.module !== undefined || /"(import|module)"/.test(exportsText)
   const cjs = manifest.type !== "module" || /"require"/.test(exportsText)
   return esm && cjs ? "dual" : esm ? "esm" : "cjs"
 }
 
-export function npmFacts(manifest: Json): Partial<RegistryFacts> {
+function npmFacts(manifest: Json): Partial<RegistryFacts> {
   const dist = obj(manifest.dist)
   const license = manifest.license
   return {
@@ -135,7 +135,7 @@ export function npmFacts(manifest: Json): Partial<RegistryFacts> {
 }
 
 /** A PyPI per-version document (`/pypi/{name}/{version}/json`), or the latest one. */
-export function pypiFacts(doc: Json): Partial<RegistryFacts> {
+function pypiFacts(doc: Json): Partial<RegistryFacts> {
   const info = obj(doc.info)
   const files = arr(doc.urls).map(obj)
   const classifiers = arr(info.classifiers)
@@ -151,7 +151,7 @@ export function pypiFacts(doc: Json): Partial<RegistryFacts> {
 }
 
 /** The crates.io document; `version` picks the entry whose licence, yank flag and size are reported. */
-export function cratesFacts(doc: Json, version: string | null): Partial<RegistryFacts> {
+function cratesFacts(doc: Json, version: string | null): Partial<RegistryFacts> {
   const crate = obj(doc.crate)
   const wanted = version ?? str(crate.max_stable_version) ?? str(crate.max_version)
   const entry = arr(doc.versions)
@@ -250,7 +250,7 @@ export async function osvVulnerabilities(
   })
 }
 
-export type GithubFacts = {
+type GithubFacts = {
   stars: number | null
   openIssues: number | null
   openPullRequests: number | null
@@ -292,7 +292,7 @@ export function githubSlug(url: string | null): GithubSlug | null {
 }
 
 /** The page count of a `Link: <...&page=N>; rel="last"` header: with `per_page=1`, the item count. */
-export function lastPage(link: string | null): number | null {
+function lastPage(link: string | null): number | null {
   const match = link?.match(/[?&]page=(\d+)[^>]*>;\s*rel="last"/)
   return match ? Number(match[1]) : null
 }

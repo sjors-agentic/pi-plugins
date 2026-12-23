@@ -11,7 +11,7 @@
 import { realpathSync } from "node:fs"
 import { dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import type { ExtensionAPI, ExtensionContext, ToolCallEventResult, ToolLoadoutChanges } from "@earendil-works/pi-coding-agent"
+import type { ExtensionAPI, ExtensionContext, ToolLoadoutChanges } from "@earendil-works/pi-coding-agent"
 import { actorHost } from "@srobroek/pi-lib/actor-host"
 import { existingStore, sessionPinCandidates } from "@srobroek/pi-lib/beads-store"
 import { readSessionHeader, type SessionHeaderView } from "@srobroek/pi-lib/pi-session-header"

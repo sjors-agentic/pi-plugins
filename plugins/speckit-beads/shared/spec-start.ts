@@ -1,4 +1,4 @@
-export const APPROVAL_QUESTION = "Require routine human approval checkpoints for this spec/run? Yes or no."
+const APPROVAL_QUESTION = "Require routine human approval checkpoints for this spec/run? Yes or no."
 export const PROFILES = ["speckit-lean", "speckit-feature"] as const
 /** The `NNN-` prefix of a spec id. */
 const SPEC_NUMBER_LENGTH = 4
@@ -108,7 +108,7 @@ const ROUTINE = [
 ] as const
 
 /** The title a run root carries: the spec it runs and the profile it was poured from. */
-export const runTitle = (spec: string, profile: Profile) => `${spec} (${profile})`
+const runTitle = (spec: string, profile: Profile) => `${spec} (${profile})`
 
 /**
  * The profile of a run root, from its title: `<spec> (<profile>)`, or the bare profile name

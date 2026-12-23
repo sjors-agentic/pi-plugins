@@ -75,7 +75,7 @@ function readText(path: string): string | undefined {
 /** A state generation file: `state.<generation>.json`. */
 const GENERATION_FILE = /^state\.(\d+)\.json$/
 /** How many state generations a run directory keeps; older ones are pruned after each successful write. */
-export const KEEP_GENERATIONS = 5
+const KEEP_GENERATIONS = 5
 
 export type WriteOptions = {
   /** The run lease owner this writer holds; the write is refused once `run.lock` names another. */

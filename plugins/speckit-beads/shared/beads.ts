@@ -1,6 +1,6 @@
 /** Whether a beads workspace is active in a directory, as `bd where` decides. */
 
-export const PROBE_TIMEOUT_MS = 10_000
+const PROBE_TIMEOUT_MS = 10_000
 
 export type Spawn = (argv: string[], timeoutMs: number) => Promise<number>
 

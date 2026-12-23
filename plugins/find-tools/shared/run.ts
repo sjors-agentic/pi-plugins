@@ -99,5 +99,3 @@ export function defaultRun(argv: string[], timeoutMs: number, signal?: AbortSign
     }
   })
 }
-
-export const OUTPUT_LIMIT_BYTES = OUTPUT_LIMIT

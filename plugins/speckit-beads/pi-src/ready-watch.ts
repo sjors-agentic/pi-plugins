@@ -59,7 +59,7 @@ export function watchEnv(ledger: string, base: NodeJS.ProcessEnv = process.env):
   return env
 }
 
-export async function scanReady(scope: WatchScope, signal: AbortSignal): Promise<string[]> {
+async function scanReady(scope: WatchScope, signal: AbortSignal): Promise<string[]> {
   const { stdout } = await exec("bd", ["ready", "--parent", scope.parent, "--limit", "0", "--json"], {
     ...LIMITS,
     cwd: scope.cwd,

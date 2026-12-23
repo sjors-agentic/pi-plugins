@@ -19,15 +19,15 @@ export const NEW_KINDS = [
 ] as const
 export type StructuredKind = (typeof NEW_KINDS)[number]
 
-export interface StructuredItem {
+interface StructuredItem {
   readonly id: string
   readonly label: string
 }
 
-export const FORM_FIELD_TYPES = ["text", "number", "choice", "toggle"] as const
-export type FormFieldType = (typeof FORM_FIELD_TYPES)[number]
+const FORM_FIELD_TYPES = ["text", "number", "choice", "toggle"] as const
+type FormFieldType = (typeof FORM_FIELD_TYPES)[number]
 
-export interface FormField {
+interface FormField {
   readonly id: string
   readonly label: string
   readonly type: FormFieldType
@@ -40,60 +40,44 @@ export interface FormField {
   readonly required?: boolean
 }
 
-export interface FormConfig {
+interface FormConfig {
   readonly fields: readonly FormField[]
 }
-export interface BucketsConfig {
+interface BucketsConfig {
   readonly items: readonly StructuredItem[]
   readonly categories: readonly StructuredItem[]
 }
-export interface MatchConfig {
+interface MatchConfig {
   /** Left column. */
   readonly items: readonly StructuredItem[]
   /** Right column; same length as `items`. */
   readonly targets: readonly StructuredItem[]
 }
-export interface AllocateConfig {
+interface AllocateConfig {
   /** Amount to distribute over `question.options`; defaults to 100. */
   readonly total?: number
 }
-export interface MatrixConfig {
+interface MatrixConfig {
   readonly criteria: readonly StructuredItem[]
 }
-export type RangeConfig = Readonly<Record<string, never>>
-export const PATH_MODES = ["files", "dirs", "both"] as const
-export type PathMode = (typeof PATH_MODES)[number]
-export interface PathConfig {
+const PATH_MODES = ["files", "dirs", "both"] as const
+type PathMode = (typeof PATH_MODES)[number]
+interface PathConfig {
   readonly mode?: PathMode
 }
 /** ISO local strings: `YYYY-MM-DD` (date), `HH:mm` (time), `YYYY-MM-DDTHH:mm` (datetime). */
-export interface TemporalConfig {
+interface TemporalConfig {
   readonly min?: string
   readonly max?: string
 }
-export interface TagsConfig {
+interface TagsConfig {
   readonly suggestions?: readonly string[]
 }
-export interface ColourConfig {
+interface ColourConfig {
   /** `#RRGGBB` swatches. */
   readonly swatches?: readonly string[]
 }
 
-/** `question.config`, keyed by question kind. */
-export interface StructuredConfigs {
-  readonly form: FormConfig
-  readonly buckets: BucketsConfig
-  readonly match: MatchConfig
-  readonly allocate: AllocateConfig
-  readonly matrix: MatrixConfig
-  readonly range: RangeConfig
-  readonly path: PathConfig
-  readonly date: TemporalConfig
-  readonly time: TemporalConfig
-  readonly datetime: TemporalConfig
-  readonly tags: TagsConfig
-  readonly colour: ColourConfig
-}
 /**
  * `question.config` as `Question` carries it: every kind's fields, all optional, since `Question` is
  * not narrowed by kind. Use `StructuredConfigs[kind]` for the exact shape of one kind.
@@ -101,22 +85,6 @@ export interface StructuredConfigs {
 export type StructuredConfig = Partial<
   FormConfig & BucketsConfig & MatchConfig & AllocateConfig & MatrixConfig & PathConfig & TemporalConfig & TagsConfig & ColourConfig
 >
-
-/** Canonical answer objects, keyed by question kind. */
-export interface StructuredAnswers {
-  readonly form: { readonly fields: Readonly<Record<string, string | number | boolean>> }
-  readonly buckets: { readonly buckets: Readonly<Record<string, readonly string[]>> }
-  readonly match: { readonly pairs: Readonly<Record<string, string>> }
-  readonly allocate: { readonly allocations: Readonly<Record<string, number>> }
-  readonly matrix: { readonly scores: Readonly<Record<string, Readonly<Record<string, number>>>> }
-  readonly range: { readonly min: number; readonly max: number }
-  readonly path: { readonly paths: readonly string[] }
-  readonly date: { readonly value: string }
-  readonly time: { readonly value: string }
-  readonly datetime: { readonly value: string }
-  readonly tags: { readonly tags: readonly string[] }
-  readonly colour: { readonly hex: string }
-}
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/
 const STEP_TOLERANCE = 1e-8
@@ -286,7 +254,7 @@ function validTime(text: string): boolean {
 }
 
 /** Strict ISO local syntax and calendar validity for a temporal kind. */
-export function validTemporal(kind: Temporal, text: unknown): text is string {
+function validTemporal(kind: Temporal, text: unknown): text is string {
   if (typeof text !== "string") return false
   if (kind === "date") return validDate(text)
   if (kind === "time") return validTime(text)
@@ -300,7 +268,7 @@ const HEX6 = /^#[0-9a-fA-F]{6}$/
 const HEX3 = /^#[0-9a-fA-F]{3}$/
 
 /** `#rgb` or `#rrggbb` as canonical lower-case `#rrggbb`; undefined when malformed. */
-export function canonicalHex(text: unknown): string | undefined {
+function canonicalHex(text: unknown): string | undefined {
   if (typeof text !== "string") return undefined
   if (HEX6.test(text)) return text.toLowerCase()
   if (HEX3.test(text))

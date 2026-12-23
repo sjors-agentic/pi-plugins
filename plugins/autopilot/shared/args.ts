@@ -29,8 +29,6 @@ export type Invocation =
 /** Setup values the one setup round asks for when the command line leaves them out. */
 export type SetupField = "scope" | "full" | "allow" | "lanes" | "budget" | "until"
 
-export const DEFAULT_LANES = 3
-
 const UNITS: Record<string, number> = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 }
 
 /** "3h", "90m", "1h30m" or "45s" in milliseconds, or `undefined` when it is not a duration. */
@@ -43,7 +41,7 @@ export function parseDuration(text: string): number | undefined {
 }
 
 /** "18:00" style, 24-hour. */
-export function parseClock(text: string): string | undefined {
+function parseClock(text: string): string | undefined {
   const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(text.trim())
   return match ? `${match[1]?.padStart(2, "0")}:${match[2]}` : undefined
 }

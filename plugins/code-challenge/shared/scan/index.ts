@@ -5,12 +5,12 @@ import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, type PageRequest, pageCandidates } fr
 import { ALLOW_CODE_ENV, runScan, type ScanDeps, validRunId } from "./run.ts"
 import { DEPTHS, LANGUAGES, LENSES, type Lens, type ScanInput, type ScanReport } from "./types.ts"
 
-export { spawnTool } from "./exec.ts"
+
 export * from "./page.ts"
-export { parseOutput } from "./parsers.ts"
-export { RECIPES } from "./recipes.ts"
-export type { Exec, ScanDeps } from "./run.ts"
-export { ALLOW_CODE_ENV, detectLanguages, expandFiles, resolveTool, runScan } from "./run.ts"
+
+
+export type {  ScanDeps } from "./run.ts"
+export {  detectLanguages,    } from "./run.ts"
 export * from "./types.ts"
 
 export const SCAN_TOOL = "challenge_scan"
@@ -51,7 +51,7 @@ function pick<T extends string>(name: string, value: unknown, allowed: readonly 
 }
 
 /** Validate the tool input; a string is the reason it is unusable. */
-export function readScanInput(raw: unknown, base: string): ScanInput | string {
+function readScanInput(raw: unknown, base: string): ScanInput | string {
   const input = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>
   const root = typeof input.root === "string" && input.root !== "" ? input.root : base
   const timeout = input.timeoutSeconds

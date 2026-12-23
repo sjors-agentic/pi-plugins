@@ -1,6 +1,6 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser"
 
-export type CaseStatus = "passed" | "failed" | "error" | "skipped"
+type CaseStatus = "passed" | "failed" | "error" | "skipped"
 
 /** `timeout` when the failure message or type names a timeout; `other` for an assertion or any other error. */
 export type FailureKind = "timeout" | "other"
@@ -64,7 +64,7 @@ function elementText(value: unknown): string {
  * is read on its own, so a long body cannot hide the metadata of a later `rerunFailure`.
  * Everything else is `other`.
  */
-export function classifyFailure(node: Node): FailureKind {
+function classifyFailure(node: Node): FailureKind {
   for (const key of FAILURE_KEYS) {
     const value = node[key]
     for (const item of Array.isArray(value) ? value : [value]) {
@@ -138,15 +138,6 @@ function collect(node: unknown, out: Collected, suites: readonly string[] = []):
       })
     }
   }
-}
-
-/**
- * Test cases of a JUnit XML report, in document order. Handles the nesting the supported writers
- * produce: pytest `--junitxml`, Vitest, `bun test --reporter=junit` (nested suites), gotestsum
- * `--junitfile` and cargo-nextest. Throws on input that is not XML with a `testsuite(s)` root.
- */
-export function parseJunit(xml: string): TestCase[] {
-  return parseJunitReport(xml).cases
 }
 
 /**

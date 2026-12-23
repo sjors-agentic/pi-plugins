@@ -17,16 +17,14 @@ import { type ConfigSnapshot, readConfigSnapshot, VALUE_STORE_TYPES } from "@sro
 import { EXIT_GRACE_MS, killChild, supervise } from "@srobroek/pi-lib/subprocess"
 
 export const STORE_ACTION = "safety_secret_store"
-/** The name each command run is asked under. */
-export const COMMAND_ACTION = "safety_secret_command"
 /** The most stdout a command may print; more stops it. */
 export const STDOUT_CAP = 64 * 1024
-export const MIN_ENTROPY_BITS = 128
-export const MAX_LENGTH = 4096
-export const COMMAND_TIMEOUT_MS = 120_000
+const MIN_ENTROPY_BITS = 128
+const MAX_LENGTH = 4096
+const COMMAND_TIMEOUT_MS = 120_000
 /** `op` waits for the user to approve in 1Password. */
-export const OP_TIMEOUT_MS = 120_000
-export const FNOX_TIMEOUT_MS = 60_000
+const OP_TIMEOUT_MS = 120_000
+const FNOX_TIMEOUT_MS = 60_000
 
 export type Charset = "hex" | "base64url" | "alnum" | "ascii-printable"
 
@@ -57,8 +55,8 @@ export type OnePasswordTarget = {
   tags: string[]
   provider?: string
 }
-export type FnoxStoreTarget = { kind: "fnox-store"; provider: string }
-export type Target = OnePasswordTarget | FnoxStoreTarget
+type FnoxStoreTarget = { kind: "fnox-store"; provider: string }
+type Target = OnePasswordTarget | FnoxStoreTarget
 
 export type StoreRequest = {
   name: string
@@ -639,7 +637,7 @@ const OP_FAILURES: readonly (readonly [RegExp, string])[] = [
 ]
 
 /** A fixed reason for a failed `op` run, or `""` when its stderr is not recognized or was not captured. */
-export function opFailureReason(stderr: Uint8Array | undefined): string {
+function opFailureReason(stderr: Uint8Array | undefined): string {
   if (stderr === undefined) return ""
   const text = new TextDecoder().decode(stderr)
   return OP_FAILURES.find(([pattern]) => pattern.test(text))?.[1] ?? ""
@@ -713,7 +711,7 @@ async function obtain(request: StoreRequest, deps: StoreDeps): Promise<Uint8Arra
  * Why the child environment could point fnox at a config the provider checks did not read: they read
  * `~/.config/fnox`, so a fnox config override or another XDG config home fails closed.
  */
-export function configEnvironmentRefusal(env: Readonly<Record<string, string>>, home: string): string | undefined {
+function configEnvironmentRefusal(env: Readonly<Record<string, string>>, home: string): string | undefined {
   for (const name of ["FNOX_CONFIG_DIR", "FNOX_CONFIG"]) if (env[name] !== undefined) return `${name} is set`
   const xdg = env.XDG_CONFIG_HOME
   if (xdg !== undefined && xdg !== "" && resolve(xdg) !== resolve(home, ".config")) return "XDG_CONFIG_HOME is not ~/.config"

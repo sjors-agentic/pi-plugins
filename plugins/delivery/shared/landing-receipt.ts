@@ -19,7 +19,6 @@ import {
 } from "node:fs"
 import { homedir } from "node:os"
 import { basename, dirname, isAbsolute, join, resolve } from "node:path"
-import { markedCommonDir } from "@srobroek/pi-lib/checkout-marker"
 import { SAFE_GIT_ARGS } from "@srobroek/pi-lib/safe-git"
 import { type CliOptions, runCli } from "./forge-adapter.ts"
 
@@ -62,8 +61,8 @@ import { type CliOptions, runCli } from "./forge-adapter.ts"
 export const RECEIPT_SCHEMA = "omp.receipt.landing"
 
 /** Every schema id this version reads. */
-export const RECEIPT_SCHEMAS = [RECEIPT_SCHEMA, "delivery.receipt.landing"] as const
-export type ReceiptSchema = (typeof RECEIPT_SCHEMAS)[number]
+const RECEIPT_SCHEMAS = [RECEIPT_SCHEMA, "delivery.receipt.landing"] as const
+type ReceiptSchema = (typeof RECEIPT_SCHEMAS)[number]
 
 /** Version this module implements. A greater observed version is refused, never guessed at. */
 export const RECEIPT_VERSION = 1
@@ -83,7 +82,7 @@ export const GIT_TIMEOUT_MS = 5_000
 const MAX_RECEIPT_BYTES = 256 * 1024
 
 /** Cap on receipts retained and returned from one streamed directory scan. */
-export const MAX_LISTED_RECEIPTS = 1000
+const MAX_LISTED_RECEIPTS = 1000
 
 /**
  * Temporary-name attempts before giving up.
@@ -138,13 +137,13 @@ const RECEIPT_FILE = /^[0-9]{1,15}-(?:[0-9a-f]{12}|nomerge)\.json$/
  */
 const MERGE_OID = /^[0-9a-f]{12,}$/
 
-export type ReceiptForge = "github" | "gitlab" | "unknown"
+type ReceiptForge = "github" | "gitlab" | "unknown"
 export type ReceiptAutoDelete = "on" | "off" | "unknown"
-export type ReceiptOutcome = "landed" | "cleaned" | "partial"
+type ReceiptOutcome = "landed" | "cleaned" | "partial"
 
-export type ReceiptEmitter = { plugin: string; version: string; tool: string }
+type ReceiptEmitter = { plugin: string; version: string; tool: string }
 
-export type ReceiptRepo = {
+type ReceiptRepo = {
   key: string
   canonicalRoot: string
   remote: string
@@ -163,23 +162,23 @@ export type ReceiptPr = {
   mergedAt: string | null
 }
 
-export type ReceiptBranch = {
+type ReceiptBranch = {
   name: string
   deletedRemote: boolean
   remoteAbsenceVerifiedAt: string | null
   autoDeleteSetting: ReceiptAutoDelete
 }
 
-export type ReceiptWorktree = {
+type ReceiptWorktree = {
   path: string | null
   removed: boolean
   localRefDeleted: boolean
   absenceVerifiedAt: string | null
 }
 
-export type ReceiptBeads = { ids: string[]; ledgerActive: boolean }
+type ReceiptBeads = { ids: string[]; ledgerActive: boolean }
 
-export type ReceiptProof = { method: string; observedAt: string; evidence: Record<string, unknown> }
+type ReceiptProof = { method: string; observedAt: string; evidence: Record<string, unknown> }
 
 /**
  * One receipt.
@@ -318,18 +317,8 @@ function checkoutGitDirectory(checkout: string): string | null {
 }
 
 /** The repository key: 16 hex characters of the SHA-256 of a physical git common directory. */
-export function repoKeyOf(commonDir: string): string {
+function repoKeyOf(commonDir: string): string {
   return createHash("sha256").update(commonDir).digest("hex").slice(0, 16)
-}
-
-/**
- * The repository that the `.git` entry at or above `cwd` names, read from the filesystem without
- * running git ({@link markedCommonDir}), or null. It exists only so a veto can be written to disk
- * before git has been observed; nothing proves or removes anything from it.
- */
-export function markedRepository(cwd: string): { commonDir: string; key: string } | null {
-  const commonDir = markedCommonDir(cwd)
-  return commonDir === null ? null : { commonDir, key: repoKeyOf(commonDir) }
 }
 
 /**
@@ -426,7 +415,7 @@ export async function repoKey(
  * directory: {@link canonicalLedger} is the one seam that chooses it, and it
  * passes the checkout root (the common directory's parent for a linked worktree).
  */
-export function ledgerActive(dir: string): boolean {
+function ledgerActive(dir: string): boolean {
   const beads = join(resolve(dir), ".beads")
   let beadsStat: Stats
   try {

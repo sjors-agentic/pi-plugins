@@ -1,7 +1,7 @@
 /** Journal entries: validation and rendering. Pure. */
 
-export const ENTRY_TYPES = ["decision", "blocker", "issue", "ambiguity", "stop", "progress", "action"] as const
-export type EntryType = (typeof ENTRY_TYPES)[number]
+const ENTRY_TYPES = ["decision", "blocker", "issue", "ambiguity", "stop", "progress", "action"] as const
+type EntryType = (typeof ENTRY_TYPES)[number]
 
 export type JournalEntry = {
   ts: string

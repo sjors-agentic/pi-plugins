@@ -1,18 +1,18 @@
 /** Plugin-internal `bd` runs and store resolution shared by the lifecycle modules. */
 
 import { randomUUID } from "node:crypto"
-import { existsSync, realpathSync, statSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
-import { type BdInvocation, bdInvocations, flagEnabled, globalValue, invocationFromArgv } from "@srobroek/pi-lib/bd-actor-gate"
+import { statSync } from "node:fs"
+import { join, resolve } from "node:path"
+import { invocationFromArgv } from "@srobroek/pi-lib/bd-actor-gate"
 import { withEmbeddedWriteLock, writesStore } from "@srobroek/pi-lib/bd-embedded-write-lock"
 import { EMBEDDED_PIN_ENV } from "@srobroek/pi-lib/beads-pin"
-import { ambientStore, sessionPinFor } from "@srobroek/pi-lib/beads-store"
+import { ambientStore, } from "@srobroek/pi-lib/beads-store"
 import { supervise } from "@srobroek/pi-lib/subprocess"
 
 /** The fixed ceiling on one internal `bd` command. Cold embedded reads run 30-50 seconds. */
 const BD_COMMAND_CEILING_MS = 120_000
 
-export { EMBEDDED_PIN_ENV }
+
 
 /** The environment for a plugin-internal `bd` read from `cwd`. */
 export function lifecycleBdEnvironment(cwd: string, base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
@@ -57,7 +57,7 @@ export function bdStoreDir(cwd: string, env: NodeJS.ProcessEnv): string | undefi
   }
 }
 
-export function boundedFailure(reason: string): string {
+function boundedFailure(reason: string): string {
   const oneLine = reason.replace(/\s+/g, " ").trim()
   return oneLine.length > 160 ? `${oneLine.slice(0, 157)}...` : oneLine
 }
@@ -191,44 +191,4 @@ async function spawnBd(cwd: string, args: string[], deadline: number, env: NodeJ
     if (Date.now() >= deadline || Date.now() - started >= remaining) return { failure: "bd command timed out" }
     return { failure: boundedFailure(`bd could not run: ${error instanceof Error ? error.message : String(error)}`) }
   }
-}
-
-function canonicalStore(path: string): string {
-  try {
-    return realpathSync(path)
-  } catch {
-    return resolve(path)
-  }
-}
-
-/** The store one `bd` invocation opens, when it is a local one. */
-export function bdStoreForInvocation(
-  invocation: BdInvocation,
-  cwd: string,
-  env: NodeJS.ProcessEnv,
-): string | undefined {
-  if (flagEnabled(invocation.globals, ["--global"]) || globalValue(invocation.globals, ["--database"]) !== undefined)
-    return undefined
-  const directory = globalValue(invocation.globals, ["-C", "--directory"])
-  const db = globalValue(invocation.globals, ["--db"])
-  const base = directory === undefined ? cwd : resolve(cwd, directory)
-  if (db !== undefined) {
-    const target = resolve(base, db)
-    if (!existsSync(target)) return undefined
-    return canonicalStore(statSync(target).isDirectory() ? target : dirname(target))
-  }
-  if (directory !== undefined) return canonicalStore(sessionPinFor(base) ?? join(base, ".beads"))
-  const local = invocation.prefix.findLast((token) => token.startsWith("BEADS_DIR="))?.slice("BEADS_DIR=".length)
-  const named = local === undefined ? env : { ...env, BEADS_DIR: local }
-  return canonicalStore(ambientStore(cwd, named) ?? join(cwd, ".beads"))
-}
-
-/** Command-local `BEADS_DIR=` assignments on bd invocations override the ambient one. */
-export function environmentForCommand(command: string, base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...base }
-  for (const invocation of bdInvocations(command)) {
-    const assignment = invocation.prefix.findLast((token) => token.startsWith("BEADS_DIR="))
-    if (assignment !== undefined) env.BEADS_DIR = assignment.slice("BEADS_DIR=".length)
-  }
-  return env
 }

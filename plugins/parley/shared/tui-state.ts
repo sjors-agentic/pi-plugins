@@ -12,12 +12,9 @@ export interface Draft {
   cursor: number
 }
 
-/** Placement uses round membership, not the live subset: hiding a sibling must not make f open a non-existent inline card. */
-export function inlineEligible(questions: readonly Question[]): boolean { return questions.length === 1 }
-
 const TEXT_KINDS = new Set(["ask_text", "ask_code", "ask_image", "ask_file"])
 
-export function isTextKind(question: Question) {
+function isTextKind(question: Question) {
   return TEXT_KINDS.has(question.kind)
 }
 
@@ -364,7 +361,7 @@ export function badge(draft: Draft, question?: Question): string {
   }
 }
 
-export function matchesRecommendation(question: Question, draft: Draft): boolean {
+function matchesRecommendation(question: Question, draft: Draft): boolean {
   const rec = recommendedValue(question)
   if (rec === undefined || draft.value === undefined) return false
   const submitted = toSubmission(question, draft)
@@ -384,7 +381,7 @@ export function sliderBar(question: Question, value: number, width = 20): string
 const filesOf = (draft: Draft) => (draft.value as { files?: FileValue[] } | undefined)?.files ?? []
 
 /** Paths of the files typed into a file card (pasted files have none). */
-export function filePaths(draft: Draft): string[] {
+function filePaths(draft: Draft): string[] {
   return filesOf(draft).flatMap((file) => (file.path === undefined ? [] : [file.path]))
 }
 
@@ -431,7 +428,7 @@ export function acceptsPath(question: Question, path: string): boolean {
  * Fuzzy score of `query` against `candidate`: every query character must appear in order. Higher is
  * better; matches in the file name, at word starts and in runs score more. Undefined means no match.
  */
-export function fuzzyScore(query: string, candidate: string): number | undefined {
+function fuzzyScore(query: string, candidate: string): number | undefined {
   const needle = query.toLowerCase()
   const hay = candidate.toLowerCase()
   if (needle === "") return 0

@@ -9,7 +9,6 @@ import {
   mean,
   orient,
   pairedCaseDifferences,
-  pairedComparison,
   pImprovement,
   pRegression,
   regularizedBeta,

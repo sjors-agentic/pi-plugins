@@ -31,7 +31,7 @@ export function axisOf(lo: number, hi: number): { scale: number; range: number }
  * value, which is oldest-last: both endpoints then hold the oldest member of their value, and the
  * distance and eviction code reads the same endpoints.
  */
-export function sortedByTarget(points: readonly Point[], t: number): Point[] {
+function sortedByTarget(points: readonly Point[], t: number): Point[] {
   const sorted = [...points].sort(compareTarget(t))
   const top = sorted[sorted.length - 1]?.values[t] ?? 0
   let start = sorted.length
@@ -40,7 +40,7 @@ export function sortedByTarget(points: readonly Point[], t: number): Point[] {
 }
 
 /** Ids of the members at an extreme (lowest or highest, the older winning ties) of a target with a range. */
-export function extremeIds(points: readonly Point[]): Set<string> {
+function extremeIds(points: readonly Point[]): Set<string> {
   const out = new Set<string>()
   const targets = points.reduce((n, p) => Math.max(n, p.values.length), 0)
   for (let t = 0; t < targets; t++) {
@@ -103,7 +103,7 @@ const INF = "INF"
  * rounding at all. `INF` marks a member that is an extreme of a target while extremes count
  * (`infinite`). `undefined` when a value is not finite.
  */
-export function exactCrowdingDistances(
+function exactCrowdingDistances(
   points: readonly Point[],
   options: { infinite?: boolean } = {},
 ): Map<string, ExactScore> | undefined {

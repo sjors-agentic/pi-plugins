@@ -18,7 +18,7 @@ import type { FrozenHashes, WorktreeIdentity } from "./workspace.ts"
 export type SetupPacket = Record<string, unknown>
 
 /** The person's answer. `channel` names where it came from; the channel that asked fills it in when it is missing. */
-export type ApprovalAnswer = ({ kind: "approve" } | { kind: "revise"; feedback: string } | { kind: "abort" } | { kind: "choose"; member: string }) & { channel?: string }
+type ApprovalAnswer = ({ kind: "approve" } | { kind: "revise"; feedback: string } | { kind: "abort" } | { kind: "choose"; member: string }) & { channel?: string }
 
 export type ApprovalRequest = { key: string; packet: SetupPacket; markdown: string }
 
@@ -220,7 +220,7 @@ export function dialogKind(ctx: { mode: string; hasUI: boolean }): DialogKind {
 }
 
 /** The member ids of a pick packet, in table order. */
-export function pickMemberIds(packet: SetupPacket): string[] {
+function pickMemberIds(packet: SetupPacket): string[] {
   const members = packet.members
   return Array.isArray(members) ? members.flatMap((m) => (typeof (m as { id?: unknown }).id === "string" ? [(m as { id: string }).id] : [])) : []
 }

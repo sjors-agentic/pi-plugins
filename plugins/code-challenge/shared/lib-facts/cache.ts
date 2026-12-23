@@ -7,9 +7,9 @@ export const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 /** One cached entry past this many UTF-8 bytes is neither stored nor read; every entry is a trimmed fact set. */
 export const MAX_ENTRY_BYTES = 256 * 1024
 /** The sweep keeps the newest entries up to this count, counting the one being written. */
-export const MAX_ENTRIES = 2000
+const MAX_ENTRIES = 2000
 /** Bump when what an entry holds changes: files of any other version are never read and the sweep deletes them. */
-export const CACHE_SCHEMA = "v2"
+const CACHE_SCHEMA = "v2"
 
 export type Cached = { body: unknown; link: string | null }
 

@@ -20,9 +20,9 @@ export const SOURCES = [
 ] as const
 
 /** Sources a scan skips unless `sources` names them: unvetted community lists written for OpenCode. */
-export const OPT_IN_SOURCES: readonly SourceName[] = ["awesome_opencode"]
+const OPT_IN_SOURCES: readonly SourceName[] = ["awesome_opencode"]
 
-export type SourceName = (typeof SOURCES)[number]
+type SourceName = (typeof SOURCES)[number]
 
 export type Hit = {
   name: string
@@ -36,7 +36,7 @@ export type Hit = {
   unvetted?: true
 }
 
-export type SourceResult = {
+type SourceResult = {
   source: SourceName
   ok: boolean
   skipped?: boolean
@@ -47,15 +47,15 @@ export type SourceResult = {
 }
 
 /** A source that answered with nothing is not a source that could not answer. */
-export type SourceStatus = "ok" | "empty" | "partial" | "skipped" | "failed"
+type SourceStatus = "ok" | "empty" | "partial" | "skipped" | "failed"
 
-export type ClassifiedSource = SourceResult & { status: SourceStatus }
+type ClassifiedSource = SourceResult & { status: SourceStatus }
 
-export type Gap = { source: SourceName; kind: "unavailable" | "partial" | "failed"; reason: string }
+type Gap = { source: SourceName; kind: "unavailable" | "partial" | "failed"; reason: string }
 
-export type Coverage = { answered: number; empty: number; partial: number; unavailable: number; failed: number }
+type Coverage = { answered: number; empty: number; partial: number; unavailable: number; failed: number }
 
-export type ScanCancellation = { completed: SourceName[]; timedOut: SourceName[] }
+type ScanCancellation = { completed: SourceName[]; timedOut: SourceName[] }
 
 export type ScanReport = {
   results: ClassifiedSource[]
@@ -65,13 +65,13 @@ export type ScanReport = {
 }
 
 /** The subset of `PluginInfo` the local source reads. */
-export type LocalPlugin = {
+type LocalPlugin = {
   id?: string
   source?: { type: string; target?: string; version?: string; outdated?: true }
   state?: { status: string }
 }
-export type LocalSkill = { id?: string; name?: string; description?: string }
-export type LocalMcp = { status?: { status?: string } }
+type LocalSkill = { id?: string; name?: string; description?: string }
+type LocalMcp = { status?: { status?: string } }
 
 /** Read-only local inventories exposed by the host adapter. */
 export type LocalInventory = {
@@ -102,20 +102,20 @@ export type Harness = "omp" | "pi"
 
 export type ScanParams = { query: string; sources?: string[] }
 
-export const SOURCE_TIMEOUT_MS = 10_000
+const SOURCE_TIMEOUT_MS = 10_000
 export const REPOSITORY = "sjors-agentic/pi-plugins"
 const INVENTORY_URL = `https://raw.githubusercontent.com/${REPOSITORY}/main/inventory.json`
 /**
  * The catalog each harness installs from. Pi installs from npm and OMP loads the pi bundles, so
  * both read the generated inventory, which lists each plugin's harnesses (and its npm `piName`).
  */
-export const CATALOG_URLS: Record<Harness, string> = {
+const CATALOG_URLS: Record<Harness, string> = {
   omp: INVENTORY_URL,
   pi: INVENTORY_URL,
 }
 export const DEFAULT_CATALOG_URL = CATALOG_URLS.pi
 
-export function catalogUrlFor(harness: Harness): string {
+function catalogUrlFor(harness: Harness): string {
   return CATALOG_URLS[harness]
 }
 
@@ -125,7 +125,7 @@ function bundleOf(harness: Harness): string {
 }
 
 /** The npm package of a plugin's Pi tree: `@srobroek/` plus the inventory's `piName`, else `pi-<name>`. */
-export function piPackage(name: string, piName?: string): string {
+function piPackage(name: string, piName?: string): string {
   return `@srobroek/${piName ?? `pi-${name}`}`
 }
 
@@ -138,16 +138,16 @@ export function installHint(harness: Harness, name: string, piName?: string): st
       return `pi install npm:${piPackage(name, piName)}`
   }
 }
-export const AWESOME_OPENCODE_URL = "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/README.md"
-export const MCP_REGISTRY_URL = "https://registry.modelcontextprotocol.io/v0.1/servers"
-export const NPM_SEARCH_URL = "https://registry.npmjs.org/-/v1/search"
-export const SMITHERY_URL = "https://registry.smithery.ai/servers"
+const AWESOME_OPENCODE_URL = "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/README.md"
+const MCP_REGISTRY_URL = "https://registry.modelcontextprotocol.io/v0.1/servers"
+const NPM_SEARCH_URL = "https://registry.npmjs.org/-/v1/search"
+const SMITHERY_URL = "https://registry.smithery.ai/servers"
 export const NPM_KEYWORDS = ["mcp-server", "agent-skill", "claude-skill"] as const
 
 const SEARCH_CAP = 20
 const DETAIL_CHARS = 300
 
-export function classify(result: SourceResult): SourceStatus {
+function classify(result: SourceResult): SourceStatus {
   if (result.skipped) return "skipped"
   if (!result.ok) return "failed"
   if (result.failures?.length) return "partial"
@@ -167,7 +167,7 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 type Fetched = { ok: boolean; status: number; text: string }
 
 /** Cap on one remote response body; every source answers well inside it. */
-export const MAX_BODY_BYTES = 5 * 1024 * 1024
+const MAX_BODY_BYTES = 5 * 1024 * 1024
 
 /** Read `res` as text, stopping at `max` bytes; undefined when the body is larger. */
 async function readCapped(res: Response, max: number): Promise<string | undefined> {
@@ -246,7 +246,7 @@ function pluginHit(plugin: LocalPlugin): Hit {
  * The MCP inventory as status counts only. Server names, commands, URLs and
  * environment can carry secrets or private hosts, so none of them leave this function.
  */
-export function mcpCounts(servers: readonly LocalMcp[]): Record<string, number> {
+function mcpCounts(servers: readonly LocalMcp[]): Record<string, number> {
   const counts: Record<string, number> = { configured: 0 }
   for (const server of servers) {
     counts.configured = (counts.configured ?? 0) + 1
@@ -258,7 +258,7 @@ export function mcpCounts(servers: readonly LocalMcp[]): Record<string, number> 
 }
 
 /** Shown for a host whose adapter supplies no MCP inventory, so that "not read" is not taken for "none configured". */
-export const MCP_NOT_READ = "not read on this host (no MCP inventory)"
+const MCP_NOT_READ = "not read on this host (no MCP inventory)"
 
 async function scanLocal(local: LocalInventory | undefined): Promise<SourceResult> {
   if (!local) return { source: "local", ok: true, skipped: true, reason: "host inventory unavailable", hits: [] }
@@ -339,11 +339,11 @@ export function catalogEntries(json: unknown, harness: Harness = "pi"): { kind: 
 }
 
 /** A directory-style skill catalog URL (`…/.well-known/skills/`) is read through its `index.json`. */
-export function catalogIndexUrl(url: string): string {
+function catalogIndexUrl(url: string): string {
   return url.endsWith("/") ? `${url}index.json` : url
 }
 
-export function catalogHits(url: string, own: boolean, json: unknown, terms: readonly string[], harness: Harness = "pi"): Hit[] | undefined {
+function catalogHits(url: string, own: boolean, json: unknown, terms: readonly string[], harness: Harness = "pi"): Hit[] | undefined {
   const parsed = catalogEntries(json, harness)
   if (!parsed) return undefined
   const ranked = parsed.entries
@@ -669,7 +669,7 @@ const stripTags = (html: string) =>
  * Entries of the awesome-opencode README: its `<details>` cards (name in `<b>`,
  * tagline in `<i>`, link in the blockquote) and plain `- [name](url) - text` bullets.
  */
-export function awesomeEntries(markdown: string): Array<{ name: string; detail: string; url?: string; section?: string }> {
+function awesomeEntries(markdown: string): Array<{ name: string; detail: string; url?: string; section?: string }> {
   const entries: Array<{ name: string; detail: string; url?: string; section?: string }> = []
   let section: string | undefined
   const cards =

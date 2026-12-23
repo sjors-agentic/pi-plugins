@@ -3,9 +3,9 @@ import { capText, percent } from "./audit-util.ts"
 export type MutationFormat = "mutation-testing" | "cargo-mutants" | "gremlins"
 
 /** detected: killed or timed out. Survived and nocoverage count against the score. Ignored is neither. */
-export type MutantClass = "detected" | "survived" | "nocoverage" | "ignored"
+type MutantClass = "detected" | "survived" | "nocoverage" | "ignored"
 
-export type Mutant = {
+type Mutant = {
   key: string
   file: string
   mutator: string
@@ -20,7 +20,7 @@ export type MutationReport = { format: MutationFormat; mutants: Map<string, Muta
 type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => v !== null && typeof v === "object" && !Array.isArray(v)
 
-export function detectMutationFormat(data: unknown): MutationFormat | undefined {
+function detectMutationFormat(data: unknown): MutationFormat | undefined {
   if (!isObj(data)) return undefined
   if (isObj(data.files) && "schemaVersion" in data) return "mutation-testing"
   if (Array.isArray(data.outcomes)) return "cargo-mutants"
@@ -47,7 +47,7 @@ const pos = (p: unknown): string => (isObj(p) ? `${p.line}:${p.column}` : "?")
 const span = (loc: unknown): string => (isObj(loc) ? `${pos(loc.start)}-${pos(loc.end)}` : "?")
 
 /** mutation-testing-report-schema (Stryker JS, Stryker.NET, Stryker4s and others). */
-export function parseMutationTesting(data: Json): MutationReport {
+function parseMutationTesting(data: Json): MutationReport {
   const mutants = new Map<string, Mutant>()
   for (const [name, entry] of Object.entries(isObj(data.files) ? data.files : {})) {
     if (!isObj(entry) || !Array.isArray(entry.mutants)) continue
@@ -70,7 +70,7 @@ export function parseMutationTesting(data: Json): MutationReport {
 const CARGO: Record<string, MutantClass> = { CaughtMutant: "detected", Timeout: "detected", MissedMutant: "survived" }
 
 /** cargo-mutants `mutants.out/outcomes.json`; the baseline scenario is not a mutant. */
-export function parseCargoMutants(data: Json): MutationReport {
+function parseCargoMutants(data: Json): MutationReport {
   const mutants = new Map<string, Mutant>()
   for (const outcome of Array.isArray(data.outcomes) ? data.outcomes : []) {
     if (!isObj(outcome) || !isObj(outcome.scenario) || !isObj(outcome.scenario.Mutant)) continue
@@ -96,7 +96,7 @@ const GREMLINS: Record<string, MutantClass> = {
 }
 
 /** Gremlins `--output` JSON: per file, mutations with type, line and column (no replacement text). */
-export function parseGremlins(data: Json): MutationReport {
+function parseGremlins(data: Json): MutationReport {
   const mutants = new Map<string, Mutant>()
   for (const f of Array.isArray(data.files) ? data.files : []) {
     if (!isObj(f) || !Array.isArray(f.mutations)) continue
@@ -128,16 +128,16 @@ export function parseMutation(text: string, format: MutationFormat | undefined):
   return parseGremlins(data)
 }
 
-export type Score = { detected: number; survived: number; nocoverage: number; ignored: number; score: number }
+type Score = { detected: number; survived: number; nocoverage: number; ignored: number; score: number }
 
-export function scoreOf(report: MutationReport): Score {
+function scoreOf(report: MutationReport): Score {
   const s = { detected: 0, survived: 0, nocoverage: 0, ignored: 0, score: 0 }
   for (const m of report.mutants.values()) s[m.class]++
   s.score = percent(s.detected, s.detected + s.survived + s.nocoverage)
   return s
 }
 
-export type MutantRef = { key: string; file: string; mutator: string; location: string; replacement: string; was: string; now: string }
+type MutantRef = { key: string; file: string; mutator: string; location: string; replacement: string; was: string; now: string }
 
 export type MutationComparison = {
   kind: "mutation"

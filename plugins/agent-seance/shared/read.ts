@@ -30,11 +30,11 @@ export type ReadInput = { session?: string; query?: string; limit?: number; from
 type Entry = Record<string, unknown>
 type Part = { type?: string; text?: string; name?: string; arguments?: unknown }
 
-export type SessionFile = { id: string; file: string; project: string; mtimeMs: number }
+type SessionFile = { id: string; file: string; project: string; mtimeMs: number }
 
 const isRecord = (value: unknown): value is Entry => typeof value === "object" && value !== null
 
-export const clip = (text: string, max: number): string => (text.length <= max ? text : `${text.slice(0, max)}… [+${text.length - max} chars]`)
+const clip = (text: string, max: number): string => (text.length <= max ? text : `${text.slice(0, max)}… [+${text.length - max} chars]`)
 const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim()
 
 /** Secrets that commonly show up in transcripts, replaced before the text reaches the model. */
@@ -47,7 +47,7 @@ export function redact(text: string): string {
 }
 
 /** Every session file under `sessionsDir`, newest first. */
-export function listSessionFiles(sessionsDir: string): SessionFile[] {
+function listSessionFiles(sessionsDir: string): SessionFile[] {
   if (!existsSync(sessionsDir)) return []
   const found: SessionFile[] = []
   for (const project of readdirSync(sessionsDir, { withFileTypes: true })) {
@@ -63,7 +63,7 @@ export function listSessionFiles(sessionsDir: string): SessionFile[] {
 }
 
 /** The parsed entries of a session file; lines that are not JSON objects are skipped. */
-export function readEntries(file: string): Entry[] {
+function readEntries(file: string): Entry[] {
   const entries: Entry[] = []
   for (const line of readFileSync(file, "utf8").split("\n")) {
     if (line === "") continue
@@ -87,7 +87,7 @@ const textOf = (content: unknown): string =>
     .join("\n")
 
 /** The first user request of a session, for listings. */
-export function firstRequest(entries: readonly Entry[]): string {
+function firstRequest(entries: readonly Entry[]): string {
   for (const entry of entries) {
     const message = isRecord(entry.message) ? entry.message : undefined
     if (entry.type === "message" && message?.role === "user") return oneLine(textOf(message.content))
@@ -96,7 +96,7 @@ export function firstRequest(entries: readonly Entry[]): string {
 }
 
 /** One line per session: id, time, project and first request. */
-export function renderList(files: readonly SessionFile[], query: string | undefined, limit = DEFAULT_LIST): string {
+function renderList(files: readonly SessionFile[], query: string | undefined, limit = DEFAULT_LIST): string {
   const rows: string[] = []
   for (const session of files) {
     const entries = readEntries(session.file)
@@ -111,7 +111,7 @@ export function renderList(files: readonly SessionFile[], query: string | undefi
 }
 
 /** The numbered transcript turns of a session: one string per entry that shows something. */
-export function turns(entries: readonly Entry[]): string[] {
+function turns(entries: readonly Entry[]): string[] {
   const out: string[] = []
   for (const entry of entries) {
     if (entry.type === "compaction" && typeof entry.summary === "string") {
@@ -137,7 +137,7 @@ export function turns(entries: readonly Entry[]): string[] {
 }
 
 /** The transcript of one session, from turn `from`, cut at `max_chars`; the tail says where to continue. */
-export function renderSession(entries: readonly Entry[], input: ReadInput): string {
+function renderSession(entries: readonly Entry[], input: ReadInput): string {
   const all = turns(entries)
   const from = Math.max(0, input.from ?? 0)
   const limit = Math.max(1000, input.max_chars ?? DEFAULT_CHARS)

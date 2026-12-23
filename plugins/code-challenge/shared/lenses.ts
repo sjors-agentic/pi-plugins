@@ -19,8 +19,6 @@ export type Lens = (typeof LENSES)[number]
 
 export const PHASES = ["INTAKE", "SCAN", "CHALLENGE", "RESEARCH", "REFUTE", "DECIDE", "DELIVER"] as const
 
-export type Phase = (typeof PHASES)[number]
-
 export const DEPTHS = ["quick", "standard", "deep"] as const
 
 export type Depth = (typeof DEPTHS)[number]

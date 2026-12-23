@@ -10,10 +10,10 @@ import type { ResultRow } from "./rows.ts"
 import { splitSizes } from "./split.ts"
 import { maxMagnitude, mean, variance } from "./stats.ts"
 
-export type PilotMetric = { name: string; role: MetricRole }
+type PilotMetric = { name: string; role: MetricRole }
 
 /** `scale` is the largest magnitude among the measured values; the comparison tolerance scales with it. */
-export type NoiseStat = { mean: number; sd: number; n: number; scale: number }
+type NoiseStat = { mean: number; sd: number; n: number; scale: number }
 
 export type PresetRow = {
   preset: PresetName
@@ -53,7 +53,7 @@ export type PilotTableInput = {
 }
 
 /** Within-case spread of each metric, pooled over the cases and the two measurements. */
-export function noiseSummary(runs: readonly (readonly ResultRow[])[]): Record<string, NoiseStat> {
+function noiseSummary(runs: readonly (readonly ResultRow[])[]): Record<string, NoiseStat> {
   const byKey = new Map<string, number[]>()
   for (const rows of runs)
     for (const row of rows)

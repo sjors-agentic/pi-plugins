@@ -6,7 +6,7 @@ import type { Run } from "./rundir.ts"
 import { type Bead, type Child, inScope, isWorkBead } from "./state.ts"
 
 /** The JSON array in a `bd ... --json` reply (text before the first `[` is a warning), or undefined when the reply is not one. */
-export function parseArray(text: string): unknown[] | undefined {
+function parseArray(text: string): unknown[] | undefined {
   const start = text.indexOf("[")
   if (start < 0) return undefined
   try {
@@ -32,7 +32,7 @@ export type BeadView = {
 export const BD_READ_TIMEOUT_MS = 90_000
 
 /** All reads and retries of one `readBeads` call, kept well inside one tick (`TICK_MS`, 4 minutes). */
-export const BD_READ_BUDGET_MS = 180_000
+const BD_READ_BUDGET_MS = 180_000
 
 export type ReadOptions = {
   /** The scope bead of a bead-scoped run. It must be listed, and an answer with no open work under it is cross-checked. */

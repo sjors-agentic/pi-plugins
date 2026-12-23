@@ -145,7 +145,7 @@ function runRoots(directory: string): string[] {
  * The real path of a run directory, or the reason it is refused. It must be absolute, hold no `..`, and after
  * `realpath` sit directly inside `<git-dir>/code-challenge/`, so a symlinked directory cannot lead elsewhere.
  */
-export function resolveRunDir(directory: string, runDir: unknown): { path: string } | { error: string } {
+function resolveRunDir(directory: string, runDir: unknown): { path: string } | { error: string } {
   const inside = `${VALIDATE_TOOL}: run_dir must be inside <git-dir>/code-challenge/ of the session's repository`
   if (typeof runDir !== "string" || !isAbsolute(runDir)) return { error: `${VALIDATE_TOOL}: run_dir must be an absolute path` }
   if (runDir.split(/[\\/]/).includes("..")) return { error: inside }

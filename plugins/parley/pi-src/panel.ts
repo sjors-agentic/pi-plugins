@@ -47,7 +47,7 @@ import {
 } from "../shared/tui-state.ts"
 
 /** The theme colours the panel uses; pi's `Theme` provides them. */
-export type Tone = "accent" | "muted" | "dim" | "text" | "success" | "warning" | "error" | "border" | "toolDiffAdded" | "toolDiffRemoved"
+type Tone = "accent" | "muted" | "dim" | "text" | "success" | "warning" | "error" | "border" | "toolDiffAdded" | "toolDiffRemoved"
 
 export interface PanelTheme {
   fg(color: Tone, text: string): string
@@ -957,7 +957,7 @@ export class ParleyPanel implements Component, Focusable {
 // module with its own `loadPanelSurface`; the adapter depends only on `PanelSurface`.
 
 /** What the adapter hands a surface to show one round. */
-export interface PanelRequest {
+interface PanelRequest {
   /** The round and what the user's keys do to it; the surface adds minimising. */
   readonly host: Omit<PanelHost, "minimise">
   readonly state: PanelState
@@ -993,7 +993,7 @@ type OverlayHost = { showOverlay(component: Component, options: typeof OVERLAY &
 export type Viewport = { scrollBy?(lines: number): void; scrollToTop?(): void; scrollToBottom?(): void }
 
 /** pi's keybindings, as far as the placeholder reads them. */
-export type Keybindings = { matches(data: string, id: string): boolean }
+type Keybindings = { matches(data: string, id: string): boolean }
 
 /**
  * The transcript scroll a key asks for in pi's fullscreen renderer, for the viewport keys the panel does not use
@@ -1015,7 +1015,7 @@ export function viewportAction(keybindings: unknown, data: string): "top" | "bot
  * widgets and the footer, and pi's layout cuts a component that is too tall from the bottom: the focused question
  * and the key hints disappeared behind the widgets.
  */
-export const OVERLAY = { anchor: "bottom-center", width: "100%", maxHeight: "100%" } as const
+const OVERLAY = { anchor: "bottom-center", width: "100%", maxHeight: "100%" } as const
 
 /**
  * The component pi stacks with its other dialogs while the round is open. It draws nothing, shows the panel as a
@@ -1081,7 +1081,7 @@ export class PanelPlaceholder implements Component, Focusable {
 const isThenable = (value: unknown): value is PromiseLike<unknown> => typeof (value as { then?: unknown } | null)?.then === "function"
 
 /** The panel surface over pi's `ctx.ui.custom()` and a pi-tui kit. */
-export function piSurface(kit: TuiKit): PanelSurface {
+function piSurface(kit: TuiKit): PanelSurface {
   return {
     open(ui, request) {
       const custom = (ui as { custom?: unknown } | undefined)?.custom

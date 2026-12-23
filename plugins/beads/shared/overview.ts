@@ -44,7 +44,7 @@ export const OVERVIEW_SCRIPT = [join("skills", "beads-guide", "overview.py"), jo
   .find((path) => existsSync(path)) as string
 
 /** A cold embedded store takes 30-50 s to open; the script's own bd timeout is 120 s. */
-export const OVERVIEW_TIMEOUT_MS = 150_000
+const OVERVIEW_TIMEOUT_MS = 150_000
 const MAX_BUFFER = 8 * 1024 * 1024
 /** The script's exit code when no current epic is found; its stdout lists the open epics. */
 export const NO_CURRENT_EPIC = 3
@@ -62,7 +62,7 @@ export type OverviewParams = {
   limit?: number
 }
 
-export type OverviewFormat = "compact" | "markdown" | "json"
+type OverviewFormat = "compact" | "markdown" | "json"
 const FORMATS: readonly string[] = ["compact", "markdown", "json"]
 
 const BEAD_OR_SCOPE = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/u
@@ -181,11 +181,8 @@ export function overviewOutcome(result: Awaited<ReturnType<OverviewExec>>, abort
   return { ok: false, text: `${OVERVIEW_TOOL}: ${detail}`, exitCode: result.code }
 }
 
-export const OVERVIEW_COMMAND = "beads-overview"
-export const OVERVIEW_COMMAND_DESCRIPTION = "Beads ledger overview: [scope] [--type T] [--label L] [--steps] [--closed] [--map]"
-
 /** How a `/beads-overview` run summarises and posts the overview; the pi and Claude Code command files say the same. */
-export const OVERVIEW_POSTING = [
+const OVERVIEW_POSTING = [
   "Read the compact JSON and write the user a short summary, at most about 30 lines; never paste the JSON:",
   "- needs_you first: each gate, what it waits on and its `resolve` command;",
   "- agents at work, marking stale ones;",

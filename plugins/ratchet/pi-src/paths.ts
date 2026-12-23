@@ -17,7 +17,7 @@ const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 export const isSafeRunId = (run: string): boolean => RUN_ID.test(run) && !run.includes("..")
 
 /** The real path of the repository's common git directory (the main `.git`, whichever worktree `repo` is). */
-export function commonGitDir(repo: string): string {
+function commonGitDir(repo: string): string {
   const out = execFileSync("git", ["rev-parse", "--git-common-dir"], {
     cwd: repo,
     encoding: "utf8",
@@ -59,9 +59,6 @@ export function existingRunDir(repo: string, run: string): string {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new Error(`run directory ${dir} does not exist: run ${run} was never created here`)
   return dir
 }
-
-/** The directory of a variant's output below a run directory: `<run dir>/<variant>/out`, parent of every `RATCHET_OUT`. */
-export const outDir = (dir: string, variant: string): string => join(dir, variant, "out")
 
 /**
  * The real path of `p`: the nearest existing ancestor is resolved with `realpath` (so a symlinked parent of a

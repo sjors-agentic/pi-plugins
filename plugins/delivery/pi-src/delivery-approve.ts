@@ -4,15 +4,15 @@
 // answer the dialog. The grant goes to this process's memory ({@link processApprovals}); nothing is
 // written to disk, so a subagent, which runs as its own process, cannot mint or replay one.
 
-import type { ExtensionAPI, ExtensionContext, ToolDefinition } from "@earendil-works/pi-coding-agent"
+import type { ExtensionContext, ToolDefinition } from "@earendil-works/pi-coding-agent"
 import { MERGE_METHODS } from "../shared/forge-adapter.ts"
 import { approvalTarget, type LandDeps } from "../shared/land.ts"
 import { type ApprovalStore, DEFAULT_TTL_MS, MAX_TTL_MS, processApprovals } from "./approvals.ts"
 import { callGitlabHosts, type NeutralToolResult, schema, toToolResult } from "./host.ts"
 
-export const APPROVE_ACTION = "delivery_approve"
+const APPROVE_ACTION = "delivery_approve"
 
-export const APPROVE_INPUT = {
+const APPROVE_INPUT = {
   type: "object",
   properties: {
     pr: { type: ["integer", "string"], description: "PR or MR number" },
@@ -27,7 +27,7 @@ export const APPROVE_INPUT = {
   additionalProperties: false,
 } as const
 
-export type ApproveParams = {
+type ApproveParams = {
   pr: number | string
   expectHeadSha: string
   merge_method?: string
@@ -57,7 +57,7 @@ const refused = (reason: string): NeutralToolResult => ({
 })
 
 /** One approval in the session at `ctx.cwd`, in the host-neutral result form. */
-export async function runApprove(
+async function runApprove(
   params: ApproveParams,
   ctx: Pick<ExtensionContext, "cwd" | "hasUI" | "ui" | "mode">,
   signal: AbortSignal | undefined,
@@ -107,8 +107,4 @@ export function approveTool(deps: ApproveDeps = {}): ToolDefinition {
     execute: async (_id, params, signal, _onUpdate, ctx) =>
       toToolResult(await runApprove(params as ApproveParams, ctx, signal, callGitlabHosts(ctx, deps.settingsPath), deps)),
   }
-}
-
-export function deliveryApprove(pi: ExtensionAPI): void {
-  pi.registerTool(approveTool())
 }

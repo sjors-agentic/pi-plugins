@@ -9,7 +9,7 @@
 import { commandWords } from "@srobroek/pi-lib/command-words"
 import { tokenizeShell } from "@srobroek/pi-lib/shell-tokenizer"
 
-export const SCANNERS: ReadonlySet<string> = new Set(["pip-audit", "osv-scanner", "cargo-audit", "govulncheck"])
+const SCANNERS: ReadonlySet<string> = new Set(["pip-audit", "osv-scanner", "cargo-audit", "govulncheck"])
 
 export const SCANNER_ADVISORY =
   "dep-update: this command installed a CVE scanner persistently. A dependency audit is read-only; " +

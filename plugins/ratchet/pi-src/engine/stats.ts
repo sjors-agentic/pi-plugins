@@ -40,7 +40,7 @@ export const maxMagnitude = (values: readonly number[]): number =>
 
 export type Interval = { lower: number; upper: number }
 
-export type Verdict = "up" | "down" | "flat"
+type Verdict = "up" | "down" | "flat"
 
 // ---------------------------------------------------------------- distribution functions
 

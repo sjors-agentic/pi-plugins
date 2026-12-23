@@ -934,7 +934,7 @@ async function ensureLocalCommits(
 }
 
 /** The oldest Git whose `merge-tree --write-tree` the content proof reads (added in 2.38). */
-export const MIN_GIT_VERSION = { major: 2, minor: 38 } as const
+const MIN_GIT_VERSION = { major: 2, minor: 38 } as const
 
 /**
  * Why the Git that printed `output` for `--version` cannot run the content proof, or null.
@@ -1071,7 +1071,7 @@ function nativeCloseoutSteps(receipt: LandingReceipt, receiptPath: string, merge
 }
 
 /** The cleanup step for a landing of another repository: the same tool, told which clone it runs in. */
-export function foreignCleanupStep(repo: string, root: string): string {
+function foreignCleanupStep(repo: string, root: string): string {
   return `delivery_cleanup repo=${repo} repoPath=${/\s/.test(root) ? JSON.stringify(root) : root}`
 }
 
@@ -1080,7 +1080,7 @@ export function foreignCleanupStep(repo: string, root: string): string {
  * overrides a session-pinned `BEADS_DIR` (bd 1.3.1; rechecked on 1.4.0). A launcher such as `env` would hide `bd` from
  * the beads embedded write lock, which refuses it. Throws for a command that does not start with `bd `.
  */
-export function inClone(root: string, command: string): string {
+function inClone(root: string, command: string): string {
   if (!command.startsWith("bd ")) throw new Error(`inClone takes a bd command, got ${JSON.stringify(command)}`)
   return `bd -C '${root.replaceAll("'", `'\\''`)}' ${command.slice("bd ".length)}`
 }

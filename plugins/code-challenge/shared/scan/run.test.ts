@@ -1,10 +1,9 @@
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { writeExecutable } from "@srobroek/pi-lib/executable-fixture"
 import { cleanup, exited, fakeExec, pythonRepo, RUFF_HIT, temp, withTools } from "./fixtures.ts"
-import { readScanInput, SCAN_DESCRIPTION, SCAN_TOOL, select } from "./index.ts"
+import { select } from "./index.ts"
 import { RECIPES, ranMarker } from "./recipes.ts"
 import { type Exec, runScan } from "./run.ts"
 

@@ -1,7 +1,7 @@
 /** No-questions policy and write lanes while a run is armed. Pure. */
 
 /** Tools that ask the user something and wait. */
-export const ASK_TOOLS: ReadonlySet<string> = new Set(["question", "parley_ask", "parley_wait", "parley_end", "ask_user", "ask_followup_question", "ask_question"])
+const ASK_TOOLS: ReadonlySet<string> = new Set(["question", "parley_ask", "parley_wait", "parley_end", "ask_user", "ask_followup_question", "ask_question"])
 
 /** Whether `tool` (direct, an MCP tool such as `mcp__<server>__ask_question`, or a Code Mode path such as `parley.ask`) asks the user. */
 export function isAskTool(tool: string): boolean {
@@ -26,7 +26,7 @@ export const REPROMPT =
   "autopilot is armed and the user is away: do not ask. Pick the most likely answer for anything reversible and log it with autopilot_log (type decision); log irreversible or outward-facing items as a blocker with parked: true. Then continue with the next item."
 
 /** Agents that never write to a checkout, so they run without a write lane. */
-export const READ_ONLY_AGENTS: ReadonlySet<string> = new Set([
+const READ_ONLY_AGENTS: ReadonlySet<string> = new Set([
   "explore",
   "researcher",
   "scout",
@@ -107,7 +107,7 @@ export function reviewExportAsk(input: { action: string; effect: Effect; resourc
 export type RootIdentity = { path: string; real: string; dev: string; ino: string }
 
 /** What `lstat` says about a path (the last component is not followed). */
-export type Probe = { isDirectory: boolean; isSymbolicLink: boolean; dev: string; ino: string }
+type Probe = { isDirectory: boolean; isSymbolicLink: boolean; dev: string; ino: string }
 export type Lstat = (path: string) => Probe | undefined
 
 /** The identity of `path` when it is a plain directory (not a symlink), else `undefined`. */

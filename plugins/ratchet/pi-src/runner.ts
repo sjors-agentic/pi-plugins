@@ -155,7 +155,7 @@ export type RunnerConfig = {
 }
 
 /** Points of a journaled row publication where an interruption can be simulated (tests). */
-export type PublishStep = "journaled" | "results-published" | "errors-published"
+type PublishStep = "journaled" | "results-published" | "errors-published"
 
 /** A trace found in the output of a case that must not have one (spec: Traces). */
 export type TraceFinding = { variant: string; case: string; rep: number; path: string }
@@ -893,7 +893,7 @@ function publishJournaled(
 }
 
 /** Finish every journaled publication that an earlier process started. Safe to repeat. */
-export function replayJournals(runDir: string): void {
+function replayJournals(runDir: string): void {
   const dir = join(resolve(runDir), JOURNAL)
   if (!existsSync(dir)) return
   for (const name of readdirSync(dir)) {

@@ -6,7 +6,7 @@
  */
 
 /** Two float scores within this relative distance are recompared exactly. Far above the rounding error of a sum of a few terms. */
-export const NEAR_TIE = 1e-9
+const NEAR_TIE = 1e-9
 
 /** `a` and `b` are within `NEAR_TIE` of each other, relative to the larger magnitude. */
 export const nearlyEqual = (a: number, b: number): boolean =>
@@ -46,15 +46,4 @@ export function compare(a: Rat, b: Rat): -1 | 0 | 1 {
   const l = a.n * b.d
   const r = b.n * a.d
   return l < r ? -1 : l > r ? 1 : 0
-}
-
-/** The exact fractions of `xs`, or `undefined` when any is not finite. */
-export function ratsOf(xs: readonly number[]): Rat[] | undefined {
-  const out: Rat[] = []
-  for (const x of xs) {
-    const r = ratOf(x)
-    if (r === undefined) return undefined
-    out.push(r)
-  }
-  return out
 }

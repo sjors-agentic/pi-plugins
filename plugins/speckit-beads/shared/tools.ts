@@ -112,7 +112,7 @@ export function setupTarget(input: unknown, directory: string): string {
 const SETUP_KEYS: ReadonlySet<string> = new Set(Object.keys(setupInput("").properties))
 
 /** Validate `speckit_setup` input, or return why it is unusable. */
-export function readSetupParams(input: unknown): SetupParams | string {
+function readSetupParams(input: unknown): SetupParams | string {
   const value = record(input)
   const unknown = Object.keys(value).find((key) => !SETUP_KEYS.has(key))
   if (unknown !== undefined) return `unknown input ${unknown}`

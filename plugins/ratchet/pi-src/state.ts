@@ -11,7 +11,7 @@ import type { FrontierState } from "./frontier.ts"
 import { runDir } from "./paths.ts"
 import type { FrozenHashes, WorktreeIdentity } from "./workspace.ts"
 
-export type Phase = "init" | "piloted" | "approved" | "running" | "finished"
+type Phase = "init" | "piloted" | "approved" | "running" | "finished"
 
 /** `remeasure`: every frontier member measured again together (`frontier` policy). */
 export type PendingKind = "baseline" | "round" | "rerun" | "remeasure"
@@ -48,7 +48,7 @@ export type Pending = {
 /** A gate message that is saved in the same write as the transition it reports, until the session has it. */
 export type Wake = { id: string; message: string; at: number }
 
-export type PilotRecord = {
+type PilotRecord = {
   /** Mean of each metric over the pilot rows, the fixed scale of relative budgets. */
   baselineMeans: Record<string, number>
   table: unknown

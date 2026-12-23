@@ -3566,7 +3566,6 @@ function toolResult(result, questions, locate, format = "parley") {
 }
 
 // plugins/parley/shared/outbox.ts
-var SENT_TTL_MS = 60 * 60000;
 var STATUSES = new Set(["pending", "sent", "failed", "dismissed"]);
 function base(value) {
   const { messageID: id, generation, description, status, attempts, created, updated } = value;
