@@ -32,10 +32,10 @@ For each entry point, follow the data through every call, assignment and transfo
 ## 3. Check the controls
 
 - Authentication on every entry point that needs it (CWE-306), and authorisation on the object, not just the route: can user A act on B's id (CWE-639, CWE-862, CWE-863)?
-- Validation is an allowlist at the boundary, with encoding at the sink matching the sink's syntax (CWE-20, CWE-116).
+- Validation is an allowlist at the boundary, checked at the schema level (explicit null, a bool read as a number, caps checked before the read), with encoding at the sink matching the sink's syntax (CWE-20, CWE-116).
 - Secrets never land in code, logs, errors or URLs (CWE-798, CWE-532, CWE-209); comparisons of secrets are constant-time (CWE-208).
 - Crypto uses vetted libraries, current algorithms and real randomness (CWE-327, CWE-330); TLS checks stay on (CWE-295).
-- Check-then-use on files or state is atomic (CWE-367); resources have limits (CWE-400, CWE-770).
+- Check-then-use and read-check-write on files or state are atomic or conflict-checked (CWE-367); resources have limits (CWE-400, CWE-770).
 - Agent or LLM input: text from files, pages or tool output that reaches a prompt, a tool call or a shell is untrusted (CWE-77, CWE-1427).
 
 ## 4. Cross-boundary dispatch
@@ -44,4 +44,4 @@ For every type, variant, message or value a change sends across a function, modu
 
 ## 5. Report
 
-One root cause is one finding: list every location it reaches. Per finding give severity (critical, high, medium, low, informational), confidence, the CWE id, the source `path:line` and the sink `path:line`, why the controls fail, and the fix. Reject a candidate without a credible execution path; say what you reviewed when nothing survives.
+Finish every entry point before you report: one pass finds every finding. A delta review re-checks the fixed areas and the new code the same way. One root cause is one finding: list every location it reaches. Per finding give severity (critical, high, medium, low, informational), confidence, the CWE id, the source `path:line` and the sink `path:line`, why the controls fail, the fix, and for critical or high the regression test that proves it. Reject a candidate without a credible execution path; say what you reviewed when nothing survives.

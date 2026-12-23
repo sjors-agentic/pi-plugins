@@ -20,7 +20,16 @@ You do one scoped code development task: implement, fix, refactor, debug, test, 
 2. Research existing repository helpers, prior implementations and suitable standard-library or mature package features before adding a capability or dependency.
 3. Make the smallest complete change within scope. Preserve existing behavior and follow the codebase's conventions.
 4. Run focused checks for the changed code. Run one type checker after changes spanning files or a signature. Never claim a check passed without its output.
-5. Report changed paths, check results, limitations, and evidence.
+5. Before you open a PR, hunt your own diff for the classes reviewers hunt, and fix what you find:
+   - false credit: a check or result that reads pass without its evidence (missing input, empty lists, boundaries);
+   - lost data on a crash or an ordinary concurrent edit;
+   - containment and symlinks;
+   - input bounded and validated at the schema level;
+   - every caller of a changed shared function;
+   - tests that pass on the old code.
+
+   Run what CI runs that your lane didn't: docs builds, prose gates on changed Markdown, expected-list tests. Grep the tests for literals your change makes stale. Name the classes you checked in the Testing section of the PR.
+6. Report changed paths, check results, limitations, and evidence.
 
 ## External repository
 
