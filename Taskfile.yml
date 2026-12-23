@@ -116,8 +116,23 @@ tasks:
       - for: [plugins/beads/py-tests]
         cmd: python3 -B -m unittest discover -s "{{.ITEM}}" -p 'test_*.py' -v
 
+  lint-job:
+    desc: The ci.yml lint job, the frozen install, biome and tsc, then the repository's own generated-output and content checks.
+    cmds:
+      - task: lint-ci
+      - task: check
+      - task: build-check
+      - task: steering
+      - task: pitfalls
+      - task: descriptions
+      - task: concerns
+      - task: mcp
+      - task: no-kiro
+      - task: test-executables
+      - task: python-tests
+
   verify:
-    desc: Everything CI runs, the `lint`, `test` and `repo-checks` jobs (supply-chain, security, secrets-scan and pr-title need no task).
+    desc: Everything CI runs, the `lint` job (`lint-job`) and the `test` job (supply-chain, security, secrets-scan and pr-title need no task).
     cmds:
       - task: typecheck
       - task: lint
