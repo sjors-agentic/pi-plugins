@@ -56,6 +56,13 @@
 
 # Changelog
 
+## [0.10.1](https://github.com/sjors-agentic/pi-plugins/compare/eli5--v0.10.0...eli5--v0.10.1) (2026-12-23)
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [0.5.0](https://github.com/srobroek/opencode-plugins/compare/eli5--v0.4.0...eli5--v0.5.0) (2026-11-20)
 
 

@@ -111,6 +111,16 @@
 
 # Changelog
 
+## [0.16.5](https://github.com/sjors-agentic/pi-plugins/compare/lang-rust--v0.16.4...lang-rust--v0.16.5) (2026-12-23)
+
+
+### Documentation
+
+* **project:** teach Taskfile instead of just, and fix the stale version wording in engineering.md ([#64](https://github.com/sjors-agentic/pi-plugins/issues/64)) ([5c2123b](https://github.com/sjors-agentic/pi-plugins/commit/5c2123bcc8bfcd9cd958f0d1483952cd50e4a082))
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+* **testing:** case-count budget, proptest vs bolero, standard snapshot tools ([#47](https://github.com/sjors-agentic/pi-plugins/issues/47)) ([df58682](https://github.com/sjors-agentic/pi-plugins/commit/df5868273a950dbdfe566c63d962c58f186206fa))
+* **toolchain:** placement tables per concern; affected-only tests on PRs ([#61](https://github.com/sjors-agentic/pi-plugins/issues/61)) ([d1b17b3](https://github.com/sjors-agentic/pi-plugins/commit/d1b17b3b271f697b6b3bee52e10939e49d383e47))
+
 ## [0.16.4](https://github.com/sjors-agentic/pi-plugins/compare/lang-rust--v0.16.3...lang-rust--v0.16.4) (2026-12-21)
 
 

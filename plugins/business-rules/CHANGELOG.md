@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.2](https://github.com/sjors-agentic/pi-plugins/compare/business-rules--v1.2.1...business-rules--v1.2.2) (2026-12-23)
+
+
+### Documentation
+
+* **project:** teach Taskfile instead of just, and fix the stale version wording in engineering.md ([#64](https://github.com/sjors-agentic/pi-plugins/issues/64)) ([5c2123b](https://github.com/sjors-agentic/pi-plugins/commit/5c2123bcc8bfcd9cd958f0d1483952cd50e4a082))
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [1.2.1](https://github.com/sjors-agentic/pi-plugins/compare/business-rules--v1.2.0...business-rules--v1.2.1) (2026-12-21)
 
 

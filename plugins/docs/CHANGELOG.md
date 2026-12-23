@@ -26,6 +26,13 @@
 
 # Changelog
 
+## [0.5.5](https://github.com/sjors-agentic/pi-plugins/compare/docs--v0.5.4...docs--v0.5.5) (2026-12-23)
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [0.4.0](https://github.com/srobroek/opencode-plugins/compare/docs--v0.3.0...docs--v0.4.0) (2026-11-20)
 
 

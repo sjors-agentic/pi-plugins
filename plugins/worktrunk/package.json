@@ -1,6 +1,6 @@
 {
   "name": "worktrunk",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Worktrunk (wt) skill: work in linked worktrees, with a longer timeout for wt switch.",
   "private": true,
   "type": "module",
