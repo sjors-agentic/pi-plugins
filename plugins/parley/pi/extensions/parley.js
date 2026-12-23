@@ -344,211 +344,244 @@ var onStep = (value, min, step) => {
   const steps = (value - min) / step;
   return Math.abs(steps - Math.round(steps)) <= STEP_TOLERANCE;
 };
+var fail = (error) => ({ error });
+function numberFieldError(field, entry) {
+  if (!finite(entry))
+    return `field ${field.id} must be a finite number`;
+  if (field.min !== undefined && entry < field.min)
+    return `field ${field.id} must be >= ${field.min}`;
+  if (field.max !== undefined && entry > field.max)
+    return `field ${field.id} must be <= ${field.max}`;
+  return;
+}
+function fieldError(field, entry) {
+  switch (field.type) {
+    case "text":
+      if (typeof entry !== "string")
+        return `field ${field.id} must be a string`;
+      if (field.required === true && entry.trim() === "")
+        return `field ${field.id} is required`;
+      return;
+    case "number":
+      return numberFieldError(field, entry);
+    case "choice":
+      if (typeof entry !== "string" || !(field.options ?? []).includes(entry))
+        return `field ${field.id} must be one of its options`;
+      return;
+    case "toggle":
+      if (typeof entry !== "boolean")
+        return `field ${field.id} must be a boolean`;
+      return;
+  }
+}
+function checkForm(spec, value) {
+  const raw = value.fields;
+  if (!isRecord(raw))
+    return fail("fields must map field ids to values");
+  const missing = keyError(raw, spec.fields.map((field) => field.id), "field");
+  if (missing)
+    return fail(missing);
+  const fields = {};
+  for (const field of spec.fields) {
+    const entry = raw[field.id];
+    const error = fieldError(field, entry);
+    if (error !== undefined)
+      return fail(error);
+    fields[field.id] = entry;
+  }
+  return { value: { fields } };
+}
+function checkBuckets(spec, value) {
+  const raw = value.buckets;
+  if (!isRecord(raw))
+    return fail("buckets must map category ids to item ids");
+  const missing = keyError(raw, spec.categories.map((category) => category.id), "category");
+  if (missing)
+    return fail(missing);
+  const itemIDs = spec.items.map((item) => item.id);
+  const placed = new Set;
+  const buckets = {};
+  for (const category of spec.categories) {
+    const list = raw[category.id];
+    if (!Array.isArray(list))
+      return fail(`bucket ${category.id} must be an array of item ids`);
+    for (const id of list) {
+      if (typeof id !== "string" || !itemIDs.includes(id))
+        return fail(`unknown item ${JSON.stringify(id)}`);
+      if (placed.has(id))
+        return fail(`item ${id} is placed more than once`);
+      placed.add(id);
+    }
+    buckets[category.id] = [...list];
+  }
+  const unplaced = itemIDs.find((id) => !placed.has(id));
+  if (unplaced !== undefined)
+    return fail(`item ${unplaced} is not placed`);
+  return { value: { buckets } };
+}
+function checkMatch(spec, value) {
+  const raw = value.pairs;
+  if (!isRecord(raw))
+    return fail("pairs must map item ids to target ids");
+  const missing = keyError(raw, spec.items.map((item) => item.id), "item");
+  if (missing)
+    return fail(missing);
+  const targetIDs = spec.targets.map((target) => target.id);
+  const used = new Set;
+  const pairs = {};
+  for (const item of spec.items) {
+    const target = raw[item.id];
+    if (typeof target !== "string" || !targetIDs.includes(target))
+      return fail(`unknown target ${JSON.stringify(target)} for ${item.id}`);
+    if (used.has(target))
+      return fail(`target ${target} is matched more than once`);
+    used.add(target);
+    pairs[item.id] = target;
+  }
+  return { value: { pairs } };
+}
+function checkAllocate(spec, value) {
+  const raw = value.allocations;
+  if (!isRecord(raw))
+    return fail("allocations must map option ids to numbers");
+  const missing = keyError(raw, spec.options.map((option) => option.id), "option");
+  if (missing)
+    return fail(missing);
+  const allocations = {};
+  let sum = 0;
+  for (const option of spec.options) {
+    const amount = raw[option.id];
+    if (!finite(amount) || amount < 0)
+      return fail(`allocation for ${option.id} must be a non-negative finite number`);
+    allocations[option.id] = amount;
+    sum += amount;
+  }
+  if (Math.abs(sum - spec.total) > ALLOCATION_TOLERANCE)
+    return fail(`allocations must add up to ${spec.total} (got ${tidy(sum)})`);
+  return { value: { allocations } };
+}
+function checkMatrixRow(spec, option, row, criterionIDs) {
+  if (!isRecord(row))
+    return { error: `scores for ${option.id} must map criterion ids to numbers` };
+  const missingCriterion = keyError(row, criterionIDs, `criterion for ${option.id}:`);
+  if (missingCriterion)
+    return { error: missingCriterion };
+  const cleaned = {};
+  for (const id of criterionIDs) {
+    const score = row[id];
+    if (!finite(score))
+      return { error: `score ${option.id}.${id} must be a finite number` };
+    if (score < spec.min || score > spec.max)
+      return { error: `score ${option.id}.${id} must be within ${spec.min}..${spec.max}` };
+    if (!onStep(score, spec.min, spec.step))
+      return { error: `score ${option.id}.${id} must be on a step of ${spec.step}` };
+    cleaned[id] = score;
+  }
+  return { row: cleaned };
+}
+function checkMatrix(spec, value) {
+  const raw = value.scores;
+  if (!isRecord(raw))
+    return fail("scores must map option ids to criterion scores");
+  const missing = keyError(raw, spec.options.map((option) => option.id), "option");
+  if (missing)
+    return fail(missing);
+  const criterionIDs = spec.criteria.map((criterion) => criterion.id);
+  const scores = {};
+  for (const option of spec.options) {
+    const checked = checkMatrixRow(spec, option, raw[option.id], criterionIDs);
+    if ("error" in checked)
+      return fail(checked.error);
+    scores[option.id] = checked.row;
+  }
+  return { value: { scores } };
+}
+function checkRange(spec, value) {
+  const { min, max } = value;
+  if (!finite(min) || !finite(max))
+    return fail("min and max must be finite numbers");
+  if (min > max)
+    return fail("min must be <= max");
+  if (min < spec.min || max > spec.max)
+    return fail(`range must be within ${spec.min}..${spec.max}`);
+  if (!onStep(min, spec.min, spec.step) || !onStep(max, spec.min, spec.step))
+    return fail(`min and max must be on a step of ${spec.step}`);
+  return { value: { min, max } };
+}
+function checkPath(spec, value) {
+  const raw = value.paths;
+  if (!Array.isArray(raw) || raw.length === 0)
+    return fail("paths must be a non-empty array");
+  if (!spec.multiple && raw.length > 1)
+    return fail("only one path allowed");
+  if (raw.some((path) => typeof path !== "string" || path.trim() === ""))
+    return fail("paths must be non-empty strings");
+  const paths = raw;
+  if (new Set(paths).size !== paths.length)
+    return fail("paths must be unique");
+  if (spec.mode === "files" && paths.some((path) => path.endsWith("/")))
+    return fail("only files allowed");
+  if (spec.mode === "dirs" && paths.some((path) => !path.endsWith("/")))
+    return fail("only directories (ending in /) allowed");
+  return { value: { paths: [...paths] } };
+}
+function checkTemporal(spec, value) {
+  const text = value.value;
+  if (!validTemporal(spec.kind, text))
+    return fail(`value must be a valid ${TEMPORAL_FORMAT[spec.kind]}`);
+  if (spec.min !== undefined && text < spec.min)
+    return fail(`value must be on or after ${spec.min}`);
+  if (spec.max !== undefined && text > spec.max)
+    return fail(`value must be on or before ${spec.max}`);
+  return { value: { value: text } };
+}
+function checkTags(spec, value) {
+  const raw = value.tags;
+  if (!Array.isArray(raw) || raw.some((tag) => typeof tag !== "string"))
+    return fail("tags must be an array of strings");
+  const tags = raw.map((tag) => tag.trim());
+  if (tags.some((tag) => tag === ""))
+    return fail("tags must not be blank");
+  if (new Set(tags).size !== tags.length)
+    return fail("tags must be unique");
+  if (spec.min !== undefined && tags.length < spec.min)
+    return fail(`add at least ${spec.min} tags`);
+  if (spec.max !== undefined && tags.length > spec.max)
+    return fail(`add at most ${spec.max} tags`);
+  return { value: { tags } };
+}
+function checkColour(value) {
+  const hex = canonicalHex(value.hex);
+  if (hex === undefined)
+    return fail("hex must be #rgb or #rrggbb");
+  return { value: { hex } };
+}
 function checkValue(spec, value) {
-  const fail = (error) => ({ error });
   if (!isRecord(value))
     return fail("value must be an object");
   switch (spec.kind) {
-    case "form": {
-      const raw = value.fields;
-      if (!isRecord(raw))
-        return fail("fields must map field ids to values");
-      const missing = keyError(raw, spec.fields.map((field) => field.id), "field");
-      if (missing)
-        return fail(missing);
-      const fields = {};
-      for (const field of spec.fields) {
-        const entry = raw[field.id];
-        switch (field.type) {
-          case "text":
-            if (typeof entry !== "string")
-              return fail(`field ${field.id} must be a string`);
-            if (field.required === true && entry.trim() === "")
-              return fail(`field ${field.id} is required`);
-            break;
-          case "number":
-            if (!finite(entry))
-              return fail(`field ${field.id} must be a finite number`);
-            if (field.min !== undefined && entry < field.min)
-              return fail(`field ${field.id} must be >= ${field.min}`);
-            if (field.max !== undefined && entry > field.max)
-              return fail(`field ${field.id} must be <= ${field.max}`);
-            break;
-          case "choice":
-            if (typeof entry !== "string" || !(field.options ?? []).includes(entry))
-              return fail(`field ${field.id} must be one of its options`);
-            break;
-          case "toggle":
-            if (typeof entry !== "boolean")
-              return fail(`field ${field.id} must be a boolean`);
-            break;
-        }
-        fields[field.id] = entry;
-      }
-      return { value: { fields } };
-    }
-    case "buckets": {
-      const raw = value.buckets;
-      if (!isRecord(raw))
-        return fail("buckets must map category ids to item ids");
-      const missing = keyError(raw, spec.categories.map((category) => category.id), "category");
-      if (missing)
-        return fail(missing);
-      const itemIDs = spec.items.map((item) => item.id);
-      const placed = new Set;
-      const buckets = {};
-      for (const category of spec.categories) {
-        const list = raw[category.id];
-        if (!Array.isArray(list))
-          return fail(`bucket ${category.id} must be an array of item ids`);
-        for (const id of list) {
-          if (typeof id !== "string" || !itemIDs.includes(id))
-            return fail(`unknown item ${JSON.stringify(id)}`);
-          if (placed.has(id))
-            return fail(`item ${id} is placed more than once`);
-          placed.add(id);
-        }
-        buckets[category.id] = [...list];
-      }
-      const unplaced = itemIDs.find((id) => !placed.has(id));
-      if (unplaced !== undefined)
-        return fail(`item ${unplaced} is not placed`);
-      return { value: { buckets } };
-    }
-    case "match": {
-      const raw = value.pairs;
-      if (!isRecord(raw))
-        return fail("pairs must map item ids to target ids");
-      const missing = keyError(raw, spec.items.map((item) => item.id), "item");
-      if (missing)
-        return fail(missing);
-      const targetIDs = spec.targets.map((target) => target.id);
-      const used = new Set;
-      const pairs = {};
-      for (const item of spec.items) {
-        const target = raw[item.id];
-        if (typeof target !== "string" || !targetIDs.includes(target))
-          return fail(`unknown target ${JSON.stringify(target)} for ${item.id}`);
-        if (used.has(target))
-          return fail(`target ${target} is matched more than once`);
-        used.add(target);
-        pairs[item.id] = target;
-      }
-      return { value: { pairs } };
-    }
-    case "allocate": {
-      const raw = value.allocations;
-      if (!isRecord(raw))
-        return fail("allocations must map option ids to numbers");
-      const missing = keyError(raw, spec.options.map((option) => option.id), "option");
-      if (missing)
-        return fail(missing);
-      const allocations = {};
-      let sum = 0;
-      for (const option of spec.options) {
-        const amount = raw[option.id];
-        if (!finite(amount) || amount < 0)
-          return fail(`allocation for ${option.id} must be a non-negative finite number`);
-        allocations[option.id] = amount;
-        sum += amount;
-      }
-      if (Math.abs(sum - spec.total) > ALLOCATION_TOLERANCE)
-        return fail(`allocations must add up to ${spec.total} (got ${tidy(sum)})`);
-      return { value: { allocations } };
-    }
-    case "matrix": {
-      const raw = value.scores;
-      if (!isRecord(raw))
-        return fail("scores must map option ids to criterion scores");
-      const missing = keyError(raw, spec.options.map((option) => option.id), "option");
-      if (missing)
-        return fail(missing);
-      const criterionIDs = spec.criteria.map((criterion) => criterion.id);
-      const scores = {};
-      for (const option of spec.options) {
-        const row = raw[option.id];
-        if (!isRecord(row))
-          return fail(`scores for ${option.id} must map criterion ids to numbers`);
-        const missingCriterion = keyError(row, criterionIDs, `criterion for ${option.id}:`);
-        if (missingCriterion)
-          return fail(missingCriterion);
-        const cleaned = {};
-        for (const id of criterionIDs) {
-          const score = row[id];
-          if (!finite(score))
-            return fail(`score ${option.id}.${id} must be a finite number`);
-          if (score < spec.min || score > spec.max)
-            return fail(`score ${option.id}.${id} must be within ${spec.min}..${spec.max}`);
-          if (!onStep(score, spec.min, spec.step))
-            return fail(`score ${option.id}.${id} must be on a step of ${spec.step}`);
-          cleaned[id] = score;
-        }
-        scores[option.id] = cleaned;
-      }
-      return { value: { scores } };
-    }
-    case "range": {
-      const { min, max } = value;
-      if (!finite(min) || !finite(max))
-        return fail("min and max must be finite numbers");
-      if (min > max)
-        return fail("min must be <= max");
-      if (min < spec.min || max > spec.max)
-        return fail(`range must be within ${spec.min}..${spec.max}`);
-      if (!onStep(min, spec.min, spec.step) || !onStep(max, spec.min, spec.step))
-        return fail(`min and max must be on a step of ${spec.step}`);
-      return { value: { min, max } };
-    }
-    case "path": {
-      const raw = value.paths;
-      if (!Array.isArray(raw) || raw.length === 0)
-        return fail("paths must be a non-empty array");
-      if (!spec.multiple && raw.length > 1)
-        return fail("only one path allowed");
-      if (raw.some((path) => typeof path !== "string" || path.trim() === ""))
-        return fail("paths must be non-empty strings");
-      const paths = raw;
-      if (new Set(paths).size !== paths.length)
-        return fail("paths must be unique");
-      if (spec.mode === "files" && paths.some((path) => path.endsWith("/")))
-        return fail("only files allowed");
-      if (spec.mode === "dirs" && paths.some((path) => !path.endsWith("/")))
-        return fail("only directories (ending in /) allowed");
-      return { value: { paths: [...paths] } };
-    }
+    case "form":
+      return checkForm(spec, value);
+    case "buckets":
+      return checkBuckets(spec, value);
+    case "match":
+      return checkMatch(spec, value);
+    case "allocate":
+      return checkAllocate(spec, value);
+    case "matrix":
+      return checkMatrix(spec, value);
+    case "range":
+      return checkRange(spec, value);
+    case "path":
+      return checkPath(spec, value);
     case "date":
     case "time":
-    case "datetime": {
-      const text = value.value;
-      if (!validTemporal(spec.kind, text))
-        return fail(`value must be a valid ${TEMPORAL_FORMAT[spec.kind]}`);
-      if (spec.min !== undefined && text < spec.min)
-        return fail(`value must be on or after ${spec.min}`);
-      if (spec.max !== undefined && text > spec.max)
-        return fail(`value must be on or before ${spec.max}`);
-      return { value: { value: text } };
-    }
-    case "tags": {
-      const raw = value.tags;
-      if (!Array.isArray(raw) || raw.some((tag) => typeof tag !== "string"))
-        return fail("tags must be an array of strings");
-      const tags = raw.map((tag) => tag.trim());
-      if (tags.some((tag) => tag === ""))
-        return fail("tags must not be blank");
-      if (new Set(tags).size !== tags.length)
-        return fail("tags must be unique");
-      if (spec.min !== undefined && tags.length < spec.min)
-        return fail(`add at least ${spec.min} tags`);
-      if (spec.max !== undefined && tags.length > spec.max)
-        return fail(`add at most ${spec.max} tags`);
-      return { value: { tags } };
-    }
-    case "colour": {
-      const hex = canonicalHex(value.hex);
-      if (hex === undefined)
-        return fail("hex must be #rgb or #rrggbb");
-      return { value: { hex } };
-    }
+    case "datetime":
+      return checkTemporal(spec, value);
+    case "tags":
+      return checkTags(spec, value);
+    case "colour":
+      return checkColour(value);
   }
 }
 function validateStructuredQuestion(question) {
@@ -775,121 +808,167 @@ function validateQuestions(input, existing = []) {
   });
   return errors;
 }
-function validateKind(question, where) {
-  if (isStructured(question))
-    return validateStructuredQuestion(question).map((error) => `${where}: ${error}`);
-  const errors = [];
+function checkOptions({ question, where, errors, optionIDs }) {
+  if (!OPTION_KINDS.has(question.kind))
+    return;
   const options = question.options ?? [];
-  const optionIDs = new Set;
-  if (OPTION_KINDS.has(question.kind)) {
-    if (options.length < 2)
-      errors.push(`${where}.options needs at least 2 entries for ${question.kind}`);
-    for (const option of options) {
-      if (!isRecord(option) || typeof option.id !== "string" || !OPTION_ID.test(option.id)) {
-        errors.push(`${where}.options: every option needs an id matching ${OPTION_ID}`);
-        continue;
-      }
-      if (optionIDs.has(option.id))
-        errors.push(`${where}.options: duplicate option id ${option.id}`);
-      optionIDs.add(option.id);
-      if (typeof option.label !== "string" || option.label === "")
-        errors.push(`${where}.options.${option.id}.label is required`);
+  if (options.length < 2)
+    errors.push(`${where}.options needs at least 2 entries for ${question.kind}`);
+  for (const option of options) {
+    if (!isRecord(option) || typeof option.id !== "string" || !OPTION_ID.test(option.id)) {
+      errors.push(`${where}.options: every option needs an id matching ${OPTION_ID}`);
+      continue;
     }
+    if (optionIDs.has(option.id))
+      errors.push(`${where}.options: duplicate option id ${option.id}`);
+    optionIDs.add(option.id);
+    if (typeof option.label !== "string" || option.label === "")
+      errors.push(`${where}.options.${option.id}.label is required`);
   }
+}
+function checkRecommendedOption({ where, errors, optionIDs }, id) {
+  if (typeof id !== "string" || !optionIDs.has(id))
+    errors.push(`${where}.recommended refers to unknown option ${JSON.stringify(id)}`);
+}
+function checkPickMany(check) {
+  const { question, where, errors } = check;
   const rec = question.recommended;
-  const checkOption = (id) => {
-    if (typeof id !== "string" || !optionIDs.has(id))
-      errors.push(`${where}.recommended refers to unknown option ${JSON.stringify(id)}`);
-  };
+  if (rec !== undefined) {
+    if (!isStringArray(rec))
+      errors.push(`${where}.recommended must be an array of option ids`);
+    else
+      for (const id of rec)
+        checkRecommendedOption(check, id);
+  }
+  const { min, max } = question;
+  if (min !== undefined && max !== undefined && min > max)
+    errors.push(`${where}: min must be <= max`);
+  if (max !== undefined && max > (question.options ?? []).length)
+    errors.push(`${where}: max exceeds the number of options`);
+}
+function checkRank(check) {
+  const { question, where, errors } = check;
+  const rec = question.recommended;
+  if (rec === undefined)
+    return;
+  if (!isStringArray(rec)) {
+    errors.push(`${where}.recommended must be an array of option ids`);
+    return;
+  }
+  for (const id of rec)
+    checkRecommendedOption(check, id);
+  if (new Set(rec).size !== rec.length)
+    errors.push(`${where}.recommended has duplicate ids`);
+}
+function checkBinaryChoice({ question, where, errors }) {
+  const rec = question.recommended;
+  const allowed = question.kind === "confirm" ? ["yes", "no"] : ["up", "down"];
+  if (rec !== undefined && !allowed.includes(rec))
+    errors.push(`${where}.recommended must be ${allowed.join(" or ")}`);
+}
+function checkSliderRecommendation({ question, where, errors }, min, max) {
+  const rec = question.recommended;
+  if (rec === undefined)
+    return;
+  if (typeof rec !== "number")
+    errors.push(`${where}.recommended must be a number`);
+  else if (typeof min === "number" && typeof max === "number" && (rec < min || rec > max))
+    errors.push(`${where}.recommended is outside min..max`);
+}
+function checkRateRecommendation(check) {
+  const { question, where, errors } = check;
+  const rec = question.recommended;
+  if (rec === undefined)
+    return;
+  if (!isRecord(rec))
+    errors.push(`${where}.recommended must map option ids to numbers`);
+  else
+    for (const key of Object.keys(rec))
+      checkRecommendedOption(check, key);
+}
+function checkScale(check) {
+  const { question, where, errors } = check;
+  const min = question.min ?? (question.kind === "rate" ? 1 : undefined);
+  const max = question.max ?? (question.kind === "rate" ? 5 : undefined);
+  if (typeof min !== "number" || typeof max !== "number")
+    errors.push(`${where}: min and max are required`);
+  else if (min >= max)
+    errors.push(`${where}: min must be < max`);
+  if (question.step !== undefined && !(question.step > 0))
+    errors.push(`${where}.step must be positive`);
+  if (question.kind === "slider")
+    checkSliderRecommendation(check, min, max);
+  if (question.kind === "rate")
+    checkRateRecommendation(check);
+}
+function checkApproveOrRevise({ question, where, errors }) {
+  const rec = question.recommended;
+  if (rec !== undefined && rec !== "approve" && rec !== "revise")
+    errors.push(`${where}.recommended must be approve or revise`);
+}
+function checkReview(check) {
+  const { question, where, errors } = check;
+  if (question.markdown === undefined && question.sections === undefined && question.body === undefined)
+    errors.push(`${where}: review needs markdown, sections or body`);
+  checkApproveOrRevise(check);
+}
+function checkDiff(check) {
+  const { question, where, errors } = check;
+  if (typeof question.diff !== "string" || question.diff.trim() === "")
+    errors.push(`${where}.diff (unified diff text) is required`);
+  checkApproveOrRevise(check);
+}
+function checkRecommendedType({ question, where, errors }, type) {
+  if (question.recommended !== undefined && typeof question.recommended !== "string")
+    errors.push(`${where}.recommended must be ${type}`);
+}
+function checkKind(check) {
+  const { question } = check;
   switch (question.kind) {
     case "pick_one":
     case "show_options":
-      if (rec !== undefined)
-        checkOption(rec);
+      if (question.recommended !== undefined)
+        checkRecommendedOption(check, question.recommended);
       break;
-    case "pick_many": {
-      if (rec !== undefined) {
-        if (!isStringArray(rec))
-          errors.push(`${where}.recommended must be an array of option ids`);
-        else
-          rec.forEach(checkOption);
-      }
-      const { min, max } = question;
-      if (min !== undefined && max !== undefined && min > max)
-        errors.push(`${where}: min must be <= max`);
-      if (max !== undefined && max > options.length)
-        errors.push(`${where}: max exceeds the number of options`);
+    case "pick_many":
+      checkPickMany(check);
       break;
-    }
     case "rank":
-      if (rec !== undefined) {
-        if (!isStringArray(rec))
-          errors.push(`${where}.recommended must be an array of option ids`);
-        else {
-          rec.forEach(checkOption);
-          if (new Set(rec).size !== rec.length)
-            errors.push(`${where}.recommended has duplicate ids`);
-        }
-      }
+      checkRank(check);
       break;
     case "confirm":
-    case "thumbs": {
-      const allowed = question.kind === "confirm" ? ["yes", "no"] : ["up", "down"];
-      if (rec !== undefined && !allowed.includes(rec))
-        errors.push(`${where}.recommended must be ${allowed.join(" or ")}`);
+    case "thumbs":
+      checkBinaryChoice(check);
       break;
-    }
     case "slider":
-    case "rate": {
-      const min = question.min ?? (question.kind === "rate" ? 1 : undefined);
-      const max = question.max ?? (question.kind === "rate" ? 5 : undefined);
-      if (typeof min !== "number" || typeof max !== "number")
-        errors.push(`${where}: min and max are required`);
-      else if (min >= max)
-        errors.push(`${where}: min must be < max`);
-      if (question.step !== undefined && !(question.step > 0))
-        errors.push(`${where}.step must be positive`);
-      if (question.kind === "slider" && rec !== undefined) {
-        if (typeof rec !== "number")
-          errors.push(`${where}.recommended must be a number`);
-        else if (typeof min === "number" && typeof max === "number" && (rec < min || rec > max))
-          errors.push(`${where}.recommended is outside min..max`);
-      }
-      if (question.kind === "rate" && rec !== undefined) {
-        if (!isRecord(rec))
-          errors.push(`${where}.recommended must map option ids to numbers`);
-        else
-          for (const key of Object.keys(rec))
-            checkOption(key);
-      }
+    case "rate":
+      checkScale(check);
       break;
-    }
     case "ask_text":
     case "ask_code":
-      if (rec !== undefined && typeof rec !== "string")
-        errors.push(`${where}.recommended must be a string`);
+      checkRecommendedType(check, "a string");
       break;
     case "review":
-      if (question.markdown === undefined && question.sections === undefined && question.body === undefined)
-        errors.push(`${where}: review needs markdown, sections or body`);
-      if (rec !== undefined && rec !== "approve" && rec !== "revise")
-        errors.push(`${where}.recommended must be approve or revise`);
+      checkReview(check);
       break;
     case "show_diff":
-      if (typeof question.diff !== "string" || question.diff.trim() === "")
-        errors.push(`${where}.diff (unified diff text) is required`);
-      if (rec !== undefined && rec !== "approve" && rec !== "revise")
-        errors.push(`${where}.recommended must be approve or revise`);
+      checkDiff(check);
       break;
     case "emoji_react":
-      if (rec !== undefined && typeof rec !== "string")
-        errors.push(`${where}.recommended must be an emoji string`);
+      checkRecommendedType(check, "an emoji string");
       break;
     case "ask_image":
     case "ask_file":
       break;
   }
-  return errors;
+}
+function validateKind(question, where) {
+  if (isStructured(question))
+    return validateStructuredQuestion(question).map((error) => `${where}: ${error}`);
+  const check = { question, where, errors: [], optionIDs: new Set };
+  checkOptions(check);
+  checkKind(check);
+  return check.errors;
 }
 function recommendedValue(question) {
   const rec = question.recommended;
@@ -1041,126 +1120,159 @@ function equalsRecommendation(question, value) {
   }
   return canonical(value) === canonical(rec);
 }
+var refuse = (question, error) => ({ error: `${question.id}: ${error}` });
+function validatePickOne({ question, value, ids }) {
+  const other = text(value.other);
+  if (other !== undefined) {
+    if (question.kind === "show_options" || question.allow_other === false)
+      return refuse(question, "free-text answer not allowed");
+    return { value: { other } };
+  }
+  if (typeof value.selected !== "string" || !ids.includes(value.selected))
+    return refuse(question, "selected must be an option id");
+  return { value: { selected: value.selected } };
+}
+function validatePickMany({ question, value, ids }) {
+  const selected = value.selected ?? [];
+  if (!Array.isArray(selected) || selected.some((id) => typeof id !== "string" || !ids.includes(id)))
+    return refuse(question, "selected must be option ids");
+  const unique = [...new Set(selected)];
+  const other = text(value.other);
+  if (other !== undefined && question.allow_other === false)
+    return refuse(question, "free-text answer not allowed");
+  const count = unique.length + (other === undefined ? 0 : 1);
+  if (question.min !== undefined && count < question.min)
+    return refuse(question, `pick at least ${question.min}`);
+  if (question.max !== undefined && unique.length > question.max)
+    return refuse(question, `pick at most ${question.max}`);
+  return { value: other === undefined ? { selected: unique } : { selected: unique, other } };
+}
+function validateChoice({ question, value }) {
+  const allowed = question.kind === "confirm" ? ["yes", "no"] : ["up", "down"];
+  if (typeof value.choice !== "string" || !allowed.includes(value.choice))
+    return refuse(question, `choice must be ${allowed.join(" or ")}`);
+  return { value: { choice: value.choice } };
+}
+function validateRank({ question, value, ids }) {
+  const order = value.order;
+  if (!Array.isArray(order) || order.length !== ids.length || !sameSet(order, ids))
+    return refuse(question, "order must list every option id exactly once");
+  return { value: { order: [...order] } };
+}
+function validateSlider({ question, value }) {
+  const { min, max, step } = sliderBounds(question);
+  const other = text(value.other);
+  if (other !== undefined) {
+    if (question.allow_other !== true)
+      return refuse(question, "free-text answer not allowed");
+    return { value: { other } };
+  }
+  if (typeof value.value !== "number" || !Number.isFinite(value.value))
+    return refuse(question, "value must be a number");
+  if (value.value < min || value.value > max)
+    return refuse(question, `value must be within ${min}..${max}`);
+  const snapped = Number((Math.round((value.value - min) / step) * step + min).toFixed(10));
+  return { value: { value: Math.min(max, snapped) } };
+}
+function validateRate({ question, value, ids }) {
+  const { min, max } = sliderBounds(question);
+  if (!isRecord(value.ratings))
+    return refuse(question, "ratings must map option ids to numbers");
+  const ratings = {};
+  for (const [id, rating] of Object.entries(value.ratings)) {
+    if (!ids.includes(id))
+      return refuse(question, `unknown option ${id}`);
+    if (typeof rating !== "number" || rating < min || rating > max)
+      return refuse(question, `rating for ${id} must be within ${min}..${max}`);
+    ratings[id] = rating;
+  }
+  return { value: { ratings } };
+}
+function validateText({ question, value }) {
+  if (typeof value.text !== "string")
+    return refuse(question, "text must be a string");
+  return { value: { text: value.text } };
+}
+function validateDecision({ question, value }) {
+  if (value.decision !== "approve" && value.decision !== "revise")
+    return refuse(question, "decision must be approve or revise");
+  const feedback = text(value.feedback);
+  return { value: feedback === undefined ? { decision: value.decision } : { decision: value.decision, feedback } };
+}
+function validateEmoji({ question, value }) {
+  const allowed = question.emojis ?? DEFAULT_EMOJIS;
+  if (typeof value.emoji !== "string" || !allowed.includes(value.emoji))
+    return refuse(question, "emoji must be one of the offered");
+  return { value: { emoji: value.emoji } };
+}
+function cleanFile(question, file) {
+  if (!isRecord(file) || typeof file.name !== "string" || typeof file.data !== "string")
+    return { error: "each file needs name and base64 data" };
+  const size = Buffer.byteLength(file.data, "base64");
+  if (size > MAX_FILE_BYTES)
+    return { error: `${file.name} is larger than ${MAX_FILE_BYTES} bytes` };
+  const mime = typeof file.mime === "string" ? file.mime : "application/octet-stream";
+  if (question.kind === "ask_image" && !mime.startsWith("image/"))
+    return { error: `${file.name} is not an image` };
+  return {
+    file: {
+      name: file.name,
+      mime,
+      size,
+      data: file.data,
+      ...typeof file.path === "string" ? { path: file.path } : {}
+    }
+  };
+}
+function validateFiles({ question, value }) {
+  const files = value.files;
+  if (!Array.isArray(files) || files.length === 0)
+    return refuse(question, "files must be a non-empty array");
+  if (question.multiple !== true && files.length > 1)
+    return refuse(question, "only one file allowed");
+  const cleaned = [];
+  for (const file of files) {
+    const checked = cleanFile(question, file);
+    if ("error" in checked)
+      return refuse(question, checked.error);
+    cleaned.push(checked.file);
+  }
+  return { value: { files: cleaned } };
+}
+function validateStructured({ question, value }) {
+  const checked = validateStructuredValue(question, value);
+  return "error" in checked ? refuse(question, checked.error) : checked;
+}
 function validateValue(question, value) {
-  const fail = (error) => ({ error: `${question.id}: ${error}` });
   if (!isRecord(value))
-    return fail("value must be an object");
-  const ids = (question.options ?? []).map((option) => option.id);
+    return refuse(question, "value must be an object");
+  const check = { question, value, ids: (question.options ?? []).map((option) => option.id) };
   switch (question.kind) {
     case "pick_one":
-    case "show_options": {
-      const other = text(value.other);
-      if (other !== undefined) {
-        if (question.kind === "show_options" || question.allow_other === false)
-          return fail("free-text answer not allowed");
-        return { value: { other } };
-      }
-      if (typeof value.selected !== "string" || !ids.includes(value.selected))
-        return fail("selected must be an option id");
-      return { value: { selected: value.selected } };
-    }
-    case "pick_many": {
-      const selected = value.selected ?? [];
-      if (!Array.isArray(selected) || selected.some((id) => typeof id !== "string" || !ids.includes(id)))
-        return fail("selected must be option ids");
-      const unique = [...new Set(selected)];
-      const other = text(value.other);
-      if (other !== undefined && question.allow_other === false)
-        return fail("free-text answer not allowed");
-      const count = unique.length + (other === undefined ? 0 : 1);
-      if (question.min !== undefined && count < question.min)
-        return fail(`pick at least ${question.min}`);
-      if (question.max !== undefined && unique.length > question.max)
-        return fail(`pick at most ${question.max}`);
-      return { value: other === undefined ? { selected: unique } : { selected: unique, other } };
-    }
+    case "show_options":
+      return validatePickOne(check);
+    case "pick_many":
+      return validatePickMany(check);
     case "confirm":
-    case "thumbs": {
-      const allowed = question.kind === "confirm" ? ["yes", "no"] : ["up", "down"];
-      if (typeof value.choice !== "string" || !allowed.includes(value.choice))
-        return fail(`choice must be ${allowed.join(" or ")}`);
-      return { value: { choice: value.choice } };
-    }
-    case "rank": {
-      const order = value.order;
-      if (!Array.isArray(order) || order.length !== ids.length || !sameSet(order, ids))
-        return fail("order must list every option id exactly once");
-      return { value: { order: [...order] } };
-    }
-    case "slider": {
-      const { min, max, step } = sliderBounds(question);
-      const other = text(value.other);
-      if (other !== undefined) {
-        if (question.allow_other !== true)
-          return fail("free-text answer not allowed");
-        return { value: { other } };
-      }
-      if (typeof value.value !== "number" || !Number.isFinite(value.value))
-        return fail("value must be a number");
-      if (value.value < min || value.value > max)
-        return fail(`value must be within ${min}..${max}`);
-      const snapped = Number((Math.round((value.value - min) / step) * step + min).toFixed(10));
-      return { value: { value: Math.min(max, snapped) } };
-    }
-    case "rate": {
-      const { min, max } = sliderBounds(question);
-      if (!isRecord(value.ratings))
-        return fail("ratings must map option ids to numbers");
-      const ratings = {};
-      for (const [id, rating] of Object.entries(value.ratings)) {
-        if (!ids.includes(id))
-          return fail(`unknown option ${id}`);
-        if (typeof rating !== "number" || rating < min || rating > max)
-          return fail(`rating for ${id} must be within ${min}..${max}`);
-        ratings[id] = rating;
-      }
-      return { value: { ratings } };
-    }
+    case "thumbs":
+      return validateChoice(check);
+    case "rank":
+      return validateRank(check);
+    case "slider":
+      return validateSlider(check);
+    case "rate":
+      return validateRate(check);
     case "ask_text":
     case "ask_code":
-      if (typeof value.text !== "string")
-        return fail("text must be a string");
-      return { value: { text: value.text } };
+      return validateText(check);
     case "review":
-    case "show_diff": {
-      if (value.decision !== "approve" && value.decision !== "revise")
-        return fail("decision must be approve or revise");
-      const feedback = text(value.feedback);
-      return { value: feedback === undefined ? { decision: value.decision } : { decision: value.decision, feedback } };
-    }
-    case "emoji_react": {
-      const allowed = question.emojis ?? DEFAULT_EMOJIS;
-      if (typeof value.emoji !== "string" || !allowed.includes(value.emoji))
-        return fail("emoji must be one of the offered");
-      return { value: { emoji: value.emoji } };
-    }
+    case "show_diff":
+      return validateDecision(check);
+    case "emoji_react":
+      return validateEmoji(check);
     case "ask_image":
-    case "ask_file": {
-      const files = value.files;
-      if (!Array.isArray(files) || files.length === 0)
-        return fail("files must be a non-empty array");
-      if (question.multiple !== true && files.length > 1)
-        return fail("only one file allowed");
-      const cleaned = [];
-      for (const file of files) {
-        if (!isRecord(file) || typeof file.name !== "string" || typeof file.data !== "string")
-          return fail("each file needs name and base64 data");
-        const size = Buffer.byteLength(file.data, "base64");
-        if (size > MAX_FILE_BYTES)
-          return fail(`${file.name} is larger than ${MAX_FILE_BYTES} bytes`);
-        const mime = typeof file.mime === "string" ? file.mime : "application/octet-stream";
-        if (question.kind === "ask_image" && !mime.startsWith("image/"))
-          return fail(`${file.name} is not an image`);
-        cleaned.push({
-          name: file.name,
-          mime,
-          size,
-          data: file.data,
-          ...typeof file.path === "string" ? { path: file.path } : {}
-        });
-      }
-      return { value: { files: cleaned } };
-    }
+    case "ask_file":
+      return validateFiles(check);
     case "form":
     case "buckets":
     case "match":
@@ -1172,10 +1284,8 @@ function validateValue(question, value) {
     case "time":
     case "datetime":
     case "tags":
-    case "colour": {
-      const checked = validateStructuredValue(question, value);
-      return "error" in checked ? fail(checked.error) : checked;
-    }
+    case "colour":
+      return validateStructured(check);
   }
 }
 function normaliseAnswer(question, submitted) {

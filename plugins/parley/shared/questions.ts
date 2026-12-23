@@ -118,102 +118,160 @@ export function validateQuestions(input: unknown, existing: readonly Question[] 
   return errors
 }
 
-function validateKind(question: Question, where: string): string[] {
-  if (isStructured(question)) return validateStructuredQuestion(question).map((error) => `${where}: ${error}`)
-  const errors: string[] = []
+/** What the per-kind checks share: the question, the prefix for its messages, and the errors found so far. */
+interface KindCheck {
+  readonly question: Question
+  readonly where: string
+  readonly errors: string[]
+  readonly optionIDs: Set<string>
+}
+
+
+
+function checkOptions({ question, where, errors, optionIDs }: KindCheck): void {
+  if (!OPTION_KINDS.has(question.kind)) return
   const options = question.options ?? []
-  const optionIDs = new Set<string>()
-  if (OPTION_KINDS.has(question.kind)) {
-    if (options.length < 2) errors.push(`${where}.options needs at least 2 entries for ${question.kind}`)
-    for (const option of options) {
-      if (!isRecord(option) || typeof option.id !== "string" || !OPTION_ID.test(option.id)) {
-        errors.push(`${where}.options: every option needs an id matching ${OPTION_ID}`)
-        continue
-      }
-      if (optionIDs.has(option.id)) errors.push(`${where}.options: duplicate option id ${option.id}`)
-      optionIDs.add(option.id)
-      if (typeof option.label !== "string" || option.label === "")
-        errors.push(`${where}.options.${option.id}.label is required`)
+  if (options.length < 2) errors.push(`${where}.options needs at least 2 entries for ${question.kind}`)
+  for (const option of options) {
+    if (!isRecord(option) || typeof option.id !== "string" || !OPTION_ID.test(option.id)) {
+      errors.push(`${where}.options: every option needs an id matching ${OPTION_ID}`)
+      continue
     }
+    if (optionIDs.has(option.id)) errors.push(`${where}.options: duplicate option id ${option.id}`)
+    optionIDs.add(option.id)
+    if (typeof option.label !== "string" || option.label === "") errors.push(`${where}.options.${option.id}.label is required`)
   }
+}
+
+function checkRecommendedOption({ where, errors, optionIDs }: KindCheck, id: unknown): void {
+  if (typeof id !== "string" || !optionIDs.has(id)) errors.push(`${where}.recommended refers to unknown option ${JSON.stringify(id)}`)
+}
+
+function checkPickMany(check: KindCheck): void {
+  const { question, where, errors } = check
   const rec = question.recommended
-  const checkOption = (id: unknown) => {
-    if (typeof id !== "string" || !optionIDs.has(id))
-      errors.push(`${where}.recommended refers to unknown option ${JSON.stringify(id)}`)
+  if (rec !== undefined) {
+    if (!isStringArray(rec)) errors.push(`${where}.recommended must be an array of option ids`)
+    else for (const id of rec) checkRecommendedOption(check, id)
   }
+  const { min, max } = question
+  if (min !== undefined && max !== undefined && min > max) errors.push(`${where}: min must be <= max`)
+  if (max !== undefined && max > (question.options ?? []).length) errors.push(`${where}: max exceeds the number of options`)
+}
+
+function checkRank(check: KindCheck): void {
+  const { question, where, errors } = check
+  const rec = question.recommended
+  if (rec === undefined) return
+  if (!isStringArray(rec)) {
+    errors.push(`${where}.recommended must be an array of option ids`)
+    return
+  }
+  for (const id of rec) checkRecommendedOption(check, id)
+  if (new Set(rec).size !== rec.length) errors.push(`${where}.recommended has duplicate ids`)
+}
+
+function checkBinaryChoice({ question, where, errors }: KindCheck): void {
+  const rec = question.recommended
+  const allowed = question.kind === "confirm" ? ["yes", "no"] : ["up", "down"]
+  if (rec !== undefined && !allowed.includes(rec as string)) errors.push(`${where}.recommended must be ${allowed.join(" or ")}`)
+}
+
+function checkSliderRecommendation({ question, where, errors }: KindCheck, min: unknown, max: unknown): void {
+  const rec = question.recommended
+  if (rec === undefined) return
+  if (typeof rec !== "number") errors.push(`${where}.recommended must be a number`)
+  else if (typeof min === "number" && typeof max === "number" && (rec < min || rec > max)) errors.push(`${where}.recommended is outside min..max`)
+}
+
+function checkRateRecommendation(check: KindCheck): void {
+  const { question, where, errors } = check
+  const rec = question.recommended
+  if (rec === undefined) return
+  if (!isRecord(rec)) errors.push(`${where}.recommended must map option ids to numbers`)
+  else for (const key of Object.keys(rec)) checkRecommendedOption(check, key)
+}
+
+function checkScale(check: KindCheck): void {
+  const { question, where, errors } = check
+  const min = question.min ?? (question.kind === "rate" ? 1 : undefined)
+  const max = question.max ?? (question.kind === "rate" ? 5 : undefined)
+  if (typeof min !== "number" || typeof max !== "number") errors.push(`${where}: min and max are required`)
+  else if (min >= max) errors.push(`${where}: min must be < max`)
+  if (question.step !== undefined && !(question.step > 0)) errors.push(`${where}.step must be positive`)
+  if (question.kind === "slider") checkSliderRecommendation(check, min, max)
+  if (question.kind === "rate") checkRateRecommendation(check)
+}
+
+function checkApproveOrRevise({ question, where, errors }: KindCheck): void {
+  const rec = question.recommended
+  if (rec !== undefined && rec !== "approve" && rec !== "revise") errors.push(`${where}.recommended must be approve or revise`)
+}
+
+function checkReview(check: KindCheck): void {
+  const { question, where, errors } = check
+  if (question.markdown === undefined && question.sections === undefined && question.body === undefined)
+    errors.push(`${where}: review needs markdown, sections or body`)
+  checkApproveOrRevise(check)
+}
+
+function checkDiff(check: KindCheck): void {
+  const { question, where, errors } = check
+  if (typeof question.diff !== "string" || question.diff.trim() === "") errors.push(`${where}.diff (unified diff text) is required`)
+  checkApproveOrRevise(check)
+}
+
+function checkRecommendedType({ question, where, errors }: KindCheck, type: string): void {
+  if (question.recommended !== undefined && typeof question.recommended !== "string") errors.push(`${where}.recommended must be ${type}`)
+}
+
+/** The kind's own checks on its recommendation and settings, after its options are known. */
+function checkKind(check: KindCheck): void {
+  const { question } = check
   switch (question.kind) {
     case "pick_one":
     case "show_options":
-      if (rec !== undefined) checkOption(rec)
+      if (question.recommended !== undefined) checkRecommendedOption(check, question.recommended)
       break
-    case "pick_many": {
-      if (rec !== undefined) {
-        if (!isStringArray(rec)) errors.push(`${where}.recommended must be an array of option ids`)
-        else rec.forEach(checkOption)
-      }
-      const { min, max } = question
-      if (min !== undefined && max !== undefined && min > max) errors.push(`${where}: min must be <= max`)
-      if (max !== undefined && max > options.length) errors.push(`${where}: max exceeds the number of options`)
+    case "pick_many":
+      checkPickMany(check)
       break
-    }
     case "rank":
-      if (rec !== undefined) {
-        if (!isStringArray(rec)) errors.push(`${where}.recommended must be an array of option ids`)
-        else {
-          rec.forEach(checkOption)
-          if (new Set(rec).size !== rec.length) errors.push(`${where}.recommended has duplicate ids`)
-        }
-      }
+      checkRank(check)
       break
     case "confirm":
-    case "thumbs": {
-      const allowed = question.kind === "confirm" ? ["yes", "no"] : ["up", "down"]
-      if (rec !== undefined && !allowed.includes(rec as string))
-        errors.push(`${where}.recommended must be ${allowed.join(" or ")}`)
+    case "thumbs":
+      checkBinaryChoice(check)
       break
-    }
     case "slider":
-    case "rate": {
-      const min = question.min ?? (question.kind === "rate" ? 1 : undefined)
-      const max = question.max ?? (question.kind === "rate" ? 5 : undefined)
-      if (typeof min !== "number" || typeof max !== "number") errors.push(`${where}: min and max are required`)
-      else if (min >= max) errors.push(`${where}: min must be < max`)
-      if (question.step !== undefined && !(question.step > 0)) errors.push(`${where}.step must be positive`)
-      if (question.kind === "slider" && rec !== undefined) {
-        if (typeof rec !== "number") errors.push(`${where}.recommended must be a number`)
-        else if (typeof min === "number" && typeof max === "number" && (rec < min || rec > max))
-          errors.push(`${where}.recommended is outside min..max`)
-      }
-      if (question.kind === "rate" && rec !== undefined) {
-        if (!isRecord(rec)) errors.push(`${where}.recommended must map option ids to numbers`)
-        else for (const key of Object.keys(rec)) checkOption(key)
-      }
+    case "rate":
+      checkScale(check)
       break
-    }
     case "ask_text":
     case "ask_code":
-      if (rec !== undefined && typeof rec !== "string") errors.push(`${where}.recommended must be a string`)
+      checkRecommendedType(check, "a string")
       break
     case "review":
-      if (question.markdown === undefined && question.sections === undefined && question.body === undefined)
-        errors.push(`${where}: review needs markdown, sections or body`)
-      if (rec !== undefined && rec !== "approve" && rec !== "revise")
-        errors.push(`${where}.recommended must be approve or revise`)
+      checkReview(check)
       break
     case "show_diff":
-      if (typeof question.diff !== "string" || question.diff.trim() === "")
-        errors.push(`${where}.diff (unified diff text) is required`)
-      if (rec !== undefined && rec !== "approve" && rec !== "revise")
-        errors.push(`${where}.recommended must be approve or revise`)
+      checkDiff(check)
       break
     case "emoji_react":
-      if (rec !== undefined && typeof rec !== "string") errors.push(`${where}.recommended must be an emoji string`)
+      checkRecommendedType(check, "an emoji string")
       break
     case "ask_image":
     case "ask_file":
       break
   }
-  return errors
+}
+
+function validateKind(question: Question, where: string): string[] {
+  if (isStructured(question)) return validateStructuredQuestion(question).map((error) => `${where}: ${error}`)
+  const check: KindCheck = { question, where, errors: [], optionIDs: new Set() }
+  checkOptions(check)
+  checkKind(check)
+  return check.errors
 }
 
 /** The answer value a question starts with in the UI: its recommendation, or a neutral default. */

@@ -1331,11 +1331,7 @@ var hasLineBreak = (id) => /[\r\n]/.test(id);
 var ROLES = ["target", "guard", "gate", "track"];
 var MAX_TIMEOUT_S = 2147483;
 var RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-function validateConfig(raw) {
-  const errors = [];
-  if (!isRecord(raw))
-    return { ok: false, errors: ["the config must be an object"] };
-  const r = raw;
+function readIdentity(r, errors) {
   const run = typeof r.run === "string" ? r.run : "";
   if (!RUN_ID.test(run) || run.includes(".."))
     errors.push("run must be a safe id such as bundle-size-2026-12-04");
@@ -1347,6 +1343,15 @@ function validateConfig(raw) {
     errors.push("goal must not contain a NUL byte");
   if (command.includes("\x00"))
     errors.push("command must not contain a NUL byte");
+  return { run, command, goal };
+}
+function refuseLineBreaks(cases, finalCases, errors) {
+  if (isStringList(cases) && cases.some(hasLineBreak))
+    errors.push("cases must not contain a line break in batch mode");
+  if (isStringList(finalCases) && finalCases.some(hasLineBreak))
+    errors.push("final_cases must not contain a line break in batch mode");
+}
+function readCaseLists(r, errors) {
   const cases = r.cases === undefined ? ["default"] : r.cases;
   if (!isStringList(cases) || cases.length === 0)
     errors.push("cases must be a non-empty list of ids");
@@ -1365,100 +1370,104 @@ function validateConfig(raw) {
     errors.push("final_cases must not repeat an id");
   else if (isStringList(cases) && finalCases.some((c) => cases.includes(c)))
     errors.push("final_cases must not overlap cases");
-  if (r.batch === true) {
-    if (isStringList(cases) && cases.some(hasLineBreak))
-      errors.push("cases must not contain a line break in batch mode");
-    if (isStringList(finalCases) && finalCases.some(hasLineBreak))
-      errors.push("final_cases must not contain a line break in batch mode");
+  if (r.batch === true)
+    refuseLineBreaks(cases, finalCases, errors);
+  return { cases, changePaths, frozenPaths, finalCases };
+}
+function readFrontier(r, policy, frontier, errors) {
+  if (r.frontier === undefined)
+    return;
+  if (policy !== "frontier") {
+    errors.push('frontier settings need policy "frontier"');
+    return;
   }
-  const policy = r.policy === undefined ? "ratchet" : r.policy;
-  if (policy !== "ratchet" && policy !== "frontier")
-    errors.push('policy must be "ratchet" or "frontier"');
-  const frontier = { ...DEFAULT_FRONTIER };
-  if (r.frontier !== undefined) {
-    if (policy !== "frontier")
-      errors.push('frontier settings need policy "frontier"');
-    else if (!isRecord(r.frontier))
-      errors.push("frontier must be an object");
-    else {
-      const f = r.frontier;
-      const count = (key, min) => {
-        if (f[key] === undefined)
-          return;
-        if (Number.isInteger(f[key]) && f[key] >= min)
-          return f[key];
-        errors.push(`frontier.${key} must be an integer of at least ${min}`);
-        return;
-      };
-      frontier.cap = count("cap", 2) ?? frontier.cap;
-      frontier.remeasureEvery = count("remeasure_every", 1) ?? frontier.remeasureEvery;
-      frontier.banditMinChildren = count("bandit_min_children", 1) ?? frontier.banditMinChildren;
-      if (f.parent !== undefined) {
-        if (f.parent === "least-explored" || f.parent === "bandit")
-          frontier.parent = f.parent;
-        else
-          errors.push('frontier.parent must be "least-explored" or "bandit"');
-      }
-    }
+  if (!isRecord(r.frontier)) {
+    errors.push("frontier must be an object");
+    return;
   }
+  const f = r.frontier;
+  const count = (key, min) => {
+    if (f[key] === undefined)
+      return;
+    if (Number.isInteger(f[key]) && f[key] >= min)
+      return f[key];
+    errors.push(`frontier.${key} must be an integer of at least ${min}`);
+    return;
+  };
+  frontier.cap = count("cap", 2) ?? frontier.cap;
+  frontier.remeasureEvery = count("remeasure_every", 1) ?? frontier.remeasureEvery;
+  frontier.banditMinChildren = count("bandit_min_children", 1) ?? frontier.banditMinChildren;
+  if (f.parent !== undefined) {
+    if (f.parent === "least-explored" || f.parent === "bandit")
+      frontier.parent = f.parent;
+    else
+      errors.push('frontier.parent must be "least-explored" or "bandit"');
+  }
+}
+function readGuardBudget(m, name, metric, errors) {
+  if (m.budget === undefined) {
+    errors.push(`metric ${name}: a guard needs a budget such as 5% or 0.2`);
+    return;
+  }
+  if (typeof m.budget !== "string" && typeof m.budget !== "number") {
+    errors.push(`metric ${name}: budget must be a string such as 5% or a number such as 0.2`);
+    return;
+  }
+  const parsed = parseBudget(m.budget);
+  if (parsed.ok) {
+    metric.budget = parsed.budget;
+    metric.budgetText = String(m.budget);
+  } else
+    errors.push(`metric ${name}: ${parsed.reason}`);
+}
+function readMetric(m, errors) {
+  if (!isRecord(m) || typeof m.name !== "string" || m.name === "") {
+    errors.push("every metric needs a name");
+    return;
+  }
+  const role = m.role;
+  if (!ROLES.includes(role)) {
+    errors.push(`metric ${m.name}: role must be one of ${ROLES.join(", ")}`);
+    return;
+  }
+  const direction = m.direction === "higher" || m.direction === "lower" ? m.direction : defaultDirection(m.name);
+  if (m.direction !== undefined && m.direction !== "higher" && m.direction !== "lower")
+    errors.push(`metric ${m.name}: direction must be higher or lower`);
+  const metric = { name: m.name, role, direction };
+  if (role === "guard")
+    readGuardBudget(m, m.name, metric, errors);
+  return metric;
+}
+function readMetrics(r, errors) {
   const metrics = [];
   if (!Array.isArray(r.metrics) || r.metrics.length === 0)
     errors.push("metrics must be a non-empty list");
   else
     for (const m of r.metrics) {
-      if (!isRecord(m) || typeof m.name !== "string" || m.name === "") {
-        errors.push("every metric needs a name");
-        continue;
-      }
-      const role = m.role;
-      if (!ROLES.includes(role)) {
-        errors.push(`metric ${m.name}: role must be one of ${ROLES.join(", ")}`);
-        continue;
-      }
-      const direction = m.direction === "higher" || m.direction === "lower" ? m.direction : defaultDirection(m.name);
-      if (m.direction !== undefined && m.direction !== "higher" && m.direction !== "lower")
-        errors.push(`metric ${m.name}: direction must be higher or lower`);
-      const metric = { name: m.name, role, direction };
-      if (role === "guard") {
-        if (m.budget === undefined)
-          errors.push(`metric ${m.name}: a guard needs a budget such as 5% or 0.2`);
-        else if (typeof m.budget !== "string" && typeof m.budget !== "number")
-          errors.push(`metric ${m.name}: budget must be a string such as 5% or a number such as 0.2`);
-        else {
-          const parsed = parseBudget(m.budget);
-          if (parsed.ok) {
-            metric.budget = parsed.budget;
-            metric.budgetText = String(m.budget);
-          } else
-            errors.push(`metric ${m.name}: ${parsed.reason}`);
-        }
-      }
-      metrics.push(metric);
+      const metric = readMetric(m, errors);
+      if (metric !== undefined)
+        metrics.push(metric);
     }
   const names = metrics.map((m) => m.name);
   if (new Set(names).size !== names.length)
     errors.push("metric names must be unique");
   if (metrics.length > 0 && !metrics.some((m) => m.role === "target"))
     errors.push("at least one metric must be a target");
-  const rigor = isRecord(r.rigor) ? r.rigor : {};
-  const preset = typeof r.rigor === "string" ? r.rigor : rigor.preset ?? "full";
-  if (!PRESET_NAMES.includes(preset))
-    errors.push(`rigor must be one of ${PRESET_NAMES.join(", ")}`);
-  const overrides = isRecord(r.overrides) ? r.overrides : {};
+  return metrics;
+}
+function stopCount(value, field, errors) {
+  if (value === undefined)
+    return;
+  if (Number.isInteger(value) && value >= 1)
+    return value;
+  errors.push(`${field} must be an integer of at least 1`);
+  return;
+}
+function readStop(r, errors) {
   const stopRaw = isRecord(r.stop) ? r.stop : {};
   const stop = { ...DEFAULT_STOP };
-  if (stopRaw.plateau !== undefined) {
-    if (Number.isInteger(stopRaw.plateau) && stopRaw.plateau >= 1)
-      stop.plateau = stopRaw.plateau;
-    else
-      errors.push("stop.plateau must be an integer of at least 1");
-  }
-  if (stopRaw.max_rounds !== undefined) {
-    if (Number.isInteger(stopRaw.max_rounds) && stopRaw.max_rounds >= 1)
-      stop.maxRounds = stopRaw.max_rounds;
-    else
-      errors.push("stop.max_rounds must be an integer of at least 1");
-  }
+  stop.plateau = stopCount(stopRaw.plateau, "stop.plateau", errors) ?? stop.plateau;
+  stop.maxRounds = stopCount(stopRaw.max_rounds, "stop.max_rounds", errors) ?? stop.maxRounds;
   if (stopRaw.max_wall !== undefined) {
     const ms = typeof stopRaw.max_wall === "string" ? parseDuration(stopRaw.max_wall) : undefined;
     if (ms === undefined || ms <= 0)
@@ -1472,35 +1481,72 @@ function validateConfig(raw) {
     else
       errors.push("stop.max_usd must be a positive number");
   }
-  const pr = r.pr === undefined ? "ready" : r.pr;
-  if (pr !== "ready" && pr !== "draft" && pr !== "off")
-    errors.push('pr must be "ready", "draft" or "off"');
+  return stop;
+}
+function readPrices(r, errors) {
   const prices = {};
-  if (r.prices !== undefined) {
-    if (!isRecord(r.prices))
-      errors.push("prices must map a model to {input, output}");
-    else
-      for (const [model, p] of Object.entries(r.prices))
-        if (isRecord(p) && typeof p.input === "number" && typeof p.output === "number")
-          prices[model] = { input: p.input, output: p.output };
-        else
-          errors.push(`prices.${model} needs numeric input and output (USD per million tokens)`);
-  }
+  if (r.prices === undefined)
+    return prices;
+  if (!isRecord(r.prices))
+    errors.push("prices must map a model to {input, output}");
+  else
+    for (const [model, p] of Object.entries(r.prices))
+      if (isRecord(p) && typeof p.input === "number" && typeof p.output === "number")
+        prices[model] = { input: p.input, output: p.output };
+      else
+        errors.push(`prices.${model} needs numeric input and output (USD per million tokens)`);
+  return prices;
+}
+function readStrata(r, errors) {
+  const strata = {};
+  if (r.strata === undefined)
+    return strata;
+  if (!isRecord(r.strata))
+    errors.push("strata must map a case id to a label");
+  else
+    for (const [k, v] of Object.entries(r.strata))
+      if (typeof v === "string")
+        strata[k] = v;
+  return strata;
+}
+function readPreset(r, errors) {
+  const rigor = isRecord(r.rigor) ? r.rigor : {};
+  const preset = typeof r.rigor === "string" ? r.rigor : rigor.preset ?? "full";
+  if (!PRESET_NAMES.includes(preset))
+    errors.push(`rigor must be one of ${PRESET_NAMES.join(", ")}`);
+  return preset;
+}
+function readLimits(r, errors) {
   const timeoutS = r.timeout_s === undefined ? 600 : r.timeout_s;
   if (typeof timeoutS !== "number" || !(timeoutS > 0) || timeoutS > MAX_TIMEOUT_S)
     errors.push(`timeout_s must be a positive number of at most ${MAX_TIMEOUT_S} seconds`);
   const concurrency = r.concurrency === undefined ? 1 : r.concurrency;
   if (!Number.isInteger(concurrency) || concurrency < 1)
     errors.push("concurrency must be an integer of at least 1");
-  const strata = {};
-  if (r.strata !== undefined) {
-    if (!isRecord(r.strata))
-      errors.push("strata must map a case id to a label");
-    else
-      for (const [k, v] of Object.entries(r.strata))
-        if (typeof v === "string")
-          strata[k] = v;
-  }
+  return { timeoutS, concurrency };
+}
+function validateConfig(raw) {
+  const errors = [];
+  if (!isRecord(raw))
+    return { ok: false, errors: ["the config must be an object"] };
+  const r = raw;
+  const { run, command, goal } = readIdentity(r, errors);
+  const { cases, changePaths, frozenPaths, finalCases } = readCaseLists(r, errors);
+  const policy = r.policy === undefined ? "ratchet" : r.policy;
+  if (policy !== "ratchet" && policy !== "frontier")
+    errors.push('policy must be "ratchet" or "frontier"');
+  const frontier = { ...DEFAULT_FRONTIER };
+  readFrontier(r, policy, frontier, errors);
+  const metrics = readMetrics(r, errors);
+  const preset = readPreset(r, errors);
+  const overrides = isRecord(r.overrides) ? r.overrides : {};
+  const stop = readStop(r, errors);
+  const pr = r.pr === undefined ? "ready" : r.pr;
+  if (pr !== "ready" && pr !== "draft" && pr !== "off")
+    errors.push('pr must be "ready", "draft" or "off"');
+  const prices = readPrices(r, errors);
+  const { timeoutS, concurrency } = readLimits(r, errors);
+  const strata = readStrata(r, errors);
   if (policy === "frontier" && frontier.parent === "bandit") {
     const refusal = banditRefusal(stop.maxRounds, frontier.cap, frontier.banditMinChildren);
     if (refusal)
