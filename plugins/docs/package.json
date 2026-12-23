@@ -1,6 +1,6 @@
 {
   "name": "docs",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "Library and API documentation MCP server for pi: Context7.",
   "private": true,
   "type": "module",

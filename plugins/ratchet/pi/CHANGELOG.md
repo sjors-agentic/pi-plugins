@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.6.2](https://github.com/sjors-agentic/pi-plugins/compare/ratchet--v1.6.1...ratchet--v1.6.2) (2026-12-23)
+
+
+### Code Refactoring
+
+* remove dead code and unused dependencies ([#71](https://github.com/sjors-agentic/pi-plugins/issues/71)) ([ce235cf](https://github.com/sjors-agentic/pi-plugins/commit/ce235cf4b58a9e7badd798b5d746f59ef22b4402))
+* simplify the most complex functions ([#72](https://github.com/sjors-agentic/pi-plugins/issues/72)) ([8a7e213](https://github.com/sjors-agentic/pi-plugins/commit/8a7e2133b57185bafccd66d92e4588bdcbb466f6))
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [1.6.1](https://github.com/sjors-agentic/pi-plugins/compare/ratchet--v1.6.0...ratchet--v1.6.1) (2026-12-21)
 
 

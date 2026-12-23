@@ -202,6 +202,14 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [2.6.2](https://github.com/sjors-agentic/pi-plugins/compare/project--v2.6.1...project--v2.6.2) (2026-12-23)
+
+
+### Documentation
+
+* **project:** teach Taskfile instead of just, and fix the stale version wording in engineering.md ([#64](https://github.com/sjors-agentic/pi-plugins/issues/64)) ([5c2123b](https://github.com/sjors-agentic/pi-plugins/commit/5c2123bcc8bfcd9cd958f0d1483952cd50e4a082))
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [2.6.1](https://github.com/sjors-agentic/pi-plugins/compare/project--v2.6.0...project--v2.6.1) (2026-12-21)
 
 

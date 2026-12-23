@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.12.0](https://github.com/sjors-agentic/pi-plugins/compare/code-challenge--v2.11.3...code-challenge--v2.12.0) (2026-12-23)
+
+
+### Features
+
+* **code-challenge:** fresh clippy build, typed coverage, operator-gated allowCode ([#60](https://github.com/sjors-agentic/pi-plugins/issues/60)) ([410e89b](https://github.com/sjors-agentic/pi-plugins/commit/410e89b1f656753e50304dcc2720a7743bd1b17a))
+
+
+### Code Refactoring
+
+* remove dead code and unused dependencies ([#71](https://github.com/sjors-agentic/pi-plugins/issues/71)) ([ce235cf](https://github.com/sjors-agentic/pi-plugins/commit/ce235cf4b58a9e7badd798b5d746f59ef22b4402))
+
+
+### Documentation
+
+* **project:** teach Taskfile instead of just, and fix the stale version wording in engineering.md ([#64](https://github.com/sjors-agentic/pi-plugins/issues/64)) ([5c2123b](https://github.com/sjors-agentic/pi-plugins/commit/5c2123bcc8bfcd9cd958f0d1483952cd50e4a082))
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [2.11.3](https://github.com/sjors-agentic/pi-plugins/compare/code-challenge--v2.11.2...code-challenge--v2.11.3) (2026-12-21)
 
 

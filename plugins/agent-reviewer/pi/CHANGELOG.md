@@ -215,6 +215,25 @@
 
 # Changelog
 
+## [0.24.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.23.3...agent-reviewer--v0.24.0) (2026-12-23)
+
+
+### Features
+
+* **agent-reviewer:** one-pass review and pre-PR self-review ([#70](https://github.com/sjors-agentic/pi-plugins/issues/70)) ([893800f](https://github.com/sjors-agentic/pi-plugins/commit/893800f4d7401b32bfd959a4b09d70338d7d54b2))
+
+
+### Code Refactoring
+
+* remove dead code and unused dependencies ([#71](https://github.com/sjors-agentic/pi-plugins/issues/71)) ([ce235cf](https://github.com/sjors-agentic/pi-plugins/commit/ce235cf4b58a9e7badd798b5d746f59ef22b4402))
+
+
+### Documentation
+
+* **project:** teach Taskfile instead of just, and fix the stale version wording in engineering.md ([#64](https://github.com/sjors-agentic/pi-plugins/issues/64)) ([5c2123b](https://github.com/sjors-agentic/pi-plugins/commit/5c2123bcc8bfcd9cd958f0d1483952cd50e4a082))
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+* **testing:** case-count budget, proptest vs bolero, standard snapshot tools ([#47](https://github.com/sjors-agentic/pi-plugins/issues/47)) ([df58682](https://github.com/sjors-agentic/pi-plugins/commit/df5868273a950dbdfe566c63d962c58f186206fa))
+
 ## [0.23.3](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.23.2...agent-reviewer--v0.23.3) (2026-12-21)
 
 

@@ -79,6 +79,19 @@
 
 # Changelog
 
+## [0.8.5](https://github.com/sjors-agentic/pi-plugins/compare/journeys--v0.8.4...journeys--v0.8.5) (2026-12-23)
+
+
+### Code Refactoring
+
+* remove dead code and unused dependencies ([#71](https://github.com/sjors-agentic/pi-plugins/issues/71)) ([ce235cf](https://github.com/sjors-agentic/pi-plugins/commit/ce235cf4b58a9e7badd798b5d746f59ef22b4402))
+
+
+### Documentation
+
+* **project:** teach Taskfile instead of just, and fix the stale version wording in engineering.md ([#64](https://github.com/sjors-agentic/pi-plugins/issues/64)) ([5c2123b](https://github.com/sjors-agentic/pi-plugins/commit/5c2123bcc8bfcd9cd958f0d1483952cd50e4a082))
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [0.8.4](https://github.com/sjors-agentic/pi-plugins/compare/journeys--v0.8.3...journeys--v0.8.4) (2026-12-21)
 
 

@@ -1,3 +1,12 @@
+# Changelog
+
+## [1.3.3](https://github.com/sjors-agentic/pi-plugins/compare/project-secrets--v1.3.2...project-secrets--v1.3.3) (2026-12-23)
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## project-secrets [1.3.2](https://github.com/sjors-agentic/pi-plugins/compare/project-secrets--v1.3.1...project-secrets--v1.3.2) (2026-12-19)
 
 ### Bug Fixes

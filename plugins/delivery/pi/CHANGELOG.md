@@ -476,6 +476,24 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [1.8.0](https://github.com/sjors-agentic/pi-plugins/compare/delivery--v1.7.2...delivery--v1.8.0) (2026-12-23)
+
+
+### Features
+
+* **agent-reviewer:** one-pass review and pre-PR self-review ([#70](https://github.com/sjors-agentic/pi-plugins/issues/70)) ([893800f](https://github.com/sjors-agentic/pi-plugins/commit/893800f4d7401b32bfd959a4b09d70338d7d54b2))
+* **delivery:** refuse to land while a bot comment is unread or a bot review thread is unresolved ([#63](https://github.com/sjors-agentic/pi-plugins/issues/63)) ([901c898](https://github.com/sjors-agentic/pi-plugins/commit/901c8983704db92a9af764d9d1db590aa2a4f9dd))
+
+
+### Code Refactoring
+
+* remove dead code and unused dependencies ([#71](https://github.com/sjors-agentic/pi-plugins/issues/71)) ([ce235cf](https://github.com/sjors-agentic/pi-plugins/commit/ce235cf4b58a9e7badd798b5d746f59ef22b4402))
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [1.7.2](https://github.com/sjors-agentic/pi-plugins/compare/delivery--v1.7.1...delivery--v1.7.2) (2026-12-21)
 
 

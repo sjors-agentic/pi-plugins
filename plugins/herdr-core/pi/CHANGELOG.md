@@ -1,3 +1,12 @@
+# Changelog
+
+## [1.1.4](https://github.com/sjors-agentic/pi-plugins/compare/herdr-core--v1.1.3...herdr-core--v1.1.4) (2026-12-23)
+
+
+### Code Refactoring
+
+* remove dead code and unused dependencies ([#71](https://github.com/sjors-agentic/pi-plugins/issues/71)) ([ce235cf](https://github.com/sjors-agentic/pi-plugins/commit/ce235cf4b58a9e7badd798b5d746f59ef22b4402))
+
 ## herdr-core [1.1.3](https://github.com/srobroek/harness-plugins/compare/herdr-core--v1.1.2...herdr-core--v1.1.3) (2026-12-10)
 
 ### Bug Fixes

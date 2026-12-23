@@ -99,6 +99,13 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [1.0.8](https://github.com/sjors-agentic/pi-plugins/compare/worktrunk--v1.0.7...worktrunk--v1.0.8) (2026-12-23)
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [1.0.7](https://github.com/sjors-agentic/pi-plugins/compare/worktrunk--v1.0.6...worktrunk--v1.0.7) (2026-12-21)
 
 

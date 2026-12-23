@@ -121,6 +121,13 @@
 
 # Changelog
 
+## [1.6.1](https://github.com/sjors-agentic/pi-plugins/compare/debate--v1.6.0...debate--v1.6.1) (2026-12-23)
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [1.6.0](https://github.com/sjors-agentic/pi-plugins/compare/debate--v1.5.0...debate--v1.6.0) (2026-12-20)
 
 

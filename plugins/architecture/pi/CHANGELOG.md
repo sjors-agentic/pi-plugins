@@ -135,6 +135,14 @@
 
 # Changelog
 
+## [0.16.3](https://github.com/sjors-agentic/pi-plugins/compare/architecture--v0.16.2...architecture--v0.16.3) (2026-12-23)
+
+
+### Documentation
+
+* **project:** teach Taskfile instead of just, and fix the stale version wording in engineering.md ([#64](https://github.com/sjors-agentic/pi-plugins/issues/64)) ([5c2123b](https://github.com/sjors-agentic/pi-plugins/commit/5c2123bcc8bfcd9cd958f0d1483952cd50e4a082))
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [0.7.0](https://github.com/srobroek/opencode-plugins/compare/architecture--v0.6.0...architecture--v0.7.0) (2026-11-20)
 
 

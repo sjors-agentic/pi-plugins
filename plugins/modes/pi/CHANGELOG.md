@@ -167,6 +167,13 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [2.5.1](https://github.com/sjors-agentic/pi-plugins/compare/modes--v2.5.0...modes--v2.5.1) (2026-12-23)
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [2.5.0](https://github.com/sjors-agentic/pi-plugins/compare/modes--v2.4.2...modes--v2.5.0) (2026-12-20)
 
 
