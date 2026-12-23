@@ -28,7 +28,14 @@ export default {
   // External programs the code shells out to; they are not packages.
   ignoreBinaries: ["bd", "wt", "setsid"],
   workspaces: {
-    ".": { entry: ["scripts/*.ts", "tests/*.ts"], project: ["scripts/**/*.ts", "tests/**/*.ts"] },
+    ".": {
+      // The commands (package.json scripts, Taskfile, ci.yml, the re-vendor step), the tests; knip finds the test preload in bunfig.toml. Helpers
+      // under scripts/ are not entries, so an export that only a command's own file uses shows up.
+      entry: ["scripts/{build,check-*,select-tests,vendor-impeccable}.ts", "scripts/**/*.test.ts", "tests/*.ts"],
+      project: ["scripts/**/*.ts", "tests/**/*.ts"],
+      // The commands' own exports count too: a command's helper that no other file imports is dead.
+      includeEntryExports: true,
+    },
     lib: { entry: ["src/**/*.test.ts"], project: ["src/**/*.ts"] },
     // The generated bundles (pi/) and the skill assets (common/) lie outside `project`, so knip does not analyse them.
     ...Object.fromEntries(

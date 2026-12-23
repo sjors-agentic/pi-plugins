@@ -13,7 +13,7 @@ const ROOT = path.join(import.meta.dir, "..")
 const FIXTURE = path.join(import.meta.dir, "fixtures", "context-mode-tools.json")
 
 /** The names in the `TOOL_ORDER` list of context-mode's pi bundle; throws when the bundle has none. */
-export function toolOrder(bundle: string): string[] {
+function toolOrder(bundle: string): string[] {
   const list = /\bTOOL_ORDER\s*=\s*Object\.freeze\(\[([^\]]*)\]\)/.exec(bundle)?.[1]
   if (list === undefined) throw new Error("context-mode's pi bundle has no TOOL_ORDER list")
   return [...list.matchAll(/"([^"]+)"/g)].map((match) => match[1] as string)

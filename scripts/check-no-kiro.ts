@@ -42,7 +42,7 @@ function trackedFiles(root: string): string[] {
   return result.stdout.toString().split("\0").filter(Boolean)
 }
 
-export function check(root: string, files: string[]): Finding[] {
+function check(root: string, files: string[]): Finding[] {
   return files.flatMap((file) => {
     const bytes = readFileSync(path.join(root, file))
     if (bytes.includes(0)) return []

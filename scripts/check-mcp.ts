@@ -20,7 +20,7 @@ import path from "node:path"
 
 export type Finding = { file: string; server: string; how: string }
 
-export const normalize = (name: string): string => name.toLowerCase().replaceAll("-", "_")
+const normalize = (name: string): string => name.toLowerCase().replaceAll("-", "_")
 
 /** The server names a markdown text relies on, with how each was named. */
 export function referencedServers(text: string): { server: string; how: string }[] {

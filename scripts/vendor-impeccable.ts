@@ -30,11 +30,11 @@ import path from "node:path"
 /** The vendored upstream release; `bun scripts/vendor-impeccable.ts <version>` moves it. */
 export const IMPECCABLE_VERSION = "4.13.16"
 
-export const HARNESSES = ["opencode", "claude", "pi"] as const
+const HARNESSES = ["opencode", "claude", "pi"] as const
 export type Harness = (typeof HARNESSES)[number]
 
 /** Where each harness's compiled form sits in the upstream tag. */
-export const UPSTREAM_FORMS: Record<Harness, string> = {
+const UPSTREAM_FORMS: Record<Harness, string> = {
   opencode: ".opencode/skills/impeccable",
   claude: "plugin/skills/impeccable",
   pi: ".pi/skills/impeccable",
@@ -55,13 +55,13 @@ export const IMPECCABLE_DESCRIPTION =
   "Use to design, redesign, critique, audit, polish or animate a frontend: pages, dashboards, app UI, components, native screens or a design system (DESIGN.md)."
 
 export const ALLOW_DOWNLOAD_ENV = "IMPECCABLE_ALLOW_DOWNLOAD"
-export const ENGINE_INSTALL = "mise use -g npm:impeccable"
+const ENGINE_INSTALL = "mise use -g npm:impeccable"
 
 const NOTE_LINE = (version: string) =>
   `<!-- Vendored from pbakaus/impeccable skill-v${version} (Apache-2.0) and modified by the design plugin; see NOTICE. Written by scripts/vendor-impeccable.ts; do not edit. -->`
 
 /** `<!-- ... -->` after the frontmatter, or at the top when there is none: Apache-2.0 4(b). */
-export function withModificationNote(text: string, version: string): string {
+function withModificationNote(text: string, version: string): string {
   const note = NOTE_LINE(version)
   const front = /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(text)
   return front ? `${front[0]}\n${note}\n${text.slice(front[0].length)}` : `${note}\n\n${text}`
@@ -203,7 +203,7 @@ export function mergeForms(forms: Record<Harness, Map<string, PackFile>>): Map<s
 }
 
 /** One harness's form, read from the upstream tree and rewritten for a plugin install. */
-export function harnessForm(root: string, harness: Harness, version: string): Map<string, PackFile> {
+function harnessForm(root: string, harness: Harness, version: string): Map<string, PackFile> {
   const dir = path.join(root, UPSTREAM_FORMS[harness])
   const form = new Map<string, PackFile>()
   for (const name of listFiles(dir)) {
@@ -232,7 +232,7 @@ function listFiles(dir: string, prefix = ""): string[] {
   })
 }
 
-export function noticeText(version: string, commit: string, approvedSha256: string, upstreamNotice: string): string {
+function noticeText(version: string, commit: string, approvedSha256: string, upstreamNotice: string): string {
   return `impeccable
 ==========
 
@@ -292,7 +292,7 @@ ${upstreamNotice.trimEnd()}
 `
 }
 
-export function reuseToml(): string {
+function reuseToml(): string {
   return `version = 1
 
 [[annotations]]
@@ -323,7 +323,7 @@ SPDX-License-Identifier = "Apache-2.0"
 }
 
 /** The MIT licence of ehmo's platform-design-skills, which reference/ios.md and android.md derive from. */
-export const PLATFORM_LICENSE = {
+const PLATFORM_LICENSE = {
   commit: "38dad6e1e3c7f0c430a87903b3237f52922e0f4c",
   sha256: "1126322e2cc8d165adc4c792eeb195717de2bcc7b39be1ce77959d78e87ef685",
 } as const
@@ -333,7 +333,7 @@ export type Pins = Record<string, string>
 export const PINS_FILE = path.join(import.meta.dir, "impeccable-pins.json")
 const SHA256 = /^[0-9a-f]{64}$/
 
-export function sha256(bytes: Uint8Array): string {
+function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex")
 }
 

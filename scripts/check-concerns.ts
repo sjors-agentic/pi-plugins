@@ -15,10 +15,10 @@ import path from "node:path"
 import { parseArgs } from "node:util"
 
 export type Finding = { file: string; line: number; reason: string }
-export type Row = { line: number; cells: string[] }
+type Row = { line: number; cells: string[] }
 export type Table = { line: number; header: string[]; rows: Row[] }
 
-export type Concern = {
+type Concern = {
   id: string
   name: string
   group: string
@@ -26,9 +26,9 @@ export type Concern = {
   runMust: string[]
   line: number
 }
-export type Language = { id: string; kind: string; skill: string; files: string[]; line: number }
+type Language = { id: string; kind: string; skill: string; files: string[]; line: number }
 /** A product surface; `naAllowed` lists the surface concern ids that may be N/A for it. */
-export type Surface = { id: string; name: string; naAllowed: string[]; line: number }
+type Surface = { id: string; name: string; naAllowed: string[]; line: number }
 export type Spec = {
   concerns: Concern[]
   kinds: string[]
@@ -499,7 +499,7 @@ function sectionOf(lines: string[], id: string): { lines: string[]; offset: numb
  * Findings for the surfaces file: one `## <surface-id>` section per surface, each with a language-style table of
  * the surface concerns in spec order. A surface may leave out a concern its N/A column allows.
  */
-export function checkSurfaces(ctx: Context): Finding[] {
+function checkSurfaces(ctx: Context): Finding[] {
   const { spec } = ctx
   const file = spec.surfacesFile
   const abs = path.join(ctx.root, file)

@@ -68,7 +68,7 @@ export function checkOutputFileRule(agents: readonly PiAgent[]): Finding[] {
 }
 
 /** Agents whose role is fixed: the code reviewer only reads; the architect writes its design and research documents. */
-export const AGENT_ROLES: Readonly<Record<string, "read-only" | "writer">> = {
+const AGENT_ROLES: Readonly<Record<string, "read-only" | "writer">> = {
   "agent-reviewer/code-reviewer": "read-only",
   "architecture/architect": "writer",
 }

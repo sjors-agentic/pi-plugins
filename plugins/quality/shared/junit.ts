@@ -141,8 +141,11 @@ function collect(node: unknown, out: Collected, suites: readonly string[] = []):
 }
 
 /**
- * Like `parseJunit`, and also counts the stderr lines the report carries. With `stable`, every id carries its suite
- * when it has one, so ids compare across reports whatever suites each contains (what repeated runs need).
+ * Test cases of a JUnit XML report, in document order, and the count of stderr lines the report carries. Handles the
+ * nesting the supported writers produce: pytest `--junitxml`, Vitest, `bun test --reporter=junit` (nested suites),
+ * gotestsum `--junitfile` and cargo-nextest. Throws on input that is not XML with a `testsuite(s)` root. With
+ * `stable`, every id carries its suite when it has one, so ids compare across reports whatever suites each contains
+ * (what repeated runs need).
  */
 export function parseJunitReport(xml: string, stable = false): JunitReport {
   const valid = XMLValidator.validate(xml)

@@ -80,7 +80,7 @@ interface ColourConfig {
 
 /**
  * `question.config` as `Question` carries it: every kind's fields, all optional, since `Question` is
- * not narrowed by kind. Use `StructuredConfigs[kind]` for the exact shape of one kind.
+ * not narrowed by kind. Each kind's own config interface (`FormConfig`, `BucketsConfig`, …) has the exact shape.
  */
 export type StructuredConfig = Partial<
   FormConfig & BucketsConfig & MatchConfig & AllocateConfig & MatrixConfig & PathConfig & TemporalConfig & TagsConfig & ColourConfig
