@@ -837,8 +837,9 @@ function checkPickMany(check) {
     if (!isStringArray(rec))
       errors.push(`${where}.recommended must be an array of option ids`);
     else
-      for (const id of rec)
+      rec.forEach((id) => {
         checkRecommendedOption(check, id);
+      });
   }
   const { min, max } = question;
   if (min !== undefined && max !== undefined && min > max)
@@ -855,8 +856,9 @@ function checkRank(check) {
     errors.push(`${where}.recommended must be an array of option ids`);
     return;
   }
-  for (const id of rec)
+  rec.forEach((id) => {
     checkRecommendedOption(check, id);
+  });
   if (new Set(rec).size !== rec.length)
     errors.push(`${where}.recommended has duplicate ids`);
 }

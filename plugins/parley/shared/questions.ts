@@ -147,12 +147,16 @@ function checkRecommendedOption({ where, errors, optionIDs }: KindCheck, id: unk
   if (typeof id !== "string" || !optionIDs.has(id)) errors.push(`${where}.recommended refers to unknown option ${JSON.stringify(id)}`)
 }
 
+// `forEach`, not `for…of`: a sparse `recommended` array (holes) has always skipped its holes here.
 function checkPickMany(check: KindCheck): void {
   const { question, where, errors } = check
   const rec = question.recommended
   if (rec !== undefined) {
     if (!isStringArray(rec)) errors.push(`${where}.recommended must be an array of option ids`)
-    else for (const id of rec) checkRecommendedOption(check, id)
+    else
+      rec.forEach((id) => {
+        checkRecommendedOption(check, id)
+      })
   }
   const { min, max } = question
   if (min !== undefined && max !== undefined && min > max) errors.push(`${where}: min must be <= max`)
@@ -167,7 +171,9 @@ function checkRank(check: KindCheck): void {
     errors.push(`${where}.recommended must be an array of option ids`)
     return
   }
-  for (const id of rec) checkRecommendedOption(check, id)
+  rec.forEach((id) => {
+    checkRecommendedOption(check, id)
+  })
   if (new Set(rec).size !== rec.length) errors.push(`${where}.recommended has duplicate ids`)
 }
 

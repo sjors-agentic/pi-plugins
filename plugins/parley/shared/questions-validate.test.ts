@@ -5,6 +5,9 @@ const q = (kind: string, extra: Record<string, unknown> = {}) => ({ id: "q1", ti
 const opts = (...ids: string[]) => ids.map((id) => ({ id, label: id.toUpperCase() }))
 
 type Args = [unknown, unknown?]
+// Invalid options, then recommended ids: the options are refused in order and every unknown id is reported, in order.
+const badOptions = [1, { id: "-a", label: "A" }, { id: "b", label: "B" }, { id: "b", label: "" }]
+
 const cases: Array<[string, ...Args]> = [
   ["not an array", { a: 1 }],
   ["empty array", []],
@@ -32,12 +35,16 @@ const cases: Array<[string, ...Args]> = [
   ["pick_many ok", [q("pick_many", { options: opts("a", "b", "c"), recommended: ["a", "b"], min: 1, max: 2 })]],
   ["pick_many rec not array", [q("pick_many", { options: opts("a", "b"), recommended: "a" })]],
   ["pick_many rec unknown", [q("pick_many", { options: opts("a", "b"), recommended: ["a", "z", 3] })]],
+  ["pick_many sparse rec", [q("pick_many", { options: opts("a", "b"), recommended: new Array(1) })]],
+  ["pick_many invalid options and several unknown ids", [q("pick_many", { options: badOptions, recommended: ["x", "b", "y", "x"], min: 3, max: 1 })]],
   ["pick_many min above max", [q("pick_many", { options: opts("a", "b"), min: 2, max: 1 })]],
   ["pick_many max above options", [q("pick_many", { options: opts("a", "b"), max: 3 })]],
   ["rank ok", [q("rank", { options: opts("a", "b"), recommended: ["b", "a"] })]],
   ["rank rec not array", [q("rank", { options: opts("a", "b"), recommended: {} })]],
   ["rank rec duplicates", [q("rank", { options: opts("a", "b"), recommended: ["a", "a"] })]],
   ["rank rec unknown", [q("rank", { options: opts("a", "b"), recommended: ["q"] })]],
+  ["rank sparse rec", [q("rank", { options: opts("a", "b"), recommended: new Array(1) })]],
+  ["rank invalid options and several unknown ids", [q("rank", { options: badOptions, recommended: ["x", "b", "y", "x"] })]],
   ["confirm ok", [q("confirm", { recommended: "yes" })]],
   ["confirm bad rec", [q("confirm", { recommended: "up" })]],
   ["thumbs ok", [q("thumbs", { recommended: "down" })]],
@@ -101,12 +108,34 @@ const expected: Record<string, unknown> = {
   "pick_many ok": [],
   "pick_many rec not array": ["questions[0] (q1).recommended must be an array of option ids"],
   "pick_many rec unknown": ["questions[0] (q1).recommended must be an array of option ids"],
+  "pick_many sparse rec": [],
+  "pick_many invalid options and several unknown ids": [
+    "questions[0] (q1).options: every option needs an id matching /^[A-Za-z0-9][A-Za-z0-9_.-]*$/",
+    "questions[0] (q1).options: every option needs an id matching /^[A-Za-z0-9][A-Za-z0-9_.-]*$/",
+    "questions[0] (q1).options: duplicate option id b",
+    "questions[0] (q1).options.b.label is required",
+    "questions[0] (q1).recommended refers to unknown option \"x\"",
+    "questions[0] (q1).recommended refers to unknown option \"y\"",
+    "questions[0] (q1).recommended refers to unknown option \"x\"",
+    "questions[0] (q1): min must be <= max",
+  ],
   "pick_many min above max": ["questions[0] (q1): min must be <= max"],
   "pick_many max above options": ["questions[0] (q1): max exceeds the number of options"],
   "rank ok": [],
   "rank rec not array": ["questions[0] (q1).recommended must be an array of option ids"],
   "rank rec duplicates": ["questions[0] (q1).recommended has duplicate ids"],
   "rank rec unknown": ["questions[0] (q1).recommended refers to unknown option \"q\""],
+  "rank sparse rec": [],
+  "rank invalid options and several unknown ids": [
+    "questions[0] (q1).options: every option needs an id matching /^[A-Za-z0-9][A-Za-z0-9_.-]*$/",
+    "questions[0] (q1).options: every option needs an id matching /^[A-Za-z0-9][A-Za-z0-9_.-]*$/",
+    "questions[0] (q1).options: duplicate option id b",
+    "questions[0] (q1).options.b.label is required",
+    "questions[0] (q1).recommended refers to unknown option \"x\"",
+    "questions[0] (q1).recommended refers to unknown option \"y\"",
+    "questions[0] (q1).recommended refers to unknown option \"x\"",
+    "questions[0] (q1).recommended has duplicate ids",
+  ],
   "confirm ok": [],
   "confirm bad rec": ["questions[0] (q1).recommended must be yes or no"],
   "thumbs ok": [],
