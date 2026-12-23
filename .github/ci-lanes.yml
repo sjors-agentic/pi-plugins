@@ -4,13 +4,13 @@
 # exactly these. No lane filters by path; `pr-title` filters by event
 # and is skipped everywhere but pull requests. Every job runs on a
 # GitHub-hosted runner, so no lane sets a class.
+# `lint` also runs the repository's own generated-output and content checks
+# (task lint-job); `static-checks` is secrets-scan, supply-chain and security
+# in one job.
 lanes:
   lint: {}
-  repo-checks: {}
   test: {}
-  supply-chain: {}
-  security: {}
-  secrets-scan: {}
+  static-checks: {}
   pr-title:
     events: [pull_request]
   # T3 (docs/test-tiers.md): the full verify, and the release gate.
