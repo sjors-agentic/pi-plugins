@@ -411,165 +411,213 @@ const onStep = (value: number, min: number, step: number) => {
 
 type Checked = { value: unknown } | { error: string }
 
+const fail = (error: string): Checked => ({ error })
+
+function numberFieldError(field: FormField, entry: unknown): string | undefined {
+  if (!finite(entry)) return `field ${field.id} must be a finite number`
+  if (field.min !== undefined && entry < field.min) return `field ${field.id} must be >= ${field.min}`
+  if (field.max !== undefined && entry > field.max) return `field ${field.id} must be <= ${field.max}`
+  return undefined
+}
+
+/** The refusal for one form field's entry, or undefined when the entry fits the field. */
+function fieldError(field: FormField, entry: unknown): string | undefined {
+  switch (field.type) {
+    case "text":
+      if (typeof entry !== "string") return `field ${field.id} must be a string`
+      if (field.required === true && entry.trim() === "") return `field ${field.id} is required`
+      return undefined
+    case "number":
+      return numberFieldError(field, entry)
+    case "choice":
+      if (typeof entry !== "string" || !(field.options ?? []).includes(entry)) return `field ${field.id} must be one of its options`
+      return undefined
+    case "toggle":
+      if (typeof entry !== "boolean") return `field ${field.id} must be a boolean`
+      return undefined
+  }
+}
+
+function checkForm(spec: Extract<Spec, { kind: "form" }>, value: Record<string, unknown>): Checked {
+  const raw = value.fields
+  if (!isRecord(raw)) return fail("fields must map field ids to values")
+  const missing = keyError(raw, spec.fields.map((field) => field.id), "field")
+  if (missing) return fail(missing)
+  const fields: Record<string, string | number | boolean> = {}
+  for (const field of spec.fields) {
+    const entry = raw[field.id]
+    const error = fieldError(field, entry)
+    if (error !== undefined) return fail(error)
+    fields[field.id] = entry as string | number | boolean
+  }
+  return { value: { fields } }
+}
+
+function checkBuckets(spec: Extract<Spec, { kind: "buckets" }>, value: Record<string, unknown>): Checked {
+  const raw = value.buckets
+  if (!isRecord(raw)) return fail("buckets must map category ids to item ids")
+  const missing = keyError(raw, spec.categories.map((category) => category.id), "category")
+  if (missing) return fail(missing)
+  const itemIDs = spec.items.map((item) => item.id)
+  const placed = new Set<string>()
+  const buckets: Record<string, string[]> = {}
+  for (const category of spec.categories) {
+    const list = raw[category.id]
+    if (!Array.isArray(list)) return fail(`bucket ${category.id} must be an array of item ids`)
+    for (const id of list) {
+      if (typeof id !== "string" || !itemIDs.includes(id)) return fail(`unknown item ${JSON.stringify(id)}`)
+      if (placed.has(id)) return fail(`item ${id} is placed more than once`)
+      placed.add(id)
+    }
+    buckets[category.id] = [...(list as string[])]
+  }
+  const unplaced = itemIDs.find((id) => !placed.has(id))
+  if (unplaced !== undefined) return fail(`item ${unplaced} is not placed`)
+  return { value: { buckets } }
+}
+
+function checkMatch(spec: Extract<Spec, { kind: "match" }>, value: Record<string, unknown>): Checked {
+  const raw = value.pairs
+  if (!isRecord(raw)) return fail("pairs must map item ids to target ids")
+  const missing = keyError(raw, spec.items.map((item) => item.id), "item")
+  if (missing) return fail(missing)
+  const targetIDs = spec.targets.map((target) => target.id)
+  const used = new Set<string>()
+  const pairs: Record<string, string> = {}
+  for (const item of spec.items) {
+    const target = raw[item.id]
+    if (typeof target !== "string" || !targetIDs.includes(target))
+      return fail(`unknown target ${JSON.stringify(target)} for ${item.id}`)
+    if (used.has(target)) return fail(`target ${target} is matched more than once`)
+    used.add(target)
+    pairs[item.id] = target
+  }
+  return { value: { pairs } }
+}
+
+function checkAllocate(spec: Extract<Spec, { kind: "allocate" }>, value: Record<string, unknown>): Checked {
+  const raw = value.allocations
+  if (!isRecord(raw)) return fail("allocations must map option ids to numbers")
+  const missing = keyError(raw, spec.options.map((option) => option.id), "option")
+  if (missing) return fail(missing)
+  const allocations: Record<string, number> = {}
+  let sum = 0
+  for (const option of spec.options) {
+    const amount = raw[option.id]
+    if (!finite(amount) || amount < 0) return fail(`allocation for ${option.id} must be a non-negative finite number`)
+    allocations[option.id] = amount
+    sum += amount
+  }
+  if (Math.abs(sum - spec.total) > ALLOCATION_TOLERANCE) return fail(`allocations must add up to ${spec.total} (got ${tidy(sum)})`)
+  return { value: { allocations } }
+}
+
+type MatrixSpec = Extract<Spec, { kind: "matrix" }>
+
+/** One option's row of scores: the cleaned row, or the refusal. */
+function checkMatrixRow(spec: MatrixSpec, option: StructuredItem, row: unknown, criterionIDs: readonly string[]): { row: Record<string, number> } | { error: string } {
+  if (!isRecord(row)) return { error: `scores for ${option.id} must map criterion ids to numbers` }
+  const missingCriterion = keyError(row, criterionIDs, `criterion for ${option.id}:`)
+  if (missingCriterion) return { error: missingCriterion }
+  const cleaned: Record<string, number> = {}
+  for (const id of criterionIDs) {
+    const score = row[id]
+    if (!finite(score)) return { error: `score ${option.id}.${id} must be a finite number` }
+    if (score < spec.min || score > spec.max) return { error: `score ${option.id}.${id} must be within ${spec.min}..${spec.max}` }
+    if (!onStep(score, spec.min, spec.step)) return { error: `score ${option.id}.${id} must be on a step of ${spec.step}` }
+    cleaned[id] = score
+  }
+  return { row: cleaned }
+}
+
+function checkMatrix(spec: MatrixSpec, value: Record<string, unknown>): Checked {
+  const raw = value.scores
+  if (!isRecord(raw)) return fail("scores must map option ids to criterion scores")
+  const missing = keyError(raw, spec.options.map((option) => option.id), "option")
+  if (missing) return fail(missing)
+  const criterionIDs = spec.criteria.map((criterion) => criterion.id)
+  const scores: Record<string, Record<string, number>> = {}
+  for (const option of spec.options) {
+    const checked = checkMatrixRow(spec, option, raw[option.id], criterionIDs)
+    if ("error" in checked) return fail(checked.error)
+    scores[option.id] = checked.row
+  }
+  return { value: { scores } }
+}
+
+function checkRange(spec: Extract<Spec, { kind: "range" }>, value: Record<string, unknown>): Checked {
+  const { min, max } = value
+  if (!finite(min) || !finite(max)) return fail("min and max must be finite numbers")
+  if (min > max) return fail("min must be <= max")
+  if (min < spec.min || max > spec.max) return fail(`range must be within ${spec.min}..${spec.max}`)
+  if (!onStep(min, spec.min, spec.step) || !onStep(max, spec.min, spec.step))
+    return fail(`min and max must be on a step of ${spec.step}`)
+  return { value: { min, max } }
+}
+
+function checkPath(spec: Extract<Spec, { kind: "path" }>, value: Record<string, unknown>): Checked {
+  const raw = value.paths
+  if (!Array.isArray(raw) || raw.length === 0) return fail("paths must be a non-empty array")
+  if (!spec.multiple && raw.length > 1) return fail("only one path allowed")
+  if (raw.some((path) => typeof path !== "string" || path.trim() === "")) return fail("paths must be non-empty strings")
+  const paths = raw as string[]
+  if (new Set(paths).size !== paths.length) return fail("paths must be unique")
+  if (spec.mode === "files" && paths.some((path) => path.endsWith("/"))) return fail("only files allowed")
+  if (spec.mode === "dirs" && paths.some((path) => !path.endsWith("/")))
+    return fail("only directories (ending in /) allowed")
+  return { value: { paths: [...paths] } }
+}
+
+function checkTemporal(spec: Extract<Spec, { kind: Temporal }>, value: Record<string, unknown>): Checked {
+  const text = value.value
+  if (!validTemporal(spec.kind, text)) return fail(`value must be a valid ${TEMPORAL_FORMAT[spec.kind]}`)
+  if (spec.min !== undefined && text < spec.min) return fail(`value must be on or after ${spec.min}`)
+  if (spec.max !== undefined && text > spec.max) return fail(`value must be on or before ${spec.max}`)
+  return { value: { value: text } }
+}
+
+function checkTags(spec: Extract<Spec, { kind: "tags" }>, value: Record<string, unknown>): Checked {
+  const raw = value.tags
+  if (!Array.isArray(raw) || raw.some((tag) => typeof tag !== "string")) return fail("tags must be an array of strings")
+  const tags = (raw as string[]).map((tag) => tag.trim())
+  if (tags.some((tag) => tag === "")) return fail("tags must not be blank")
+  if (new Set(tags).size !== tags.length) return fail("tags must be unique")
+  if (spec.min !== undefined && tags.length < spec.min) return fail(`add at least ${spec.min} tags`)
+  if (spec.max !== undefined && tags.length > spec.max) return fail(`add at most ${spec.max} tags`)
+  return { value: { tags } }
+}
+
+function checkColour(value: Record<string, unknown>): Checked {
+  const hex = canonicalHex(value.hex)
+  if (hex === undefined) return fail("hex must be #rgb or #rrggbb")
+  return { value: { hex } }
+}
+
 function checkValue(spec: Spec, value: unknown): Checked {
-  const fail = (error: string): Checked => ({ error })
   if (!isRecord(value)) return fail("value must be an object")
   switch (spec.kind) {
-    case "form": {
-      const raw = value.fields
-      if (!isRecord(raw)) return fail("fields must map field ids to values")
-      const missing = keyError(raw, spec.fields.map((field) => field.id), "field")
-      if (missing) return fail(missing)
-      const fields: Record<string, string | number | boolean> = {}
-      for (const field of spec.fields) {
-        const entry = raw[field.id]
-        switch (field.type) {
-          case "text":
-            if (typeof entry !== "string") return fail(`field ${field.id} must be a string`)
-            if (field.required === true && entry.trim() === "") return fail(`field ${field.id} is required`)
-            break
-          case "number":
-            if (!finite(entry)) return fail(`field ${field.id} must be a finite number`)
-            if (field.min !== undefined && entry < field.min) return fail(`field ${field.id} must be >= ${field.min}`)
-            if (field.max !== undefined && entry > field.max) return fail(`field ${field.id} must be <= ${field.max}`)
-            break
-          case "choice":
-            if (typeof entry !== "string" || !(field.options ?? []).includes(entry))
-              return fail(`field ${field.id} must be one of its options`)
-            break
-          case "toggle":
-            if (typeof entry !== "boolean") return fail(`field ${field.id} must be a boolean`)
-            break
-        }
-        fields[field.id] = entry as string | number | boolean
-      }
-      return { value: { fields } }
-    }
-    case "buckets": {
-      const raw = value.buckets
-      if (!isRecord(raw)) return fail("buckets must map category ids to item ids")
-      const missing = keyError(raw, spec.categories.map((category) => category.id), "category")
-      if (missing) return fail(missing)
-      const itemIDs = spec.items.map((item) => item.id)
-      const placed = new Set<string>()
-      const buckets: Record<string, string[]> = {}
-      for (const category of spec.categories) {
-        const list = raw[category.id]
-        if (!Array.isArray(list)) return fail(`bucket ${category.id} must be an array of item ids`)
-        for (const id of list) {
-          if (typeof id !== "string" || !itemIDs.includes(id)) return fail(`unknown item ${JSON.stringify(id)}`)
-          if (placed.has(id)) return fail(`item ${id} is placed more than once`)
-          placed.add(id)
-        }
-        buckets[category.id] = [...(list as string[])]
-      }
-      const unplaced = itemIDs.find((id) => !placed.has(id))
-      if (unplaced !== undefined) return fail(`item ${unplaced} is not placed`)
-      return { value: { buckets } }
-    }
-    case "match": {
-      const raw = value.pairs
-      if (!isRecord(raw)) return fail("pairs must map item ids to target ids")
-      const missing = keyError(raw, spec.items.map((item) => item.id), "item")
-      if (missing) return fail(missing)
-      const targetIDs = spec.targets.map((target) => target.id)
-      const used = new Set<string>()
-      const pairs: Record<string, string> = {}
-      for (const item of spec.items) {
-        const target = raw[item.id]
-        if (typeof target !== "string" || !targetIDs.includes(target))
-          return fail(`unknown target ${JSON.stringify(target)} for ${item.id}`)
-        if (used.has(target)) return fail(`target ${target} is matched more than once`)
-        used.add(target)
-        pairs[item.id] = target
-      }
-      return { value: { pairs } }
-    }
-    case "allocate": {
-      const raw = value.allocations
-      if (!isRecord(raw)) return fail("allocations must map option ids to numbers")
-      const missing = keyError(raw, spec.options.map((option) => option.id), "option")
-      if (missing) return fail(missing)
-      const allocations: Record<string, number> = {}
-      let sum = 0
-      for (const option of spec.options) {
-        const amount = raw[option.id]
-        if (!finite(amount) || amount < 0) return fail(`allocation for ${option.id} must be a non-negative finite number`)
-        allocations[option.id] = amount
-        sum += amount
-      }
-      if (Math.abs(sum - spec.total) > ALLOCATION_TOLERANCE) return fail(`allocations must add up to ${spec.total} (got ${tidy(sum)})`)
-      return { value: { allocations } }
-    }
-    case "matrix": {
-      const raw = value.scores
-      if (!isRecord(raw)) return fail("scores must map option ids to criterion scores")
-      const missing = keyError(raw, spec.options.map((option) => option.id), "option")
-      if (missing) return fail(missing)
-      const criterionIDs = spec.criteria.map((criterion) => criterion.id)
-      const scores: Record<string, Record<string, number>> = {}
-      for (const option of spec.options) {
-        const row = raw[option.id]
-        if (!isRecord(row)) return fail(`scores for ${option.id} must map criterion ids to numbers`)
-        const missingCriterion = keyError(row, criterionIDs, `criterion for ${option.id}:`)
-        if (missingCriterion) return fail(missingCriterion)
-        const cleaned: Record<string, number> = {}
-        for (const id of criterionIDs) {
-          const score = row[id]
-          if (!finite(score)) return fail(`score ${option.id}.${id} must be a finite number`)
-          if (score < spec.min || score > spec.max) return fail(`score ${option.id}.${id} must be within ${spec.min}..${spec.max}`)
-          if (!onStep(score, spec.min, spec.step)) return fail(`score ${option.id}.${id} must be on a step of ${spec.step}`)
-          cleaned[id] = score
-        }
-        scores[option.id] = cleaned
-      }
-      return { value: { scores } }
-    }
-    case "range": {
-      const { min, max } = value
-      if (!finite(min) || !finite(max)) return fail("min and max must be finite numbers")
-      if (min > max) return fail("min must be <= max")
-      if (min < spec.min || max > spec.max) return fail(`range must be within ${spec.min}..${spec.max}`)
-      if (!onStep(min, spec.min, spec.step) || !onStep(max, spec.min, spec.step))
-        return fail(`min and max must be on a step of ${spec.step}`)
-      return { value: { min, max } }
-    }
-    case "path": {
-      const raw = value.paths
-      if (!Array.isArray(raw) || raw.length === 0) return fail("paths must be a non-empty array")
-      if (!spec.multiple && raw.length > 1) return fail("only one path allowed")
-      if (raw.some((path) => typeof path !== "string" || path.trim() === "")) return fail("paths must be non-empty strings")
-      const paths = raw as string[]
-      if (new Set(paths).size !== paths.length) return fail("paths must be unique")
-      if (spec.mode === "files" && paths.some((path) => path.endsWith("/"))) return fail("only files allowed")
-      if (spec.mode === "dirs" && paths.some((path) => !path.endsWith("/")))
-        return fail("only directories (ending in /) allowed")
-      return { value: { paths: [...paths] } }
-    }
+    case "form":
+      return checkForm(spec, value)
+    case "buckets":
+      return checkBuckets(spec, value)
+    case "match":
+      return checkMatch(spec, value)
+    case "allocate":
+      return checkAllocate(spec, value)
+    case "matrix":
+      return checkMatrix(spec, value)
+    case "range":
+      return checkRange(spec, value)
+    case "path":
+      return checkPath(spec, value)
     case "date":
     case "time":
-    case "datetime": {
-      const text = value.value
-      if (!validTemporal(spec.kind, text)) return fail(`value must be a valid ${TEMPORAL_FORMAT[spec.kind]}`)
-      if (spec.min !== undefined && text < spec.min) return fail(`value must be on or after ${spec.min}`)
-      if (spec.max !== undefined && text > spec.max) return fail(`value must be on or before ${spec.max}`)
-      return { value: { value: text } }
-    }
-    case "tags": {
-      const raw = value.tags
-      if (!Array.isArray(raw) || raw.some((tag) => typeof tag !== "string")) return fail("tags must be an array of strings")
-      const tags = (raw as string[]).map((tag) => tag.trim())
-      if (tags.some((tag) => tag === "")) return fail("tags must not be blank")
-      if (new Set(tags).size !== tags.length) return fail("tags must be unique")
-      if (spec.min !== undefined && tags.length < spec.min) return fail(`add at least ${spec.min} tags`)
-      if (spec.max !== undefined && tags.length > spec.max) return fail(`add at most ${spec.max} tags`)
-      return { value: { tags } }
-    }
-    case "colour": {
-      const hex = canonicalHex(value.hex)
-      if (hex === undefined) return fail("hex must be #rgb or #rrggbb")
-      return { value: { hex } }
-    }
+    case "datetime":
+      return checkTemporal(spec, value)
+    case "tags":
+      return checkTags(spec, value)
+    case "colour":
+      return checkColour(value)
   }
 }
 

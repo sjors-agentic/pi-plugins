@@ -57,110 +57,162 @@ function equalsRecommendation(question: Question, value: unknown): boolean {
   return canonical(value) === canonical(rec)
 }
 
+type Validated = { value: unknown } | { error: string }
+
+/** The inputs every per-kind check reads: the question, the submitted record and the option ids. */
+interface ValueCheck {
+  readonly question: Question
+  readonly value: Record<string, unknown>
+  readonly ids: readonly string[]
+}
+
+const refuse = (question: Question, error: string): Validated => ({ error: `${question.id}: ${error}` })
+
+function validatePickOne({ question, value, ids }: ValueCheck): Validated {
+  const other = text(value.other)
+  if (other !== undefined) {
+    if (question.kind === "show_options" || question.allow_other === false) return refuse(question, "free-text answer not allowed")
+    return { value: { other } }
+  }
+  if (typeof value.selected !== "string" || !ids.includes(value.selected)) return refuse(question, "selected must be an option id")
+  return { value: { selected: value.selected } }
+}
+
+function validatePickMany({ question, value, ids }: ValueCheck): Validated {
+  const selected = value.selected ?? []
+  if (!Array.isArray(selected) || selected.some((id) => typeof id !== "string" || !ids.includes(id)))
+    return refuse(question, "selected must be option ids")
+  const unique = [...new Set(selected as string[])]
+  const other = text(value.other)
+  if (other !== undefined && question.allow_other === false) return refuse(question, "free-text answer not allowed")
+  const count = unique.length + (other === undefined ? 0 : 1)
+  if (question.min !== undefined && count < question.min) return refuse(question, `pick at least ${question.min}`)
+  // `max` caps the listed options; a free-text answer may come on top.
+  if (question.max !== undefined && unique.length > question.max) return refuse(question, `pick at most ${question.max}`)
+  return { value: other === undefined ? { selected: unique } : { selected: unique, other } }
+}
+
+function validateChoice({ question, value }: ValueCheck): Validated {
+  const allowed = question.kind === "confirm" ? ["yes", "no"] : ["up", "down"]
+  if (typeof value.choice !== "string" || !allowed.includes(value.choice)) return refuse(question, `choice must be ${allowed.join(" or ")}`)
+  return { value: { choice: value.choice } }
+}
+
+function validateRank({ question, value, ids }: ValueCheck): Validated {
+  const order = value.order
+  if (!Array.isArray(order) || order.length !== ids.length || !sameSet(order as string[], ids))
+    return refuse(question, "order must list every option id exactly once")
+  return { value: { order: [...order] } }
+}
+
+function validateSlider({ question, value }: ValueCheck): Validated {
+  const { min, max, step } = sliderBounds(question)
+  const other = text(value.other)
+  if (other !== undefined) {
+    if (question.allow_other !== true) return refuse(question, "free-text answer not allowed")
+    return { value: { other } }
+  }
+  if (typeof value.value !== "number" || !Number.isFinite(value.value)) return refuse(question, "value must be a number")
+  if (value.value < min || value.value > max) return refuse(question, `value must be within ${min}..${max}`)
+  const snapped = Number((Math.round((value.value - min) / step) * step + min).toFixed(10))
+  return { value: { value: Math.min(max, snapped) } }
+}
+
+function validateRate({ question, value, ids }: ValueCheck): Validated {
+  const { min, max } = sliderBounds(question)
+  if (!isRecord(value.ratings)) return refuse(question, "ratings must map option ids to numbers")
+  const ratings: Record<string, number> = {}
+  for (const [id, rating] of Object.entries(value.ratings)) {
+    if (!ids.includes(id)) return refuse(question, `unknown option ${id}`)
+    if (typeof rating !== "number" || rating < min || rating > max) return refuse(question, `rating for ${id} must be within ${min}..${max}`)
+    ratings[id] = rating
+  }
+  return { value: { ratings } }
+}
+
+function validateText({ question, value }: ValueCheck): Validated {
+  if (typeof value.text !== "string") return refuse(question, "text must be a string")
+  return { value: { text: value.text } }
+}
+
+function validateDecision({ question, value }: ValueCheck): Validated {
+  if (value.decision !== "approve" && value.decision !== "revise") return refuse(question, "decision must be approve or revise")
+  const feedback = text(value.feedback)
+  return { value: feedback === undefined ? { decision: value.decision } : { decision: value.decision, feedback } }
+}
+
+function validateEmoji({ question, value }: ValueCheck): Validated {
+  const allowed = question.emojis ?? DEFAULT_EMOJIS
+  if (typeof value.emoji !== "string" || !allowed.includes(value.emoji)) return refuse(question, "emoji must be one of the offered")
+  return { value: { emoji: value.emoji } }
+}
+
+/** One submitted file: its stored form, or the refusal. */
+function cleanFile(question: Question, file: unknown): { file: FileValue } | { error: string } {
+  if (!isRecord(file) || typeof file.name !== "string" || typeof file.data !== "string") return { error: "each file needs name and base64 data" }
+  const size = Buffer.byteLength(file.data, "base64")
+  if (size > MAX_FILE_BYTES) return { error: `${file.name} is larger than ${MAX_FILE_BYTES} bytes` }
+  const mime = typeof file.mime === "string" ? file.mime : "application/octet-stream"
+  if (question.kind === "ask_image" && !mime.startsWith("image/")) return { error: `${file.name} is not an image` }
+  return {
+    file: {
+      name: file.name,
+      mime,
+      size,
+      data: file.data,
+      ...(typeof file.path === "string" ? { path: file.path } : {}),
+    },
+  }
+}
+
+function validateFiles({ question, value }: ValueCheck): Validated {
+  const files = value.files
+  if (!Array.isArray(files) || files.length === 0) return refuse(question, "files must be a non-empty array")
+  if (question.multiple !== true && files.length > 1) return refuse(question, "only one file allowed")
+  const cleaned: FileValue[] = []
+  for (const file of files) {
+    const checked = cleanFile(question, file)
+    if ("error" in checked) return refuse(question, checked.error)
+    cleaned.push(checked.file)
+  }
+  return { value: { files: cleaned } }
+}
+
+function validateStructured({ question, value }: ValueCheck): Validated {
+  const checked = validateStructuredValue(question, value)
+  return "error" in checked ? refuse(question, checked.error) : checked
+}
+
 /** Checks a value against its question; returns the cleaned value or an error. */
 export function validateValue(question: Question, value: unknown): { value: unknown } | { error: string } {
-  const fail = (error: string) => ({ error: `${question.id}: ${error}` })
-  if (!isRecord(value)) return fail("value must be an object")
-  const ids = (question.options ?? []).map((option) => option.id)
+  if (!isRecord(value)) return refuse(question, "value must be an object")
+  const check: ValueCheck = { question, value, ids: (question.options ?? []).map((option) => option.id) }
   switch (question.kind) {
     case "pick_one":
-    case "show_options": {
-      const other = text(value.other)
-      if (other !== undefined) {
-        if (question.kind === "show_options" || question.allow_other === false) return fail("free-text answer not allowed")
-        return { value: { other } }
-      }
-      if (typeof value.selected !== "string" || !ids.includes(value.selected)) return fail("selected must be an option id")
-      return { value: { selected: value.selected } }
-    }
-    case "pick_many": {
-      const selected = value.selected ?? []
-      if (!Array.isArray(selected) || selected.some((id) => typeof id !== "string" || !ids.includes(id)))
-        return fail("selected must be option ids")
-      const unique = [...new Set(selected as string[])]
-      const other = text(value.other)
-      if (other !== undefined && question.allow_other === false) return fail("free-text answer not allowed")
-      const count = unique.length + (other === undefined ? 0 : 1)
-      if (question.min !== undefined && count < question.min) return fail(`pick at least ${question.min}`)
-      // `max` caps the listed options; a free-text answer may come on top.
-      if (question.max !== undefined && unique.length > question.max) return fail(`pick at most ${question.max}`)
-      return { value: other === undefined ? { selected: unique } : { selected: unique, other } }
-    }
+    case "show_options":
+      return validatePickOne(check)
+    case "pick_many":
+      return validatePickMany(check)
     case "confirm":
-    case "thumbs": {
-      const allowed = question.kind === "confirm" ? ["yes", "no"] : ["up", "down"]
-      if (typeof value.choice !== "string" || !allowed.includes(value.choice))
-        return fail(`choice must be ${allowed.join(" or ")}`)
-      return { value: { choice: value.choice } }
-    }
-    case "rank": {
-      const order = value.order
-      if (!Array.isArray(order) || order.length !== ids.length || !sameSet(order as string[], ids))
-        return fail("order must list every option id exactly once")
-      return { value: { order: [...order] } }
-    }
-    case "slider": {
-      const { min, max, step } = sliderBounds(question)
-      const other = text(value.other)
-      if (other !== undefined) {
-        if (question.allow_other !== true) return fail("free-text answer not allowed")
-        return { value: { other } }
-      }
-      if (typeof value.value !== "number" || !Number.isFinite(value.value)) return fail("value must be a number")
-      if (value.value < min || value.value > max) return fail(`value must be within ${min}..${max}`)
-      const snapped = Number((Math.round((value.value - min) / step) * step + min).toFixed(10))
-      return { value: { value: Math.min(max, snapped) } }
-    }
-    case "rate": {
-      const { min, max } = sliderBounds(question)
-      if (!isRecord(value.ratings)) return fail("ratings must map option ids to numbers")
-      const ratings: Record<string, number> = {}
-      for (const [id, rating] of Object.entries(value.ratings)) {
-        if (!ids.includes(id)) return fail(`unknown option ${id}`)
-        if (typeof rating !== "number" || rating < min || rating > max)
-          return fail(`rating for ${id} must be within ${min}..${max}`)
-        ratings[id] = rating
-      }
-      return { value: { ratings } }
-    }
+    case "thumbs":
+      return validateChoice(check)
+    case "rank":
+      return validateRank(check)
+    case "slider":
+      return validateSlider(check)
+    case "rate":
+      return validateRate(check)
     case "ask_text":
     case "ask_code":
-      if (typeof value.text !== "string") return fail("text must be a string")
-      return { value: { text: value.text } }
+      return validateText(check)
     case "review":
-    case "show_diff": {
-      if (value.decision !== "approve" && value.decision !== "revise") return fail("decision must be approve or revise")
-      const feedback = text(value.feedback)
-      return { value: feedback === undefined ? { decision: value.decision } : { decision: value.decision, feedback } }
-    }
-    case "emoji_react": {
-      const allowed = question.emojis ?? DEFAULT_EMOJIS
-      if (typeof value.emoji !== "string" || !allowed.includes(value.emoji)) return fail("emoji must be one of the offered")
-      return { value: { emoji: value.emoji } }
-    }
+    case "show_diff":
+      return validateDecision(check)
+    case "emoji_react":
+      return validateEmoji(check)
     case "ask_image":
-    case "ask_file": {
-      const files = value.files
-      if (!Array.isArray(files) || files.length === 0) return fail("files must be a non-empty array")
-      if (question.multiple !== true && files.length > 1) return fail("only one file allowed")
-      const cleaned: FileValue[] = []
-      for (const file of files) {
-        if (!isRecord(file) || typeof file.name !== "string" || typeof file.data !== "string")
-          return fail("each file needs name and base64 data")
-        const size = Buffer.byteLength(file.data, "base64")
-        if (size > MAX_FILE_BYTES) return fail(`${file.name} is larger than ${MAX_FILE_BYTES} bytes`)
-        const mime = typeof file.mime === "string" ? file.mime : "application/octet-stream"
-        if (question.kind === "ask_image" && !mime.startsWith("image/")) return fail(`${file.name} is not an image`)
-        cleaned.push({
-          name: file.name,
-          mime,
-          size,
-          data: file.data,
-          ...(typeof file.path === "string" ? { path: file.path } : {}),
-        })
-      }
-      return { value: { files: cleaned } }
-    }
+    case "ask_file":
+      return validateFiles(check)
     case "form":
     case "buckets":
     case "match":
@@ -172,10 +224,8 @@ export function validateValue(question: Question, value: unknown): { value: unkn
     case "time":
     case "datetime":
     case "tags":
-    case "colour": {
-      const checked = validateStructuredValue(question, value)
-      return "error" in checked ? fail(checked.error) : checked
-    }
+    case "colour":
+      return validateStructured(check)
   }
 }
 
