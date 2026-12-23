@@ -5,15 +5,31 @@
 # docs/taskfiles.md).
 version: "3.55"
 
+vars:
+  # Same as lint.yml's hygiene settings in ci.yml: every check, warn only.
+  HYGIENE_CHECKS: all
+  HYGIENE_ENFORCE: none
+  # Generated, vendored and release-please files, excluded by path. The same globs as hygiene-exclude-paths in ci.yml.
+  HYGIENE_EXCLUDE: |-
+    plugins/*/pi/**
+    INVENTORY.md
+    inventory.json
+    plugins/*/INVENTORY.md
+    plugins/design/common/skills/impeccable/**
+    *CHANGELOG.md
+
 includes:
   ci:
-    taskfile: https://github.com/sjors-agentic/ci-workflows.git//taskfiles/ci.yml?ref=v3.5.0
+    taskfile: https://github.com/sjors-agentic/ci-workflows.git//taskfiles/ci.yml?ref=v3.7.0
     flatten: true
     # check, test and lint run this repository's own bun scripts (harness-kit check, the PR test
     # lane, biome).
     excludes: [check, test, lint]
   ts:
-    taskfile: https://github.com/sjors-agentic/ci-workflows.git//taskfiles/ts-bun.yml?ref=v3.5.0
+    taskfile: https://github.com/sjors-agentic/ci-workflows.git//taskfiles/ts-bun.yml?ref=v3.7.0
+    flatten: true
+  hygiene:
+    taskfile: https://github.com/sjors-agentic/ci-workflows.git//taskfiles/hygiene.yml?ref=v3.7.0
     flatten: true
 
 tasks:

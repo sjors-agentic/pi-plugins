@@ -69,7 +69,7 @@ jobs:
       # back. first-publish stays off: a package's first publish is by hand (docs/engineering.md), because npm
       # attaches a trusted publisher only to an existing package. The trusted publishers keep naming release.yml
       # (the caller) and no environment.
-      - uses: sjors-agentic/ci-workflows/actions/publish-npm@25d8aec6dc9fdab0413ba24679f1ca0122bd7589 # v3.3.0
+      - uses: sjors-agentic/ci-workflows/actions/publish-npm@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
         with:
           packages: plugins/${{ steps.validate.outputs.plugin }}/pi
           tag: ${{ inputs.tag }}
