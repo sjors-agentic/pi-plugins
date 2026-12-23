@@ -39,7 +39,7 @@ Drive web surfaces with the Playwright MCP tools; the `ui-review` skill's `refer
 
 MUST Take every color, spacing, radius, and type value from an existing token. A value
   with no token is an escalation, never a literal.
-MUST Take hotkeys, UI strings, ids and other reusable data from their central registry, and reuse existing helpers. With none, offer one (kind, location, lint) and do not inline the value (the `quality-code-design` skill's central-registry reference, when installed).
+MUST Take hotkeys, UI strings, ids and other reusable data from their central registry, and reuse existing helpers. A value used once in one file stays local. With no registry, write the value once as a named constant at the top of the file, put the offer (kind, location, shape, lint) in the reply or PR description, and never create a registry unasked.
 MUST Start the dev server once as a background shell process, and reuse it for every
   later check.
 MUST Use the browser tools only for inspection and reversible navigation. Never use them
