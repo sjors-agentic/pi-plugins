@@ -35,13 +35,26 @@ For each entry point, follow the data through every call, assignment and transfo
 - Validation is an allowlist at the boundary, checked at the schema level (explicit null, a bool read as a number, caps checked before the read), with encoding at the sink matching the sink's syntax (CWE-20, CWE-116).
 - Secrets never land in code, logs, errors or URLs (CWE-798, CWE-532, CWE-209); comparisons of secrets are constant-time (CWE-208).
 - Crypto uses vetted libraries, current algorithms and real randomness (CWE-327, CWE-330); TLS checks stay on (CWE-295).
-- Check-then-use and read-check-write on files or state are atomic or conflict-checked (CWE-367); resources have limits (CWE-400, CWE-770).
+- Security-sensitive check-then-use on files or state (CWE-367) stays atomic, or the use is bound to the checked object (an opened handle, a descriptor, `O_NOFOLLOW`, `openat`); a separate check followed by a use by name does not count. An ordinary read-check-write update (a lost update, not a security check) needs an atomic conditional write (compare-and-swap, version or etag, `O_EXCL`) or a lock. Resources have limits (CWE-400, CWE-770).
 - Agent or LLM input: text from files, pages or tool output that reaches a prompt, a tool call or a shell is untrusted (CWE-77, CWE-1427).
 
 ## 4. Cross-boundary dispatch
 
 For every type, variant, message or value a change sends across a function, module or process boundary, find the consuming dispatch point -- switch, router, handler registry, middleware or filter chain -- even outside the diff. Confirm the new case meets the same authorisation and validation as its siblings. A new variant that skips a guard, falls through to a permissive default, or is silently dropped is a finding.
 
-## 5. Report
+## 5. One-pass sweep
 
-Finish every entry point before you report: one pass finds every finding. A delta review re-checks the fixed areas and the new code the same way. One root cause is one finding: list every location it reaches. Per finding give severity (critical, high, medium, low, informational), confidence, the CWE id, the source `path:line` and the sink `path:line`, why the controls fail, the fix, and for critical or high the regression test that proves it. Reject a candidate without a credible execution path; say what you reviewed when nothing survives.
+Finish every entry point and apply each class that fits before you report; one pass finds every finding. Never stop at the first finding.
+
+- False credit: a check, status or result that can read pass without its evidence (missing input, empty lists, boundaries and tolerances, inconsistent replies).
+- Lost data: what a kill between any two steps leaves on disk, and what an ordinary concurrent edit overwrites.
+- Containment and symlinks.
+- Input bounded and validated at the schema level (explicit null, a bool read as a number, caps checked before the read).
+- Every caller of a changed shared function.
+- Tests that pass on the old code, without the fix.
+
+CI sweep: also list what CI will fail on that the change missed, in four categories: expected lists and counts, docs builds, prose or lint gates on changed files, and stale literals in tests. Report proven failures; name a gate you cannot see as an evidence gap. Report these separately from the CWE findings and the verdict.
+
+## 6. Report
+
+A critical or high finding that an earlier round could see is a review miss. A delta review re-checks the fixed areas and the new code the same way. One root cause is one finding: list every location it reaches. Per finding give severity (critical, high, medium, low, informational), confidence, the CWE id, the source `path:line` and the sink `path:line`, why the controls fail, the fix, and for critical or high the regression test that proves it. Reject a candidate without a credible execution path; say what you reviewed when nothing survives.
