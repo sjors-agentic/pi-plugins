@@ -7,7 +7,7 @@ import { contained, parseListing } from "./files.ts"
  * Options for every git call. The target is a repository we have not yet been allowed to run
  * anything from, so no configured fsmonitor command and no hooks directory may run.
  */
-export const GIT_SAFE = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"] as const
+const GIT_SAFE = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"] as const
 
 /** `repo`: a git repository with this git dir. `none`: not one. `error`: git could not tell us. */
 export type GitState = { kind: "repo"; dir: string } | { kind: "none" } | { kind: "error"; reason: string }

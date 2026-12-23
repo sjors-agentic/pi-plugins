@@ -48,7 +48,7 @@ export const COMMIT_INPUT = {
 } as const
 
 /** Each git command's bound; a signing prompt cannot hold the tool open. */
-export const GIT_TIMEOUT_MS = 60_000
+const GIT_TIMEOUT_MS = 60_000
 
 const ROOTS = ["specs", ".specify"] as const
 
@@ -88,7 +88,7 @@ export function operationInProgress(exists: (marker: string) => boolean): string
   return OPERATION_MARKERS.find(([marker]) => exists(marker))?.[1]
 }
 
-export type GitOptions = { index?: string; stdin?: string | Uint8Array }
+type GitOptions = { index?: string; stdin?: string | Uint8Array }
 export type Git = (
   args: string[],
   options?: GitOptions,
@@ -168,7 +168,7 @@ const names = (stdout: string) => stdout.split("\0").filter(Boolean)
  * Validate `speckit_commit` input into a message and artifact paths, or return why it is
  * unusable. Omitted paths come back undefined: the default roots depend on the repository.
  */
-export function readCommitParams(input: unknown): { message: string; paths?: string[] } | string {
+function readCommitParams(input: unknown): { message: string; paths?: string[] } | string {
   const value = input !== null && typeof input === "object" ? (input as Record<string, unknown>) : {}
   if (typeof value.message !== "string" || value.message.trim() === "") return "message is required"
   if (value.paths === undefined) return { message: value.message }
@@ -185,7 +185,7 @@ export function readCommitParams(input: unknown): { message: string; paths?: str
  * `.specify/`, is refused: the committed tree would then depend on files the tool may not
  * touch, and an absolute target names one machine's layout.
  */
-export function linkInside(path: string, target: string): boolean {
+function linkInside(path: string, target: string): boolean {
   if (target === "" || posix.isAbsolute(target)) return false
   return artifactPath(posix.join(posix.dirname(path), target)) !== undefined
 }

@@ -64,8 +64,8 @@ const UNKNOWN_LINEAGE = Symbol("unknown lineage")
 /** A run whose rules apply to a session; `unreadable` is set when its state could not be read. */
 type Running = { lead: string; dir: RunDir; state?: RunState; unreadable?: string }
 
-export const ID = "srobroek.autopilot"
-export const SKILL = "autopilot"
+const ID = "srobroek.autopilot"
+const SKILL = "autopilot"
 
 /** A JSON value, as plugin storage keeps it. */
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json }
@@ -132,17 +132,17 @@ export type AutopilotHost = {
 }
 
 /** Why a tick is not for the run's current timer, or `undefined` when it is. */
-export function staleTick(state: Pick<RunState, "tick" | "sessionID">, input: { token?: string; session?: string }): string | undefined {
+function staleTick(state: Pick<RunState, "tick" | "sessionID">, input: { token?: string; session?: string }): string | undefined {
   if (state.tick.token === undefined || input.token !== state.tick.token) return "this tick's timer is not the run's current one; it ends here"
   if (input.session !== state.sessionID) return `the run is bound to ${state.sessionID}, not ${input.session ?? "no session"}; this timer ends here`
   return undefined
 }
 
 /** The title of a run's handoff bead, which is also how a retried stop finds it. */
-export const handoffTitle = (runId: string) => `Autopilot handoff: run ${runId}`
+const handoffTitle = (runId: string) => `Autopilot handoff: run ${runId}`
 
 /** What a tick that finished a stop sends the lead: the run is over, so print the summary and end. */
-export function stoppedPrompt(reason: string, stopped: Record<string, unknown>): string {
+function stoppedPrompt(reason: string, stopped: Record<string, unknown>): string {
   const handoff = typeof stopped.handoff === "string" ? ` Handoff bead: ${stopped.handoff}.` : ""
   const summary = typeof stopped.summary === "string" ? `\n\n${stopped.summary}` : ""
   return `Autopilot stopped: ${reason}. The summary and the handoff bead are written and the hooks are disarmed.${handoff} Print the summary below and end.${summary}`
@@ -155,15 +155,15 @@ function withClosingPrompt(stopped: Record<string, unknown>): Record<string, unk
 }
 
 /** How many stop attempts in a row may fail with the same error before the run's ticks stop retrying it. */
-export const MAX_STOP_FAILURES = 3
+const MAX_STOP_FAILURES = 3
 
 /** What the lead gets once the ticks give up on a stop: it did not finish, and only a manual `stop` retries it now. */
-export function stopFailedPrompt(runId: string, attempts: number, error: string): string {
+function stopFailedPrompt(runId: string, attempts: number, error: string): string {
   return `Autopilot stop failed for run ${runId}: ${attempts} attempts in a row failed with: ${error}. The run is still stopping and its hooks stay armed; the plugin logged a blocker and its ticks no longer retry the stop. Fix the ledger or the run files, then call autopilot_status with action "stop" to finish the stop.`
 }
 
 /** The `id` of the JSON object in `bd ... --json` output, or `undefined`. */
-export function parseId(stdout: string): string | undefined {
+function parseId(stdout: string): string | undefined {
   try {
     const value = JSON.parse(stdout.slice(Math.max(0, stdout.indexOf("{")))) as { id?: unknown }
     return typeof value.id === "string" ? value.id : undefined
@@ -187,7 +187,7 @@ const FULL_HEAD = /^[0-9a-f]{40}$/
 export type PermissionEvaluation = { sessionID: string; action: string; resources: ReadonlyArray<string>; effect: "allow" | "deny" | "ask"; message?: string }
 
 /** How many turns in a row that end in a question get a re-prompt before the plugin waits for the next tick. */
-export const MAX_REPROMPTS = 2
+const MAX_REPROMPTS = 2
 
 /** How many reviews a status report shows. */
 const MAX_REVIEWS_REPORTED = 20
@@ -220,7 +220,7 @@ const STORAGE_PAGE = 100
 class RunLockBusy extends Error {}
 
 /** The real path of `path`, or `undefined` when it does not exist. */
-export const realPath = (path: string): string | undefined => {
+const realPath = (path: string): string | undefined => {
   try {
     return realpathSync(path)
   } catch {
@@ -250,7 +250,7 @@ const GH_TIMEOUT_MS = 60_000
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /** Text of the last assistant message in a session's context, best effort. */
-export function lastAssistantText(messages: unknown): string {
+function lastAssistantText(messages: unknown): string {
   if (!Array.isArray(messages)) return ""
   for (let index = messages.length - 1; index >= 0; index--) {
     const message = messages[index] as { role?: unknown; type?: unknown; content?: unknown; parts?: unknown; text?: unknown }
@@ -272,7 +272,7 @@ export function lastAssistantText(messages: unknown): string {
 }
 
 /** Apply setup answers to the options the command line gave. */
-export function applySetup(options: RunOptions, setup: StatusInput["setup"]): RunOptions | { error: string } {
+function applySetup(options: RunOptions, setup: StatusInput["setup"]): RunOptions | { error: string } {
   const next: RunOptions = { ...options }
   if (!setup) return next
   if (setup.scope !== undefined) next.scope = setup.scope
@@ -298,12 +298,12 @@ export function applySetup(options: RunOptions, setup: StatusInput["setup"]): Ru
 
 /** The setup fields of `setup` that differ from a running run's armed `options`; those may not change mid-run. */
 /** Whether a `/autopilot` command line names only a budget change: `--for`, `--until-time` or `--until`, and nothing else. */
-export function budgetOnly(options: RunOptions): boolean {
+function budgetOnly(options: RunOptions): boolean {
   const budget = options.forMs !== undefined || options.untilTime !== undefined || options.until !== undefined
   return budget && options.scope === undefined && options.full === undefined && options.allow === undefined && options.lanes === undefined
 }
 
-export function fixedSetupChanges(options: RunOptions, setup: NonNullable<StatusInput["setup"]>): string[] {
+function fixedSetupChanges(options: RunOptions, setup: NonNullable<StatusInput["setup"]>): string[] {
   const sameSet = (a: readonly string[], b: readonly string[]) => [...new Set(a)].sort().join() === [...new Set(b)].sort().join()
   const changed: Array<[string, boolean]> = [
     ["scope", setup.scope !== undefined && setup.scope !== options.scope],
@@ -315,10 +315,10 @@ export function fixedSetupChanges(options: RunOptions, setup: NonNullable<Status
 }
 
 /** How the setup and review rounds ask: pi has no question tool of its own. */
-export const ASK_ROUND = "parley_ask when mounted, else plain text as one numbered batch"
+const ASK_ROUND = "parley_ask when mounted, else plain text as one numbered batch"
 
 /** The prompt `/autopilot` sends to start the setup round. */
-export function setupPrompt(runId: string, invocation: Extract<Invocation, { kind: "start" }>): string {
+function setupPrompt(runId: string, invocation: Extract<Invocation, { kind: "start" }>): string {
   const given = JSON.stringify(invocation.options)
   const missing = invocation.missing.length ? invocation.missing.join(", ") : "none"
   return [

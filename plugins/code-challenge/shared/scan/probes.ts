@@ -5,7 +5,7 @@ import { readText } from "./read.ts"
 import type { Hit, Recipe } from "./types.ts"
 
 /** Whether the repo's own config enables a hit's rule: true, false, or null when that could not be told. */
-export type EnabledCheck = (hit: Hit) => boolean | null
+type EnabledCheck = (hit: Hit) => boolean | null
 export type Probe = (hits: readonly Hit[]) => Promise<EnabledCheck>
 
 export type ProbeEnv = { root: string; prefix: string[]; exec: Exec; timeoutMs: number; signal?: AbortSignal }
@@ -13,7 +13,7 @@ export type ProbeEnv = { root: string; prefix: string[]; exec: Exec; timeoutMs: 
 const UNKNOWN: EnabledCheck = () => null
 
 /** The config file ruff would pick for `file`: the nearest ruff.toml, .ruff.toml or pyproject.toml with [tool.ruff]. */
-export function nearestRuffConfig(root: string, file: string): string {
+function nearestRuffConfig(root: string, file: string): string {
   let dir = dirname(join(root, file))
   for (;;) {
     for (const name of [".ruff.toml", "ruff.toml", "pyproject.toml"]) {

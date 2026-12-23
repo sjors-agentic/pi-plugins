@@ -8,7 +8,6 @@
 
 export const RELEASE_MODEL_KEY = "release.model"
 export const RELEASE_CURRENT_KEY = "release.current"
-export const RELEASE_GATE_KEY = "release.gate"
 export const RELEASE_TAG_PREFIX_KEY = "release.tag_prefix"
 export const DEFAULT_TAG_PREFIX = "v"
 export const RC_MODEL = "rc"

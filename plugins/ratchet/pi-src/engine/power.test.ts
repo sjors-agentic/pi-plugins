@@ -10,7 +10,7 @@ import {
   testPower,
   welchPart,
 } from "./power.ts"
-import { pairedComparison, pImprovement, tQuantile, welchComparison } from "./stats.ts"
+import { pImprovement, tQuantile, welchComparison } from "./stats.ts"
 import { pairedOf } from "./test-helpers.ts"
 
 /** Seeded generator (mulberry32) and Box-Muller normals, so simulations are repeatable. */

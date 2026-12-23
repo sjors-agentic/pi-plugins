@@ -20,14 +20,14 @@ import type { ApprovedInputs, RunWorkspace } from "./workspace.ts"
  * The part of the runner config that can travel through a pipe. `workspace` stands for the checkout
  * and release functions: the worker builds them, so arms that share the run worktree switch commits.
  */
-export type JobRunner = Omit<RunnerConfig, "shouldStop" | "signal" | "onExecution" | "onSpend" | "checkout" | "release"> & {
+type JobRunner = Omit<RunnerConfig, "shouldStop" | "signal" | "onExecution" | "onSpend" | "checkout" | "release"> & {
   workspace?: RunWorkspace
   /** The approved frozen hashes and baseline. The worker checks them after every checkout, before the command starts. */
   approved?: ApprovedInputs
 }
 
 /** Caps the worker enforces by itself. They come from the approved config. */
-export type JobLimits = {
+type JobLimits = {
   /** Epoch ms after which nothing launches and running executions are aborted; null for none. */
   deadlineAtMs: number | null
   /** Spend cap in USD over everything the run directory holds; null for none. */
@@ -66,7 +66,7 @@ export type JobDone = {
 
 export type Launcher = (spec: JobSpec) => { pid?: number; error?: string }
 
-export const writeJob = (spec: JobSpec): void => writeJsonAtomic(spec.jobFile, spec)
+const writeJob = (spec: JobSpec): void => writeJsonAtomic(spec.jobFile, spec)
 
 export function readDone(file: string): JobDone | undefined {
   if (!existsSync(file)) return undefined
@@ -78,7 +78,7 @@ export function readDone(file: string): JobDone | undefined {
 }
 
 /** The default worker command: `node <package>/pi/measure.js`, next to `extensions/` in the built package. */
-export function defaultWorkerCommand(): string[] {
+function defaultWorkerCommand(): string[] {
   return ["node", fileURLToPath(new URL("../measure.js", import.meta.url))]
 }
 

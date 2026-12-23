@@ -10,7 +10,6 @@ setDefaultTimeout(60_000)
 import { execFileSync, spawn } from "node:child_process"
 import {
   appendFileSync,
-  chmodSync,
   copyFileSync,
   cpSync,
   existsSync,
@@ -24,8 +23,8 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs"
-import { devNull, hostname, tmpdir } from "node:os"
-import { basename, dirname, join, relative, resolve } from "node:path"
+import { devNull, tmpdir } from "node:os"
+import { basename, dirname, join, resolve } from "node:path"
 import { writeExecutable } from "@srobroek/pi-lib/executable-fixture"
 import pkg from "../package.json" with { type: "json" }
 import {
@@ -37,7 +36,6 @@ import {
   type CleanupResult,
   cleanupDelivery as cleanupDeliveryUnwrapped,
   type DeliveryCleanupParams,
-  type HostWorktrees,
   planLocalRef,
   type ReceiptCandidate,
   removalRoute,
@@ -51,13 +49,9 @@ import {
   type GitRunner,
   type LandingReceipt,
   listReceipts,
-  REPOSITORY_OBSERVATION_ARGS,
   readReceipt,
   receiptDirectory,
-  receiptId,
   repoKey,
-  repositoryContext,
-  spawnGit,
   validateReceipt,
   writeReceipt,
 } from "./landing-receipt.ts"

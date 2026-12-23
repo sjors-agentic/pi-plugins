@@ -60,13 +60,13 @@ export function cloneInput(input: TargetInput): { field: "repoPath" | "worktree"
 }
 
 /** The refusal for a `repo` that is not the session's when no local clone of it was named. */
-export function missingCloneReason(repo: string, sessionRepos: readonly string[]): string {
+function missingCloneReason(repo: string, sessionRepos: readonly string[]): string {
   const session = sessionRepos.length === 0 ? "none" : sessionRepos.map((path) => JSON.stringify(path)).join(", ")
   return `repo: observed ${JSON.stringify(repo)}, expected the session's repository (${session}) or a local clone of it: pass \`worktree\` (a worktree of ${repo}) or \`repoPath\` (a checkout of ${repo}); nothing was read from it, merged or written`
 }
 
 /** The refusal for a named clone whose remotes do not name `repo`. */
-export function cloneMismatchReason(
+function cloneMismatchReason(
   repo: string,
   field: "repoPath" | "worktree",
   path: string,
@@ -77,7 +77,7 @@ export function cloneMismatchReason(
 }
 
 /** The refusal for a named clone that is not a Git checkout. */
-export function notACloneReason(field: "repoPath" | "worktree", path: string): string {
+function notACloneReason(field: "repoPath" | "worktree", path: string): string {
   return `${field}: observed ${JSON.stringify(path)}, expected the path of an existing Git checkout of the requested repo; nothing was merged or written`
 }
 

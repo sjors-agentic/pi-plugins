@@ -1,10 +1,10 @@
 import type { DiskCache } from "./cache.ts"
 
-export const REQUEST_TIMEOUT_MS = 10_000
-export const CONCURRENCY = 6
+const REQUEST_TIMEOUT_MS = 10_000
+const CONCURRENCY = 6
 /** A reply larger than this is refused before any JSON is parsed. */
-export const MAX_BODY_BYTES = 5 * 1024 * 1024
-export const MAX_REDIRECTS = 3
+const MAX_BODY_BYTES = 5 * 1024 * 1024
+const MAX_REDIRECTS = 3
 
 export type HttpOptions = {
   fetch: typeof fetch
@@ -20,7 +20,7 @@ export type Reply = { body: unknown; link: string | null }
 /** What to keep of a reply, and how to recognise a kept value when it comes back from the cache. */
 export type Projection = { project: (reply: Reply) => unknown; valid: (body: unknown) => boolean }
 
-export class HttpError extends Error {
+class HttpError extends Error {
   constructor(
     readonly status: number,
     url: string,

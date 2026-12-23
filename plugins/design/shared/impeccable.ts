@@ -7,10 +7,10 @@ export const SCAN_TOOL = "design_impeccable_scan"
 /** How to install the prerequisite; the same route as `prerequisites` in plugins/design/package.json. */
 export const IMPECCABLE_INSTALL = "mise use -g npm:impeccable"
 
-export const DEFAULT_TIMEOUT_SECONDS = 180
-export const MAX_TIMEOUT_SECONDS = 900
+const DEFAULT_TIMEOUT_SECONDS = 180
+const MAX_TIMEOUT_SECONDS = 900
 /** Detector JSON past this many characters is cut, so a large tree cannot flood the context. */
-export const MAX_OUTPUT_CHARS = 60_000
+const MAX_OUTPUT_CHARS = 60_000
 /** Stderr kept beside a detector verdict that failed: the reason, not a second payload. */
 const MAX_STDERR_CHARS = 4_000
 
@@ -110,7 +110,7 @@ export function downloadQuestion(resources: readonly string[]): string {
   return `Run npx --yes impeccable detect on ${resources.join(", ")}? npx may download impeccable and its engine from the network before scanning.`
 }
 
-export function scanArgv(params: ScanParams, targets: readonly string[], runner: ScanRunner = NPX_RUNNER): string[] {
+function scanArgv(params: ScanParams, targets: readonly string[], runner: ScanRunner = NPX_RUNNER): string[] {
   return [
     ...runner.argv,
     "detect",
@@ -122,7 +122,7 @@ export function scanArgv(params: ScanParams, targets: readonly string[], runner:
 }
 
 /** The number of findings in the detector's JSON, or null when its shape is not recognised. */
-export function countFindings(json: unknown): number | null {
+function countFindings(json: unknown): number | null {
   if (Array.isArray(json)) return json.length
   if (json !== null && typeof json === "object") {
     const record = json as Record<string, unknown>
@@ -152,7 +152,7 @@ function clip(text: string, limit: number = MAX_OUTPUT_CHARS, advice = "; scan f
  * completed scan with findings, 1 a target it could not scan; anything else, or no
  * exit at all, is no verdict.
  */
-export function interpretScan(run: SupervisedRun, timeoutSeconds: number): ScanResult {
+function interpretScan(run: SupervisedRun, timeoutSeconds: number): ScanResult {
   const stderr = run.stderr.trim()
   if (run.kind !== "exited") {
     const why =
@@ -207,7 +207,7 @@ export type Exec = (
   options: { cwd: string; timeoutMs: number; signal?: AbortSignal; unsetEnv?: readonly string[] },
 ) => Promise<SupervisedRun>
 
-export const spawnScan: Exec = async (argv, { cwd, timeoutMs, signal, unsetEnv }) => {
+const spawnScan: Exec = async (argv, { cwd, timeoutMs, signal, unsetEnv }) => {
   try {
     const env = unsetEnv ? Object.fromEntries(Object.entries(process.env).filter(([key]) => !unsetEnv.includes(key))) : undefined
     const child = Bun.spawn(argv, {

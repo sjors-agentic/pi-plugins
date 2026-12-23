@@ -6,21 +6,21 @@ import { type SupervisedRun, supervise } from "@srobroek/pi-lib/subprocess"
 
 export const PACK_TOOL = "repomix_pack"
 /** The repomix the npx fallback runs; a repomix on PATH is used as installed. */
-export const REPOMIX_VERSION = "1.19.0"
-export const DEFAULT_TIMEOUT_SECONDS = 300
+const REPOMIX_VERSION = "1.19.0"
+const DEFAULT_TIMEOUT_SECONDS = 300
 const MAX_TIMEOUT_SECONDS = 900
-export const TOP_FILES = 10
+const TOP_FILES = 10
 /** Above this many tokens the result advises handing the pack to a subagent. */
-export const LARGE_PACK_TOKENS = 50_000
+const LARGE_PACK_TOKENS = 50_000
 /** Packs and run directories older than this are removed before the next pack. */
-export const PACK_TTL_MS = 24 * 60 * 60 * 1000
+const PACK_TTL_MS = 24 * 60 * 60 * 1000
 const MAX_ERROR_CHARS = 4_000
 
-export const STYLES = { xml: "xml", markdown: "md", plain: "txt" } as const
-export type Style = keyof typeof STYLES
+const STYLES = { xml: "xml", markdown: "md", plain: "txt" } as const
+type Style = keyof typeof STYLES
 
 /** What to grep for to find each file's start in a pack of this style. */
-export const ANCHORS: Record<Style, string> = { xml: '<file path="', markdown: "## File: ", plain: "File: " }
+const ANCHORS: Record<Style, string> = { xml: '<file path="', markdown: "## File: ", plain: "File: " }
 
 export const PACK_DESCRIPTION =
   "Pack a local directory or a remote repo into one file; returns its path, token counts and top files.\n" +
@@ -152,7 +152,7 @@ export function chooseRunner(which: (bin: string) => string | null): Runner {
  * run directory holds no config either. The secret scan is never switched off and a
  * remote's config is never trusted. Values use `--flag=value` so none reads as a flag.
  */
-export function packArgv(runner: Runner, params: PackParams, target: Target, config: string, output: string): string[] {
+function packArgv(runner: Runner, params: PackParams, target: Target, config: string, output: string): string[] {
   return [
     ...runner.argv,
     `--config=${config}`,
@@ -172,7 +172,7 @@ export function packArgv(runner: Runner, params: PackParams, target: Target, con
 }
 
 /** A file-name stem naming the target, so two packs of one repo at two refs sort together. */
-export function packLabel(target: Target): string {
+function packLabel(target: Target): string {
   const raw =
     target.kind === "local"
       ? basename(target.directory)
@@ -180,7 +180,7 @@ export function packLabel(target: Target): string {
   return raw.replace(/[^\w.-]+/g, "-").replace(/^[-.]+/, "").slice(0, 60) || "pack"
 }
 
-export type Summary = {
+type Summary = {
   version: string | null
   files: number | null
   tokens: number | null
@@ -195,7 +195,7 @@ const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g
 const count = (text: string): number => Number(text.replace(/,/g, ""))
 
 /** Read repomix's human summary: totals, the top files and the files the secret scan dropped. */
-export function parseSummary(stdout: string): Summary {
+function parseSummary(stdout: string): Summary {
   const lines = stdout.replace(ANSI, "").split(/\r\n|\r|\n/)
   const summary: Summary = { version: null, files: null, tokens: null, chars: null, topFiles: [], suspiciousExcluded: [] }
   let section: "top" | "security" | null = null
@@ -238,7 +238,7 @@ function tail(text: string): string {
 const fmt = (n: number | null) => (n === null ? "?" : n.toLocaleString("en-US"))
 
 /** Turn one repomix run into the tool result: metrics and the path, never the pack. */
-export function interpretPack(
+function interpretPack(
   run: SupervisedRun,
   output: string,
   style: Style,
@@ -277,7 +277,7 @@ export function interpretPack(
 }
 
 /** Remove this plugin's packs and run directories older than `ttlMs`. Never throws. */
-export function prunePacks(root: string, now: number, ttlMs = PACK_TTL_MS): void {
+function prunePacks(root: string, now: number, ttlMs = PACK_TTL_MS): void {
   let names: string[]
   try {
     names = readdirSync(root)
@@ -295,12 +295,12 @@ export function prunePacks(root: string, now: number, ttlMs = PACK_TTL_MS): void
   }
 }
 
-export type Exec = (
+type Exec = (
   argv: string[],
   options: { cwd: string; timeoutMs: number; signal?: AbortSignal },
 ) => Promise<SupervisedRun>
 
-export const spawnRepomix: Exec = async (argv, { cwd, timeoutMs, signal }) => {
+const spawnRepomix: Exec = async (argv, { cwd, timeoutMs, signal }) => {
   try {
     const child = Bun.spawn(argv, {
       cwd,
@@ -359,18 +359,4 @@ export async function runPack(
   } finally {
     rmSync(run, { recursive: true, force: true })
   }
-}
-type Evaluation = {
-  action: string
-  resources: ReadonlyArray<string>
-  metadata?: Record<string, unknown>
-  effect: string
-  message?: string
-}
-
-/** Opt-in (`confirmPack: true`): turn an allowed npx pack into an explicit confirmation. */
-export function confirmPack(evaluation: Evaluation): void {
-  if (evaluation.effect !== "allow" || evaluation.action !== PACK_TOOL || evaluation.metadata?.runner !== "npx") return
-  evaluation.effect = "ask"
-  evaluation.message = `repomix is not on PATH. Run npx --yes repomix@${REPOMIX_VERSION} to pack ${evaluation.resources.join(", ")}? npx downloads repomix from the npm registry first.`
 }

@@ -33,7 +33,7 @@ export type RuntimeTimers = Pick<typeof globalThis, "setTimeout" | "clearTimeout
  * `mol pour`, `mol bond` and `gate resolve` get no timer, because killing them partway leaves a
  * half-built run; only the caller's abort signal stops them.
  */
-export const COMMAND_MS = 120_000
+const COMMAND_MS = 120_000
 const UNBOUNDED = new Set(["mol pour", "mol bond", "gate resolve"])
 /** The commands that create a run. */
 const CREATES = new Set(["mol pour", "mol bond"])

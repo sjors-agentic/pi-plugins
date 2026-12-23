@@ -55,7 +55,7 @@ const SECRET_NAME = /(TOKEN|SECRET|PASSWORD|PASSWD|KEY|CREDENTIAL|AUTH)/i
 const SECRET_PREFIX = /^(AWS_|GH_|GITHUB_)/i
 
 /** `scheme://user:pass@host` becomes `scheme://host`: proxy and index URLs may carry credentials the analyzers must not inherit. */
-export function stripUserinfo(value: string): string {
+function stripUserinfo(value: string): string {
   return value.replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^/\s@,]*@/gi, "$1")
 }
 

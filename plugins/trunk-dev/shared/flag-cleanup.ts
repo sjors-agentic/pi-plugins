@@ -228,7 +228,7 @@ export function shellMerges(command: string, cwd: string): MergeRequest[] {
 }
 
 export type CommandResult = { exitCode: number; stdout: string; timedOut?: true }
-export type CommandRunner = (
+type CommandRunner = (
   cmd: string[],
   cwd: string,
   env: NodeJS.ProcessEnv,
@@ -238,7 +238,7 @@ export type CommandRunner = (
 export type Runner = { interpreter: string; script: string }
 
 /** `killOnTimeout: false` leaves a writer running under its lock and reports the wait as timed out. */
-export const runCommand: CommandRunner = async (cmd, cwd, env, timeoutMs, killOnTimeout = true) => {
+const runCommand: CommandRunner = async (cmd, cwd, env, timeoutMs, killOnTimeout = true) => {
   let child: ReturnType<typeof Bun.spawn> | undefined
   try {
     child = Bun.spawn({ cmd, cwd, env, stdin: "ignore", stdout: "pipe", stderr: "ignore" })
@@ -290,7 +290,7 @@ function selectedStore(cwd: string, root: string, commonDir: string, env: NodeJS
   }
 }
 
-export async function repository(
+async function repository(
   cwd: string,
   env: NodeJS.ProcessEnv,
   run: CommandRunner,
@@ -307,7 +307,7 @@ export async function repository(
   return store === undefined ? undefined : { root, store }
 }
 
-export function bdEnvironment(env: NodeJS.ProcessEnv, store: string): NodeJS.ProcessEnv {
+function bdEnvironment(env: NodeJS.ProcessEnv, store: string): NodeJS.ProcessEnv {
   return {
     ...env,
     BEADS_DOLT_SHARED_SERVER: "",
@@ -374,7 +374,7 @@ export type BeadsRuntime = {
   run: CommandRunner
 }
 
-export const productionRuntime: BeadsRuntime = { findRunner: () => findRunner(), run: runCommand }
+const productionRuntime: BeadsRuntime = { findRunner: () => findRunner(), run: runCommand }
 
 function actorOf(env: NodeJS.ProcessEnv, defaultActor: string): string {
   return env.BEADS_ACTOR?.trim() || env.BD_ACTOR?.trim() || defaultActor

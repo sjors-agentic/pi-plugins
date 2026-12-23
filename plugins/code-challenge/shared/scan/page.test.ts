@@ -1,10 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { chmodSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { sampleFiles } from "./files.ts"
-import { cleanup, exited, fakeExec, RUFF_HIT, temp, withTools } from "./fixtures.ts"
-import { type Candidate, detectLanguages, formatScan, interleave, pageCandidates, readScanView, SCAN_TOOL, type ScanReport, targetOf } from "./index.ts"
+import { cleanup, exited, fakeExec, temp, withTools } from "./fixtures.ts"
+import { type Candidate, detectLanguages, formatScan, interleave, pageCandidates, readScanView, type ScanReport, targetOf } from "./index.ts"
 import { runScan } from "./run.ts"
 
 afterAll(cleanup)

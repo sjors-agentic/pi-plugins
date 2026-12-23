@@ -90,9 +90,9 @@ export type DeliveryCleanupParams = {
 }
 
 /** What a successful call removed and what it left alone, in words for the caller. */
-export type CleanupReport = { removed: string[]; skipped: string[] }
+type CleanupReport = { removed: string[]; skipped: string[] }
 
-export type CleanupSuccess = {
+type CleanupSuccess = {
   ok: true
   receipt: LandingReceipt
   path: string
@@ -114,7 +114,7 @@ export type CleanupSuccess = {
   report: CleanupReport
 }
 
-export type CleanupFailure = { ok: false; reason: string }
+type CleanupFailure = { ok: false; reason: string }
 export type CleanupResult = CleanupSuccess | CleanupFailure
 
 export type CleanupDeps = {
@@ -184,16 +184,16 @@ export type CleanupDeps = {
 }
 
 /** A repository's coordination store (its git common directory) and its canonical checkout. */
-export type RepositoryIdentity = { common: string; root: string }
+type RepositoryIdentity = { common: string; root: string }
 
 /** What {@link CleanupDeps.coordinate} binds to one repository. */
-export type Coordination = Pick<CleanupDeps, "proofSection" | "removalSection" | "afterRemoval" | "host">
+type Coordination = Pick<CleanupDeps, "proofSection" | "removalSection" | "afterRemoval" | "host">
 
 /**
  * What the removal section did once its removal command ran, for the result and the continuation
  * receipt. From then on nothing refuses: what it could not finish or prove is in `unfinished`.
  */
-export type RemovalFacts = {
+type RemovalFacts = {
   ok: true
   /** The worktree removal finished: its command succeeded, or the target is proven gone. False when it failed part-way. */
   worktreeRemoved: boolean
@@ -211,7 +211,7 @@ export type RemovalFacts = {
   unfinished: readonly string[]
 }
 
-export type HostWorktrees = {
+type HostWorktrees = {
   /** The registry; `target` is the worktree about to be removed, for a registry that must first find its project. */
   list: (target?: string) => Promise<readonly { directory: string }[]>
   /** Non-force removal; rejects with the host's reason when it refuses. */
@@ -391,7 +391,7 @@ export function selectReceipt(
 }
 
 /** What a removal took and left, for the caller, from what its section did. Pure. */
-export function removalReport(
+function removalReport(
   receipt: LandingReceipt,
   path: string,
   target: { head: string; branch: string | null; detached: boolean },
@@ -434,7 +434,7 @@ export function acceptWorktree(
  * The branch names whose stash entries block removal: the receipt's branch, and the branch the
  * worktree is actually on when that differs (a rename keeps the stash under the new name). Pure.
  */
-export function stashBranches(receiptBranch: string, target: { branch: string | null; detached: boolean }): string[] {
+function stashBranches(receiptBranch: string, target: { branch: string | null; detached: boolean }): string[] {
   // A stash made on a detached HEAD is subjected "WIP on (no branch)" / "On (no branch)".
   if (target.detached || target.branch === null) return [receiptBranch, DETACHED_STASH_BRANCH]
   const own = target.branch.slice(LOCAL_REF_PREFIX.length)
@@ -724,7 +724,7 @@ async function gitlabObservation(
 /** One resolved repository identity and the pull request read through it. */
 type Observation = { identity: RemoteIdentity; pr: PullRequestObservation }
 
-export async function observePullRequest(
+async function observePullRequest(
   receipt: LandingReceipt,
   run: CliRunner = runCli,
   cwd: string = receipt.repo.canonicalRoot,
@@ -975,7 +975,7 @@ const changedAfterProof = (lines: readonly string[]): string =>
  * command that deletes: a deletion in the status may be the user's own work, and the status lists no
  * ignored file, so no status proves that what is left is only what the removal did not finish.
  */
-export const inspectAdvice = (path: string, left: readonly string[] | null): string =>
+const inspectAdvice = (path: string, left: readonly string[] | null): string =>
   `inspect ${path} and save any changes in it before removing what is left${left !== null && left.length > 0 ? ` (git status there: ${statusSummary(left)})` : ""}`
 
 /**
@@ -1033,7 +1033,7 @@ async function verifyCleanTarget(
  * and a fetch pruned it, or the branch was pushed without `-u` — and refusing there
  * left landed worktrees unremovable.
  */
-export type PushProof = "upstream" | "pr-head"
+type PushProof = "upstream" | "pr-head"
 
 async function verifyPushed(
   path: string,
@@ -1084,25 +1084,6 @@ function unwrapEnvelope(value: unknown): unknown {
   const root = record(value)
   if (root === null || own(root, "schema_version") === undefined) return value
   return own(root, "data")
-}
-
-/**
- * Whether the receipt's beads are closed with the landed merge sha, by the same read
- * `delivery_cleanup` makes. `open`: a bead is not closed (or lacks the sha) yet, which is
- * the one refusal that closing it fixes; `unknown`: the read or the classification failed.
- */
-export async function ledgerState(
-  receipt: LandingReceipt,
-  cwd: string,
-  receiptPath: string,
-  run: CliRunner = runCli,
-  timeoutMs: number = CLEANUP_BOUNDS.bdShowMs,
-  refReadMs: number = CLEANUP_BOUNDS.refReadMs,
-  git?: GitRunner,
-): Promise<"closed" | "open" | "unknown"> {
-  const failure = await verifyLedger(receipt, cwd, receiptPath, run, timeoutMs, refReadMs, git, process.env)
-  if (failure === null) return "closed"
-  return /^beads\.(?!ledgerActive)[^:]+:/.test(failure.reason) ? "open" : "unknown"
 }
 
 /**
@@ -1465,16 +1446,6 @@ function pathAbsence(path: string): Absence {
   } catch (error) {
     return (error as NodeJS.ErrnoException).code === "ENOENT" ? "absent" : "unknown"
   }
-}
-
-/**
- * Whether the worktree named by every path in `targets` is provably gone, read as an already-cleaned receipt's is:
- * none of them registered in `cwd`'s worktree list and each absent on disk, the disk read after the list.
- */
-export async function worktreeAbsence(cwd: string, targets: readonly string[], run: CliRunner = runCli, refReadMs = CLEANUP_BOUNDS.refReadMs): Promise<Absence> {
-  const listed = await readWorktrees(cwd, run, refReadMs)
-  const registration: Absence = !Array.isArray(listed) ? "unknown" : targets.some((target) => registeredRecord(listed, target) !== null) ? "present" : "absent"
-  return targets.map(pathAbsence).reduce(targetAbsence, registration)
 }
 
 async function localRefAbsence(

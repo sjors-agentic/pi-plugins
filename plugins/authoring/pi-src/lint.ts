@@ -19,13 +19,13 @@ import { writeTargets } from "@srobroek/pi-lib/tool-targets"
 const REPOSITORY_MARKER = ".git"
 
 /** Directories a directory walk never enters: version control and installed dependencies hold no authored assets. */
-export const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set([".git", "node_modules"])
+const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set([".git", "node_modules"])
 
 /** The tools whose successful calls auto-lint follows. */
-export const AUTO_LINT_TOOLS: ReadonlySet<string> = new Set(["write", "edit"])
+const AUTO_LINT_TOOLS: ReadonlySet<string> = new Set(["write", "edit"])
 
 /** The settings key under which pi's user settings carry this plugin's options. */
-export const SETTINGS_KEY = "authoring"
+const SETTINGS_KEY = "authoring"
 
 /** The Unicode spaces pi's file tools read as a plain space (`UNICODE_SPACES` in pi's `utils/paths.js`). */
 const UNICODE_SPACES = /[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g
@@ -133,7 +133,7 @@ export function lintTargets(paths: readonly string[], cwd: string): LintTargets 
 }
 
 /** The file whose presence at a repository root marks a harness-plugins-style repository. */
-export const HARNESS_KIT_CONFIG = "harness-kit.json"
+const HARNESS_KIT_CONFIG = "harness-kit.json"
 
 /**
  * Whether `file`, relative to its repository root, lies in an authored source tree of a
@@ -196,7 +196,7 @@ function shown(file: string, cwd: string): string {
 }
 
 /** One finding as one line: `path:line severity rule: message`. */
-export function formatFinding(finding: Finding, cwd: string): string {
+function formatFinding(finding: Finding, cwd: string): string {
   return `${shown(finding.file, cwd)}:${finding.line} ${finding.severity} ${finding.rule}: ${finding.message}`
 }
 

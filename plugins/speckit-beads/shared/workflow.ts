@@ -10,7 +10,7 @@ import { existsSync } from "node:fs"
 import { isAbsolute, join, relative, sep } from "node:path"
 
 /** Agents with their own SpecKit prompt; the workflow text would only repeat it. */
-export const OWN_PROMPT_AGENTS: readonly string[] = ["speckit-sync", "speckit-verify"]
+const OWN_PROMPT_AGENTS: readonly string[] = ["speckit-sync", "speckit-verify"]
 
 export function usesSpeckit(directory: string): boolean {
   return existsSync(join(directory, ".specify"))

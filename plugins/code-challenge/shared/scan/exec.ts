@@ -13,7 +13,7 @@ export type ExecRun =
   | { kind: "overflow"; stream: "stdout" | "stderr"; stdout: string; stderr: string }
   | { kind: "read-error"; stream: "stdout" | "stderr"; reason: string; stdout: string; stderr: string }
 
-export type ExecOptions = {
+type ExecOptions = {
   cwd: string
   timeoutMs: number
   signal?: AbortSignal

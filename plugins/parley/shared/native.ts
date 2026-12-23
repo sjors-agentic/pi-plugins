@@ -4,7 +4,7 @@ import type { Question } from "./questions.ts"
 import type { RoundResult } from "./rounds.ts"
 
 /** One asked question in the built-in question tool's wording. */
-export interface NativeEntry {
+interface NativeEntry {
   readonly question: string
   readonly answer: readonly string[]
   readonly note?: string
@@ -15,7 +15,7 @@ export interface NativeEntry {
  * The built-in tool's model text, verbatim, followed by parley's extras on their own lines:
  * one `Note on "…": …` per note and a `Deferred: …` line for questions the user put off.
  */
-export function nativeText(entries: readonly NativeEntry[]): string {
+function nativeText(entries: readonly NativeEntry[]): string {
   const formatted = entries
     .map((entry) => `"${entry.question}"="${entry.answer.length ? entry.answer.join(", ") : "Unanswered"}"`)
     .join(", ")

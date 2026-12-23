@@ -1,7 +1,7 @@
 import { capText, median } from "./audit-util.ts"
 import type { FailureKind, TestCase } from "./junit.ts"
 
-export type ReportState = "used" | "unreadable"
+type ReportState = "used" | "unreadable"
 
 /** One report, in run order. `exitCode` is what the caller observed for that run, when it said. */
 export type RunRecord = {
@@ -19,7 +19,7 @@ export type RunRecord = {
   stderrLines?: number
 }
 
-export type TestStats = {
+type TestStats = {
   id: string
   passed: number
   failed: number
@@ -32,9 +32,9 @@ export type TestStats = {
   otherFailures: number
 }
 
-export type OrderDependentStats = TestStats & { failedModes: string[] }
+type OrderDependentStats = TestStats & { failedModes: string[] }
 
-export type RunStats = {
+type RunStats = {
   run: number
   mode?: string
   fileBytes?: number
@@ -45,13 +45,13 @@ export type RunStats = {
 }
 
 /** Defaults: a run is noisy above this many stderr lines or this many report bytes. */
-export const NOISY_STDERR_LINES = 1000
-export const NOISY_FILE_BYTES = 5_000_000
+const NOISY_STDERR_LINES = 1000
+const NOISY_FILE_BYTES = 5_000_000
 
 export type SummaryOptions = { noisyStderrLines?: number; noisyFileBytes?: number }
 
 /** A mode counts as shuffled when its name says shuffle or random; any other mode is the unshuffled baseline. */
-export const isShuffledMode = (mode: string | undefined): boolean => mode !== undefined && /shuffle|random/i.test(mode)
+const isShuffledMode = (mode: string | undefined): boolean => mode !== undefined && /shuffle|random/i.test(mode)
 
 export type RepeatSummary = {
   runs: number

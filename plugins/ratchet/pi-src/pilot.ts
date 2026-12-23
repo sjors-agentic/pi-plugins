@@ -12,8 +12,8 @@ import { checkSpendLimitPriceable, type ModelPrice, totalSpend } from "./engine/
 import { runMeasurement } from "./runner.ts"
 import { type ApprovedInputs, checkoutApproved, type RunWorkspace, restoreBranch } from "./workspace.ts"
 
-export const PILOT_MAX_CASES = 5
-export const PILOT_MAX_REPS = 3
+const PILOT_MAX_CASES = 5
+const PILOT_MAX_REPS = 3
 
 export type PilotOptions = {
   config: RunConfig
@@ -49,7 +49,7 @@ export type PilotResult =
   | { ok: false; errors: string[] }
 
 /** Up to `max` cases, spread evenly over the list. */
-export function pilotCases(cases: readonly string[], max = PILOT_MAX_CASES): string[] {
+function pilotCases(cases: readonly string[], max = PILOT_MAX_CASES): string[] {
   if (cases.length <= max) return [...cases]
   return Array.from({ length: max }, (_, i) => cases[Math.floor((i * cases.length) / max)] as string)
 }

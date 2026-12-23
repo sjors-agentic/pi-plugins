@@ -3,7 +3,7 @@ import { extname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { readText } from "./read.ts"
 import { LANGUAGES, type Language } from "./types.ts"
 
-export const SKIP_DIRS = new Set([".git", "node_modules", "dist", "target", ".venv", "venv", "__pycache__"])
+const SKIP_DIRS = new Set([".git", "node_modules", "dist", "target", ".venv", "venv", "__pycache__"])
 
 const EXTENSION_LANGUAGE: Record<string, Language> = {
   ".ts": "ts",
@@ -76,9 +76,9 @@ function walk(dir: string, root: string, out: Set<string>): void {
 }
 
 /** Language detection outside git reads at most this many files and directory entries, and descends at most this many directory levels. */
-export const MAX_SAMPLE_FILES = 5000
-export const MAX_SAMPLE_ENTRIES = 20000
-export const MAX_SAMPLE_DEPTH = 6
+const MAX_SAMPLE_FILES = 5000
+const MAX_SAMPLE_ENTRIES = 20000
+const MAX_SAMPLE_DEPTH = 6
 
 /** The files a sample found, and why it stopped short of the whole tree (null when it saw all of it). */
 export type Sample = { files: string[]; partial: string | null }

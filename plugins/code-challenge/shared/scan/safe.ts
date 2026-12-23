@@ -27,7 +27,7 @@ export function writeFileNoFollow(path: string, data: string): void {
 }
 
 /** The lock file in a run directory that keeps two `challenge_scan` calls from writing the same `scan/` at once. */
-export const RUN_LOCK = ".lock"
+const RUN_LOCK = ".lock"
 
 /** An unparsable lock (its creator died between creating and writing it) is stale after this long. */
 const EMPTY_LOCK_GRACE_MS = 10_000

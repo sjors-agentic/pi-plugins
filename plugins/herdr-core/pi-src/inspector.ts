@@ -18,7 +18,7 @@ import { homedir } from "node:os"
 import * as path from "node:path"
 
 /** The pi-subagents inspector types this provider uses (pi-subagents/inspectors, registration protocol v1). */
-export interface InspectorTarget {
+interface InspectorTarget {
   runId: string
   asyncDir: string
   index?: number
@@ -39,10 +39,10 @@ export interface InspectorLaunch {
   allowStop: boolean
   sessionRoots: string[]
 }
-export interface InspectorParams {
+interface InspectorParams {
   focus?: boolean
 }
-export interface InspectorResult {
+interface InspectorResult {
   content: { type: "text"; text: string }[]
   isError?: true
   details: { mode: "management"; results: [] }
@@ -56,9 +56,9 @@ export interface InspectorPlugin {
   close?(context: InspectorContext): Promise<InspectorResult>
 }
 
-export const PLUGIN_NAME = "hc"
-export const LABEL_SPACE = "herdr.space"
-export const LABEL_TAB = "herdr.tab"
+const PLUGIN_NAME = "hc"
+const LABEL_SPACE = "herdr.space"
+const LABEL_TAB = "herdr.tab"
 /** Marks the side terminal, with the parent terminal's address as its value. */
 export const LABEL_INSPECTOR = "pi.inspector"
 
@@ -83,7 +83,7 @@ export type HostTarget = {
 }
 
 /** Written to `<asyncDir>/inspectors/hc[-<index>].json`; `owns`, `status` and `close` read it. */
-export type Binding = {
+type Binding = {
   schemaVersion: 1
   kind: "hc-inspector"
   runId: string
@@ -158,7 +158,7 @@ export function readHostTarget(file: string): HostTarget | undefined {
   return parseHostTarget(parseJsonText(readText(file)))
 }
 
-export function parseBinding(value: object | undefined): Binding | undefined {
+function parseBinding(value: object | undefined): Binding | undefined {
   if (!value) return undefined
   const b = value as Record<string, unknown>
   if (b.schemaVersion !== 1 || b.kind !== "hc-inspector") return undefined
@@ -170,7 +170,7 @@ export function parseBinding(value: object | undefined): Binding | undefined {
 }
 
 /** The binding for exactly this target: same run, same child, same run directory. */
-export function readBindingForTarget(target: InspectorTarget): Binding | undefined {
+function readBindingForTarget(target: InspectorTarget): Binding | undefined {
   const binding = parseBinding(parseJsonText(readText(bindingPath(target.asyncDir, target.index))))
   if (!binding || binding.runId !== target.runId || binding.childIndex !== target.index) return undefined
   try {
@@ -181,7 +181,7 @@ export function readBindingForTarget(target: InspectorTarget): Binding | undefin
   return binding
 }
 
-export function parseHostTarget(value: object | undefined): HostTarget | undefined {
+function parseHostTarget(value: object | undefined): HostTarget | undefined {
   if (!value) return undefined
   const t = value as Record<string, unknown>
   if (typeof t.seq !== "string" || typeof t.runId !== "string" || typeof t.cwd !== "string" || typeof t.executable !== "string") return undefined
@@ -334,7 +334,7 @@ async function closeInspector(hc: Hc, context: InspectorContext): Promise<Inspec
 }
 
 /** The stderr of an hc run; when hc printed nothing but the run failed (missing binary, timeout), the error's own message. */
-export function execHcStderr(stderr: string, error: Error | null): string {
+function execHcStderr(stderr: string, error: Error | null): string {
   if (stderr || !error) return stderr
   return error.message.slice(0, 1000)
 }

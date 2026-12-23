@@ -15,14 +15,6 @@ import { tokenizeShell } from "@srobroek/pi-lib/shell-tokenizer"
 
 export type InstallKind = "skills-cli" | "smithery" | "pipe-to-shell"
 
-export type Evaluation = {
-  readonly action: string
-  readonly resources: ReadonlyArray<string>
-  readonly metadata?: Record<string, unknown>
-  effect: "allow" | "deny" | "ask"
-  message?: string
-}
-
 const SEPARATORS: ReadonlySet<string> = new Set([";", "&", "|", "\n", "(", ")", "$("])
 const SHELLS: ReadonlySet<string> = new Set(["bash", "sh", "zsh", "dash", "ksh", "fish"])
 const FETCHERS: ReadonlySet<string> = new Set(["curl", "wget", "fetch", "http", "https", "xh", "aria2c"])
@@ -53,7 +45,7 @@ export const MESSAGES: Record<InstallKind, string> = {
 const base = (word: string) => word.slice(word.lastIndexOf("/") + 1)
 
 /** `skills@latest` → `skills`; `@smithery/cli@1.2.0` → `@smithery/cli`. */
-export function packageName(spec: string): string {
+function packageName(spec: string): string {
   const at = spec.indexOf("@", 1)
   return at > 0 ? spec.slice(0, at) : spec
 }
@@ -117,7 +109,7 @@ function shellArgs(argv: readonly string[]): string[] | undefined {
 }
 
 /** A shell that reads its script from stdin: no script operand, or `-s`. */
-export function readsStdin(argv: readonly string[]): boolean {
+function readsStdin(argv: readonly string[]): boolean {
   const args = shellArgs(argv)
   if (!args) return false
   if (args.includes("-s") || args.includes("-")) return true
@@ -158,7 +150,7 @@ function segments(command: string): Segment[] {
 }
 
 /** The install kind of a whole command line, or `undefined` when it installs nothing guarded. */
-export function installKind(command: string, depth = 0): InstallKind | undefined {
+function installKind(command: string, depth = 0): InstallKind | undefined {
   if (depth > MAX_DEPTH || !command.trim()) return undefined
   const parts = segments(command)
   for (const [index, part] of parts.entries()) {
@@ -207,14 +199,4 @@ export function evaluationKind(resources: readonly string[], metadata?: Record<s
     if (fetches && shell) return "pipe-to-shell"
   }
   return undefined
-}
-
-/** Ask before a guarded install; leave a deny alone and keep a configured prompt's own message. */
-export function guardInstall(evaluation: Evaluation): void {
-  if (evaluation.action !== "shell" || evaluation.effect === "deny") return
-  const kind = evaluationKind(evaluation.resources, evaluation.metadata)
-  if (!kind) return
-  if (evaluation.effect === "ask" && evaluation.message) return
-  evaluation.effect = "ask"
-  evaluation.message = MESSAGES[kind]
 }

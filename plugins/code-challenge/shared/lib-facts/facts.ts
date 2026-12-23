@@ -24,7 +24,7 @@ export type Collector = { http: Http; token: () => Promise<string | undefined>; 
 const MONTH_MS = 30.4375 * 24 * 60 * 60 * 1000
 
 /** Releases in the last 12 and 24 months and the months since the newest, from deps.dev publish dates. */
-export function cadence(versions: readonly VersionEntry[], now: Date): PackageFacts["releases"] {
+function cadence(versions: readonly VersionEntry[], now: Date): PackageFacts["releases"] {
   const times = versions.flatMap((v) => (v.publishedAt ? [Date.parse(v.publishedAt)] : [])).filter(Number.isFinite)
   if (times.length === 0) return null
   const within = (months: number) => times.filter((t) => now.getTime() - t <= months * MONTH_MS).length
@@ -36,7 +36,7 @@ export function cadence(versions: readonly VersionEntry[], now: Date): PackageFa
 }
 
 /** The default version, else the newest published. */
-export function pickLatest(versions: readonly VersionEntry[]): VersionEntry | undefined {
+function pickLatest(versions: readonly VersionEntry[]): VersionEntry | undefined {
   return (
     versions.find((v) => v.isDefault) ??
     [...versions].sort((a, b) => Date.parse(b.publishedAt ?? "") - Date.parse(a.publishedAt ?? "")).at(0)

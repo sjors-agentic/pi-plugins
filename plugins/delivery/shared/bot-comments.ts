@@ -29,7 +29,7 @@ import { type Bound, parse } from "./approval.ts"
 import type { CliRunner } from "./forge-adapter.ts"
 
 /** What an item is, the first part of its token: a conversation comment, a review body or a GitLab note. */
-export type BotItemKind = "comment" | "review" | "note"
+type BotItemKind = "comment" | "review" | "note"
 
 /** A bot's comment or review body that cannot be resolved and so is acknowledged by token. */
 export type BotItem = {

@@ -1,7 +1,7 @@
 import { isRecord } from "./guards.ts"
 import { isStructured, NEW_KINDS, type StructuredConfig, validateStructuredQuestion } from "./structured.ts"
 
-export const PHASE_ONE_KINDS = [
+const PHASE_ONE_KINDS = [
   "pick_one",
   "show_options",
   "pick_many",
@@ -12,7 +12,7 @@ export const PHASE_ONE_KINDS = [
   "review",
 ] as const
 
-export const PHASE_TWO_KINDS = [
+const PHASE_TWO_KINDS = [
   "rate",
   "thumbs",
   "emoji_react",
@@ -23,15 +23,15 @@ export const PHASE_TWO_KINDS = [
 ] as const
 
 export const KINDS = [...PHASE_ONE_KINDS, ...PHASE_TWO_KINDS, ...NEW_KINDS] as const
-export type Kind = (typeof KINDS)[number]
+type Kind = (typeof KINDS)[number]
 
-export const OPTION_KINDS: ReadonlySet<Kind> = new Set(["pick_one", "show_options", "pick_many", "rank", "rate"])
+const OPTION_KINDS: ReadonlySet<Kind> = new Set(["pick_one", "show_options", "pick_many", "rank", "rate"])
 
 export const DEFAULT_EMOJIS = ["👍", "👎", "🎉", "🤔", "❤️", "🚀"] as const
 
 export const MAX_QUESTIONS = 12
 
-export interface Option {
+interface Option {
   readonly id: string
   readonly label: string
   readonly description?: string
@@ -39,7 +39,7 @@ export interface Option {
   readonly cons?: readonly string[]
 }
 
-export interface Section {
+interface Section {
   readonly id: string
   readonly title: string
   readonly content: string
@@ -273,7 +273,7 @@ export function sliderBounds(question: Question) {
 }
 
 /** The `labels` entry at a slider value (min, max, or the midpoint), if any. */
-export function sliderAnchor(question: Question, value: number): string | undefined {
+function sliderAnchor(question: Question, value: number): string | undefined {
   const { min, max } = sliderBounds(question)
   const labels = question.labels
   if (!labels) return undefined
@@ -320,7 +320,7 @@ const CHOICE_SYNONYMS = {
  * The canonical confirm or thumbs choice ("yes"/"no", "up"/"down") a recommendation means, read from
  * a boolean, any letter case, or the question's own yes_label/no_label; `undefined` when it means neither.
  */
-export function canonicalChoice(
+function canonicalChoice(
   kind: "confirm" | "thumbs",
   value: unknown,
   labels: { yes?: unknown; no?: unknown } = {},

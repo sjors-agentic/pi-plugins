@@ -121,10 +121,10 @@ function git(cwd: string, args: readonly string[], opts: { allowFail?: boolean; 
   }
 }
 
-export type WorktreeEntry = { path: string; branch?: string; head?: string; detached: boolean }
+type WorktreeEntry = { path: string; branch?: string; head?: string; detached: boolean }
 
 /** Registered worktrees of `repo`, main first. Parsed from NUL-delimited output, so odd paths survive. */
-export function registeredWorktrees(repo: string): WorktreeEntry[] {
+function registeredWorktrees(repo: string): WorktreeEntry[] {
   const out = git(repo, ["worktree", "list", "--porcelain", "-z"], { raw: true })
   const entries: WorktreeEntry[] = []
   let current: WorktreeEntry | undefined
@@ -208,10 +208,10 @@ export function createRunWorkspace(opts: {
 }
 
 /** What `run.json` records when a run is created. */
-export type RunInfo = { run: string; branch: string; createdAt: string; identity: WorktreeIdentity }
+type RunInfo = { run: string; branch: string; createdAt: string; identity: WorktreeIdentity }
 
 /** The run identity file in a run's durable directory. */
-export const RUN_FILE = "run.json"
+const RUN_FILE = "run.json"
 
 /**
  * Resume an existing run. The run directory must exist and its `run.json` must name this run, and the
@@ -289,7 +289,7 @@ export function saveAttemptRef(ws: RunWorkspace, n: number, sha: string): string
 const real = (p: string): string => realpathSync(p)
 
 /** The first `.git` (directory or file) below `root`, not counting root's own. Symlinks are not followed. */
-export function findNestedGit(root: string): string | undefined {
+function findNestedGit(root: string): string | undefined {
   const stack = [root]
   while (stack.length > 0) {
     const dir = stack.pop() as string
@@ -448,7 +448,7 @@ export function committedFiles(ws: RunWorkspace, from: string, to: string): stri
 }
 
 /** A glob with `**` inside a segment, such as `graders/**.py`. Only a segment that is exactly `**` is supported. */
-export const hasEmbeddedDoubleStar = (glob: string): boolean => glob.split("/").some((seg) => seg.includes("**") && seg !== "**")
+const hasEmbeddedDoubleStar = (glob: string): boolean => glob.split("/").some((seg) => seg.includes("**") && seg !== "**")
 
 // `*` stays inside a path segment, a double star crosses segments (and `a/<double star>/b` also matches `a/b`), `?` is one character.
 export function globToRegExp(glob: string): RegExp {
@@ -627,7 +627,7 @@ export type ApprovedInputs = {
 }
 
 /** True when `ancestor` is `commit` or one of its ancestors. */
-export function isAncestor(ws: RunWorkspace, ancestor: string, commit: string): boolean {
+function isAncestor(ws: RunWorkspace, ancestor: string, commit: string): boolean {
   try {
     execFileSync("git", ["merge-base", "--is-ancestor", ancestor, commit], { cwd: ws.path, stdio: "ignore", env: cleanEnv() })
     return true

@@ -6,7 +6,7 @@
  * references in the body resolve against the skill's own directory.
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, } from "node:fs"
 import { join } from "node:path"
 
 export type SkillFile = {

@@ -1,19 +1,19 @@
 import { DEPTHS, type Depth } from "./lenses.ts"
 
 export const COMMAND = "code-challenge"
-export const SKILL = "code-challenge"
+const SKILL = "code-challenge"
 
 export const COMMAND_DESCRIPTION = "challenge code for simplification, performance and structure: [auto] [quick|standard|deep] [target]"
 
 const LOAD_SKILL = `Read the \`${SKILL}\` skill and follow it.`
 
-export type Invocation = { autonomous: boolean; depth: Depth | undefined; target: string }
+type Invocation = { autonomous: boolean; depth: Depth | undefined; target: string }
 
 /**
  * Read `[auto] [quick|standard|deep] [target ...]`. The two keywords are recognised only at the
  * front, in either order; everything after them is the target, which may be empty.
  */
-export function parseInvocation(args: string): Invocation {
+function parseInvocation(args: string): Invocation {
   const words = args.trim().split(/\s+/).filter(Boolean)
   let autonomous = false
   let depth: Depth | undefined

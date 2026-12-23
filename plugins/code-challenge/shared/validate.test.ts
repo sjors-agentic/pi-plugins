@@ -9,9 +9,6 @@ import { MAX_RUN_FILE_BYTES, validateRun } from "./validate.ts"
 // git init + rev-parse measured at ~60 ms each on a loaded machine; 30 s leaves ample headroom.
 setDefaultTimeout(30_000)
 
-type Execute = (input: unknown, context: unknown) => Promise<{ content: string; metadata: { ok: boolean; errors?: string[] } }>
-const call = { sessionID: "ses_1", agent: "build", messageID: "msg_1", id: "call_1", signal: new AbortController().signal }
-
 const report = {
   run_id: "20261120-101200-http",
   target: "src/http.ts",

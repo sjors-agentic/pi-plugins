@@ -7,19 +7,12 @@ export const TEST_SUMMARIZE_TOOL = "quality_test_summarize"
 export const TEST_COMPARE_TOOL = "quality_test_compare"
 export const MAX_REPORTS = 50
 
-export type TestAuditOptions = { enabled: true } | undefined
-
-/** `testAudit: false` turns both tools off. */
-export function parseTestAuditOptions(options: Readonly<Record<string, unknown>>): TestAuditOptions {
-  return options.testAudit === false ? undefined : { enabled: true }
-}
-
-export type SummarizeInput = { reports: string[]; exitCodes?: Array<number | null>; modes?: string[]; noisyStderrLines?: number; noisyFileBytes?: number }
+type SummarizeInput = { reports: string[]; exitCodes?: Array<number | null>; modes?: string[]; noisyStderrLines?: number; noisyFileBytes?: number }
 
 export const MAX_MODE_LENGTH = 60
 
 /** Validate the tool input; a string result is the error to return. */
-export function parseSummarizeInput(input: unknown): SummarizeInput | string {
+function parseSummarizeInput(input: unknown): SummarizeInput | string {
   const raw = (input ?? {}) as Record<string, unknown>
   const { reports, exitCodes, modes, noisyStderrLines, noisyFileBytes } = raw
   if (!Array.isArray(reports) || reports.length < 1 || reports.length > MAX_REPORTS || reports.some((r) => typeof r !== "string" || r === ""))

@@ -11,7 +11,7 @@ import { createHash } from "node:crypto"
 import { parseVerdictLine, type Verdict } from "@srobroek/pi-lib/review-verdict"
 
 export const REVIEW_AGENT = "code-reviewer"
-export const REVIEW_SOURCE = "autopilot"
+const REVIEW_SOURCE = "autopilot"
 
 /**
  * The tool actions a reviewer session is denied: file writes and the shell (pi's `edit`, `write`
@@ -20,7 +20,7 @@ export const REVIEW_SOURCE = "autopilot"
 export const REVIEWER_DENIED_ACTIONS: readonly string[] = ["edit", "write", "bash", "shell", "subagent", "autopilot_*"]
 
 /** How long a reviewer may take, from the pointer's `at`, before the plugin interrupts it. */
-export const REVIEW_DEADLINE_MS = 30 * 60_000
+const REVIEW_DEADLINE_MS = 30 * 60_000
 
 /** The largest diff the prompt carries; a bigger round is refused, never truncated. */
 export const MAX_REVIEW_DIFF_BYTES = 256 * 1024
@@ -34,7 +34,7 @@ export const hashText = (data: string | Buffer): string => createHash("sha256").
 export type ReviewPointer = { pr: string; sha: string; session: string; nonce: string; promptHash: string; manifestHash: string; at: number }
 
 /** The verdict derived from the host's record of the reviewer. */
-export type ReviewRecord = { pr: string; sha: string; verdict: Verdict; reviewerSession: string; at: number }
+type ReviewRecord = { pr: string; sha: string; verdict: Verdict; reviewerSession: string; at: number }
 
 export type ReviewResolution = { state: "pending" } | { state: "expired" } | { state: "void"; reason: string } | { state: "done"; record: ReviewRecord }
 

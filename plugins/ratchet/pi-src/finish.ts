@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process"
 import type { PrSetting } from "./config.ts"
 import { sanitizedEnv } from "./workspace.ts"
 
-export type CmdResult = { code: number; stdout: string; stderr: string }
+type CmdResult = { code: number; stdout: string; stderr: string }
 export type CmdRunner = (cmd: string, args: string[], cwd: string, env?: Record<string, string>) => CmdResult
 export type Forge = "gh" | "glab"
 
@@ -44,7 +44,7 @@ export function parseRemote(remoteUrl: string): { host: string; path: string; sc
 }
 
 /** The host the forge CLI is bound to, or why it cannot be named without ambiguity. */
-export function forgeHost(p: { host: string; scheme: string; port?: string }, _forge: Forge): { ok: true; host: string } | { ok: false; reason: string } {
+function forgeHost(p: { host: string; scheme: string; port?: string }, _forge: Forge): { ok: true; host: string } | { ok: false; reason: string } {
   if (p.scheme === "http") return { ok: false, reason: `the remote uses plain http on ${p.host}; the forge CLI host cannot be named unambiguously` }
   if (p.scheme === "https") return { ok: true, host: p.port ? `${p.host}:${p.port}` : p.host }
   // ssh, git or scp form: the port is the ssh port, not the web port. Port 22 is the ssh default, so it names nothing.

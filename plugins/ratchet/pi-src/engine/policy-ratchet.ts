@@ -62,7 +62,7 @@ export type PolicyInput = {
   allowDown?: boolean
 }
 
-export type ReasonCode =
+type ReasonCode =
   | "missing_slots"
   | "gate_false"
   | "guard_over_budget"
@@ -77,7 +77,7 @@ export type ReasonCode =
 /** One reason. `fromTest` marks text that reveals the test split; show `redacted` to the analyzer. */
 export type Reason = { code: ReasonCode; text: string; fromTest: boolean; redacted: string }
 
-export type GuardReport = { name: string; check: GuardCheck }
+type GuardReport = { name: string; check: GuardCheck }
 
 export type Decision = {
   action: "keep" | "revert" | "rerun" | "refused"

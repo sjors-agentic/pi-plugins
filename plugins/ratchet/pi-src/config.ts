@@ -10,7 +10,7 @@ import { type Direction, defaultDirection, type MetricRole, PRESET_NAMES, type P
 import type { ModelPrice } from "./engine/spend.ts"
 import { DEFAULT_STOP, parseDuration, type StopConfig } from "./engine/stop.ts"
 
-export type MetricConfig = {
+type MetricConfig = {
   name: string
   role: MetricRole
   direction: Direction
@@ -34,7 +34,7 @@ export type FrontierConfig = {
   banditMinChildren: number
 }
 
-export const DEFAULT_FRONTIER: FrontierConfig = { cap: 5, parent: "least-explored", remeasureEvery: 5, banditMinChildren: 2 }
+const DEFAULT_FRONTIER: FrontierConfig = { cap: 5, parent: "least-explored", remeasureEvery: 5, banditMinChildren: 2 }
 
 /** The frontier settings of a config, with defaults for a config file written before they existed. */
 export const frontierSettings = (c: { frontier?: Partial<FrontierConfig> }): FrontierConfig => ({ ...DEFAULT_FRONTIER, ...c.frontier })
@@ -64,7 +64,7 @@ export type RunConfig = {
   prices: Record<string, ModelPrice>
 }
 
-export type RawConfig = {
+type RawConfig = {
   run?: unknown
   goal?: unknown
   command?: unknown

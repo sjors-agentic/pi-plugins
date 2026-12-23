@@ -53,7 +53,7 @@ export function resolveBudget(budget: Budget, baselineMean: number): ResolvedBud
   return { ok: true, limit, scale }
 }
 
-export type GuardSplitCheck = {
+type GuardSplitCheck = {
   split: string
   /** Point loss against the baseline; positive is worse. */
   loss: number

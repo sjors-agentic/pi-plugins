@@ -109,7 +109,7 @@ async function pluginTools(root: string, plugin: string): Promise<{ tools: ToolI
   return { tools, problems }
 }
 
-export async function checkPlugins(root: string): Promise<Finding[]> {
+async function checkPlugins(root: string): Promise<Finding[]> {
   const findings: Finding[] = []
   for (const plugin of readdirSync(root).sort()) {
     if (!existsSync(path.join(root, plugin, "package.json"))) continue

@@ -46,7 +46,7 @@ export type ResultSummary = {
 }
 
 /** One member of the trade-off table: its targets against the baseline, with the intervals when there are any. */
-export type FrontierRow = {
+type FrontierRow = {
   id: string
   variant: string
   sha: string

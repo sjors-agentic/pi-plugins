@@ -38,10 +38,8 @@
     "@srobroek/harness-kit": "1.13.1",
     "@types/bun": "1.4.5",
     "@types/spdx-expression-parse": "4.0.0",
-    "acorn": "8.19.2",
     "bun": "1.4.5",
     "fast-xml-parser": "5.12.1",
-    "jsonc-parser": "3.3.1",
     "pi-subagents": "0.90.0",
     "spdx-expression-parse": "5.0.0",
     "typescript": "7.0.2"

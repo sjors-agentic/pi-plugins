@@ -15,7 +15,7 @@ export type StopConfig = {
 
 export const DEFAULT_STOP: StopConfig = { plateau: 3, maxRounds: 20, maxWallMs: 8 * 3_600_000, maxUsd: null }
 
-export type StopRule = "plateau" | "max_rounds" | "max_wall" | "max_usd" | "unpriced_model"
+type StopRule = "plateau" | "max_rounds" | "max_wall" | "max_usd" | "unpriced_model"
 
 export type StopState = {
   mode: "ratchet" | "frontier"
@@ -31,7 +31,7 @@ export type StopState = {
   unpricedModels: readonly string[]
 }
 
-export type StopFired = { rule: StopRule; detail: string }
+type StopFired = { rule: StopRule; detail: string }
 
 export type StopResult = {
   stop: boolean

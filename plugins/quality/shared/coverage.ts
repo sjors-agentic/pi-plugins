@@ -8,7 +8,7 @@ export type CoverageFormat = "lcov" | "cobertura" | "gocover"
  * Every format reduces to counts, so LCOV, detailed Cobertura conditions and count-only Cobertura
  * compare line by line. `covered` may be fractional when a Cobertura condition is partly covered.
  */
-export type FileCoverage = {
+type FileCoverage = {
   lines: Map<number, boolean>
   branches: Map<number, { covered: number; total: number }>
   /** LCOV only: covered per `line,block,branch`, ORed across records. Present when the file has BRDA records. */
@@ -56,7 +56,7 @@ function addBranches(entry: FileCoverage, line: number, covered: number, total: 
   })
 }
 
-export function detectCoverageFormat(text: string): CoverageFormat | undefined {
+function detectCoverageFormat(text: string): CoverageFormat | undefined {
   const head = text.trimStart()
   if (head.startsWith("mode:")) return "gocover"
   if (head.startsWith("<")) return "cobertura"
@@ -65,7 +65,7 @@ export function detectCoverageFormat(text: string): CoverageFormat | undefined {
 }
 
 /** LCOV tracefile: `SF`, `DA:line,hits`, `BRDA:line,block,branch,taken|-`. */
-export function parseLcov(text: string, root?: string): CoverageReport {
+function parseLcov(text: string, root?: string): CoverageReport {
   const files = new Map<string, FileCoverage>()
   let current: FileCoverage | undefined
   let hasBranches = false
@@ -111,7 +111,7 @@ type Node = Record<string, unknown>
 const asNodes = (value: unknown): Node[] => (Array.isArray(value) ? value.filter((v) => typeof v === "object" && v !== null) : []) as Node[]
 
 /** Cobertura XML: `class@filename`, `line@number/hits`, `condition-coverage="50% (1/2)"` or `conditions`. */
-export function parseCobertura(text: string, root?: string): CoverageReport {
+function parseCobertura(text: string, root?: string): CoverageReport {
   const valid = XMLValidator.validate(text)
   if (valid !== true) throw new Error(`invalid Cobertura XML: ${valid.err.msg} (line ${valid.err.line})`)
   const doc = xml.parse(text) as { coverage?: Node }
@@ -148,7 +148,7 @@ export function parseCobertura(text: string, root?: string): CoverageReport {
 }
 
 /** Go cover profile: `mode:` header then `file:l.c,l.c statements count`; lines only, no branches. */
-export function parseGoCover(text: string, root?: string): CoverageReport {
+function parseGoCover(text: string, root?: string): CoverageReport {
   const files = new Map<string, FileCoverage>()
   for (const raw of text.split(/\r?\n/)) {
     const m = /^(.+):(\d+)\.\d+,(\d+)\.\d+ \d+ (\d+)$/.exec(raw.trim())
@@ -172,9 +172,9 @@ export function parseCoverage(text: string, format: CoverageFormat | undefined, 
   return parseGoCover(text, root)
 }
 
-export type Totals = { covered: number; total: number; percent: number }
+type Totals = { covered: number; total: number; percent: number }
 
-export type FileLoss = { file: string; lines: number[]; branches: string[]; lostLineCount: number; lostBranchCount: number }
+type FileLoss = { file: string; lines: number[]; branches: string[]; lostLineCount: number; lostBranchCount: number }
 
 export type CoverageComparison = {
   kind: "coverage"

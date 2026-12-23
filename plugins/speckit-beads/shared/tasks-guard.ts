@@ -65,7 +65,7 @@ export function commandMentionsTasksMd(command: string): boolean {
 }
 
 /** The repository a tasks.md path belongs to: the directory holding its `specs/`. */
-export function repoOf(path: string): string {
+function repoOf(path: string): string {
   return dirname(dirname(dirname(path)))
 }
 

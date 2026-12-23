@@ -12,7 +12,7 @@ import type { Direction, MetricRole } from "./rigor.ts"
 import { failedGates as failedGateNames, missingSlots, perCaseMeans, type ResultRow, type Slot } from "./rows.ts"
 import { type Comparison, confidenceInterval, hasInterval, maxMagnitude, mean, orient, pairedCaseDifferences, pairedComparison, type SplitName, type TargetInput, welchComparison } from "./stats.ts"
 
-export type MetricSpec = { name: string; role: MetricRole; direction: Direction }
+type MetricSpec = { name: string; role: MetricRole; direction: Direction }
 
 export type GateSettings = {
   metrics: readonly MetricSpec[]
@@ -29,7 +29,7 @@ export type GateSettings = {
   budgets: Readonly<Record<string, number>>
 }
 
-export type SplitKey = SplitName | "all"
+type SplitKey = SplitName | "all"
 
 const splitCases = (s: GateSettings): [SplitKey, readonly string[]][] =>
   s.split ? [["train", s.split.train], ["test", s.split.test]] : [["all", s.cases]]

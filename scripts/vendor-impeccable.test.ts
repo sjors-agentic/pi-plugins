@@ -9,7 +9,6 @@ import {
   ALLOW_DOWNLOAD_ENV,
   addOverridesPointer,
   approvedDigest,
-  HARNESSES,
   IMPECCABLE_DESCRIPTION,
   IMPECCABLE_VERSION,
   mergeForms,

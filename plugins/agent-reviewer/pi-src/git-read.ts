@@ -11,7 +11,7 @@ import { GIT_READ_SUBCOMMANDS, gitReadArgs } from "./git-read-policy.ts"
 
 export const GIT_READ = "git_read"
 /** Bound on one read; a larger log or diff should be narrowed by range, path or `-n`. */
-export const GIT_READ_TIMEOUT_MS = 30_000
+const GIT_READ_TIMEOUT_MS = 30_000
 /** Pi's built-in tool output limit: stdout past it is cut and git is stopped. */
 export const GIT_READ_MAX_BYTES = 50 * 1024
 const MAX_STDERR_BYTES = 8 * 1024

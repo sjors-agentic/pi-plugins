@@ -24,11 +24,11 @@ import {
   type Timing,
 } from "./types.ts"
 
-export { detectLanguages, expandFiles } from "./files.ts"
+export { detectLanguages,  } from "./files.ts"
 export type { Exec }
 
 /** The first executable file called `name` on PATH (a name with a slash is taken as it is), or null. */
-export function whichOnPath(name: string): string | null {
+function whichOnPath(name: string): string | null {
   const candidates = name.includes("/") ? [name] : (process.env.PATH ?? "").split(delimiter).filter(Boolean).map((dir) => join(dir, name))
   for (const candidate of candidates) {
     try {
@@ -63,7 +63,7 @@ const ALLOW_CODE_HINT = `it runs only when the operator started the session with
 
 const DEFAULT_TIMEOUT_SECONDS = 120
 /** No caller can hold an analyzer longer than this. */
-export const MAX_TIMEOUT_SECONDS = 900
+const MAX_TIMEOUT_SECONDS = 900
 
 /** A run id is one path segment: a word character first, then word characters, dots and dashes, at most 64. */
 export function validRunId(runId: string): boolean {

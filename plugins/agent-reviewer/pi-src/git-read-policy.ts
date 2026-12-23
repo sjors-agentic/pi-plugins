@@ -16,7 +16,7 @@ export const GIT_READ_SUBCOMMANDS = [
   "ls-tree",
   "for-each-ref",
 ] as const
-export type GitReadSubcommand = (typeof GIT_READ_SUBCOMMANDS)[number]
+type GitReadSubcommand = (typeof GIT_READ_SUBCOMMANDS)[number]
 
 /** `args` is the argv after `git` and its global options: the subcommand, the forced guards, then the caller's arguments. */
 export type GitReadDecision = { allowed: true; args: string[] } | { allowed: false; reason: string }
@@ -81,7 +81,7 @@ const BRANCH_LIST_VALUE_OPTIONS: ReadonlySet<string> = new Set([
 /** `cat-file` prints one object's content (`-p`) or type (`-t`); `--batch`, `--filters` and `--textconv` are refused. */
 const CAT_FILE_MODES: ReadonlySet<string> = new Set(["-p", "-t"])
 
-export function isGitReadSubcommand(name: string): name is GitReadSubcommand {
+function isGitReadSubcommand(name: string): name is GitReadSubcommand {
   return (GIT_READ_SUBCOMMANDS as readonly string[]).includes(name)
 }
 

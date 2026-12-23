@@ -1,7 +1,7 @@
 import parse from "spdx-expression-parse"
 
 /** SPDX ids a dependency may carry without tripping the licence hard gate: permissive and weak copyleft. */
-export const ALLOWED_LICENCES: ReadonlySet<string> = new Set([
+const ALLOWED_LICENCES: ReadonlySet<string> = new Set([
   "MIT",
   "MIT-0",
   "Apache-2.0",
@@ -33,7 +33,7 @@ function satisfied(node: Node): boolean {
 }
 
 /** One SPDX expression, with grouping. An expression that does not parse is not allowed. */
-export function expressionAllowed(expression: string): boolean {
+function expressionAllowed(expression: string): boolean {
   try {
     return satisfied(parse(expression))
   } catch {

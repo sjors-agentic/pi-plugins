@@ -48,7 +48,7 @@ function collection(owner: unknown, key: string, where = key, allowNull = false)
 }
 
 /** A path as the root-relative form; analyzers report absolute, cwd-relative or root-relative paths. */
-export function relativeTo(root: string, file: string, cwd = root): string {
+function relativeTo(root: string, file: string, cwd = root): string {
   const abs = isAbsolute(file) ? file : resolve(cwd, file)
   const rel = relative(root, abs)
   return rel === "" ? "." : rel
@@ -282,7 +282,7 @@ function csvRow(row: string): string[] {
   return fields
 }
 
-export const LIZARD_LIMITS = { ccn: 10, nloc: 50, params: 5 } as const
+const LIZARD_LIMITS = { ccn: 10, nloc: 50, params: 5 } as const
 
 /** lizard CSV prints every function: NLOC,CCN,tokens,params,length,location,file,function,signature,start,end. */
 function lizard(text: string): Hit[] {

@@ -12,10 +12,6 @@ export const STATUS_DESCRIPTION =
 
 export const LOG_DESCRIPTION = "Append one validated entry (decision, blocker, issue, ambiguity, stop, progress, action) to the autopilot journal."
 
-export const REVIEW_DESCRIPTION =
-  "Start a plugin-run review of one PR head by a code-reviewer session; returns at once.\n" +
-  "Under --allow self-review a merge may rest on its APPROVE for that exact head; autopilot_status reports the verdict."
-
 export const COMMAND_DESCRIPTION = "Run this session unattended: /autopilot [scope] [flags] | resume | review | stop"
 
 export const STATUS_INPUT = {
@@ -40,16 +36,6 @@ export const STATUS_INPUT = {
       },
     },
     reason: { type: "string", description: "stop: why" },
-  },
-} as const
-
-export const REVIEW_INPUT = {
-  type: "object",
-  additionalProperties: false,
-  required: ["pr", "sha"],
-  properties: {
-    pr: { type: ["integer", "string"], description: "PR number" },
-    sha: { type: "string", description: "the full 40-digit head commit to review" },
   },
 } as const
 

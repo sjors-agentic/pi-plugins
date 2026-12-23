@@ -4,14 +4,13 @@ import type { Grant, RunOptions, Scope } from "./args.ts"
 import { type JournalEntry, parkedBeads } from "./journal.ts"
 import { holdsLane, type RootIdentity } from "./policy.ts"
 
-export const TICK_EVERY = "4 minutes"
 export const TICK_MS = 4 * 60_000
 export const STALL_MS = 12 * 60_000
-export const MAX_IDLE_TICKS = 6
-export const MAX_ATTEMPTS = 3
+const MAX_IDLE_TICKS = 6
+const MAX_ATTEMPTS = 3
 
 /** `stopping`: the stop is decided and its artifacts (summary, handoff bead) are being written; see `RunState.stop`. */
-export type Phase = "setup" | "running" | "stopping" | "stopped"
+type Phase = "setup" | "running" | "stopping" | "stopped"
 export type StallStep = "nudge" | "respawn" | "park"
 
 export type ChildState = {
@@ -77,7 +76,7 @@ export type Snapshot = {
   journal: JournalEntry[]
 }
 
-export type Action =
+type Action =
   | { kind: "nudge" | "respawn"; sessionID: string; title?: string }
   | { kind: "park"; item: string; reason: string }
   | { kind: "stop"; reason: string }
@@ -138,7 +137,7 @@ export function stallStep(child: Child, previous: ChildState | undefined, now: n
  * whose previous error entry for the same bead carries the same signature. An item is the bead,
  * or the signature when the entry names no bead. Each pair is seen once, when its second entry is new.
  */
-export function repeatedErrors(journal: readonly JournalEntry[], from: number): { item: string; error: string }[] {
+function repeatedErrors(journal: readonly JournalEntry[], from: number): { item: string; error: string }[] {
   const repeated: { item: string; error: string }[] = []
   const lastErrorByBead = new Map<string | undefined, string>()
   journal.forEach((entry, index) => {
@@ -154,7 +153,7 @@ export function repeatedErrors(journal: readonly JournalEntry[], from: number): 
  * `newEntries` are the journal entries since the previous tick. A goal scope has no beads of its own,
  * so the bead-based conditions apply to bead and queue scopes only, and only after a complete `bd` read.
  */
-export function stopReason(
+function stopReason(
   state: RunState,
   snapshot: Pick<Snapshot, "now" | "children" | "childrenComplete" | "beadsRead">,
   newEntries: readonly JournalEntry[],
@@ -262,7 +261,7 @@ export function tick(previous: RunState, snapshot: Snapshot): TickResult {
   }
 }
 
-export function describeAction(action: Action): string {
+function describeAction(action: Action): string {
   switch (action.kind) {
     case "nudge":
       return `nudge ${action.title ?? action.sessionID}`
@@ -276,7 +275,7 @@ export function describeAction(action: Action): string {
 }
 
 /** "1h12m", "45m", "0m". */
-export function formatRemaining(ms: number): string {
+function formatRemaining(ms: number): string {
   const minutes = Math.max(0, Math.floor(ms / 60_000))
   const hours = Math.floor(minutes / 60)
   return hours > 0 ? `${hours}h${String(minutes % 60).padStart(2, "0")}m` : `${minutes}m`
@@ -341,7 +340,7 @@ export function runIdFor(now: number, random: () => number = Math.random): strin
 }
 
 /** The run's recorded worktrees plus those of children not recorded yet. The first identity recorded for a real path stays: a replacement is not the same directory. */
-export function recordWorktrees(state: Pick<RunState, "worktrees">, children: readonly Pick<Child, "worktree">[]): RootIdentity[] {
+function recordWorktrees(state: Pick<RunState, "worktrees">, children: readonly Pick<Child, "worktree">[]): RootIdentity[] {
   const roots = new Map((state.worktrees ?? []).map((root) => [root.real, root]))
   for (const child of children) if (child.worktree !== undefined && !roots.has(child.worktree.real)) roots.set(child.worktree.real, child.worktree)
   return [...roots.values()].sort((a, b) => a.real.localeCompare(b.real))

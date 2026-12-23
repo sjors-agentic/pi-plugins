@@ -22,16 +22,16 @@ export const CHECK_IDS = [
   "release-slices",
 ] as const
 
-export type CheckId = (typeof CHECK_IDS)[number]
-export type Status = "pass" | "warn" | "fail" | "skip"
+type CheckId = (typeof CHECK_IDS)[number]
+type Status = "pass" | "warn" | "fail" | "skip"
 export type CheckOutcome = { status: Status; detail: string; fix: string | null }
-export type CheckResult = { id: CheckId } & CheckOutcome
+type CheckResult = { id: CheckId } & CheckOutcome
 export type Report = { ok: boolean; summary: string; checks: CheckResult[] }
 
 // A cold embedded store takes 30-50 s to open, so a shorter bound fails a healthy
 // ledger. 60 s covers that with headroom.
 export const DEFAULT_TIMEOUT_SECONDS = 60
-export const STALE_LEASE_LIMIT = 50
+const STALE_LEASE_LIMIT = 50
 const SETUP_RULE = "see the beads-guide skill's references/setup.md"
 export const BOOTSTRAP_FIX = "bd bootstrap --yes"
 export const INIT_FIX = "bd init --init-if-missing --skip-hooks --skip-agents"
@@ -126,7 +126,7 @@ function runGit(args: readonly string[], timeoutSeconds: number, deps: Preflight
   return deps.run(["git", ...args], timeoutSeconds, deps.env)
 }
 
-export function detailError(command: CommandResult): string {
+function detailError(command: CommandResult): string {
   if (command.timedOut) return timeoutDetail(command)
   for (const stream of [command.stderr, command.stdout] as unknown[]) {
     if (typeof stream === "string" && stream.trim() !== "") return stream.trim().replaceAll("\n", " ")
@@ -141,7 +141,7 @@ function result(status: Status, detail: string, fix: string | null = null): Chec
 const VERSION =
   /(?<![0-9A-Za-z])v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?(?![0-9A-Za-z.-])/
 
-export function versionFrom(text: unknown): Version | null {
+function versionFrom(text: unknown): Version | null {
   if (typeof text !== "string") return null
   const match = VERSION.exec(text)
   if (match === null) return null
@@ -160,7 +160,7 @@ function parseJson(text: unknown): JsonValue {
 const isDict = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value)
 
-export function rowsFrom(value: unknown): Array<Record<string, unknown>> | null {
+function rowsFrom(value: unknown): Array<Record<string, unknown>> | null {
   if (Array.isArray(value)) return value.every(isDict) ? value : null
   if (!isDict(value)) return null
   for (const key of ["items", "issues", "ready", "results", "data"]) {
@@ -200,7 +200,7 @@ const EXPIRY_NAMES = new Set([
 ])
 
 /** The first lease-expiry field anywhere in `item`: its raw value and the instant it names. */
-export function leaseExpiry(item: unknown): [unknown, Date] | null {
+function leaseExpiry(item: unknown): [unknown, Date] | null {
   if (isDict(item)) {
     for (const [key, child] of Object.entries(item)) {
       if (EXPIRY_NAMES.has(key.toLowerCase().replace(/[^a-z0-9]/g, ""))) {
@@ -222,7 +222,7 @@ export function leaseExpiry(item: unknown): [unknown, Date] | null {
 const OFFSET = /(?:[+-]\d{2}(?::?\d{2})?)$/
 
 /** Epoch seconds (or milliseconds) or an ISO 8601 text; a text without an offset is UTC. */
-export function parseTimestamp(value: unknown): Date | null {
+function parseTimestamp(value: unknown): Date | null {
   if (typeof value === "number") {
     let epoch = value
     if (epoch > 10_000_000_000) epoch /= 1000
@@ -360,7 +360,7 @@ function pathParts(text: string): string[] {
 const SERVER_MODES = new Set(["server", "shared", "proxied", "proxy", "sql-server", "global"])
 const EMBEDDED_MODES = new Set(["", "direct", "embedded", "local"])
 
-export async function checkStoreEmbedded(state: PreflightState, deps: PreflightDeps): Promise<CheckOutcome> {
+async function checkStoreEmbedded(state: PreflightState, deps: PreflightDeps): Promise<CheckOutcome> {
   const [value, command] = await loadInfo(state, deps)
   if (command.timedOut) return timeoutResult(command)
   if (command.returncode !== 0 || !isDict(value))
@@ -551,7 +551,7 @@ export async function checkRemoteSync(state: PreflightState, deps: PreflightDeps
 }
 
 /** How many findings a failed `release-slices` check names. */
-export const RELEASE_FINDINGS_SHOWN = 3
+const RELEASE_FINDINGS_SHOWN = 3
 
 /**
  * The value of `bd config get KEY --json`, or the outcome that stops the check. A read that fails
@@ -602,7 +602,7 @@ export async function checkReleaseSlices(state: PreflightState, deps: PreflightD
   return result("fail", `${findings.length} release-slice finding(s); first: ${shown}`, findings[0]?.fix ?? null)
 }
 
-export const CHECKS: Readonly<Record<CheckId, (state: PreflightState, deps: PreflightDeps) => Promise<CheckOutcome>>> = {
+const CHECKS: Readonly<Record<CheckId, (state: PreflightState, deps: PreflightDeps) => Promise<CheckOutcome>>> = {
   "bd-available": checkBdAvailable,
   "bd-version-supported": checkBdVersionSupported,
   "store-reachable": checkStoreReachable,
@@ -614,7 +614,7 @@ export const CHECKS: Readonly<Record<CheckId, (state: PreflightState, deps: Pref
   "release-slices": checkReleaseSlices,
 }
 
-export function summary(checks: readonly CheckOutcome[], elapsedSeconds?: number): string {
+function summary(checks: readonly CheckOutcome[], elapsedSeconds?: number): string {
   const counts: Record<Status, number> = { pass: 0, warn: 0, fail: 0, skip: 0 }
   for (const check of checks) counts[check.status]++
   const parts = [`${counts.pass} pass`, `${counts.warn} warn`, `${counts.fail} fail`]

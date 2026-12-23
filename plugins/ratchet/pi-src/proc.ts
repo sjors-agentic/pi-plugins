@@ -46,7 +46,7 @@ function statOf(proc: string, pid: number): { state: string; ppid: number } | un
 }
 
 /** A process that has exited but is not yet reaped holds nothing and is not a process any more for our purposes. */
-export function pidGone(pid: number, proc: string = PROC): boolean {
+function pidGone(pid: number, proc: string = PROC): boolean {
   const st = statOf(proc, pid)
   return st === undefined || st.state === "Z" || st.state === "X"
 }
@@ -145,7 +145,7 @@ export function worktreeHolders(root: string, proc: string = PROC): Holder[] {
 }
 
 /** The refusal text for `holders`, or undefined when none remain. */
-export function idleRefusal(root: string, holders: readonly Holder[]): string | undefined {
+function idleRefusal(root: string, holders: readonly Holder[]): string | undefined {
   if (holders.length === 0) return undefined
   const list = holders.map((h) => `${h.pid}${h.comm ? ` (${h.comm})` : ""} ${h.via === "cwd" ? "has its working directory in" : "has open"} ${h.path}`).join("; ")
   return `refusing to change the run worktree ${root}: ${holders.length} process${holders.length === 1 ? "" : "es"} still use it (${list}). Stop ${holders.length === 1 ? "it" : "them"}, then retry.`

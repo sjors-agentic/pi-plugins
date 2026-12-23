@@ -3,7 +3,7 @@ import { isAbsolute, relative, resolve, sep } from "node:path"
 
 
 /** The most characters a helper tool puts in its text result. */
-export const TEXT_CAP = 4000
+const TEXT_CAP = 4000
 
 
 /** Join lines and cut the result at `cap` characters, saying so. */
@@ -62,7 +62,7 @@ export function reportRoots(sessionDirectory: string, temporaryDirectory: string
   return [real(sessionDirectory), real(temporaryDirectory)]
 }
 
-export const MAX_REPORT_BYTES = 200 * 1024 * 1024
+const MAX_REPORT_BYTES = 200 * 1024 * 1024
 
 /**
  * Read a report. Relative paths resolve against the session directory. The file is resolved with
