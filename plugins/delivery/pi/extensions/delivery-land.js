@@ -1235,7 +1235,7 @@ import { resolve as resolve4 } from "path";
 // plugins/delivery/package.json
 var package_default = {
   name: "delivery",
-  version: "1.7.2",
+  version: "1.8.0",
   description: "Pull-request landing with merge proof and receipts, receipt-driven worktree cleanup, the orchestrator agent and the delivery-git-workflow skill for pi.",
   private: true,
   type: "module",

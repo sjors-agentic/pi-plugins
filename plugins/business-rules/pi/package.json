@@ -1,6 +1,6 @@
 {
   "name": "@srobroek/pi-business-rules",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Business rules as CEL: where the logic lives, host-code guards, rule tests, the rules CI gate, CEL gotchas and the cel-expr tools, in one skill.",
   "keywords": [
     "pi-package"

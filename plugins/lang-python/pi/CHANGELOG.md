@@ -87,6 +87,15 @@
 
 # Changelog
 
+## [0.14.3](https://github.com/sjors-agentic/pi-plugins/compare/lang-python--v0.14.2...lang-python--v0.14.3) (2026-12-23)
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+* **testing:** case-count budget, proptest vs bolero, standard snapshot tools ([#47](https://github.com/sjors-agentic/pi-plugins/issues/47)) ([df58682](https://github.com/sjors-agentic/pi-plugins/commit/df5868273a950dbdfe566c63d962c58f186206fa))
+* **toolchain:** placement tables per concern; affected-only tests on PRs ([#61](https://github.com/sjors-agentic/pi-plugins/issues/61)) ([d1b17b3](https://github.com/sjors-agentic/pi-plugins/commit/d1b17b3b271f697b6b3bee52e10939e49d383e47))
+
 ## [0.14.2](https://github.com/sjors-agentic/pi-plugins/compare/lang-python--v0.14.1...lang-python--v0.14.2) (2026-12-21)
 
 

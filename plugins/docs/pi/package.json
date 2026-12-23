@@ -1,6 +1,6 @@
 {
   "name": "@srobroek/pi-docs",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "Library and API documentation MCP server for pi: Context7.",
   "keywords": [
     "pi-package"

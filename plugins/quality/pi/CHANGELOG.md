@@ -160,6 +160,25 @@
 
 # Changelog
 
+## [0.26.0](https://github.com/sjors-agentic/pi-plugins/compare/quality--v0.25.6...quality--v0.26.0) (2026-12-23)
+
+
+### Features
+
+* **agent-reviewer:** one-pass review and pre-PR self-review ([#70](https://github.com/sjors-agentic/pi-plugins/issues/70)) ([893800f](https://github.com/sjors-agentic/pi-plugins/commit/893800f4d7401b32bfd959a4b09d70338d7d54b2))
+
+
+### Code Refactoring
+
+* remove dead code and unused dependencies ([#71](https://github.com/sjors-agentic/pi-plugins/issues/71)) ([ce235cf](https://github.com/sjors-agentic/pi-plugins/commit/ce235cf4b58a9e7badd798b5d746f59ef22b4402))
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+* **testing:** case-count budget, proptest vs bolero, standard snapshot tools ([#47](https://github.com/sjors-agentic/pi-plugins/issues/47)) ([df58682](https://github.com/sjors-agentic/pi-plugins/commit/df5868273a950dbdfe566c63d962c58f186206fa))
+* **toolchain:** placement tables per concern; affected-only tests on PRs ([#61](https://github.com/sjors-agentic/pi-plugins/issues/61)) ([d1b17b3](https://github.com/sjors-agentic/pi-plugins/commit/d1b17b3b271f697b6b3bee52e10939e49d383e47))
+
 ## [0.25.6](https://github.com/sjors-agentic/pi-plugins/compare/quality--v0.25.5...quality--v0.25.6) (2026-12-21)
 
 

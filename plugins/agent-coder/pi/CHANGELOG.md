@@ -149,6 +149,18 @@
 
 # Changelog
 
+## [0.24.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-coder--v0.23.0...agent-coder--v0.24.0) (2026-12-23)
+
+
+### Features
+
+* **agent-reviewer:** one-pass review and pre-PR self-review ([#70](https://github.com/sjors-agentic/pi-plugins/issues/70)) ([893800f](https://github.com/sjors-agentic/pi-plugins/commit/893800f4d7401b32bfd959a4b09d70338d7d54b2))
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [0.23.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-coder--v0.22.0...agent-coder--v0.23.0) (2026-12-20)
 
 

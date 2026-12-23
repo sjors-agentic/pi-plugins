@@ -83,6 +83,13 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 # Changelog
 
+## [1.1.1](https://github.com/sjors-agentic/pi-plugins/compare/agent-seance--v1.1.0...agent-seance--v1.1.1) (2026-12-23)
+
+
+### Code Refactoring
+
+* remove dead code and unused dependencies ([#71](https://github.com/sjors-agentic/pi-plugins/issues/71)) ([ce235cf](https://github.com/sjors-agentic/pi-plugins/commit/ce235cf4b58a9e7badd798b5d746f59ef22b4402))
+
 ## [1.1.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-seance--v1.0.5...agent-seance--v1.1.0) (2026-12-20)
 
 

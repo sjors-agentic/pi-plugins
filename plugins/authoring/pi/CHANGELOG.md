@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.6](https://github.com/sjors-agentic/pi-plugins/compare/authoring--v1.0.5...authoring--v1.0.6) (2026-12-23)
+
+
+### Code Refactoring
+
+* remove dead code and unused dependencies ([#71](https://github.com/sjors-agentic/pi-plugins/issues/71)) ([ce235cf](https://github.com/sjors-agentic/pi-plugins/commit/ce235cf4b58a9e7badd798b5d746f59ef22b4402))
+
+
+### Documentation
+
+* remove stale multi-harness text, dead waivers and broken links ([#62](https://github.com/sjors-agentic/pi-plugins/issues/62)) ([bca123e](https://github.com/sjors-agentic/pi-plugins/commit/bca123e44f1bb5d84f34d8efe63e55c6bb5d5ad1))
+
 ## [1.0.5](https://github.com/sjors-agentic/pi-plugins/compare/authoring--v1.0.4...authoring--v1.0.5) (2026-12-21)
 
 

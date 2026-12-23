@@ -1,6 +1,6 @@
 {
   "name": "@srobroek/pi-trunk-dev-policy",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "description": "Trunk-based delivery for pi: skip-CI and MR/PR advisories, feature-flag cleanup beads, and release-setup skills.",
   "keywords": [
     "pi-package"
