@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { checkGuard, parseBudget, resolveBudget } from "./budget.ts"
 import { decideRatchet, type GuardInput, gateFailures, type PolicyInput, redactedReasons } from "./policy-ratchet.ts"
-import { type Comparison, } from "./stats.ts"
+import type { Comparison, } from "./stats.ts"
 import { pairedOf } from "./test-helpers.ts"
 
 const strong = pairedOf([5, 6, 5.5, 6.5, 5.2, 5.8])
