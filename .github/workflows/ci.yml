@@ -24,7 +24,7 @@ concurrency:
 jobs:
   # Decides which lanes run (.github/ci-lanes.yml) and whether the heavy tier runs.
   plan:
-    uses: sjors-agentic/ci-workflows/.github/workflows/plan.yml@16834d4a6a9f9ac5842d8d380c5cdaac929750f2 # v3.6.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/plan.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
     permissions:
       contents: read
     with:
@@ -39,7 +39,7 @@ jobs:
   lint:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).lint }}
-    uses: sjors-agentic/ci-workflows/.github/workflows/lint.yml@16834d4a6a9f9ac5842d8d380c5cdaac929750f2 # v3.6.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/lint.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
     permissions:
       contents: read
     with:
@@ -47,6 +47,19 @@ jobs:
       languages: '["js"]'
       task: lint-job
       task-required: true
+      # Warn only: findings are annotations and a job-summary table, never a failure (docs/hygiene.md).
+      hygiene: all
+      # The Python source dirs (no src/ here).
+      hygiene-vulture-paths: plugins/beads/common/skills/beads-guide plugins/beads/evals/beads-hygiene plugins/beads/py-tests plugins/journeys/common/skills/journey-init/scripts
+      # Generated (plugins/*/pi/, INVENTORY.md, inventory.json), vendored (impeccable) and release-please (CHANGELOG.md)
+      # files are excluded by path, not baselined. The same globs as HYGIENE_EXCLUDE in Taskfile.yml.
+      hygiene-exclude-paths: |-
+        plugins/*/pi/**
+        INVENTORY.md
+        inventory.json
+        plugins/*/INVENTORY.md
+        plugins/design/common/skills/impeccable/**
+        *CHANGELOG.md
       # No install-args: every tool in .mise.toml. The Python hygiene tests need bd, as the old repo-checks job had.
       cache: true
 
@@ -78,7 +91,7 @@ jobs:
         with:
           node-version: "26"
           package-manager-cache: false
-      - uses: sjors-agentic/ci-workflows/actions/setup-ci@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
+      - uses: sjors-agentic/ci-workflows/actions/setup-ci@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
       - name: Select the tests
         id: select
         env:
@@ -107,7 +120,7 @@ jobs:
   static-checks:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['static-checks'] }}
-    uses: sjors-agentic/ci-workflows/.github/workflows/static-checks.yml@16834d4a6a9f9ac5842d8d380c5cdaac929750f2 # v3.6.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/static-checks.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
     permissions:
       contents: read
       actions: read
@@ -120,7 +133,7 @@ jobs:
   pr-title:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['pr-title'] }}
-    uses: sjors-agentic/ci-workflows/.github/workflows/pr-title.yml@9f86604649a5cad272cb04a3dac973af9d42e1a5 # v3.1.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/pr-title.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
     permissions: {}
 
   # T3: the full verify (heavy.yml). Runs on dispatch, the ci:heavy label and release-please PRs
@@ -136,7 +149,7 @@ jobs:
   ci-gate:
     if: ${{ always() }}
     needs: [plan, lint, test, static-checks, pr-title, heavy]
-    uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@16834d4a6a9f9ac5842d8d380c5cdaac929750f2 # v3.6.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
     permissions: {}
     with:
       needs: ${{ toJSON(needs) }}
