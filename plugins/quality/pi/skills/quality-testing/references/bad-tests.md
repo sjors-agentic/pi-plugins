@@ -321,6 +321,43 @@ test("the invoice lists each line with its total", () => {
 })
 ```
 
+## A list of everything
+
+```python
+def test_doctor_reports_every_check(bare_host):
+    codes = [finding.code for finding in run_doctor(bare_host)]
+    assert sorted(codes) == snapshot(["BH001", "BH002", "BH003", "BH004"])
+```
+
+The expected value lists every item that a registry or catalog holds: checks, codes,
+tools, commands, providers, packages, routes. It is a literal or a snapshot, and the test
+compares the whole aggregate with `==`. Every change that adds or renames an item
+edits that one value, so pull requests that pass alone fail together in a merge queue.
+A snapshot tool only automates writing the list: its update accepts whatever the code
+emits. Derive the expected set from the source the code reads, and assert per item:
+
+```python
+@pytest.mark.parametrize("check", CHECKS, ids=lambda check: check.code)
+def test_a_missing_tool_fires_its_own_check_once(check, host_without):
+    findings = run_doctor(host_without(check.tool))
+    assert [f.fix for f in findings if f.code == check.code] == [check.fix]
+
+
+def test_every_emitted_code_is_declared(bare_host):
+    declared = {check.code for check in CHECKS}
+    assert {f.code for f in run_doctor(bare_host)} <= declared
+```
+
+- Parametrize the cases from the registry.
+- Assert invariants per item. Every check whose tool is absent fires once, with its own
+  declared fix. The registry declares every emitted code. The catalog holds every tool.
+- For one effect, compare with a baseline run in the same test and assert only the
+  difference: `assert codes(host.without("git")) - codes(host) == {GIT_CHECK.code}`.
+
+Derive the expectation from the declaration (`CHECKS`), and check the behavior against
+it. An expectation derived from the code path the test exercises proves nothing, like
+pasted output ([good-tests.md](good-tests.md), "Expected values").
+
 ## A skip that hides a missing dependency
 
 ```python

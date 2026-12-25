@@ -26,6 +26,7 @@ Apply the `quality-test-audit` skill's `references/challenger.md` statically: th
 - a test that cannot fail (no assertion, assertion on a constant);
 - the delete classes: OS-level proofs of static properties, repeated deterministic runs, exhaustive matrices, wall-clock timing, source-structure checks a linter catches, tests of third-party behaviour, defences beyond the threat model, line-number citation checks, hand-kept expectation tables, pinned totals, anything over-engineered or proving nothing;
 - tests of tests: a test that checks that another test exists, is marked, is listed or runs;
+- a test whose expected value is a hand-kept or snapshot list of every item in a registry. Its `impact` is `medium`, or `high` when it already ejects merge-queue groups. Recommend deriving it (the `quality-testing` skill's `references/bad-tests.md`, "A list of everything");
 - assertions on parsed CLI or human output where a `--json` mode or a snapshot would do;
 - a resource built per test that could be built once (binary, migrated database, parsed corpus, fixture record, process).
 
@@ -40,7 +41,7 @@ Propose the tool, not a new checker, from the `quality-testing` skill's `referen
 | pytest suite over workflow YAML | actionlint plus zizmor |
 | Per-file schema tests | Sourcemeta `jsonschema` in CI, check-jsonschema in pre-commit |
 | Link or `file:line` citation tests | lychee |
-| Hand-kept expectation table, pinned total | a snapshot (syrupy, inline-snapshot, insta, Vitest), or an invariant assert |
+| Hand-kept expectation table, pinned total | the expected set derived from the registry the code reads, cases parametrized from it, and per-item invariant asserts |
 | Sleeps, elapsed-time asserts | an injected clock, time-machine, web-first assertions, `testing/synctest` |
 | A generator re-run per drift test | one CI step: the generator, then `git diff --exit-code` and an empty `git status --porcelain`, scoped to the generated paths |
 | In-test wall-clock ceilings | nextest `slow-timeout`, pytest-timeout; CodSpeed walltime, report-only |

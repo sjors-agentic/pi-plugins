@@ -56,8 +56,10 @@ TypeScript-specific gotchas. Behavior selection, test budget and doubles follow 
 - **Sharding:** `vitest --shard=k/n` and Playwright `--shard=k/n` with `merge-reports`.
 - **Flake hunts:** Playwright `--repeat-each=N` nightly on changed and quarantined
   specs; never a pull-request gate.
-- **Expectations:** inline or file snapshots (`toMatchInlineSnapshot`) for listings,
-  `toMatchAriaSnapshot` for an accessibility tree; never a hand-kept table.
+- **Expectations:** inline or file snapshots (`toMatchInlineSnapshot`),
+  `toMatchAriaSnapshot` for an accessibility tree; never a hand-kept table. Never a
+  snapshot or literal of a whole registry; derive it (the `quality-testing` skill's
+  `references/bad-tests.md`, "A list of everything").
 - **CLI output:** run the command's `--json` mode and assert on `JSON.parse(stdout)`.
 - **Properties and network:** fast-check with `@fast-check/vitest` (`test.prop`), msw
   for network-level mocks.

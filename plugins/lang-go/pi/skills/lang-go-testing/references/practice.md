@@ -65,8 +65,9 @@ Store goldens in `testdata/` behind an explicit update flag, compare with `cmp.D
 - **Order:** `go test -shuffle=on` in CI; the seed is printed for a rerun.
 - **Fuzzing:** a native `FuzzXxx` target per parser, corpus under `testdata/fuzz`;
   `go test -fuzz=FuzzParse -fuzztime=60s` in the heavy tier.
-- **Expectations:** go-cmp `cmp.Diff` and golden files with an `-update` flag instead of
-  hand-kept tables.
+- **Expectations:** go-cmp `cmp.Diff`, and golden files with an `-update` flag for
+  output. Never a golden file or literal of a whole registry; derive it (the
+  `quality-testing` skill's `references/bad-tests.md`, "A list of everything").
 - **CLI output:** assert on the command's JSON output decoded into a struct, not on
   `strings.Contains(stdout, ...)`.
 - **Flakes:** `go test -run '^TestX$' -count=N` nightly for flake hunts; gotestsum

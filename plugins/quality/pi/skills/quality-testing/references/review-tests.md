@@ -95,7 +95,8 @@ Classify each code hunk, then look for the matching test change.
    a second JSON document on stdout, a P1.
 9. It cites no `file:line` positions and compares with no hand-kept expectation table or
    pinned count: those break when another pull request lands. Cite a stable id and check
-   that it exists, or derive the expectation from the schema or a snapshot.
+   that it exists, or derive the expectation from the schema or the registry the code
+   reads, never from a snapshot of the whole registry.
 10. It is not a test of a test: it does not look up other tests by name or marker, or
     assert that a test exists ([test-budget.md](test-budget.md)).
 11. Its temp files come from the runner's fixture under a per-run base, and the run

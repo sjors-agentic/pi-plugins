@@ -121,3 +121,20 @@ Delete unused snapshots only through the runner's own command, in an approved ba
 | bun test | Not verified | The JUnit report |
 | Go | `go test -list . ./...` (top-level tests only) | `gotestsum --jsonfile <path>`, then `gotestsum tool slowest --jsonfile <path> --threshold 500ms` |
 | Rust | `cargo nextest list` | The JUnit report |
+
+## Edit churn and merge-queue failures
+
+For the "List of everything" and "One aggregate corpus snapshot" classes in
+[catalog.md](catalog.md):
+
+```sh
+git log --since=30.days --format= --name-only -- <test globs> | sort | uniq -c | sort -rn | head
+gh run list --event merge_group --status failure --json databaseId,headSha,createdAt
+gh run view <run id> --log-failed
+```
+
+The first command lists the test files and snapshots that the most commits edited. The
+other two find the failed `merge_group` runs and their logs. Search each failed log for
+the runner's failure lines to get the failing test ids. A test is a candidate when it is
+near the top of the churn list and fails merge-queue groups. Each pull request in those
+groups passed on its own. Churn alone is not a finding.
