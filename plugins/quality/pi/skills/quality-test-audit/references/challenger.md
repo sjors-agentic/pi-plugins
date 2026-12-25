@@ -270,6 +270,9 @@ per proposal:
 <path>::<test> | <ms> | C<n> | delete|replace <tool or proof>|simplify <change>|move <tier> | <evidence> | saves ~<s> s per run
 ```
 
+When no C1 to C27 pattern fits, put the catalog class name in the `C<n>` column, for
+example `List of everything`.
+
 For every new or changed test, add a verdict row (`keep` included) and a mandatory row:
 
 ```text

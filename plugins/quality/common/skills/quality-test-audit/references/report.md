@@ -32,7 +32,8 @@ applies nothing.
 - **Challenge:** requirements whose test fails the six questions: the clause, why it
   does not hold, and a proposed rewording for the owner to decide. A listed test is
   never kept for being listed.
-- **Replace:** tests or checks that a golden-path tool covers, naming the tool.
+- **Replace:** tests or checks that a golden-path tool covers, naming the tool. For a list
+  of everything, name the declaration and the per-item invariants that replace it.
 - **Add:** the behaviors that no test protects, and the existing test to extend for each.
 - **Speed up:** the slowest tests and the cost behind each.
 - **Clean up:** unused snapshots, fixtures, builders and test data; expired quarantines.

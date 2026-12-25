@@ -54,8 +54,9 @@ or revert evidence, or touches flaky-marked tests. The verdict cites its artifac
   for it in the pull request.
 - At most 2 review rounds on the tests. Points still open after round 2 go to the owner.
 
-Report each finding as `path:line`, the class, the action (keep, simplify, replace with
-a named tool, delete, or challenge the requirement) and why.
+Report each finding as `path:line`, the class, the action (keep, simplify, replace,
+delete, or challenge the requirement) and why. A replace names the tool, or the
+replacement proof: the declaration and the per-item invariants.
 
 ## Map test changes to code changes
 
