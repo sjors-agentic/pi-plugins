@@ -92,6 +92,13 @@
 
 # Changelog
 
+## [0.14.4](https://github.com/sjors-agentic/pi-plugins/compare/lang-go--v0.14.3...lang-go--v0.14.4) (2026-12-25)
+
+
+### Documentation
+
+* **quality:** derive registry-wide test expectations instead of listing or snapshotting them ([#77](https://github.com/sjors-agentic/pi-plugins/issues/77)) ([5b84910](https://github.com/sjors-agentic/pi-plugins/commit/5b84910c320e6959f2600c9156b86db23ce4a077))
+
 ## [0.14.3](https://github.com/sjors-agentic/pi-plugins/compare/lang-go--v0.14.2...lang-go--v0.14.3) (2026-12-23)
 
 

@@ -213,6 +213,13 @@
 
 # Changelog
 
+## [0.21.3](https://github.com/sjors-agentic/pi-plugins/compare/design--v0.21.2...design--v0.21.3) (2026-12-25)
+
+
+### Documentation
+
+* **agent-reviewer:** central registry and shared helper rule in coder and reviewer agents ([#74](https://github.com/sjors-agentic/pi-plugins/issues/74)) ([c6876d5](https://github.com/sjors-agentic/pi-plugins/commit/c6876d505d0ec11131862697e91b70e79e40cb7f))
+
 ## [0.21.2](https://github.com/sjors-agentic/pi-plugins/compare/design--v0.21.1...design--v0.21.2) (2026-12-23)
 
 
