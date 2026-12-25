@@ -62,7 +62,9 @@ Rust-specific gotchas and tool choices. Use `quality-testing` for what to test, 
 - **Build size:** `[profile.dev] debug = "line-tables-only"` keeps file and line in
   backtraces and shrinks test binaries and links.
 - **Expectations:** insta (`assert_json_snapshot!`, redactions, `cargo insta review`)
-  instead of hand-kept tables or field-by-field JSON asserts.
+  for output instead of field-by-field JSON asserts. Never a snapshot or literal of a
+  whole registry; derive it (the `quality-testing` skill's `references/bad-tests.md`,
+  "A list of everything").
 - **CLI output:** assert_cmd with predicates, snapbox (`stdout_eq(file![..])`, `str![]`,
   `SNAPSHOTS=overwrite`) and trycmd case files for flag matrices. Prefer the binary's
   `--format json` output with an insta JSON snapshot to decoding stdout with

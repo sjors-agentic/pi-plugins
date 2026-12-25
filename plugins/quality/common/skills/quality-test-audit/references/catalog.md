@@ -21,6 +21,7 @@ cheaper proof the row names, once the evidence holds:
 - tests of tests;
 - line-number citation checks;
 - hand-kept expectation tables;
+- lists of everything, as a literal or a snapshot;
 - pinned totals (assert the invariant instead);
 - anything over-engineered or proving nothing.
 
@@ -60,8 +61,10 @@ candidate here too: its action is "challenge the requirement" (see the audit rul
 | Test of a test | Proves that another test exists, is marked, is listed or runs, often by building or running the suite; looks up other tests by name or marker | The test reads test names, markers or runner listings and checks no behavior of the code | Delete; read coverage of requirements from the runner's output (JUnit, nextest filters) or a review, and challenge the contract that asked for it |
 | Source-structure check a linter catches | Reads source files to assert an import, a call, a naming rule or a file layout | A lint rule (ruff, biome, clippy, import-linter, ast-grep) states the same rule | Delete, and add the lint rule if the rule is worth keeping |
 | Line-number citation check | Checks a doc's `file:line` citations, or that a cited line holds a symbol | It breaks when another pull request edits the cited file; it ejected a queue entry | Delete. Cite a stable id or symbol; lychee checks files and anchors |
-| Hand-kept expectation table | Compares with a table of expected names, rows or outputs kept by hand | Each data or inventory change edits the test | Delete, or replace with a snapshot (syrupy, inline-snapshot, insta, Vitest) that has an update command |
+| Hand-kept expectation table | Compares with a table of expected names, rows or outputs kept by hand | Each data or inventory change edits the test | Delete, or derive the expected set from the registry the code reads and assert per-item invariants |
 | Pinned total | Asserts an exact count or total that grows with the data | Each data change edits the number | Assert the invariant instead, such as "the archive hash is unchanged and live rows = archive rows + rows appended since" |
+| List of everything (literal or snapshot) | The test compares the whole aggregate of a registry (checks, codes, tools, commands, providers, routes) with `==`, as a literal or a snapshot | The assertion itself, read on inspection: it is enough for P2 with no history. Churn helps find candidates. A confirmed merge-queue ejection raises it to P1 ([evidence.md](evidence.md), "Edit churn and merge-queue failures") | Derive the expected set from the registry the code reads. Parametrize the cases from it and assert per-item invariants (the `quality-testing` skill's `references/bad-tests.md`, "A list of everything") |
+| One aggregate corpus snapshot | One snapshot or expectation holds the results for a whole corpus (every rule, every document) | Read the test: one aggregate expectation, not independent per-unit entries, is enough for P2. Churn helps find candidates. A confirmed merge-queue ejection raises it to P1 | Shard it: one snapshot per unit (per rule, per document) |
 | Over-engineered | A harness, fixture system or helper layer larger than the behavior it checks, or a proof far beyond the risk | Read it against the six questions; a simpler test or none gives the same protection | Simplify it to the smallest test that proves the behavior, or delete it |
 | Hand-rolled checker | An AST walker, a regex scanner over the repo, a `readFileSync` source scan, or a pytest suite that parses workflow YAML | A standard tool in the `quality-testing` skill's `references/standard-tools.md` states the same rule, even if a little less exactly | Replace it rule by rule with the tool; keep it only with a stated reason the tool can't do it |
 | Expensive for its value | Near the top of the cost ranking, or past a review trigger: over 1 s for a unit test, or over 2% of the suite or a shard | The runner's durations and the test's share of the total, against what the gate says it proves | Make it cheaper, move it to a lower level, or cut it |
@@ -69,6 +72,10 @@ candidate here too: its action is "challenge the requirement" (see the audit rul
 
 A test that a static check can replace starts from the same list in
 `standard-tools.md`.
+
+Independent per-item entries do not collide: a dict of per-site exceptions with a reason
+each, or parametrized cases, is not a list of everything. A file can be hot without being
+either pattern, so churn alone is not a finding; read the assertion.
 
 ## Purge: test assets that nothing uses
 

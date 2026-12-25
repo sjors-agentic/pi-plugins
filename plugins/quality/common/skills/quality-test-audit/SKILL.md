@@ -47,8 +47,9 @@ and fixtures).
    test that touches concurrency, processes, files, the network, time or randomness is
    left to the nightly or weekly repeat, never to a repeat run on the pull request) and
    for structured assertions.
-3. Report one line per test: keep, simplify, replace (name the tool), delete, or
-   challenge the requirement, with the reason.
+3. Report one line per test: keep, simplify, replace (name the tool, or the replacement
+   proof: the declaration and the per-item invariants), delete, or challenge the
+   requirement, with the reason.
 
 Light mode measures no baseline and edits nothing. A deletion it recommends still needs
 the evidence of step 4 (a mutation run scoped to the covered code, or the named checker
@@ -111,8 +112,8 @@ a suite.
    review trigger: justify it against the gate, make it cheaper, or cut it.
 4. **Plan.** Give each candidate one action: delete, merge into a parametrized test,
    rewrite through the public interface, simplify, move to a lower level, fix the flake at
-   its cause, quarantine, speed up, replace with a golden-path tool, challenge the
-   requirement, extend an existing test, add a test, or keep. Use the plan
+   its cause, quarantine, speed up, replace with a golden-path tool or a derived proof,
+   challenge the requirement, extend an existing test, add a test, or keep. Use the plan
    table in [report.md](references/report.md). A delete or a merge names the remaining test, or
    the named checker (type, lint rule, schema or boundary assertion) that fails on the same
    fault, and the mutants or the forced fault that prove it. An added test names the behavior,

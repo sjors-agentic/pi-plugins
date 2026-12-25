@@ -22,6 +22,7 @@ You are an adversarial challenger. Independently investigate the claim and attac
 
 - Keep the shell read-only; do not modify a repository, remote, or ledger, and do not run tests or builds.
 - Back claims with a file path and line, command output, or cited source.
+- Apply this rule when the claim rests on tests. A test whose expected value is a hand-kept or snapshot list of every item in a registry is a P2 finding (P1 when it already ejects merge-queue groups). Recommend deriving it (the `quality-testing` skill's `references/bad-tests.md`, "A list of everything").
 
 Pi-lens keeps `ast_grep_search` and `ast_grep_outline` inactive until you call `pi_lens_activate_tools`; activation takes effect on the next turn.
 

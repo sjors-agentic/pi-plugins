@@ -98,6 +98,8 @@ in the hand-off and carry on with the rest of the task.
   Parsing CLI or human output is the exception and needs a stated reason; never parse
   stdout line by line. Pin no `file:line` citations, hand-kept expectation
   tables or counts that grow: they break when another pull request lands.
+- Never a snapshot or literal of a whole registry; derive it. Assert per item
+  ([bad-tests.md](references/bad-tests.md), "A list of everything").
 - When you delete a brittle test or check, do not write a new hand-rolled checker in its
   place: drop it, or use a lint rule.
 - Put test temp directories under a per-run base (`pytest --basetemp`) and clean them

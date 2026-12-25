@@ -99,9 +99,11 @@ diff-cover coverage.xml --compare-branch=origin/main
   freezegun, where code reads the clock. Replace readiness sleeps with one
   `wait_until(predicate, deadline)` helper that polls and fails with the last state, or
   an event the code sets.
-- **Expectations:** inline-snapshot (`assert x == snapshot()`, `--inline-snapshot=fix`)
-  for literals, syrupy for large outputs; never a hand-kept table. dirty-equals for
-  volatile fields.
+- **Expectations:** syrupy for an external snapshot file, inline-snapshot
+  (`assert x == snapshot()`, `--inline-snapshot=fix`) for a small inline value; never a
+  hand-kept table. Neither tool replaces a registry-wide list: never a snapshot or
+  literal of a whole registry; derive it (the `quality-testing` skill's
+  `references/bad-tests.md`, "A list of everything"). dirty-equals for volatile fields.
 - **CLI output:** call the command's `--json` mode and assert on `json.loads(stdout)`,
   or on a syrupy snapshot of the parsed document. Parsing human output needs a reason.
 - **Selection:** pytest exit code 5 (no tests collected) is a failure in a selection
