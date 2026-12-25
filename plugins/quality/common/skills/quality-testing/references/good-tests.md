@@ -75,7 +75,8 @@ A test has no branches or loops that decide what to assert. Parametrize instead.
     it lands;
   - corpus regression oracles, sharded one snapshot per unit (per rule, per document),
     so that two changes to different units don't rewrite the same file.
-- Normalize timestamps, ids and ordering first. Review every snapshot diff as an
+- Normalize incidental ids, times and ordering first. When the bytes, ordering
+  included, are the contract, use fixed inputs instead. Review every snapshot diff as an
   assertion change, and never update snapshots in CI.
 - Never a snapshot or literal of a whole registry; derive it
   ([bad-tests.md](bad-tests.md), "A list of everything").

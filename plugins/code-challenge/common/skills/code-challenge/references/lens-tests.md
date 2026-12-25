@@ -41,7 +41,8 @@ Propose the tool, not a new checker, from the `quality-testing` skill's `referen
 | pytest suite over workflow YAML | actionlint plus zizmor |
 | Per-file schema tests | Sourcemeta `jsonschema` in CI, check-jsonschema in pre-commit |
 | Link or `file:line` citation tests | lychee |
-| Hand-kept expectation table, pinned total | the expected set derived from the registry the code reads, cases parametrized from it, and per-item invariant asserts |
+| Hand-kept expectation table of a registry inventory | the expected set derived from the registry the code reads, cases parametrized from it, and per-item invariant asserts |
+| Pinned total that grows with the data | the relationship the total was meant to prove, such as "live rows = archive rows + rows appended since" |
 | Sleeps, elapsed-time asserts | an injected clock, time-machine, web-first assertions, `testing/synctest` |
 | A generator re-run per drift test | one CI step: the generator, then `git diff --exit-code` and an empty `git status --porcelain`, scoped to the generated paths |
 | In-test wall-clock ceilings | nextest `slow-timeout`, pytest-timeout; CodSpeed walltime, report-only |

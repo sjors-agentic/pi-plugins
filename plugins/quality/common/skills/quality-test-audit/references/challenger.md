@@ -221,7 +221,7 @@ down to 6) is the largest cut, proposed to the owner as "challenge the requireme
 | --- | --- | --- |
 | keep | Needed, within budget, proven red | Its contract and evidence |
 | delete | It proves nothing a cheaper test, type, lint or schema doesn't | The evidence below |
-| replace | A standard tool does the job | The tool and its command |
+| replace | A standard tool does the job, or a derived proof replaces a list of everything | The tool and its command, or the replacement proof: the declaration the expectation derives from, and the per-item invariants |
 | simplify | Needed, but over budget and a cheaper proof exists | The exact change (inject a cap, share the fixture, call in process) |
 | move tier | Needed and inherently slow | `merge_group`-only, nightly or RC, with a bead; or stay on PRs with a `PR-justified:` line |
 
@@ -267,7 +267,7 @@ Write a **Challenge** section beside Tests in every review. Never leave it empty
 per proposal:
 
 ```text
-<path>::<test> | <ms> | C<n> | delete|replace <tool>|simplify <change>|move <tier> | <evidence> | saves ~<s> s per run
+<path>::<test> | <ms> | C<n> | delete|replace <tool or proof>|simplify <change>|move <tier> | <evidence> | saves ~<s> s per run
 ```
 
 For every new or changed test, add a verdict row (`keep` included) and a mandatory row:
@@ -292,7 +292,10 @@ with no artifact is a gap, not a pass.
 
 Severity: P2 by default. P1 for a wall-clock assertion, a silent skip, a test of 5 s or
 more added to the PR tier without an accepted strong reason in both the PR body and the
-review, and a regression test that stays green with the fix reverted.
+review, and a regression test that stays green with the fix reverted. A list of everything
+(the `quality-testing` skill's `references/bad-tests.md`) is P2 on inspection. It is P1
+once the proof in [evidence.md](evidence.md), "Edit churn and merge-queue failures", ties
+a merge-queue ejection to it.
 
 ## 6. Heavy proofs (`test-challenger` only)
 

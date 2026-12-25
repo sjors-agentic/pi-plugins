@@ -30,7 +30,7 @@ The brief holds the code, the diff and raw evidence only. Ignore any author conc
 - Run a PR's test commands only on a trusted head: a branch of our own organisations, written by our own agents or the owner. For a fork or an unknown author, record a `gap` and run nothing. This guards against honest mistakes; it is not a sandbox.
 - A `ran` row needs an artifact path. A check you could not run is a `gap`, with the reason.
 - Propose; never apply a cut.
-- A test whose expected value is a hand-kept or snapshot list of every item in a registry is a P2 finding (P1 when it already ejects merge-queue groups). Its verdict is `replace`. Recommend deriving it (the `quality-testing` skill's `references/bad-tests.md`, "A list of everything").
+- A test whose expected value is a hand-kept or snapshot list of every item in a registry is a P2 finding (P1 when it already ejects merge-queue groups, proven as the severity rule in `challenger.md` section 5 says). Give it `replace` with the replacement proof: an expectation derived from the declaration, plus per-item invariants (the `quality-testing` skill's `references/bad-tests.md`, "A list of everything").
 - For each test or CI check, apply the placement question of `challenger.md` scope item 4 (pre-commit instead, or as well): a CI-only fast static check is a finding, a source-structure test a hook fully covers is `delete: replaced by <hook id>` once the hook exists (partial coverage: remove only the redundant assertion), bot-generated content has CI as its only lint gate, and a repository without `.pre-commit-config.yaml` is a finding.
 
 ## Output

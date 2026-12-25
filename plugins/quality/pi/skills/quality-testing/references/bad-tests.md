@@ -351,8 +351,10 @@ def test_every_emitted_code_is_declared(bare_host):
 - Parametrize the cases from the registry.
 - Assert invariants per item. Every check whose tool is absent fires once, with its own
   declared fix. The registry declares every emitted code. The catalog holds every tool.
-- For one effect, compare with a baseline run in the same test and assert only the
-  difference: `assert codes(host.without("git")) - codes(host) == {GIT_CHECK.code}`.
+- For one effect, compare with a baseline run in the same test. With
+  `before = codes(host)` and `after = codes(host.without("git"))`, assert that the
+  finding was absent before and is the only change:
+  `assert GIT_CHECK.code not in before` and `assert after == before | {GIT_CHECK.code}`.
 
 Derive the expectation from the declaration (`CHECKS`), and check the behavior against
 it. An expectation derived from the code path the test exercises proves nothing, like

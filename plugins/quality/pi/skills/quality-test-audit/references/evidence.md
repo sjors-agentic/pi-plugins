@@ -125,7 +125,8 @@ Delete unused snapshots only through the runner's own command, in an approved ba
 ## Edit churn and merge-queue failures
 
 For the "List of everything" and "One aggregate corpus snapshot" classes in
-[catalog.md](catalog.md):
+[catalog.md](catalog.md). The assertion itself is the evidence for P2. These commands find
+candidates, and prove an escalation to P1:
 
 ```sh
 git log --since=30.days --format= --name-only -- <test globs> | sort | uniq -c | sort -rn | head
@@ -133,8 +134,13 @@ gh run list --event merge_group --status failure --json databaseId,headSha,creat
 gh run view <run id> --log-failed
 ```
 
-The first command lists the test files and snapshots that the most commits edited. The
-other two find the failed `merge_group` runs and their logs. Search each failed log for
-the runner's failure lines to get the failing test ids. A test is a candidate when it is
-near the top of the churn list and fails merge-queue groups. Each pull request in those
-groups passed on its own. Churn alone is not a finding.
+The first command lists the test files and snapshots that the most commits edited. Read
+the assertions at the top of that list. Churn alone is not a finding.
+
+A merge-queue ejection raises the finding to P1 only with this proof:
+
+1. In the failed group run's log, find the failing assertion and its test id.
+2. Check that the same test passed on each member pull request's own revision. Use the
+   CI run on that head SHA (`gh run list --commit <sha>`), or run the test locally there.
+3. When either step lacks evidence, record a `gap` with the reason and keep P2. Do not
+   claim that the aggregate caused the ejection.
