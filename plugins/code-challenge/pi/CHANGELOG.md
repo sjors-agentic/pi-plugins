@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.0](https://github.com/sjors-agentic/pi-plugins/compare/code-challenge--v2.12.1...code-challenge--v2.13.0) (2026-12-31)
+
+
+### Features
+
+* **agent-reviewer:** complete first reviews, delta-only re-checks and coder self-review ([#78](https://github.com/sjors-agentic/pi-plugins/issues/78)) ([7a766f3](https://github.com/sjors-agentic/pi-plugins/commit/7a766f311d8c13f2b87a2bb539368baa0d3405af))
+
 ## [2.12.1](https://github.com/sjors-agentic/pi-plugins/compare/code-challenge--v2.12.0...code-challenge--v2.12.1) (2026-12-25)
 
 
