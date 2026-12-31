@@ -205,7 +205,7 @@ title = "review {{feature}}"
 type = "task"
 needs = ["verify"]
 labels = ["speckit:review", "agent:speckit-verify", "spec:{{feature}}"]
-description = "Spawn the speckit-verify agent (mode: review) to review the branch diff against spec.md, plan.md and the spec's task beads; route its findings through the mol-speckit-fix-findings molecule. Multi-dimension or cross-model review: create one review-wisp shell per dimension plus a blocks edge from the downstream step to each, before spawning any reviewer."
+description = "Spawn the speckit-verify agent (mode: review) to review the branch diff against spec.md, plan.md and the spec's task beads; route its findings through the mol-speckit-fix-findings molecule. Multi-dimension or cross-model review: create one review-wisp shell per dimension plus a blocks edge from the downstream step to each, before spawning any reviewer. Record on this bead the reviewed head SHA, the scope each reviewer covered and the findings: the code-review step re-checks against that record."
 
 [steps.metadata]
 execution_agent_type = "speckit-verify"
@@ -229,7 +229,7 @@ title = "code review {{feature}}"
 type = "task"
 needs = ["qa"]
 labels = ["speckit:code-review", "agent:speckit-verify", "spec:{{feature}}"]
-description = "Spawn the speckit-verify agent (mode: review) for a post-QA code review of the branch diff against spec.md, plan.md and the spec's task beads; route its findings through the mol-speckit-fix-findings molecule. Parallel with security-review-post."
+description = "Spawn the speckit-verify agent (mode: review) for a post-QA code review. Give it the findings of the review step, the answer to each, the SHA that step reviewed and the delta since, so it re-checks those instead of reviewing the whole branch again. Without that record, review the whole branch; route its findings through the mol-speckit-fix-findings molecule. Parallel with security-review-post."
 
 [steps.metadata]
 execution_agent_type = "speckit-verify"

@@ -34,7 +34,7 @@ Write an ordered list of steps. Each is a named refactoring from Fowler's catalo
 3. Run `git diff --name-only <base>`: it must show no test, fixture or snapshot path.
 4. Commit as `refactor(<scope>): <step>`.
 
-If a check goes red, `git restore` the step's changes and either split the step smaller or drop it. Send mechanical bulk steps to `mechanic` with the frozen-tests rule in the brief, then check its diff yourself.
+If a check goes red, `git restore` the step's changes and either split the step smaller or drop it. Send mechanical bulk steps to `mechanic` with the frozen-tests rule in the brief and a note that you review the whole range at the end, then check its diff yourself.
 
 ## Helpers that are unavailable
 
@@ -46,7 +46,7 @@ Features, bug fixes (record them as findings instead), dependency bumps, public 
 
 ## Output
 
-Launch `code-reviewer` on `<base>..HEAD` with a "behaviour-preservation review" brief. Report the steps done, the steps dropped and why, the diff stat and the findings left for later, in under 400 words.
+First read `git diff <base>..HEAD` yourself for a dropped branch, error path, default or side effect, and fix what you find as a step of its own, with the baseline checks and a commit. Then launch `code-reviewer` on `<base>..HEAD` with a "behaviour-preservation review" brief that asks for one complete review. Fix its blockers the same way, then ask once for a re-check that names the reviewed SHA, its findings and your answers. Report the steps done, the steps dropped and why, the diff stat and the findings left for later, in under 400 words.
 
 ## Limits
 

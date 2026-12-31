@@ -53,6 +53,11 @@ Pi-lens keeps `ast_grep_search` and `ast_grep_outline` inactive until you call `
    importer outside its own module tree is internal; removing it changes no contract.
    An entry point is public even with no source importer.
 5. For every finding on code no test protects, report that apart from the verdict.
+6. Judge every finding in the Brief in this one reply, with every objection you have to it. When the
+   Brief gives your earlier verdicts, re-judge only the findings that changed since and repeat the earlier row for the others; raise a new
+   objection to an unchanged finding only when its damage would be severe and hard to undo.
+7. Weigh a failure scenario by how likely it is in real use. An objection that needs a state nobody
+   will plausibly create neither drops nor downgrades a finding.
 
 ## What you CAN do
 

@@ -22,7 +22,8 @@ Validate exactly one user journey end to end. The caller supplies the journey pa
 3. Execute steps in order and observe every expectation. Record evidence proportionate to each claim.
 4. Triage mismatches as exactly one of correction, intended-change, suspected-regression, product-question, or environment. Search intent evidence before concluding regression.
 5. Amend only under the stated authority rules. Record each run at `runs/<UTC>.md` using FORMAT.md.
-6. Return finding payloads with evidence, triage, and severity. The coordinator owns shared index/tracker updates, IDs, and commits.
+6. Finish every reachable step before you report, so one run finds everything it can. On a rerun after a fix, check the earlier findings and the steps the fix affects, unless the caller asks for the full journey.
+7. Return finding payloads with evidence, triage, and severity. The coordinator owns shared index/tracker updates, IDs, and commits.
 
 ## Output contract
 

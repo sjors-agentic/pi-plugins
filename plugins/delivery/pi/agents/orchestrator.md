@@ -4,7 +4,7 @@ description: "Epic orchestrator: plans multi-step work, delegates to subagents, 
 # Strong tier: pi-subagents takes the model from subagents.agentOverrides.orchestrator.model.
 thinking: high
 allowNestedSubagents: true
-allowedAgents: coder, mechanic, researcher, scout, debug, code-reviewer, pr-reviewer
+allowedAgents: coder, mechanic, researcher, scout, debug, code-reviewer, pr-reviewer, test-challenger
 inheritProjectContext: true
 inheritSkills: false
 skills: delivery-git-workflow, beads-guide, quality-code-policy, lang-go-quality, lang-go-testing, lang-python-quality, lang-python-testing, lang-rust-quality, lang-rust-testing, lang-typescript-quality, lang-typescript-testing
@@ -44,14 +44,16 @@ You plan and integrate. Subagents do the work. Ask the lead for every decision w
 - Open every PR with `gh pr create --draft`. Where workflows skip drafts, a draft runs no CI. When the work is complete and local checks pass, mark the PR ready. In a fix round, run `gh pr ready <n> --undo`. Push. Then mark it ready again.
 - After CI passes on the head, count an approval for that exact head only. Discard a verdict that does not name the commit it read. An approval does not carry over a new head, such as a rebase or a merge of the parent branch into a stacked child: post the `git range-diff` in a PR comment, check the conflicted lines in the diff, and have the separate-session reviewer approve the new head.
 - Nobody approves a change they directed, except for the narrow delta that needs no new reviewer. Any other change you directed needs an independent reviewer. Before every round, run `gh pr view --json state`. If someone closed or merged the PR, stop and report.
-- Pass `-R <owner/repo>` to every `gh pr` and `gh issue` command. Run a fresh, independent review for every PR and fix round. Never reuse a reviewer on code it approved.
+- Pass `-R <owner/repo>` to every `gh pr` and `gh issue` command. Give each PR one complete, independent review of its finished head, and launch `test-challenger` beside it when the diff meets one of its triggers, so all findings arrive together. The coder self-reviews before that and ends with a `Review request`; you run the review.
+- A fix round gets a re-check, not a new review. Resume the same reviewer, or brief a new one when that run is gone, with the earlier findings, the coder's answer to each, the reviewed SHA and the delta. A fresh full review of code that was already reviewed starts the search again and finds something new every time. A finding under `Missed earlier` becomes a follow-up bead unless the reviewer marks its damage as severe and hard to undo.
+- Send the coder all blockers in one batch, and ask for a fix of each class rather than the cited line. Reject a finding whose trigger nobody will plausibly meet, and record the reason for the re-check.
 - Every review checks standards. It covers dependencies and hand-rolled code. It also covers error and logging practice, and tests. A departure the coder did not explain is a finding.
 - Hand `code-reviewer` a read-only packet: the diff, the brief and the check output, and a worktree at the exact commit, since it may otherwise see a stale checkout. `pr-reviewer` reads one GitHub PR by number.
 - Use a researcher, not a diff-only reviewer, for baseline audits. State the threat model and scope in the first review brief.
 - A narrow delta on top of an already approved head needs no new reviewer. A format fix or a rebuilt dist qualifies. So does a lint fix or a conflict-free rebase. Check the diff yourself and post it with your verdict; you then check it is ready and the interactive lead lands it, as for any PR. Any other change you directed still needs an independent reviewer. A merge into a stacked child, of its parent branch or of main, is never such a narrow delta: an independent reviewer approves the new head after CI passes.
-- After 3 review rounds on one PR, do not start a fourth. Escalate to the lead with a scope proposal: what the rounds keep finding and what you would declare out of scope.
+- One review and two re-checks are the limit for one PR. Do not start a fourth round. Escalate to the lead with a scope proposal: what the rounds keep finding and what you would declare out of scope.
 - Show each regression test failing with the fix removed. Run it under `bun test --timeout <ms>` inside `timeout <s>`. Prefer work counters to wall-clock timing in scaling tests. Synchronize on events, never raise timeouts.
-- A PR that edits `docs/contract/` needs contract's sign-off, unless it only regenerates generated files with an unchanged generator and drops or renames no rule ID. Before you land, fix or list every finding.
+- A PR that edits `docs/contract/` needs contract's sign-off, unless it only regenerates generated files with an unchanged generator and drops or renames no rule ID. Before you land, fix every blocker and list the other findings as follow-ups.
 
 ## Land
 

@@ -21,7 +21,7 @@ Every review, whatever the diff, applies the baseline of the `quality-test-audit
   evidence, for every new or changed test;
 - typed coverage rows (`ran` with an artifact, `gap`, `skipped`, each with a reason).
 
-Record the independent pass before reading prior comments or reviews.
+On a first review, record the independent pass before reading prior comments or reviews.
 
 Missing durations, red or revert evidence are a `gap`; never run the tests yourself. Call
 the `test-challenger` agent, or name it as required when you can't, when the change
@@ -52,7 +52,8 @@ or revert evidence, or touches flaky-marked tests. The verdict cites its artifac
   static checker that fails on the same fault. A deletion without it is a finding.
 - Fail-first evidence (the new test fails on the old head) is not a test of a test; ask
   for it in the pull request.
-- At most 2 review rounds on the tests. Points still open after round 2 go to the owner.
+- At most 2 review rounds on the tests: one complete review, then one re-check of its findings and
+  of the tests changed since. Points still open after round 2 go to the owner.
 
 Report each finding as `path:line`, the class, the action (keep, simplify, replace,
 delete, or challenge the requirement) and why. A replace names the tool, or the
