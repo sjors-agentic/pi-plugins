@@ -34,7 +34,7 @@ Write an ordered list of steps. Each is a named refactoring from Fowler's catalo
 3. Run `git diff --name-only <base>`: it must show no test, fixture or snapshot path.
 4. Commit as `refactor(<scope>): <step>`.
 
-If a check goes red, `git restore` the step's changes and either split the step smaller or drop it. Send mechanical bulk steps to `mechanic` with the frozen-tests rule in the brief, then check its diff yourself.
+If a check goes red, `git restore` the step's changes and either split the step smaller or drop it. Send mechanical bulk steps to `mechanic` with the frozen-tests rule in the brief and a note that you review the whole range at the end, then check its diff yourself.
 
 ## Helpers that are unavailable
 

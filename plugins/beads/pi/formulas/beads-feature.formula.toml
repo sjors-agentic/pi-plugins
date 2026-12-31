@@ -85,7 +85,7 @@ title = "review {{title}}"
 type = "task"
 needs = ["docs"]
 labels = ["feature:review"]
-description = "Review code, tests and docs against the acceptance criteria. Pass 1 is complete: it covers the whole change and reports every finding. A later pass re-checks the closed findings and what changed since, and holds the step only for a blocker that the change caused. File each blocker as a child of this step (bd create --parent <this step>), record the pass with bd update <this step> --set-metadata review_pass=<N>, and re-check once every blocker has closed. A fix that changes behaviour the docs describe updates them in the same change. File minor findings outside this step as follow-ups. Close after a pass with no blocker. After pass 3 with a blocker open, stop and hand the step to the person."
+description = "Review code, tests and docs against the acceptance criteria. Pass 1 is complete: it covers the whole change and reports every finding. A later pass re-checks the closed findings and what changed since, and holds the step only for a blocker that the change caused, or for one whose damage is severe and hard to undo. File each blocker as a child of this step (bd create --parent <this step>), record the pass with bd update <this step> --set-metadata review_pass=<N>, and re-check once every blocker has closed. A fix that changes behaviour the docs describe updates them in the same change. File minor findings outside this step as follow-ups. Close after a pass with no blocker. After pass 3 with a blocker open, stop and hand the step to the person."
 
 [[steps]]
 id = "signoff"
