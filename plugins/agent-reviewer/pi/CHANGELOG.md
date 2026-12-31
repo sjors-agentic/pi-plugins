@@ -215,6 +215,14 @@
 
 # Changelog
 
+## [0.24.1](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.24.0...agent-reviewer--v0.24.1) (2026-12-25)
+
+
+### Documentation
+
+* **agent-reviewer:** central registry and shared helper rule in coder and reviewer agents ([#74](https://github.com/sjors-agentic/pi-plugins/issues/74)) ([c6876d5](https://github.com/sjors-agentic/pi-plugins/commit/c6876d505d0ec11131862697e91b70e79e40cb7f))
+* **quality:** derive registry-wide test expectations instead of listing or snapshotting them ([#77](https://github.com/sjors-agentic/pi-plugins/issues/77)) ([5b84910](https://github.com/sjors-agentic/pi-plugins/commit/5b84910c320e6959f2600c9156b86db23ce4a077))
+
 ## [0.24.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-reviewer--v0.23.3...agent-reviewer--v0.24.0) (2026-12-23)
 
 

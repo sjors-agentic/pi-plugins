@@ -2,7 +2,7 @@
   "plugins": [
     {
       "name": "agent-coder",
-      "version": "0.24.0",
+      "version": "0.24.1",
       "description": "coder subagent for any code development task (implement, fix, debug, test, build, profile, upgrade deps) with only coding tools and skills.",
       "category": "development",
       "harnesses": {
@@ -139,7 +139,7 @@
     },
     {
       "name": "agent-reviewer",
-      "version": "0.24.0",
+      "version": "0.24.1",
       "description": "A security review skill: trace untrusted input to sinks, tag CWE ids and check cross-boundary dispatch.",
       "category": "development",
       "harnesses": {
@@ -445,7 +445,7 @@
     },
     {
       "name": "code-challenge",
-      "version": "2.12.0",
+      "version": "2.12.1",
       "description": "Challenge code for simplification, performance, stability, hand-rolled code and structure, with evidence for every finding.",
       "category": "development",
       "harnesses": {
@@ -640,7 +640,7 @@
     },
     {
       "name": "design",
-      "version": "0.21.2",
+      "version": "0.21.3",
       "description": "UI and UX design skills: design-system audit, DESIGN.md, rendered-surface review, accessibility audit, motion, microcopy, prototypes, and wireframes.",
       "category": "development",
       "harnesses": {
@@ -846,7 +846,7 @@
     },
     {
       "name": "lang-go",
-      "version": "0.14.3",
+      "version": "0.14.4",
       "description": "Go skills: build, lint, go test -race, tidy and govulncheck checks, testing and fuzzing, module and package layout, and pprof profiling.",
       "category": "development",
       "harnesses": {
@@ -871,7 +871,7 @@
     },
     {
       "name": "lang-python",
-      "version": "0.14.3",
+      "version": "0.14.4",
       "description": "Python skills: uv, ruff, mypy or pyright and pytest checks, testing, packaging, typing and pydantic, SQLAlchemy and Alembic, and profiling.",
       "category": "development",
       "harnesses": {
@@ -898,7 +898,7 @@
     },
     {
       "name": "lang-rust",
-      "version": "0.16.5",
+      "version": "0.16.6",
       "description": "Rust skills: fmt, clippy and test checks, testing with nextest, proptest and insta, crates and workspaces, CI, sqlx persistence, Tauri and profiling.",
       "category": "development",
       "harnesses": {
@@ -926,7 +926,7 @@
     },
     {
       "name": "lang-typescript",
-      "version": "0.15.3",
+      "version": "0.15.4",
       "description": "TypeScript and JavaScript skills: install, lint, tsc and test checks, testing, monorepo packaging, type safety and zod, and Bun and Node profiling.",
       "category": "development",
       "harnesses": {
@@ -1080,7 +1080,7 @@
     },
     {
       "name": "quality",
-      "version": "0.26.0",
+      "version": "0.26.1",
       "description": "Code design and review guidance, a code-quality policy, testing standards and a test audit, performance profiling, and throwaway logic prototypes.",
       "category": "development",
       "harnesses": {

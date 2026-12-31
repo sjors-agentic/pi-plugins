@@ -149,6 +149,13 @@
 
 # Changelog
 
+## [0.24.1](https://github.com/sjors-agentic/pi-plugins/compare/agent-coder--v0.24.0...agent-coder--v0.24.1) (2026-12-25)
+
+
+### Documentation
+
+* **agent-reviewer:** central registry and shared helper rule in coder and reviewer agents ([#74](https://github.com/sjors-agentic/pi-plugins/issues/74)) ([c6876d5](https://github.com/sjors-agentic/pi-plugins/commit/c6876d505d0ec11131862697e91b70e79e40cb7f))
+
 ## [0.24.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-coder--v0.23.0...agent-coder--v0.24.0) (2026-12-23)
 
 
