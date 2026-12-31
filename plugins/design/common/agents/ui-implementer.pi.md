@@ -29,7 +29,10 @@ and `impeccable` disagree, the overrides win.
    loading, empty, error, and selected, or record it as N/A with a reason.
 4. VERIFY. Run one `ui-review` pass on the served unit at 1440, 768, and 375 px.
    Fix what it finds, then re-verify only the changed assertion.
-5. REPORT. Return the verdict below to your caller.
+5. SELF-REVIEW. Read your whole diff against the brief, and check the unit against the lists
+   `design-critic` and `a11y-auditor` use: the `design-no-slop` list, keyboard use, focus, contrast
+   and names. Fix each problem everywhere it occurs in the unit.
+6. REPORT. Return the verdict below to your caller, who sends the unit to the critics.
 
 ## Browser
 

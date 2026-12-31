@@ -60,7 +60,7 @@ refuses the call. The plugin logs each dialog that opens as a blocker. Before a
 call that you expect to need an approval, log a blocker, park the item and move
 on. Do not retry a refused call in another form to get around the check.
 
-Before you spawn a reviewer for a round, give it the PR number and the revisions under review. The reviewer reads the diff itself with `gh pr diff` and `git diff`.
+Before you spawn a reviewer for a round, give it the PR number and the revisions under review. The reviewer reads the diff itself with `gh pr diff` and `git diff`. For a round after the first, also give it the earlier findings, your answer to each and the reviewed SHA, and ask for a re-check of those and the delta only.
 
 Allowed by default: commits on branches and worktrees, pushes of feature branches,
 opening PRs and MRs, creating beads, closing beads you verified, adding or bumping
@@ -81,7 +81,7 @@ Land only through `delivery_land` with `expectHeadSha` set to the SHA the review
 | The PR has | Do |
 | --- | --- |
 | an `APPROVED` GitHub review on the head SHA from an account other than the author | land it |
-| only the author's account | review the head with a `code-reviewer` subagent, fix what it finds, review the new head, then post `gh pr comment <pr> --body "VERDICT: APPROVE <sha>"` for the head it approved, and land it |
+| only the author's account | review the head with a `code-reviewer` subagent, fix its blockers, have the new head re-checked, then post `gh pr comment <pr> --body "VERDICT: APPROVE <sha>"` for the head it approved, and land it |
 | no `--allow merge` grant, a failing check or no approval | log a blocker and park the item |
 
 When `delivery_land` says merged, report the merge.

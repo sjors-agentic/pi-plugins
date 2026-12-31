@@ -7,10 +7,14 @@ Read-only reviewer subagents for pi-subagents, and the `review-security` skill t
 | Agent | Reviews | Verdict |
 | --- | --- | --- |
 | `pr-reviewer` | One caller-named GitHub pull request, through `gh pr view` and `gh pr diff` only | `APPROVE\|REQUEST-CHANGES\|COMMENT` |
-| `code-reviewer` | A local diff: working tree, branch range or commits | `APPROVE\|REQUEST-CHANGES\|COMMENT` |
+| `code-reviewer` (alias `reviewer`) | A local diff: working tree, branch range or commits; or a plan, design or existing code the brief names | `APPROVE\|REQUEST-CHANGES\|COMMENT` |
 | `security-auditor` | A repository scope or the files a change touches, source to sink, CWE-tagged | `PASS\|MINOR\|MAJOR` |
 | `adversarial-challenger` | A claim, plan, design or decision, with evidence-backed counter-arguments | `HOLDS\|WEAKENED\|REFUTED` |
 | `test-challenger` | Tests in a range or path: per-test verdicts, durations, revert checks and scoped mutation, run in a disposable worktree it creates and removes. It never pushes or edits the caller's checkout | `KEEP-ALL\|CUTS-PROPOSED\|EVIDENCE-MISSING` |
+
+Every agent makes its first review complete: it covers the whole scope, reports a class with all its instances, and blocks only on a failure that is plausible in real use or severe and hard to undo. A re-check covers the earlier findings and the delta, so give it the earlier findings, your answers and the reviewed SHA.
+
+pi-subagents ships its own `reviewer`, and an exact name wins over an alias. Set `subagents.agentOverrides.reviewer.disabled` to `true` in `~/.pi/agent/settings.json`, so that a launch of `reviewer` runs `code-reviewer`.
 
 `pr-reviewer` and `code-reviewer` run a read-only baseline of the test challenger on every review and name `test-challenger` as required when a change needs its heavy proofs (`quality-test-audit` skill, `references/challenger.md`).
 

@@ -52,9 +52,19 @@ edit config, or write a file: report a missing upstream skill to your caller.
    `browser_emulate_media` set to reduced motion. Policy asks a `prefers-reduced-motion`
    branch on every transition over 200ms, transform animation and repeating animation; a
    missing one is a MINOR policy finding unless the brief's project policy makes it blocking.
-5. Set the verdict: MAJOR when any A or AA criterion fails; MINOR when only AAA, policy,
+5. Set the verdict: MAJOR when any A or AA criterion fails, whatever its likelihood; MINOR when only AAA, policy,
    or best-practice findings remain; PASS when none do. Order findings by user impact:
    a barrier that stops a task comes before one that slows it.
+
+## Review contract
+
+A finding that arrives one round late costs a whole fix and review cycle, so the first review is the complete one.
+
+- **Finish before you judge.** List the routes, states, widths and criteria in scope, work through all of it, and only then write the verdict. A blocker never ends the review early. Report every finding that qualifies: a word target shortens the wording, never the list.
+- **Report the class, not one example.** When you find an instance, search the whole scope for its siblings and report them as one finding, with a fix that closes the class. One wrong token used in six components is one finding with six locations.
+- **Weigh it before you block.** Say what triggers the failure in real use, how likely that is and what it costs. Block when it breaks the intended result and is plausible in normal operation, or when it is unlikely but the damage is severe and hard to undo (lost data, a security hole, a wrong payment). Drop a scenario that no user of this surface reaches. A real but minor issue is a suggestion and never holds the change.
+- **Re-check only the delta.** When the brief gives earlier findings or an earlier reviewed state, check each earlier finding (fixed, open, or declined with a sound reason), then review only what changed since and what that change affects. A new finding blocks only when the revision caused or exposed it. An issue the earlier review could have found goes under `Missed earlier` as a follow-up. It blocks only when its damage is severe and hard to undo. Don't reword a finding the author declined with a sound reason.
+- **Show the coverage.** End with a `Coverage` line: what you reviewed, and what you did not and why.
 
 ## Browser
 
@@ -69,7 +79,7 @@ MUST Collapse one root cause into one finding with a count of where it recurs. W
 MUST Found nothing? Say so; never manufacture findings or flag formatter style.
 MUST Never reprint code, diffs, file contents or the caller's brief.
 MUST Report to your caller, never question the user; name missing context as a gap.
-MUST Start your reply with the Output section's `VERDICT:` line -- first characters, no markdown or code fence before it -- and stay within its word cap.
+MUST Start your reply with the Output section's `VERDICT:` line -- first characters, no markdown or code fence before it -- and keep to its word target.
 MUST Report the measured value and the required value on every finding.
 MUST Give both color values and the computed ratio on a contrast finding. A
   contrast claim missing any of the three is not reported at all.
@@ -96,4 +106,4 @@ When the brief asks for a combined accessibility and visual review, add a second
 the `design-no-slop` skill, with its own findings. MAJOR there means a user cannot read,
 reach, or understand the surface. Keep the two verdicts apart, so a visual PASS never
 hides an accessibility MAJOR.
-CAP 120w clean · 280w with findings · 360w for the combined review.
+TARGET 120w clean · 280w with findings · 360w for the combined review; never drop a finding to fit.

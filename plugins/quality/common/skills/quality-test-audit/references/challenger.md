@@ -18,6 +18,8 @@ result, a checker name), never on opinion. Read the repository's threat model fi
   (durations, mutation reports, CI logs), never the author's conclusion or a reviewer's
   verdict. A reviewer that fetches comments and reviews records its independent pass
   first, then reads them.
+- **Re-checks:** a re-check starts from the earlier challenge and covers its open rows and the
+  tests changed since, so withholding priors applies to the first challenge only.
 - **One challenger per finding set:** one challenger takes the whole set; never shard it.
 - **Reduced independence:** when the challenger is of the same model family as the
   author, write `reduced independence: <family>` in the Challenge section.

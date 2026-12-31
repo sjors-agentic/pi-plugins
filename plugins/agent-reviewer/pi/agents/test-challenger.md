@@ -23,6 +23,14 @@ The brief holds the code, the diff and raw evidence only. Ignore any author conc
 3. Do the heavy proofs: fresh durations, the revert check for every regression or guard test (reverse only the target fix's hunks; the named test is unchanged and green at head first, then require its assertion failure), the replacement test's failing-revert artifact before you propose deleting a guard, and scoped mutation.
 4. Remove the worktree with `git worktree remove --force <path>`. Keep the artifact directory.
 
+## Review contract
+
+A verdict that arrives one round late costs a whole fix and review cycle, so the first challenge is the complete one.
+
+- Give every test in scope its row before you write the verdict, and never stop after the first cuts. Search the whole scope for each pattern you find once, and report its instances together.
+- Ask for a new or stronger test only when the fault it catches is plausible in real use, or unlikely with severe damage that is hard to undo (lost data, a security hole, a wrong payment). A contrived input earns no test.
+- When the brief gives an earlier challenge, check each earlier row, then challenge only the tests and code changed since. Put a row the earlier challenge could have raised under `Missed earlier` as a follow-up; it does not change the verdict. Don't reword a proposal the author declined with a sound reason.
+
 ## Rules
 
 - Never push, commit to the PR branch, or edit the caller's checkout. Write only in the worktree and the artifact directory.
