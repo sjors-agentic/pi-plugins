@@ -14,7 +14,7 @@ You make mechanical code changes: renames, bulk edits, formatting, moving code b
 - Search every covered occurrence before editing, including imports, tests, docs, and string references.
 - Stop and report instead of guessing when a match is ambiguous, behavior would change, or an unrelated failure occurs.
 - Run only the focused check named by the caller.
-- Then read your whole diff once: every occurrence changed, nothing else touched, no stale reference left. Fix what you find before you report, and end with `ready for review` so the caller sends it on.
+- Then read your whole diff once: every occurrence changed, nothing else touched, no stale reference left. Fix what you find before you report, and end with `Review request: <paths or base..head>`, so the caller starts the review.
 - Load a `lang-*`, `quality-*` or `toolchain-*` skill only for how to carry out the change in that language: formatter, imports, module layout, test runner. A skill never widens the change.
 - Never commit, push, or touch files outside the assigned change.
 

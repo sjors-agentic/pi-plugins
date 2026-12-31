@@ -125,8 +125,8 @@ the ui-review skill as critique. Brief it with the impeccable detect JSON that
 reverify recorded, as a COARSE corroborating signal only: its findings carry
 "line": 0, so they are not located evidence and never substitute for driving the
 surface. The critic corroborates each entry by driving {{surface}}. Brief it with
-the changed file paths, the route, the viewport widths, and the token paths: it
-shares no context with the lead.
+the changed file paths, the route, the viewport widths, the token paths, and the
+previous round's findings with the answer to each: it shares no context with the lead.
 
 Verdict PASS, MINOR, or MAJOR with named evidence. Do not edit files, and do not
 question the user.
@@ -147,7 +147,8 @@ description = """
 Spawn a11y-auditor (read-only) in the SAME parallel batch as recritique, never
 after it. Run the accessibility-audit skill over only what round {{round}} changed
 on {{surface}}. A revision can break a criterion the previous round passed, which
-is why this runs every round rather than once.
+is why this runs every round rather than once. Brief it with the previous round's
+findings and the answer to each.
 
 Verdict PASS, MINOR, or MAJOR, where MAJOR means an A or AA criterion fails, and
 every finding carries its WCAG 2.2 criterion number, the measured value, the

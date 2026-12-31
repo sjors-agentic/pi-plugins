@@ -46,7 +46,7 @@ Features, bug fixes (record them as findings instead), dependency bumps, public 
 
 ## Output
 
-First read `git diff <base>..HEAD` yourself for a dropped branch, error path, default or side effect, and fix what you find. Then launch `code-reviewer` on `<base>..HEAD` with a "behaviour-preservation review" brief that asks for one complete review. After you fix its blockers, ask once for a re-check that names the reviewed SHA, its findings and your answers. Report the steps done, the steps dropped and why, the diff stat and the findings left for later, in under 400 words.
+First read `git diff <base>..HEAD` yourself for a dropped branch, error path, default or side effect, and fix what you find as a step of its own, with the baseline checks and a commit. Then launch `code-reviewer` on `<base>..HEAD` with a "behaviour-preservation review" brief that asks for one complete review. Fix its blockers the same way, then ask once for a re-check that names the reviewed SHA, its findings and your answers. Report the steps done, the steps dropped and why, the diff stat and the findings left for later, in under 400 words.
 
 ## Limits
 
