@@ -160,6 +160,13 @@
 
 # Changelog
 
+## [0.27.0](https://github.com/sjors-agentic/pi-plugins/compare/quality--v0.26.1...quality--v0.27.0) (2026-12-31)
+
+
+### Features
+
+* **agent-reviewer:** complete first reviews, delta-only re-checks and coder self-review ([#78](https://github.com/sjors-agentic/pi-plugins/issues/78)) ([7a766f3](https://github.com/sjors-agentic/pi-plugins/commit/7a766f311d8c13f2b87a2bb539368baa0d3405af))
+
 ## [0.26.1](https://github.com/sjors-agentic/pi-plugins/compare/quality--v0.26.0...quality--v0.26.1) (2026-12-25)
 
 

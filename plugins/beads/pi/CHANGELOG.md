@@ -418,6 +418,13 @@ child-gates-plan.js. Install @srobroek/pi-child-gates for them.
 
 * Add `options.store` for project-specific ledger paths, canonical shared write locks, and consistent `BEADS_DIR` on plugin commands.
 
+## [2.12.0](https://github.com/sjors-agentic/pi-plugins/compare/beads--v2.11.3...beads--v2.12.0) (2026-12-31)
+
+
+### Features
+
+* **agent-reviewer:** complete first reviews, delta-only re-checks and coder self-review ([#78](https://github.com/sjors-agentic/pi-plugins/issues/78)) ([7a766f3](https://github.com/sjors-agentic/pi-plugins/commit/7a766f311d8c13f2b87a2bb539368baa0d3405af))
+
 ## [2.11.3](https://github.com/sjors-agentic/pi-plugins/compare/beads--v2.11.2...beads--v2.11.3) (2026-12-23)
 
 

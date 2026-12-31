@@ -115,6 +115,13 @@
 
 # Changelog
 
+## [0.15.0](https://github.com/sjors-agentic/pi-plugins/compare/agent-mechanic--v0.14.1...agent-mechanic--v0.15.0) (2026-12-31)
+
+
+### Features
+
+* **agent-reviewer:** complete first reviews, delta-only re-checks and coder self-review ([#78](https://github.com/sjors-agentic/pi-plugins/issues/78)) ([7a766f3](https://github.com/sjors-agentic/pi-plugins/commit/7a766f311d8c13f2b87a2bb539368baa0d3405af))
+
 ## [0.14.1](https://github.com/sjors-agentic/pi-plugins/compare/agent-mechanic--v0.14.0...agent-mechanic--v0.14.1) (2026-12-23)
 
 

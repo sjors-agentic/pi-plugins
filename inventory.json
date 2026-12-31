@@ -2,7 +2,7 @@
   "plugins": [
     {
       "name": "agent-coder",
-      "version": "0.24.1",
+      "version": "0.25.0",
       "description": "coder subagent for any code development task (implement, fix, debug, test, build, profile, upgrade deps) with only coding tools and skills.",
       "category": "development",
       "harnesses": {
@@ -61,7 +61,7 @@
     },
     {
       "name": "agent-mechanic",
-      "version": "0.14.1",
+      "version": "0.15.0",
       "description": "mechanic subagent: cheap, exact mechanical edits (renames, bulk edits, formatting, moving code) that run the given check.",
       "category": "development",
       "harnesses": {
@@ -139,7 +139,7 @@
     },
     {
       "name": "agent-reviewer",
-      "version": "0.24.1",
+      "version": "0.25.0",
       "description": "A security review skill: trace untrusted input to sinks, tag CWE ids and check cross-boundary dispatch.",
       "category": "development",
       "harnesses": {
@@ -305,7 +305,7 @@
     },
     {
       "name": "autopilot",
-      "version": "2.2.6",
+      "version": "2.3.0",
       "description": "Unattended runs: /autopilot arms a no-questions session with a journal, a 4-minute tick and stop conditions.",
       "category": "development",
       "harnesses": {
@@ -371,7 +371,7 @@
     },
     {
       "name": "beads",
-      "version": "2.11.3",
+      "version": "2.12.0",
       "description": "Beads issue tracking: a per-session actor on every bash call, the Beads tools and the Beads skills.",
       "category": "development",
       "harnesses": {
@@ -445,7 +445,7 @@
     },
     {
       "name": "code-challenge",
-      "version": "2.12.1",
+      "version": "2.13.0",
       "description": "Challenge code for simplification, performance, stability, hand-rolled code and structure, with evidence for every finding.",
       "category": "development",
       "harnesses": {
@@ -542,7 +542,7 @@
     },
     {
       "name": "delivery",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "description": "Pull-request landing with merge proof and receipts, receipt-driven worktree cleanup, the orchestrator agent and the delivery-git-workflow skill for pi.",
       "category": "development",
       "harnesses": {
@@ -640,7 +640,7 @@
     },
     {
       "name": "design",
-      "version": "0.21.3",
+      "version": "0.22.0",
       "description": "UI and UX design skills: design-system audit, DESIGN.md, rendered-surface review, accessibility audit, motion, microcopy, prototypes, and wireframes.",
       "category": "development",
       "harnesses": {
@@ -816,7 +816,7 @@
     },
     {
       "name": "journeys",
-      "version": "0.8.5",
+      "version": "0.9.0",
       "description": "Author, validate and maintain user journeys: seven skills, the journeys.py helper, and the journey-scribe and journey-validator subagents.",
       "category": "development",
       "harnesses": {
@@ -952,7 +952,7 @@
     },
     {
       "name": "modes",
-      "version": "2.5.1",
+      "version": "2.6.0",
       "description": "Debug, refactor and concept agents: root-cause diagnosis in a scratch worktree, behaviour-preserving refactoring, and design iteration.",
       "category": "development",
       "harnesses": {
@@ -1080,7 +1080,7 @@
     },
     {
       "name": "quality",
-      "version": "0.26.1",
+      "version": "0.27.0",
       "description": "Code design and review guidance, a code-quality policy, testing standards and a test audit, performance profiling, and throwaway logic prototypes.",
       "category": "development",
       "harnesses": {
@@ -1218,7 +1218,7 @@
     },
     {
       "name": "speckit-beads",
-      "version": "3.6.2",
+      "version": "3.7.0",
       "description": "SpecKit on Beads: a tasks.md guard, setup, ledger and bugfix skills, formulas, and the speckit-sync and speckit-verify subagents.",
       "category": "development",
       "harnesses": {
