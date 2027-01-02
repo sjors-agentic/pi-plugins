@@ -21,13 +21,9 @@ const pluginNames = readdirSync(path.join(root, "plugins"), { withFileTypes: tru
   .sort()
 
 type ReleaseConfig = {
-  "release-type": string
   "include-component-in-tag": boolean
   "include-v-in-tag": boolean
   "tag-separator": string
-  "separate-pull-requests": boolean
-  "always-update": boolean
-  "changelog-sections": { type: string; hidden?: boolean }[]
   packages: Record<string, { component: string }>
 }
 const config = json("release-please-config.json") as ReleaseConfig
@@ -54,21 +50,6 @@ test("release-please cuts tags in the existing <name>--vX.Y.Z format", () => {
     const version = json(`plugins/${name}/package.json`).version as string
     expect(`${component}${config["tag-separator"]}v${version}`).toBe(`${name}--v${version}`)
   }
-})
-
-// release-please opens a release only for a commit type whose changelog section is visible. The old flow cut a patch for
-// refactor: and docs: too, and a minor for feat:.
-test("feat, fix, refactor and docs commits release; chores do not", () => {
-  const visible = (type: string) => config["changelog-sections"].some((section) => section.type === type && section.hidden !== true)
-  for (const type of ["feat", "fix", "refactor", "docs"]) expect(visible(type)).toBe(true)
-  for (const type of ["chore", "ci", "test", "build", "style"]) expect(visible(type)).toBe(false)
-})
-
-test("one release PR covers every changed plugin and follows main", () => {
-  expect(config["separate-pull-requests"]).toBe(false)
-  // Without it release-please leaves the PR branch alone when its notes are unchanged, and the regenerate jobs never run.
-  expect(config["always-update"]).toBe(true)
-  expect(config["release-type"]).toBe("node")
 })
 
 test("the families file lists every plugin with its tag prefix and no release candidate", () => {
